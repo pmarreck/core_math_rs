@@ -75,7 +75,9 @@ each way, where GCC stays in the vector register (`vpaddq`, `vandpd`).
   takes 0x1p-54 < |x| < 708 and scales by a multiplication; `cr_exp`, the
   whole C function, takes everything else.
 - cosh, sinh, tanh: the mask that clears `v0`'s fraction to make `t`. It is
-  now `floor` where the target has SSE4.1 (`crate::clear_fraction`).
+  now cleared on `|v0|` (`crate::clear_fraction`): a value with no other
+  use, which LLVM masks with `vandpd`. A first version used `floor` (one
+  `vroundsd`, about four cycles); the mask takes two.
 
 Interleaved A/B on one pinned CPU, five rounds, medians (ns):
 

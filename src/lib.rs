@@ -101,25 +101,17 @@ pub(crate) fn nearest_i64(y: f64) -> i64 {
 }
 
 /// The C's `asdouble(asuint64(x) & ~((1 << k) - 1))` for a positive `x` in
-/// [2^(52-k), 2^(53-k)), where the ulp is 2^-k: clearing the low `k` bits
-/// drops the fraction, so the result is floor(x), with the same bits.
+/// [2^(52-k), 2^(53-k)), where the ulp is 2^-k: `x` with its fraction
+/// cleared, the same bits as the C.
 ///
-/// GCC clears the bits in the vector register (`vandpd`). LLVM moves `x` to a
-/// general register and back, about seven cycles on the critical path of
-/// cosh, sinh and tanh; `floor` is one `vroundsd` where the target has SSE4.1.
-/// Elsewhere `floor` can be a call into the C library, so the bits are
-/// cleared as the C does.
+/// GCC clears the bits in the vector register (`vandpd`, one cycle). LLVM
+/// does so only for a value with no other use, and `x` also gives the table
+/// indices, so it moves `x` to a general register and back, about seven
+/// cycles on the critical path of cosh, sinh and tanh. `|x|`, equal to `x`
+/// here, is a value of its own: LLVM masks it with `vandpd`.
 #[inline(always)]
 pub(crate) fn clear_fraction(x: f64, k: u32) -> f64 {
-    #[cfg(target_feature = "sse4.1")]
-    {
-        let _ = k;
-        x.floor()
-    }
-    #[cfg(not(target_feature = "sse4.1"))]
-    {
-        f64::from_bits(x.to_bits() & !((1u64 << k) - 1))
-    }
+    f64::from_bits(x.abs().to_bits() & !((1u64 << k) - 1))
 }
 
 /// A binary64 value from its bits: Rust has no hexadecimal float literal,

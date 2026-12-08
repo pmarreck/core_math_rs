@@ -86,10 +86,10 @@ port; do not simplify.
 - **Bits on the critical path.** LLVM does integer operations on the bits of
   a double in a general register, moving the value out and back, about three
   cycles each way; GCC stays in the vector register (`vandpd`, `vpaddq`). On a
-  critical path, use a floating-point operation that gives the same bits:
-  `crate::clear_fraction` (one `floor`) to clear a fraction, and a
-  multiplication by 2^k to add to the exponent of a normal result (`scale` in
-  exp). Keep the integer operations of rare cases out of the hot function too:
+  critical path, write the operation in a form LLVM keeps in the vector
+  register, with the same bits: `crate::clear_fraction` masks `|x|`, a value
+  with no other use, to clear a fraction; a multiplication by 2^k adds to the
+  exponent of a normal result (`scale` in exp). Keep the integer operations of rare cases out of the hot function too:
   otherwise LLVM may merge every result in a general register (exp leaves them
   to its cold `cr_exp`). Each such change needs the oracle to agree.
 - **Cold paths.** The C marks some accurate paths `cold`; where the Rust compiler inlines one into the fast path and the fast path then pays register saves on every call (`log10`), mark it `#[inline(never)]`. This changes no result.
