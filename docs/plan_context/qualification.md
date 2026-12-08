@@ -101,8 +101,32 @@ intrinsics for `vpaddq` (calling them needs `unsafe` here, which the crate
 forbids). SIMD does not apply: each call must keep the C's scalar operation
 order.
 
-Still open: cosh latency about 3% behind, pow latency to remeasure, and a
-full `./bm` run on a quiet host.
+pow: `is_exact` ran before its first rounding test, as in the C (which
+restores the inexact flag there); it now runs after, so it is no longer a
+call on every pow. Throughput 20.4 -> 19.75 ns against the C's 21.0;
+latency unchanged.
+
+Final full run, commit b9e56c8 (pin 2a0cf1c8), started at load 10 and ended
+at load 75: latency spreads stayed small, some throughput spreads did not.
+At opt-level 3 Rust is at or below the C everywhere except, as ratios on one
+and twelve cores:
+
+| Case | 1 core | 12 cores |
+|---|---|---|
+| pow latency | 1.03 | 1.03 |
+| acosh latency | 1.02 | 1.02 |
+| cosh latency | 1.02 | 1.02 |
+| tanh latency | 1.02 | 1.01 |
+| tan latency | 1.01 | 1.03 |
+| atanh latency | 1.01 | 1.01 |
+| atan throughput | 1.02 | 1.04 |
+
+cos, sin and log2 latency read 1.00-1.04 with wider spreads. Interleaved,
+order-balanced runs confirmed the tanh (2.3%) and cosh (2.6%) gaps before
+the `|v0|` mask; their hot paths now have no general-register crossing the C
+lacks and no stack traffic, so the rest lies in scheduling or table
+handling still to find. acosh computes its reduction with integer table
+operations, as the C does.
 
 Separately, on baseline x86-64 without SSE4.1, exp's `round_ties_even` can
 lower to a call into the C library. That predates this work and is not
