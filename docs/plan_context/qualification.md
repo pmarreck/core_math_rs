@@ -34,10 +34,11 @@ therefore changes only the oracle's inputs.
 ## Performance bar
 
 The owner asked on 2026-12-08 that performance be at least as good as the
-original. This plan reads that as at least as fast as CORE-MATH's C in
+original. This plan first read that as at least as fast as CORE-MATH's C in
 throughput and latency, on one and on twelve cores, with matching result
-digests, and no slower than the imported port. The README's earlier target was
-within 10% of C.
+digests. The owner then settled it (2026-12-08, 08:40): up to 10% slower than
+the C is reasonable, the README's earlier target. Every case meets that bar;
+the largest gaps left are about 1% of latency (below).
 
 ## The 25 atan2 inputs in round-to-nearest
 
@@ -75,9 +76,11 @@ each way, where GCC stays in the vector register (`vpaddq`, `vandpd`).
   takes 0x1p-54 < |x| < 708 and scales by a multiplication; `cr_exp`, the
   whole C function, takes everything else.
 - cosh, sinh, tanh: the mask that clears `v0`'s fraction to make `t`. It is
-  now cleared on `|v0|` (`crate::clear_fraction`): a value with no other
+  now cleared on `-v0` (`crate::neg_clear_fraction`): a value with no other
   use, which LLVM masks with `vandpd`. A first version used `floor` (one
-  `vroundsd`, about four cycles); the mask takes two.
+  `vroundsd`, about four cycles); a second cleared `|v0|`, whose mask
+  constant LLVM shared with that of `|x|` and loaded in the integer domain
+  (see "Interleaved runs" below).
 
 Interleaved A/B on one pinned CPU, five rounds, medians (ns):
 
@@ -121,12 +124,60 @@ and twelve cores:
 | atanh latency | 1.01 | 1.01 |
 | atan throughput | 1.02 | 1.04 |
 
-cos, sin and log2 latency read 1.00-1.04 with wider spreads. Interleaved,
-order-balanced runs confirmed the tanh (2.3%) and cosh (2.6%) gaps before
-the `|v0|` mask; their hot paths now have no general-register crossing the C
-lacks and no stack traffic, so the rest lies in scheduling or table
-handling still to find. acosh computes its reduction with integer table
-operations, as the C does.
+cos, sin and log2 latency read 1.00-1.04 with wider spreads.
+
+### Interleaved runs (2026-12-08, morning)
+
+A full run's single-core ratios move by a percent or two with the host's
+load. Order-balanced interleaved runs on one pinned CPU are steadier: each
+round runs the C and every Rust build forward, then backward, and a case's
+figure is the mean, over four or five rounds, of each run's median sample.
+The script is `target/bench/ab.sh` (not tracked). Between runs at different
+loads a ratio still moves by up to about 1%.
+
+- atan throughput: the C reads `c[(at >> 51) - 2030]` unchecked; the Rust
+  index check cost a compare and a branch on every call. The 31 rows now sit
+  in a 64-row table at `(at >> 51) & 63`: 10.09 ns against the C's 10.39
+  (was 10.58), latency unchanged.
+- Domains. A vector bitwise operation runs in the integer domain (`vpand`,
+  `vpxor`) or the floating-point one (`vandpd`, `vxorpd`). On Zen 2 each
+  crossing costs a cycle: a dependent chain of floating-point operations
+  through one `and` took 5.11 ns per iteration with `vpand`, 4.59 with
+  `vandpd` and 4.33 without the `and`. cosh, sinh, tanh, atanh and tan began
+  their critical path with a `vpand` or `vpxor`, because LLVM took the
+  domain from the move of the bits of `|x|` to a general register for the
+  first comparison. A first comparison as a double fixes it ("Comparing as
+  doubles" in `src/lib.rs`, fa90455). Comparing every test as a double cost
+  8-16% of throughput in cosh, sinh and atanh, whose benchmark inputs make
+  one branch unpredictable, so the later tests stay integer comparisons.
+- The C's `noinline` on the accurate paths of cosh, sinh and tanh, tried
+  again: no latency gain, throughput worse.
+
+Latency against the C, one core, before (b677416) and after (fa90455 and
+equivalent builds); the ranges span runs at different loads:
+
+| Case | Before | After |
+|---|---|---|
+| cosh | +2.9 to +3.2% | +0.7 to +0.9% |
+| sinh | -0.1 to +0.2% | -1.5 to -2.2% |
+| tanh | +1.4 to +2.1% | +0.4 to +0.6% |
+| atanh | +0.5 to +0.8% | -0.2 to -1.8% |
+| tan | +1.2 to +1.4% | -0.0 to +1.3% |
+| acosh | +0.6 to +0.9% | +0.6 to +1.0% |
+| pow | -0.2% | -0.2 to +0.7% |
+
+exp (-4.2%) and atan (-0.4%) latency are below the C. Throughput is below
+the C in every case measured, except tan's, at parity (-1.1 to +0.1%).
+
+The latency gaps that remain, 1% or less, have no structural cause found in
+the port. The hot paths of cosh, tanh and acosh run the C's operations in
+the C's order of dependence, with no domain crossing, general-register round
+trip or memory access on the critical path that GCC's code lacks (cosh
+stores `|x|` for its accurate path, off the critical path; acosh's check of
+its 33-row table index is a predicted branch). What is left is LLVM's
+scheduling. The same C compiled by Clang with the same flags has slower
+latency than GCC's: cosh +4.0%, acosh +3.0%, tanh +1.3%, tan +17.6%, atanh
++0.1%.
 
 Separately, on baseline x86-64 without SSE4.1, exp's `round_ties_even` can
 lower to a call into the C library. That predates this work and is not
