@@ -118,8 +118,9 @@ pub fn tanh(x: f64) -> f64 {
     let v0 = fma(ax, S, b(0x4188000004000000));
     let jt = v0.to_bits();
     // (the portable branch of the C; the x86 one does the same with SSE)
-    let tt: u64 = !((1u64 << 27) - 1);
-    let t = f64::from_bits(jt & tt) - b(0x4188000000000000);
+    // |x| < 0x1.30fc1931f09cap+4 puts v0 in [2^25, 2^26): its low 27 bits are
+    // its fraction (crate::clear_fraction).
+    let t = crate::clear_fraction(v0, 27) - b(0x4188000000000000);
     let i1 = ((jt >> 27) & 0x3f) as usize;
     let i0 = ((jt >> 33) & 0x3f) as usize;
     let ie = ((jt << 13) as i64) >> 52;

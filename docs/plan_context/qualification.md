@@ -57,3 +57,51 @@ nearest, so 18 of the 25 approximations are proven correctly rounded in the
 only rounding mode Rust uses. The other 7 need more precision. The port still
 reports all 25, as the C does. Returning the 18 as proven results would depart
 from the C, so it waits on upstream's fix or an explicit decision.
+
+## Performance against the C (2026-12-08)
+
+First full run, commit 75b6e36, on a loaded host (`.evidence/bench/`, not
+tracked). Rust at opt-level 3 matched or beat the C in most cases; atan2 ran
+at 0.70-0.88. Slower, with spreads small enough to trust: exp latency
+1.08-1.15, cosh latency 1.04-1.09, tanh latency 1.04-1.07, pow latency
+1.03-1.08. tanh throughput read 1.07-1.28, but interleaved runs show parity.
+
+Cause found in the assembly: LLVM does integer operations on the bits of a
+double in a general register and moves the value back, about three cycles
+each way, where GCC stays in the vector register (`vpaddq`, `vandpd`).
+
+- exp: the final `as_ldexp` add, and LLVM merging every return value in a
+  general register, so even float results made the trip. The hot `exp` now
+  takes 0x1p-54 < |x| < 708 and scales by a multiplication; `cr_exp`, the
+  whole C function, takes everything else.
+- cosh, sinh, tanh: the mask that clears `v0`'s fraction to make `t`. It is
+  now `floor` where the target has SSE4.1 (`crate::clear_fraction`).
+
+Interleaved A/B on one pinned CPU, five rounds, medians (ns):
+
+| Case | Import | Now | C |
+|---|---|---|---|
+| exp latency | 14.1 | 12.9 | 13.4 |
+| exp throughput | 4.43 | 4.77 | 5.11 |
+| tanh latency | 33.6 | 32.3 | 32.0 |
+| sinh latency | 23.0 | 22.5 | 22.65 |
+| cosh latency | 21.5 | 21.1 | 20.5 |
+
+exp trades throughput for latency: its multiplication costs about three more
+operations than the import's integer add, and the benchmark's throughput loop
+consumes results as integer bits, which favors the import. Only the
+multiplication brings latency under the C in safe Rust, and throughput stays
+ahead of the C.
+
+Tried and rejected: the C's `noinline` on the accurate helpers of tanh, cosh
+and sinh (no latency gain, 6-7% throughput loss for cosh and sinh); SSE2
+intrinsics for `vpaddq` (calling them needs `unsafe` here, which the crate
+forbids). SIMD does not apply: each call must keep the C's scalar operation
+order.
+
+Still open: cosh latency about 3% behind, pow latency to remeasure, and a
+full `./bm` run on a quiet host.
+
+Separately, on baseline x86-64 without SSE4.1, exp's `round_ties_even` can
+lower to a call into the C library. That predates this work and is not
+measured here.

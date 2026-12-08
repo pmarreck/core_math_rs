@@ -82,8 +82,9 @@ pub fn cosh(x: f64) -> f64 {
     let v0 = fma(ax, S, b(0x4198000002000000));
     let jt = v0.to_bits();
     // (the portable branch of the C; the x86 one does the same with SSE)
-    let tt: u64 = !((1u64 << 26) - 1);
-    let t = f64::from_bits(jt & tt) - b(0x4198000000000000);
+    // Where t is used, |x| <= 710.5 puts v0 in [2^26, 2^27): its low 26 bits
+    // are its fraction (crate::clear_fraction).
+    let t = crate::clear_fraction(v0, 26) - b(0x4198000000000000);
     let aix = ax.to_bits();
     if aix < 0x3fc0000000000000 {
         // |x| < 0.125

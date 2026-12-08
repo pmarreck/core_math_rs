@@ -83,6 +83,15 @@ port; do not simplify.
 - **Missing initializers.** Where the C declares `T[4][17][3]` and gives fewer
   entries (acosh's `LL`), the rest are zero: write the zeros.
 - **Long tables.** A table that does not fit in 500 code lines is written in parts, one file each (`tables_c_1.rs`, ...), and joined at compile time by `crate::join` in a file of its own (`tables_c.rs`); a missing or extra row fails the build.
+- **Bits on the critical path.** LLVM does integer operations on the bits of
+  a double in a general register, moving the value out and back, about three
+  cycles each way; GCC stays in the vector register (`vandpd`, `vpaddq`). On a
+  critical path, use a floating-point operation that gives the same bits:
+  `crate::clear_fraction` (one `floor`) to clear a fraction, and a
+  multiplication by 2^k to add to the exponent of a normal result (`scale` in
+  exp). Keep the integer operations of rare cases out of the hot function too:
+  otherwise LLVM may merge every result in a general register (exp leaves them
+  to its cold `cr_exp`). Each such change needs the oracle to agree.
 - **Cold paths.** The C marks some accurate paths `cold`; where the Rust compiler inlines one into the fast path and the fast path then pays register saves on every call (`log10`), mark it `#[inline(never)]`. This changes no result.
 - **Out-pointers** become returned tuples; `(ch, cl) = muldd(...)` reads the
   old `cl` first, as the C passes it by value.
@@ -138,10 +147,12 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
   fixed-seed inputs of each function's usual domain, throughput and latency,
   C against Rust at opt-level 3 and at opt-level s, on one
   core and on 12, with identical result digests required. The target is Rust
-  within 10% of C. A ratio above 1.10 outside the spread needs its cause found
-  in the assembly (bounds checks, saturating casts, missed inlining) before
+  at least as fast as C at opt-level 3. A ratio above 1.00 outside the spread
+  needs its cause found in the assembly (bounds checks, saturating casts,
+  missed inlining, a double moved to a general register and back) before
   anything else. It runs on this host, not in the Nix sandbox, so rerun single
-  functions with a higher `--repeat` when the machine is busy.
+  functions with a higher `--repeat`, interleaving C and Rust, when the machine
+  is busy.
 
 ## Template tool
 
