@@ -151,7 +151,9 @@ throwaway with machine-specific paths. Table text is plain data; copy it from
 the C and convert hex floats with any exact tool, then let the oracle check
 catch mistakes.
 
-The initial package targets x86-64-v3 on Linux. Run `nix build` for the
+The initial Nix package targets x86-64-v3 on Linux. As source, the library also
+builds for every target ExNative compiles for, at each target's baseline CPU
+(`checks.targets`: Linux, macOS, Windows and WASI). Run `nix build` for the
 library and `./test` for the complete qualification check. See [INTENT.md](INTENT.md)
 and [PLAN.md](PLAN.md) for the scope and current work. The public API is under
 development with ExNative, its first downstream user.

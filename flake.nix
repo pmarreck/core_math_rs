@@ -44,6 +44,18 @@
         TOML
       '';
       tools = [ rust pkgs.gcc pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.gnused pkgs.diffutils ];
+      # The targets ExNative compiles programs for. The library must build for
+      # each without assuming x86-64-v3 or a fused multiply-add instruction:
+      # baseline x86-64 has none and takes libm::fma (src/fma.rs).
+      exnativeTargets = [
+        "x86_64-unknown-linux-musl"
+        "aarch64-unknown-linux-musl"
+        "aarch64-apple-darwin"
+        "x86_64-pc-windows-gnu"
+        "aarch64-pc-windows-gnullvm"
+        "wasm32-wasip1"
+      ];
+      crossRust = rust.override { targets = exnativeTargets; };
       benchmark = pkgs.writeShellApplication {
         name = "core-math-benchmark";
         runtimeInputs = tools ++ [ pkgs.jq pkgs.util-linux ];
@@ -72,20 +84,43 @@
         install -Dm644 LICENSE "$out/share/doc/core_math_rs/LICENSE"
       '';
 
-      checks.${system}.test = pkgs.runCommand "core_math_rs-test" {
-        nativeBuildInputs = tools;
-      } ''
-        set -o pipefail
-        ${cargoSetup}
-        mkdir -p "$out"
-        packaged=${self.packages.${system}.default}/lib
-        rustc --edition 2024 --target x86_64-unknown-linux-musl -C target-cpu=x86-64-v3 \
-          --extern core_math_rs="$packaged/libcore_math_rs.rlib" -L dependency="$packaged" \
-          ${./tests/packaged/consumer.rs} -o "$TMPDIR/consumer"
-        "$TMPDIR/consumer"
-        bash ${./tests/core-math/notices.sh} ${qualificationSource} ${coreMathSource} | tee "$out/notices.txt"
-        bash ${./tests/core-math/check.sh} ${qualificationSource} ${coreMathSource} "$out" | tee "$out/summary.txt"
-      '';
+      checks.${system} = {
+        # The library for every ExNative target, at each target's baseline CPU.
+        # An rlib needs no linker; gcc builds and links libm's build script for
+        # the host.
+        targets = pkgs.runCommand "core_math_rs-targets" {
+          nativeBuildInputs = [ crossRust pkgs.gcc pkgs.coreutils pkgs.jq ];
+        } ''
+          set -o pipefail
+          ${cargoSetup}
+          cd ${librarySource}
+          mkdir -p "$out"
+          for target in ${pkgs.lib.escapeShellArgs exnativeTargets}; do
+            cargo build --target "$target" --release --lib --offline --frozen \
+              --message-format=json > "$TMPDIR/$target.jsonl"
+            jq -e 'select(.reason == "compiler-artifact" and .target.name == "core_math_rs")
+              | .filenames[] | select(endswith(".rlib"))' "$TMPDIR/$target.jsonl" >/dev/null
+            printf '%s: library built\n' "$target" | tee -a "$out/targets.txt"
+          done
+        '';
+
+        test = pkgs.runCommand "core_math_rs-test" {
+          nativeBuildInputs = tools;
+        } ''
+          set -o pipefail
+          ${cargoSetup}
+          mkdir -p "$out"
+          # The library builds for every ExNative target (checks.targets).
+          cp ${self.checks.${system}.targets}/targets.txt "$out/targets.txt"
+          packaged=${self.packages.${system}.default}/lib
+          rustc --edition 2024 --target x86_64-unknown-linux-musl -C target-cpu=x86-64-v3 \
+            --extern core_math_rs="$packaged/libcore_math_rs.rlib" -L dependency="$packaged" \
+            ${./tests/packaged/consumer.rs} -o "$TMPDIR/consumer"
+          "$TMPDIR/consumer"
+          bash ${./tests/core-math/notices.sh} ${qualificationSource} ${coreMathSource} | tee "$out/notices.txt"
+          bash ${./tests/core-math/check.sh} ${qualificationSource} ${coreMathSource} "$out" | tee "$out/summary.txt"
+        '';
+      };
 
       # The pinned toolchain and the C compiler, for focused checks while
       # editing (`nix develop -c cargo test --test known`); ./test stays the
