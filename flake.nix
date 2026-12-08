@@ -21,6 +21,10 @@
         rev = "4531625f19bbc37c122cb3a6d3084c00db98a70a";
         hash = "sha256-E5aNeIy3zis13JXYdGG+0vsoVwNYLWIs1CAfkZJacdo=";
       };
+      qualificationSource = pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./tests ];
+      };
       cargoSetup = ''
         export HOME="$TMPDIR"
         export CARGO_HOME="$TMPDIR/cargo"
@@ -48,7 +52,8 @@
       } ''
         ${cargoSetup}
         cd ${self}
-        RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --target x86_64-unknown-linux-musl \
+        # Keep complete metadata in the rlib for separately compiled consumers.
+        RUSTFLAGS="-C target-cpu=x86-64-v3 -Zembed-metadata=yes" cargo build --target x86_64-unknown-linux-musl \
           --release --lib --offline --frozen --message-format=json > "$TMPDIR/artifacts.jsonl"
         library=$(jq -er 'select(.reason == "compiler-artifact" and .target.name == "core_math_rs")
           | .filenames[] | select(endswith(".rlib"))' "$TMPDIR/artifacts.jsonl")
@@ -67,8 +72,13 @@
         set -o pipefail
         ${cargoSetup}
         mkdir -p "$out"
-        bash ${./tests/core-math/notices.sh} ${self} ${coreMathSource} | tee "$out/notices.txt"
-        bash ${./tests/core-math/check.sh} ${self} ${coreMathSource} "$out" | tee "$out/summary.txt"
+        packaged=${self.packages.${system}.default}/lib
+        rustc --edition 2024 --target x86_64-unknown-linux-musl -C target-cpu=x86-64-v3 \
+          --extern core_math_rs="$packaged/libcore_math_rs.rlib" -L dependency="$packaged" \
+          ${./tests/packaged/consumer.rs} -o "$TMPDIR/consumer"
+        "$TMPDIR/consumer"
+        bash ${./tests/core-math/notices.sh} ${qualificationSource} ${coreMathSource} | tee "$out/notices.txt"
+        bash ${./tests/core-math/check.sh} ${qualificationSource} ${coreMathSource} "$out" | tee "$out/summary.txt"
       '';
 
       apps.${system}.benchmark = {
