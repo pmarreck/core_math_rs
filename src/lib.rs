@@ -100,19 +100,48 @@ pub(crate) fn nearest_i64(y: f64) -> i64 {
         .wrapping_sub(0x4338000000000000) as i64
 }
 
-/// The C's `asdouble(asuint64(x) & ~((1 << k) - 1))` for a positive `x` in
-/// [2^(52-k), 2^(53-k)), where the ulp is 2^-k: `x` with its fraction
-/// cleared, the same bits as the C.
+/// The negation of the C's `asdouble(asuint64(x) & ~((1 << k) - 1))`, for a
+/// positive `x` in [2^(52-k), 2^(53-k)), where the ulp is 2^-k: `-x` with
+/// its fraction cleared, the same bits as the C but the sign. A caller
+/// computing `t = that - c` writes `-c - neg_clear_fraction(x, k)`, which is
+/// exact and the same.
 ///
 /// GCC clears the bits in the vector register (`vandpd`, one cycle). LLVM
 /// does so only for a value with no other use, and `x` also gives the table
 /// indices, so it moves `x` to a general register and back, about seven
-/// cycles on the critical path of cosh, sinh and tanh. `|x|`, equal to `x`
-/// here, is a value of its own: LLVM masks it with `vandpd`.
+/// cycles on the critical path of cosh, sinh and tanh. `-x` is a value of
+/// its own, and its mask needs the sign constant, not the absolute-value
+/// one: when the two masks share a constant, LLVM may load it into a
+/// register in the integer domain (`vpbroadcastq`, `vpand`), and each
+/// crossing between the integer and floating-point domains costs a cycle on
+/// Zen 2. `-x` gets `vxorpd` and `vandpd`.
 #[inline(always)]
-pub(crate) fn clear_fraction(x: f64, k: u32) -> f64 {
-    f64::from_bits(x.abs().to_bits() & !((1u64 << k) - 1))
+pub(crate) fn neg_clear_fraction(x: f64, k: u32) -> f64 {
+    f64::from_bits((-x).to_bits() & !((1u64 << k) - 1))
 }
+
+// Comparing as doubles. The first test of cosh, sinh, tanh and atanh, and
+// the first two of tan, compare x or |x| as a double where the C compares
+// its bits as an integer. They take the same branches: the bits of a NaN
+// exceed every threshold, so it fails the C's `<` tests and passes its `>`
+// and `>=` ones, and as a double it fails every comparison, so where the
+// C's test passes for a NaN the Rust one is `!(ax < T)` or tests for NaN.
+//
+// The reason is the domain of the vector operations that make |x| or -x. An
+// x86 bitwise operation on a vector register runs in the integer domain
+// (`vpand`, `vpxor`) or the floating-point one (`vandpd`, `vxorpd`), and on
+// Zen 2 each crossing between them costs a cycle. LLVM chooses the domain
+// from the instructions around the operation, and moving the bits of x or
+// |x| to a general register for the first comparison led it to `vpand` or
+// `vpxor` at the start of the critical path, two cycles more than the
+// `vandpd` GCC uses. A first comparison as a double keeps the
+// floating-point domain.
+//
+// The later tests stay integer comparisons, as in the C. Where the
+// benchmark's inputs make a branch unpredictable (|x| > 5 in cosh and sinh,
+// |x| < 1/4 in atanh), comparing as a double there cost 8-16% of
+// throughput, most likely because the integer comparison runs on otherwise
+// idle units and so resolves a mispredicted branch sooner.
 
 /// A binary64 value from its bits: Rust has no hexadecimal float literal,
 /// and CORE-MATH's constants are written as such.

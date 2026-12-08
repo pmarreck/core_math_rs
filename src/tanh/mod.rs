@@ -100,27 +100,31 @@ pub fn tanh(x: f64) -> f64 {
     // 2*exp(-2*|x|)/(1 + exp(-2*|x|)) becomes small and we can use less
     // precise formula for exponential.
     let ax = x.abs();
-    let aix = ax.to_bits();
+    // The first test compares |x| as a double, the later ones its bits as
+    // integers, as the C (see "Comparing as doubles" in lib.rs).
     // for |x| >= 0x1.30fc1931f09cap+4, tanh(x) rounds to +1 or -1 to nearest,
     // this avoid a spurious overflow in the computation of v0 below
-    if aix >= 0x40330fc1931f09ca {
-        if aix > 0x7ff0000000000000 {
+    // One unordered comparison, which a NaN passes as it passes the C's test.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
+    if !(ax < b(0x40330fc1931f09ca)) {
+        if ax.is_nan() {
             return x + x; // nan
         }
         let f = 1.0f64.copysign(x);
-        if aix == 0x7ff0000000000000 {
+        if ax == f64::INFINITY {
             return f;
         }
         let df = f64::copysign(b(0x3c80000000000000), x);
         return f - df;
     }
+    let aix = ax.to_bits();
     const S: f64 = -b(0x40c71547652b82fe);
     let v0 = fma(ax, S, b(0x4188000004000000));
     let jt = v0.to_bits();
     // (the portable branch of the C; the x86 one does the same with SSE)
     // |x| < 0x1.30fc1931f09cap+4 puts v0 in [2^25, 2^26): its low 27 bits are
-    // its fraction (crate::clear_fraction).
-    let t = crate::clear_fraction(v0, 27) - b(0x4188000000000000);
+    // its fraction (crate::neg_clear_fraction).
+    let t = b(0xc188000000000000) - crate::neg_clear_fraction(v0, 27);
     let i1 = ((jt >> 27) & 0x3f) as usize;
     let i0 = ((jt >> 33) & 0x3f) as usize;
     let ie = ((jt << 13) as i64) >> 52;

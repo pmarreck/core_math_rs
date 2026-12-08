@@ -90,12 +90,13 @@ pub fn sinh(x: f64) -> f64 {
     let jt = v0.to_bits();
     // (the portable branch of the C; the x86 one does the same with SSE)
     // Where t is used, |x| <= 710.5 puts v0 in [2^26, 2^27): its low 26 bits
-    // are its fraction (crate::clear_fraction).
-    let t = crate::clear_fraction(v0, 26) - b(0x4198000000000000);
-    let aix = ax.to_bits();
-    if aix < 0x3fd0000000000000 {
+    // are its fraction (crate::neg_clear_fraction).
+    let t = b(0xc198000000000000) - crate::neg_clear_fraction(v0, 26);
+    // The first test compares |x| as a double, the later ones its bits as
+    // integers, as the C (see "Comparing as doubles" in lib.rs).
+    if ax < b(0x3fd0000000000000) {
         // |x| < 0x1p-2
-        if aix < 0x3e57137449123ef7 {
+        if ax < b(0x3e57137449123ef7) {
             // |x| < x0 = 0x1.7137449123ef7p-26
             // We have underflow exactly when 0 < |x| < 2^-1022:
             // for RNDU, sinh(2^-1022-2^-1074) would round to 2^-1022-2^-1075
@@ -125,6 +126,7 @@ pub fn sinh(x: f64) -> f64 {
         }
         return as_sinh_zero(x);
     }
+    let aix = ax.to_bits();
     if aix > 0x408633ce8fb9f87d {
         // |x| >~ 710.47586
         if aix >= 0x7ff0000000000000 {

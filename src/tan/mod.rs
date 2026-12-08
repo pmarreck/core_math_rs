@@ -191,12 +191,11 @@ fn tan_fast(x: f64) -> (f64, f64, f64) {
 
 /// The correctly rounded tangent of `x` (`cr_tan` of CORE-MATH).
 pub fn tan(x: f64) -> f64 {
-    let t = x.to_bits();
-    let e = (t >> 52) & 0x7ff;
-
-    if e == 0x7ff {
+    // x and |x| are compared as doubles where the C compares their bits (see
+    // "Comparing as doubles" in lib.rs).
+    if !x.is_finite() {
         // NaN, +Inf and -Inf.
-        if (t << 1) == 0x7ffu64 << 53 {
+        if x.is_infinite() {
             return f64::NAN; // `x - x` of the C: the invalid exception is dropped
         }
         return x + x; // NaN
@@ -204,8 +203,7 @@ pub fn tan(x: f64) -> f64 {
 
     // Now x is a regular number. For |x| <= 0x1.d12ed0af1a27ep-27, tan(x)
     // rounds to x (to nearest).
-    let ux = t & 0x7fffffffffffffff;
-    if ux <= 0x3e4d12ed0af1a27e {
+    if x.abs() <= b(0x3e4d12ed0af1a27e) {
         if x == 0.0 {
             return x;
         }

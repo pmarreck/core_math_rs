@@ -83,12 +83,13 @@ pub fn cosh(x: f64) -> f64 {
     let jt = v0.to_bits();
     // (the portable branch of the C; the x86 one does the same with SSE)
     // Where t is used, |x| <= 710.5 puts v0 in [2^26, 2^27): its low 26 bits
-    // are its fraction (crate::clear_fraction).
-    let t = crate::clear_fraction(v0, 26) - b(0x4198000000000000);
-    let aix = ax.to_bits();
-    if aix < 0x3fc0000000000000 {
+    // are its fraction (crate::neg_clear_fraction).
+    let t = b(0xc198000000000000) - crate::neg_clear_fraction(v0, 26);
+    // The first test compares |x| as a double, the later ones its bits as
+    // integers, as the C (see "Comparing as doubles" in lib.rs).
+    if ax < b(0x3fc0000000000000) {
         // |x| < 0.125
-        if aix < 0x3e50000000000000 {
+        if ax < b(0x3e50000000000000) {
             // |x| < 0x1p-26
             return fma(ax, b(0x3c80000000000000), 1.0);
         }
@@ -118,6 +119,7 @@ pub fn cosh(x: f64) -> f64 {
         return as_cosh_zero(x);
     }
 
+    let aix = ax.to_bits();
     // treat large values apart to avoid a spurious invalid exception
     if aix > 0x408633ce8fb9f87d {
         // |x| > 0x1.633ce8fb9f87dp+9

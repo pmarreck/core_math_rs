@@ -125,19 +125,23 @@ pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 /// the canonical `f64::NAN`.
 pub fn atanh(x: f64) -> f64 {
     let ax = x.abs();
-    let aix = ax.to_bits();
-    if aix >= 0x3ff0000000000000 {
+    // The first test compares |x| as a double, the later ones its bits as
+    // integers, as the C (see "Comparing as doubles" in lib.rs).
+    // One unordered comparison, which a NaN passes as it passes the C's test.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
+    if !(ax < 1.0) {
         // |x| >= 1
-        if aix == 0x3ff0000000000000 {
+        if ax == 1.0 {
             // |x| = 1 (the C's copysign(1, x) / 0.0)
             return 1.0f64.copysign(x) / 0.0;
         }
-        if aix > 0x7ff0000000000000 {
+        if ax.is_nan() {
             return x + x; // nan
         }
         return f64::NAN;
     }
 
+    let aix = ax.to_bits();
     if aix < 0x3fd0000000000000 {
         // |x| < 0x1p-2
         // atanh(x) rounds to x to nearest for |x| < 0x1.d12ed0af1a27fp-27

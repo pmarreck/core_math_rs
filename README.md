@@ -89,9 +89,15 @@ port; do not simplify.
   a double in a general register, moving the value out and back, about three
   cycles each way; GCC stays in the vector register (`vandpd`, `vpaddq`). On a
   critical path, write the operation in a form LLVM keeps in the vector
-  register, with the same bits: `crate::clear_fraction` masks `|x|`, a value
-  with no other use, to clear a fraction; a multiplication by 2^k adds to the
-  exponent of a normal result (`scale` in exp). Keep the integer operations of rare cases out of the hot function too:
+  register, with the same bits: `crate::neg_clear_fraction` masks `-x`, a
+  value with no other use, to clear a fraction; a multiplication by 2^k adds
+  to the exponent of a normal result (`scale` in exp). In the vector register
+  too, LLVM may give a mask or a negation the integer domain (`vpand`,
+  `vpxor`), a cycle more each way on Zen 2 than GCC's `vandpd`; it did for
+  `|x|` when its bits also went to a general register for the comparisons,
+  so cosh, sinh, tanh, atanh and tan compare it as a double ("Comparing as
+  doubles" in `src/lib.rs`). Keep the integer operations of rare cases out of
+  the hot function too:
   otherwise LLVM may merge every result in a general register (exp leaves them
   to its cold `cr_exp`). Each such change needs the oracle to agree.
 - **Cold paths.** The C marks some accurate paths `cold`; where the Rust compiler inlines one into the fast path and the fast path then pays register saves on every call (`log10`), mark it `#[inline(never)]`. This changes no result.
