@@ -313,11 +313,8 @@ fn compare(case: &Case) {
     let worst_cases = environment("CORE_MATH_WORST_CASES")
         .join(case.name)
         .join(format!("{}.wc", case.name));
-    let work = std::env::temp_dir().join(format!(
-        "exnative-math-{}-{}",
-        case.name,
-        std::process::id()
-    ));
+    let work =
+        std::env::temp_dir().join(format!("core-math-rs-{}-{}", case.name, std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let stride = case.port.arity();
 
@@ -503,7 +500,7 @@ fn same(a: u64, b: u64) -> bool {
 #[test]
 fn chatty_c_does_not_disturb_the_results() {
     let oracle = environment("CORE_MATH_CHATTY_ORACLE");
-    let work = std::env::temp_dir().join(format!("exnative-math-chatty-{}", std::process::id()));
+    let work = std::env::temp_dir().join(format!("core-math-rs-chatty-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let mut rng = Rng(0x4348_4154_5459);
     let mut inputs: Vec<u64> = (0..100_000).map(|_| rng.next_u64()).collect();

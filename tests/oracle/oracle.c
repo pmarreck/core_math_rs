@@ -1,7 +1,7 @@
 /* Test-only oracle: CORE-MATH's own C, run on the inputs tests/oracle/main.rs
    sends, so the Rust port can be compared with it bit for bit. This program
-   is built only by the check that runs those tests; no program ExNative
-   emits contains it. The check writes functions.h from functions.txt: one
+   is built only by the check that runs those tests; the library never
+   contains it. The check writes functions.h from functions.txt: one
    FUNCTION1(name) or FUNCTION2(name) line per function, naming cr_name.
 
    oracle parse OUT   reads a CORE-MATH worst-case file (hexadecimal floats,

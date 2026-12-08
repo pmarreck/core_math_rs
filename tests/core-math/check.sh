@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# The core_math_rs crate against CORE-MATH's own C (decision 0007 and its
-# successor on correctly rounded math), run by the exnativeMath check.
+# The core_math_rs crate against CORE-MATH's own C, run by the flake's check
+# (./test).
 # Usage: check.sh CRATE_DIR CORE_MATH_SOURCE OUT_DIR
 #
-# 1. The crate is formatted and clippy-clean.
+# 1. The crate is formatted and clippy-clean, and src/fma.rs is its only
+#    fused multiply-add (no other file calls mul_add).
 # 2. CORE-MATH's C for every function in tests/oracle/functions.txt is built (tests only; no program
 #    contains it) with -O2 -ffp-contract=off -fno-fast-math and the FMA
 #    instruction, and the crate's tests compare the ports with it bit for bit
 #    on its worst cases, the special values and 12 million random inputs each
-#    (crates/core_math_rs/tests/oracle.rs), twice: with the FMA instruction
+#    (tests/oracle/main.rs), twice: with the FMA instruction
 #    and with libm::fma in its place. Both must pass, say which of the two
 #    they ran, and produce the same digest of every result.
 # 3. Controls: the same tests, run on a copy of the crate with one table
@@ -32,6 +33,17 @@ chmod -R u+w "$work/crate"
 cd "$work/crate"
 cargo fmt --check
 cargo clippy --offline --frozen --all-targets -- -D warnings
+# fused_multiply_adds DIR: the files under DIR/src other than src/fma.rs that
+# call mul_add, one per line (nothing when the crate keeps every fused
+# multiply-add in src/fma.rs).
+fused_multiply_adds() { grep -rlE '\bmul_add\b' "$1/src" | grep -vx "$1/src/fma.rs" || true; }
+stray=$(fused_multiply_adds "$work/crate")
+[[ -z $stray ]] || die "mul_add outside src/fma.rs: $stray"
+# Its control: a mul_add added elsewhere must be found.
+mkdir -p "$work/control-fma-scan/src"
+printf 'fn f(a: f64) -> f64 { a.mul_add(a, a) }\n' >"$work/control-fma-scan/src/stray.rs"
+[[ -n $(fused_multiply_adds "$work/control-fma-scan") ]] || die 'control fma-scan: a stray mul_add went unnoticed'
+printf 'control fma-scan fails as it should: %s\n' "$(fused_multiply_adds "$work/control-fma-scan")"
 
 # CORE-MATH's C, as an oracle.
 # Fortified, as the Nix compiler builds C by default, wherever this runs: a

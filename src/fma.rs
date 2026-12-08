@@ -7,10 +7,10 @@
 //!
 //! Where the target has a fused multiply-add instruction (x86-64-v3 and
 //! arm64) this is that instruction. Elsewhere (baseline x86-64, WebAssembly)
-//! `f64::mul_add` would call the platform C library's `fma`, which the
-//! decision on portable math rules out, so it is the software `libm::fma`,
-//! which is exactly rounded too. This is the only file that calls `mul_add`
-//! (tests/portable-math/scan.sh makes that one exception).
+//! `f64::mul_add` would call the platform C library's `fma`, which this pure
+//! Rust crate does not depend on, so it is the software `libm::fma`, which is
+//! exactly rounded too. This is the only file that calls `mul_add`; the check
+//! (tests/core-math/check.sh) fails on any other call.
 
 /// Whether [`fma`] is the hardware instruction rather than `libm::fma`.
 pub const HARDWARE_FMA: bool = cfg!(any(target_feature = "fma", target_arch = "aarch64"));

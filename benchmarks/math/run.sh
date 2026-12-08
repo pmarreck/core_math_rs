@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The math benchmark: each ported function of the core_math_rs crate against
 # CORE-MATH's C at the pinned revision, on this host (not in the Nix sandbox:
-# a cached derivation is not a measurement). Run it as ./bm math.
+# a cached derivation is not a measurement). Run it as ./bm.
 # Usage: run.sh CRATE_DIR CORE_MATH_SOURCE PERF_C VENDOR_DIR [options]
 #   --json FILE        write the raw samples, CPU sets, CPU model, flags and
 #                      digests to FILE (default: core_math_rs-bench.json)
@@ -15,9 +15,9 @@
 # usual domain generated before timing (src/generic/NAME/random_under_test.h),
 # reciprocal throughput (independent calls) and latency (each call's input
 # depends on the previous result, accu = f(x + 0 * accu)), after a warm-up.
-# C: -O3 -march=x86-64-v3 -ffp-contract=off -fno-fast-math. Rust: the programs'
-# --fast profile (opt-level 3, codegen-units 1, fat LTO, target-cpu x86-64-v3)
-# and the default program profile (opt-level s, the same otherwise).
+# C: -O3 -march=x86-64-v3 -ffp-contract=off -fno-fast-math. Rust: opt-level 3
+# (codegen-units 1, fat LTO, target-cpu x86-64-v3) and opt-level s (the same
+# otherwise; ExNative's default profile for the programs it builds).
 # Every case checks that C and Rust produce identical digests of the results
 # on the timed inputs, and fails otherwise.
 set -euo pipefail
@@ -33,12 +33,12 @@ while (($#)); do
         --count) count=$2; shift 2 ;;
         --repeat) repeat=$2; shift 2 ;;
         --jobs) jobs=$2; shift 2 ;;
-        *) echo "bm math: unknown option $1" >&2; exit 2 ;;
+        *) echo "bm: unknown option $1" >&2; exit 2 ;;
     esac
 done
-((samples >= 9)) || { echo 'bm math: at least 9 samples' >&2; exit 2; }
+((samples >= 9)) || { echo 'bm: at least 9 samples' >&2; exit 2; }
 json=$(realpath -m -- "$json")
-die() { printf 'bm math: %s\n' "$*" >&2; exit 1; }
+die() { printf 'bm: %s\n' "$*" >&2; exit 1; }
 
 # Domains (bits of the low and high end) of CORE-MATH's random_under_test.h; a
 # function of two arguments has two (the first and the second argument).

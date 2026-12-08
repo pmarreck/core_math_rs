@@ -136,7 +136,7 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
 - Benchmark: `./bm [--json FILE] [--functions a,b] [--samples N]
   [--count N] [--repeat M] [--jobs 12]`. It follows CORE-MATH's `perf.sh`:
   fixed-seed inputs of each function's usual domain, throughput and latency,
-  C against Rust at opt-level 3 and at the programs' default profile, on one
+  C against Rust at opt-level 3 and at opt-level s, on one
   core and on 12, with identical result digests required. The target is Rust
   within 10% of C. A ratio above 1.10 outside the spread needs its cause found
   in the assembly (bounds checks, saturating casts, missed inlining) before

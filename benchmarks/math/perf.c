@@ -1,5 +1,5 @@
 /* The timing program of the math benchmark (run.sh), the C side of
-   crates/exnative-math/examples/perf.rs, which mirrors it operation for
+   examples/perf.rs, which mirrors it operation for
    operation: the same fixed-seed inputs from a function's usual domain
    (CORE-MATH's src/generic/NAME/random_under_test.h), generated before the
    timing, and the same loops as CORE-MATH's support/perf_common.h
