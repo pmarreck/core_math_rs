@@ -122,6 +122,29 @@ check compares with MPFR's (`fetestexcept` after `feclearexcept`, with the C
 built so that the compiler keeps its flags). errno belongs in an optional C
 ABI layer (`cr_exp` and so on) that sets it from the status, as the C does.
 
+### Flags for C callers
+
+The Rust API returns the status as a value, because Rust cannot promise what
+the hardware flags hold after a Rust call. A C caller of the C ABI layer
+expects what the C gives: `fetestexcept` after `cr_exp` shows exactly the
+flags the C would raise, and `fesetround` selects the mode. The layer can
+give both with a few instructions of inline assembly per call. LLVM treats
+inline assembly as opaque, so it cannot drop or reorder it:
+
+1. Read the floating-point control and status register (MXCSR on x86-64,
+   FPCR and FPSR on aarch64). Its rounding mode selects the Rust function
+   (`exp_with::<Upward>` and so on), and its flags are saved.
+2. Pass the input out through that assembly, so the computation cannot move
+   ahead of step 1. Compute the result and its status.
+3. Pass the result and the status into a second assembly block, so the
+   computation finishes first. That block writes the saved flags back, which
+   drops any spurious flags the Rust code raised, and adds the status's
+   flags. Then set errno from the status.
+
+The check calls the layer from C and compares the result, `fetestexcept` and
+errno with the C's, in all four modes. Ask ExNative whether it needs the
+hardware flags or only the returned status before building the layer.
+
 ### The oracle, per format
 
 - binary16 and bfloat16 have 65,536 inputs: every function is checked
