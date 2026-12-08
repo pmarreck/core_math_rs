@@ -182,3 +182,19 @@ latency than GCC's: cosh +4.0%, acosh +3.0%, tanh +1.3%, tan +17.6%, atanh
 Separately, on baseline x86-64 without SSE4.1, exp's `round_ties_even` can
 lower to a call into the C library. That predates this work and is not
 measured here.
+
+### Full runs of the pinned commit (2026-12-08, late morning)
+
+`./bm` on ba92d38, the commit ExNative pins, ran from 10:10 while a rebuild
+of the check was also running on most of the same cores (load 10 to 36). Even
+so, every case was within 2% of the C at opt-level 3, on one core and on 12,
+with matching digests.
+
+It ran again at 10:25 on d5f406e, whose code is identical to ba92d38 (only
+the check's output changed), starting at load 8.5 (other work raised it to
+21 by the end). At opt-level 3, the largest ratios to the C are 1.02: acosh
+latency on one and 12 cores, sin throughput on one core, cos latency on 12.
+49 of the 80 cases are below 1.00, atan2 is at 0.75 to 0.87, and every
+digest matches. Both runs are within the 10% bar with a wide margin; the
+raw samples are in `.evidence/bench/20261208-ba92d38-final.json` and
+`20261208-d5f406e-quiet.json` (kept locally, not in the repository).
