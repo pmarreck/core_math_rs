@@ -1,0 +1,18 @@
+[package]
+name = "core_math_rs"
+version = "0.1.0"
+edition = "2024"
+description = "Correctly rounded binary64 math functions ported from CORE-MATH"
+repository = "https://github.com/pmarreck/core_math_rs"
+license = "MIT"
+publish = false
+
+[dependencies]
+# Only for libm::fma, on targets without a fused multiply-add instruction
+# (src/fma.rs). The version is the one the runtime locks.
+libm = "=0.2.16"
+
+
+[lints.cargo]
+# libm is used only where there is no hardware FMA (src/fma.rs).
+unused_dependencies = "allow"

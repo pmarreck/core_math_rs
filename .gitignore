@@ -1,0 +1,9 @@
+/target/
+/result
+/result-*
+/.build-work/
+/.evidence/
+/.codescan/
+/inbox/
+/HANDOFF-*
+/core_math_rs-bench.json

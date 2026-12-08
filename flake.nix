@@ -1,0 +1,68 @@
+{
+  description = "Rust port of CORE-MATH binary64 functions";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay/ea2084066e0f3fed86a76a2654658ed2eb998046";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { self, nixpkgs, rust-overlay }:
+    let
+      system = "x86_64-linux";
+      pkgs = import nixpkgs { inherit system; overlays = [ rust-overlay.overlays.default ]; };
+      rust = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
+      vendor = pkgs.rustPlatform.importCargoLock { lockFile = ./Cargo.lock; };
+      coreMathSource = pkgs.fetchgit {
+        name = "source";
+        url = "https://gitlab.inria.fr/core-math/core-math.git";
+        rev = "4531625f19bbc37c122cb3a6d3084c00db98a70a";
+        hash = "sha256-E5aNeIy3zis13JXYdGG+0vsoVwNYLWIs1CAfkZJacdo=";
+      };
+      cargoSetup = ''
+        export HOME="$TMPDIR"
+        export CARGO_HOME="$TMPDIR/cargo"
+        export CARGO_TARGET_DIR="$TMPDIR/target"
+        mkdir -p "$CARGO_HOME"
+        cat > "$CARGO_HOME/config.toml" <<'TOML'
+        [source.crates-io]
+        replace-with = "vendored"
+        [source.vendored]
+        directory = "${vendor}"
+        TOML
+      '';
+      tools = [ rust pkgs.gcc pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.gnused pkgs.diffutils ];
+    in {
+      packages.${system}.default = pkgs.runCommand "core_math_rs-0.1.0" {
+        nativeBuildInputs = tools ++ [ pkgs.jq ];
+      } ''
+        ${cargoSetup}
+        cd ${self}
+        RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --target x86_64-unknown-linux-musl \
+          --release --lib --offline --frozen --message-format=json > "$TMPDIR/artifacts.jsonl"
+        library=$(jq -er 'select(.reason == "compiler-artifact" and .target.name == "core_math_rs")
+          | .filenames[] | select(endswith(".rlib"))' "$TMPDIR/artifacts.jsonl")
+        install -Dm644 "$library" "$out/lib/libcore_math_rs.rlib"
+        jq -r 'select(.reason == "compiler-artifact" and .target.name == "libm")
+          | .filenames[] | select(endswith(".rlib"))' "$TMPDIR/artifacts.jsonl" |
+          while IFS= read -r dependency; do
+            install -Dm644 "$dependency" "$out/lib/''${dependency##*/}"
+          done
+        install -Dm644 LICENSE "$out/share/doc/core_math_rs/LICENSE"
+      '';
+
+      checks.${system}.test = pkgs.runCommand "core_math_rs-test" {
+        nativeBuildInputs = tools;
+      } ''
+        set -o pipefail
+        ${cargoSetup}
+        mkdir -p "$out"
+        bash ${./tests/core-math/notices.sh} ${self} ${coreMathSource} | tee "$out/notices.txt"
+        cd ${self}
+        cargo test --lib --offline --frozen
+      '';
+
+    };
+}
