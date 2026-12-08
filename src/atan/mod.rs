@@ -25,6 +25,7 @@
 //
 // ExNative translated this file into Rust from src/binary64/atan/atan.c of
 // CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
+// Source map: `fasttwosum` is atan.c lines 43-47; `adddd` is lines 49-53; `muldd_acc` is lines 55-59; `polydd` is lines 61-72; `C64` is `c` (lines 147-155, `C` in tables.rs) rotated so that a mask indexes it; `atan` is cr_atan, lines 231-286. The tables are in tables.rs and the accurate path `as_atan_refine2` (lines 160-229) in refine.rs.
 
 //! Correctly rounded arctangent of a binary64 value: the fast path.
 
@@ -35,6 +36,20 @@ use crate::b;
 use crate::fma::fma;
 use refine::as_atan_refine2;
 use tables::{A, C};
+
+/// `C` rotated into 64 rows: row `(i + 2030) & 63` holds `C[i]`, so that
+/// `C64[(at >> 51) & 63]` is the C's `c[(at >> 51) - 2030]` for
+/// 1 <= i <= 30. The mask proves the index in bounds, where `C[i]` would be
+/// checked on every call; the C indexes without a check.
+const C64: [[u16; 3]; 64] = {
+    let mut rotated = [[0u16; 3]; 64];
+    let mut i = 0;
+    while i < C.len() {
+        rotated[(i + 2030) & 63] = C[i];
+        i += 1;
+    }
+    rotated
+};
 
 /// `fasttwosum` of CORE-MATH: the sum and its rounding error, for |x| >= |y|.
 pub(super) fn fasttwosum(x: f64, y: f64) -> (f64, f64) {
@@ -88,8 +103,8 @@ pub fn atan(x: f64) -> f64 {
     let t = x.to_bits();
     // `at` encodes |x|.
     let at = t & (!0u64 >> 1);
-    // -2030 <= i <= 2065
-    let mut i = (at >> 51) as i64 - 2030;
+    // The C's i = (at >> 51) - 2030 (-2030 <= i <= 2065) is used only as the
+    // index of `c`, taken from `C64` below.
     if at < 0x3f7b21c475e6362a {
         // |x| < 0x1.b21c475e6362ap-8
         if at == 0 {
@@ -137,12 +152,13 @@ pub fn atan(x: f64) -> f64 {
         h = -1.0 / x;
     } else {
         // now 0x1.b21c475e6362ap-8 <= |x| <= 0x1.2ded8e34a9035p+7 thus 1<=i<=30
+        // for the C's i, which indexes c
         let u = t & (!0u64 >> 13);
         let ut = u >> (51 - 16);
         let ut2 = (ut * ut) >> 16;
-        let row = &C[i as usize];
-        i = ((((row[0] as u64) << 16) + ut * (row[1] as u64) - ut2 * (row[2] as u64)) >> (16 + 9))
-            as i64;
+        let row = &C64[((at >> 51) & 63) as usize];
+        let i = ((((row[0] as u64) << 16) + ut * (row[1] as u64) - ut2 * (row[2] as u64))
+            >> (16 + 9)) as i64;
         let sign = 1.0f64.copysign(x);
         let ta = sign * A[i as usize][0];
         let id = sign * (i as f64);
