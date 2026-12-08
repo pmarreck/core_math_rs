@@ -21,6 +21,12 @@
         rev = "4531625f19bbc37c122cb3a6d3084c00db98a70a";
         hash = "sha256-E5aNeIy3zis13JXYdGG+0vsoVwNYLWIs1CAfkZJacdo=";
       };
+      # The library's own files: a change to the documentation or the plan
+      # rebuilds neither the library nor its check.
+      librarySource = pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./LICENSE ];
+      };
       qualificationSource = pkgs.lib.fileset.toSource {
         root = ./.;
         fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./tests ];
@@ -51,7 +57,7 @@
         nativeBuildInputs = tools ++ [ pkgs.jq ];
       } ''
         ${cargoSetup}
-        cd ${self}
+        cd ${librarySource}
         # Keep complete metadata in the rlib for separately compiled consumers.
         RUSTFLAGS="-C target-cpu=x86-64-v3 -Zembed-metadata=yes" cargo build --target x86_64-unknown-linux-musl \
           --release --lib --offline --frozen --message-format=json > "$TMPDIR/artifacts.jsonl"
@@ -80,6 +86,13 @@
         bash ${./tests/core-math/notices.sh} ${qualificationSource} ${coreMathSource} | tee "$out/notices.txt"
         bash ${./tests/core-math/check.sh} ${qualificationSource} ${coreMathSource} "$out" | tee "$out/summary.txt"
       '';
+
+      # The pinned toolchain and the C compiler, for focused checks while
+      # editing (`nix develop -c cargo test --test known`); ./test stays the
+      # complete check.
+      devShells.${system}.default = pkgs.mkShell {
+        packages = tools ++ [ pkgs.jq ];
+      };
 
       apps.${system}.benchmark = {
         type = "app";
