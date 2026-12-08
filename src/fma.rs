@@ -1,0 +1,30 @@
+//! The one fused multiply-add of the crate.
+//!
+//! Every place the CORE-MATH C calls `__builtin_fma` calls [`fma`] here, and
+//! nothing else in the crate fuses a multiplication and an addition: Rust
+//! never contracts `a * b + c` by itself, so a multiplication and an addition
+//! written apart stay apart, as in the C compiled with `-ffp-contract=off`.
+//!
+//! Where the target has a fused multiply-add instruction (x86-64-v3 and
+//! arm64) this is that instruction. Elsewhere (baseline x86-64, WebAssembly)
+//! `f64::mul_add` would call the platform C library's `fma`, which the
+//! decision on portable math rules out, so it is the software `libm::fma`,
+//! which is exactly rounded too. This is the only file that calls `mul_add`
+//! (tests/portable-math/scan.sh makes that one exception).
+
+/// Whether [`fma`] is the hardware instruction rather than `libm::fma`.
+pub const HARDWARE_FMA: bool = cfg!(any(target_feature = "fma", target_arch = "aarch64"));
+
+/// `a * b + c` computed with a single rounding.
+#[cfg(any(target_feature = "fma", target_arch = "aarch64"))]
+#[inline(always)]
+pub(crate) fn fma(a: f64, b: f64, c: f64) -> f64 {
+    a.mul_add(b, c)
+}
+
+/// `a * b + c` computed with a single rounding.
+#[cfg(not(any(target_feature = "fma", target_arch = "aarch64")))]
+#[inline(always)]
+pub(crate) fn fma(a: f64, b: f64, c: f64) -> f64 {
+    libm::fma(a, b, c)
+}

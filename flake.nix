@@ -34,6 +34,14 @@
         TOML
       '';
       tools = [ rust pkgs.gcc pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.gnused pkgs.diffutils ];
+      benchmark = pkgs.writeShellApplication {
+        name = "core-math-benchmark";
+        runtimeInputs = tools ++ [ pkgs.jq pkgs.util-linux ];
+        text = ''
+          exec bash ${./benchmarks/math/run.sh} \
+            ${self} ${coreMathSource} ${./benchmarks/math/perf.c} ${vendor} "$@"
+        '';
+      };
     in {
       packages.${system}.default = pkgs.runCommand "core_math_rs-0.1.0" {
         nativeBuildInputs = tools ++ [ pkgs.jq ];
@@ -60,9 +68,12 @@
         ${cargoSetup}
         mkdir -p "$out"
         bash ${./tests/core-math/notices.sh} ${self} ${coreMathSource} | tee "$out/notices.txt"
-        cd ${self}
-        cargo test --lib --offline --frozen
+        bash ${./tests/core-math/check.sh} ${self} ${coreMathSource} "$out" | tee "$out/summary.txt"
       '';
 
+      apps.${system}.benchmark = {
+        type = "app";
+        program = "${benchmark}/bin/core-math-benchmark";
+      };
     };
 }

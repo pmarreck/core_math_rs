@@ -1,0 +1,146 @@
+# core_math_rs
+
+A pure Rust port of 20 binary64 transcendental functions from
+[CORE-MATH](https://core-math.gitlabpages.inria.fr/). The Rust code follows the
+pinned upstream operations and constants. The C code is built as a test oracle.
+
+[![Mechatron Prime CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fthelio-nixos.tail66c90.ts.net%2Fbadges%2Fcore_math_rs.json&style=for-the-badge)](https://thelio-nixos.tail66c90.ts.net/mechatron-prime/)
+
+Ported so far: `acos`, `acosh`, `asin`, `asinh`, `atan`, `atan2`, `atanh`, `cos`, `cosh`, `erf`, `erfc`, `exp`, `log`, `log10`, `log2`, `pow`, `sin`, `sinh`, `tan` and `tanh`.
+
+- Pinned CORE-MATH revision: `4531625f19bbc37c122cb3a6d3084c00db98a70a` of
+  `https://gitlab.inria.fr/core-math/core-math.git` (MIT). The pin lives in
+  `flake.nix` as `coreMathSource`.
+- The crate has no dependency except `libm` (for `fma` on targets without a
+  fused multiply-add instruction) and no `unsafe`.
+- CORE-MATH's C is never part of a program. It is built only by tests, as an
+  oracle.
+
+## Translation conventions
+
+A port follows the C operation for operation: same branch structure, same
+operand order, same constants. Where the C is correctly rounded, so is the
+port; do not simplify.
+
+- **Layout.** One directory per function: `mod.rs` (helpers and fast path),
+  `refine.rs` (accurate path; `accurate.rs` where the C calls it that),
+  `tables.rs` and, if needed, `refine_tables.rs` or another file for a table of
+  the accurate path (`accurate_tables.rs`, `log_tables.rs`); a header of the C
+  that the function includes becomes a file of its own (`atan2/tint.rs` is
+  `tint.h`). Each file maps to one C file. Keep files under 500 code lines (blank and
+  comment lines do not count); split tables rather than bypass the limit.
+- **Header.** Every file opens with CORE-MATH's copyright line and MIT notice,
+  verbatim from the C file, then `ExNative translated this file into Rust from
+  src/binary64/NAME/NAME.c of CORE-MATH at the pinned revision <rev>.`, then
+  `// Source map: ...` naming each Rust item and the C function and line range
+  it came from (`as_acos_refine is acos.c lines 292-431`). Upstream diffs are
+  mapped to our files through these lines.
+- **FMA.** `src/fma.rs` has the only fused multiply-add: `f64::mul_add` where
+  the target has FMA (`target_feature = "fma"` or arm64), `libm::fma`
+  elsewhere. Call `fma(a, b, c)` exactly where the C calls `__builtin_fma`.
+  Never fuse what the C keeps apart (Rust never contracts `a * b + c`, like the
+  C built with `-ffp-contract=off`), and never split what it fuses.
+  Keep fused operations centralized there.
+- **Constants.** Rust has no hex-float literal: write `b(0x3ff0000000000000)`
+  (`f64::from_bits`), with the C's literal in a comment where it helps.
+- **Integers.** Use `u64`/`i64`/`u128` as the C does. Where the C relies on
+  unsigned wraparound, write `wrapping_add`/`wrapping_sub` explicitly.
+- **Float to int.** Rust's `as` saturates, which adds compares and conditional
+  moves on the critical path. Plain `as` is fine off the hot path or where the
+  C's own bounds make truncation and saturation agree. On a hot path use
+  `nearest_i64(y)` (`lib.rs`), exact for |y| < 2^51 and equal to
+  `(int64_t)roundeven(y)`, with a comment citing the C line and the range.
+- **NaN.** NaN inputs return `x + x`, as in the C. Where the C returns `0./0.`
+  (platform-dependent sign) return `f64::NAN`. Tests compare NaN with any NaN.
+- **Dropped.** `errno`, floating-point exception flags, `volatile` overflow and
+  underflow tricks (return the value directly), `__builtin_expect`, `cold` and
+  `noinline` attributes, and SSE or inline-assembly branches (use the portable
+  branch of the C). `roundeven_finite` is `f64::round_ties_even`.
+- **Giving up.** Where the C prints a request to report an input and calls
+  `exit(1)` (`tint_tod` of `atan2`, on inputs of its own worst-case file at the
+  pinned revision), the port panics. The oracle build renames `printf` and
+  `exit` so that the C returns to the harness instead, which then requires the
+  port to panic on exactly those inputs (`aborts=N` in its report). `pow` gives
+  up the same way after its third phase ("Unexpected worst-case found"); no
+  input of the comparison reaches it (`aborts=0`).
+- **Partial writes.** Where the C writes only some fields of its destination
+  (`add_dint_11` of `pow` sets `hi`, `ex` and `sgn` and leaves `lo` as it was),
+  the port takes the destination's old value as an argument and keeps its `lo`.
+- **Unreachable tables.** A table that the fast path always decides before the
+  accurate path reads it (the `exceptions` of `cos` and of `tan`, which the
+  public function never reaches for some of their arguments) has a unit test
+  of the accurate path, `exceptions_are_rounded_correctly`, and a control in
+  `tests/core-math/check.sh` (`unit_control`) that changes one entry and
+  requires that test to fail.
+- **Missing initializers.** Where the C declares `T[4][17][3]` and gives fewer
+  entries (acosh's `LL`), the rest are zero: write the zeros.
+- **Long tables.** A table that does not fit in 500 code lines is written in parts, one file each (`tables_c_1.rs`, ...), and joined at compile time by `crate::join` in a file of its own (`tables_c.rs`); a missing or extra row fails the build.
+- **Cold paths.** The C marks some accurate paths `cold`; where the Rust compiler inlines one into the fast path and the fast path then pays register saves on every call (`log10`), mark it `#[inline(never)]`. This changes no result.
+- **Out-pointers** become returned tuples; `(ch, cl) = muldd(...)` reads the
+  old `cl` first, as the C passes it by value.
+- **Helpers.** Keep each function's own copy of `fasttwosum`, `muldd`, `polydd`
+  and the rest, even when two files look alike, unless the C is textually
+  identical. A later upstream diff then applies to one file cleanly.
+
+## Adding a function
+
+1. Port it under `src/NAME/` and export it from `src/lib.rs`.
+2. Add `NAME 1` (or `NAME 2` for two arguments) to `tests/oracle/functions.txt`.
+3. Add a `Case` in `tests/oracle/cases.rs`: the bits where the C changes branch
+   (`thresholds`), the domain (`positive`, `exponents`, `interval`) and an
+   `extra` generator (in `tests/oracle/extras.rs`) for anything special, such
+   as exp's subnormal scan or the arguments of a table of exceptional cases.
+   Add the name to `oracle_tests!` in `tests/oracle/main.rs`. For a function
+   of two arguments (`Port::Two`) the inputs are pairs, the special inputs are
+   the product of a thinned list of special values, and `extra` pushes pairs.
+4. Add controls to `tests/core-math/check.sh`: one table constant changed by one
+   ulp, and one FMA replaced by a multiplication and an addition. Choose an FMA
+   whose split changes some output, or the control passes and the check
+   rejects it. Both must fail.
+5. Add the function to `examples/perf.rs` (and to `arity` there if it takes two
+   arguments) and its domain bits to `benchmarks/math/run.sh` (CORE-MATH's
+   `src/generic/NAME/random_under_test.h`; one domain per argument).
+6. Nothing else needs registering: the check names are generic.
+
+The oracle compares every line of `NAME.wc`, the special values, and 12 million
+fixed-seed random inputs, bit for bit, with the FMA instruction and with
+`libm::fma`; the two runs must have the same digest.
+
+## Taking an upstream change
+
+1. Diff `src/binary64/NAME/NAME.c` between the pinned revision and the new one.
+2. Map each changed line through the source-map comments to our file and port
+   it with the conventions above.
+3. Change `rev` and `hash` of `coreMathSource` in `flake.nix`.
+4. Run the check and the benchmark. The oracle confirms the bits; the
+   benchmark confirms the speed.
+
+## Running
+
+- Check: `nix build .#checks.x86_64-linux.test -L`. It runs clippy and
+  rustfmt, builds the C oracle (`-O2 -ffp-contract=off -fno-fast-math -mfma`),
+  compares every function with FMA on and off, and runs the controls.
+- Locally, with the toolchain and the vendored `libm` available:
+  `tests/core-math/check.sh CRATE_DIR CORE_MATH_SOURCE OUT_DIR`.
+- Benchmark: `./bm [--json FILE] [--functions a,b] [--samples N]
+  [--count N] [--repeat M] [--jobs 12]`. It follows CORE-MATH's `perf.sh`:
+  fixed-seed inputs of each function's usual domain, throughput and latency,
+  C against Rust at opt-level 3 and at the programs' default profile, on one
+  core and on 12, with identical result digests required. The target is Rust
+  within 10% of C. A ratio above 1.10 outside the spread needs its cause found
+  in the assembly (bounds checks, saturating casts, missed inlining) before
+  anything else. It runs on this host, not in the Nix sandbox, so rerun single
+  functions with a higher `--repeat` when the machine is busy.
+
+## Template tool
+
+The script that generated the tables from the C (hex floats to `b(0x...)`,
+brace-balanced initializers, line ranges) is not in the tree: it was a
+throwaway with machine-specific paths. Table text is plain data; copy it from
+the C and convert hex floats with any exact tool, then let the oracle check
+catch mistakes.
+
+The initial package targets x86-64-v3 on Linux. Run `nix build` for the
+library and `./test` for the complete qualification check. See [INTENT.md](INTENT.md)
+and [PLAN.md](PLAN.md) for the scope and current work. The initial port still
+inherits the two abort cases documented above. The public API is under development.
