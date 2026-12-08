@@ -14,6 +14,12 @@
                        reads 64-bit native-endian binary64 bit patterns on
                        stdin (one per call, or two for a function of two
                        arguments); writes the bits of cr_NAME of each to OUT.
+   oracle evalm MODE NAME OUT
+                       the same with the hardware rounding mode set (fesetround)
+                       to MODE before the first call: nearest, upward,
+                       downward or towardzero. The C is built with
+                       -frounding-math, as upstream's Makefiles do, so that the
+                       compiler does not fold its arithmetic for round-to-nearest.
 
    The results go to the file OUT and nowhere else. The C of CORE-MATH may
    print to its standard output and error (atan2 does, and a fortified build
@@ -31,6 +37,7 @@
    that the C finishes its conversion: the port's approximation must be the
    result. */
 #define _POSIX_C_SOURCE 200809L
+#include <fenv.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <setjmp.h>
@@ -124,7 +131,21 @@ static uint64_t call(double (*f1)(double), double (*f2)(double, double), uint64_
   return r.u;
 }
 
-static int eval(const char *name) {
+/* The hardware rounding mode named MODE, or -1. */
+static int rounding_mode(const char *mode) {
+  if (strcmp(mode, "nearest") == 0) return FE_TONEAREST;
+  if (strcmp(mode, "upward") == 0) return FE_UPWARD;
+  if (strcmp(mode, "downward") == 0) return FE_DOWNWARD;
+  if (strcmp(mode, "towardzero") == 0) return FE_TOWARDZERO;
+  return -1;
+}
+
+static int eval(const char *mode, const char *name) {
+  if (mode != NULL) {
+    int m = rounding_mode(mode);
+    if (m < 0 || fesetround(m) != 0) die("cannot set the rounding mode");
+    if (fegetround() != m) die("the rounding mode did not stick");
+  }
   double (*f1)(double) = NULL;
   double (*f2)(double, double) = NULL;
 #define FUNCTION1(n) if (strcmp(name, #n) == 0) f1 = cr_##n;
@@ -153,8 +174,9 @@ int main(int argc, char **argv) {
   }
   if (argc == 3 && strcmp(argv[1], "parse") == 0) status = parse(1);
   else if (argc == 3 && strcmp(argv[1], "parse2") == 0) status = parse(2);
-  else if (argc == 4 && strcmp(argv[1], "eval") == 0) status = eval(argv[2]);
-  else die("usage: oracle parse OUT | oracle parse2 OUT | oracle eval NAME OUT");
+  else if (argc == 4 && strcmp(argv[1], "eval") == 0) status = eval(NULL, argv[2]);
+  else if (argc == 5 && strcmp(argv[1], "evalm") == 0) status = eval(argv[2], argv[3]);
+  else die("usage: oracle parse OUT | oracle parse2 OUT | oracle eval NAME OUT | oracle evalm MODE NAME OUT");
   if (fclose(results) != 0) die("write failed");
   return status;
 }

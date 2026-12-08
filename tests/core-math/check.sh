@@ -6,12 +6,16 @@
 # 1. The crate is formatted and clippy-clean, and src/fma.rs is its only
 #    fused multiply-add (no other file calls mul_add).
 # 2. CORE-MATH's C for every function in tests/oracle/functions.txt is built (tests only; no program
-#    contains it) with -O2 -ffp-contract=off -fno-fast-math and the FMA
-#    instruction, and the crate's tests compare the ports with it bit for bit
+#    contains it) with -O2 -ffp-contract=off -fno-fast-math -frounding-math
+#    (as upstream's Makefiles do, so that the compiler does not fold the C's
+#    arithmetic for round-to-nearest) and the FMA instruction, and the crate's tests compare the ports with it bit for bit
 #    on its worst cases, the special values and 12 million random inputs each
 #    (tests/oracle/main.rs), twice: with the FMA instruction
 #    and with libm::fma in its place. Both must pass, say which of the two
-#    they ran, and produce the same digest of every result.
+#    they ran, and produce the same digest of every result. exp_with, in each
+#    of the four rounding modes, is compared the same way with the C run
+#    under fesetround of that mode (oracle evalm): a line per mode, each
+#    required, without mismatches, and with the same digest in both runs.
 # 3. Controls: the same tests, run on a copy of the crate with one table
 #    constant changed by one ulp, one fused multiply-add replaced by a
 #    multiplication and a separate addition, or the libm crate's exp in place
@@ -91,7 +95,7 @@ printf 'control libm-without-arch fails as it should: libm is built with %s\n' "
 # CORE-MATH's C, as an oracle.
 # Fortified, as the Nix compiler builds C by default, wherever this runs: a
 # fortified build turns the C's printf into puts and __printf_chk and so on.
-cflags=(-O2 -ffp-contract=off -fno-fast-math -mfma -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3)
+cflags=(-O2 -ffp-contract=off -fno-fast-math -frounding-math -mfma -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3)
 mkdir "$work/oracle"
 objects=()
 while read -r f arity _; do
@@ -206,6 +210,7 @@ cmp -s "$work/control-unstable/kept.txt" "$work/control-unstable/expected.txt" |
 printf 'control unstable-log fails as it should: %s lines that change between runs found\n' "$found"
 
 digests=()
+rounding_modes=(nearest upward downward towardzero)
 for mode in fma libm; do
     if [[ $mode == fma ]]; then flags='-C target-feature=+fma' hardware=true
     else flags='' hardware=false; fi
@@ -228,12 +233,33 @@ for mode in fma libm; do
         fi
         digests+=("$mode $f ${line##* digest=}")
     done <tests/oracle/functions.txt
+    # exp in each rounding mode against the C run under fesetround of that
+    # mode: every mode ran, on 10 million random inputs and more, without a
+    # mismatch.
+    for rounding in "${rounding_modes[@]}"; do
+        line=$(grep -E "^oracle-compare-rounding exp mode=$rounding " "$log") || die "no comparison of exp in the $rounding mode ran with fma=$mode"
+        printf '  %s\n' "$line"
+        [[ $line == *" hardware_fma=$hardware "* ]] || die "exp in the $rounding mode ran with the wrong FMA: $line"
+        [[ $line == *' mismatches=0 '* ]] || die "exp in the $rounding mode has mismatches: $line"
+        total=$(sed -E 's/.* random=([0-9]+) .*/\1/' <<<"$line")
+        ((total >= 10000000)) || die "exp in the $rounding mode compared fewer than 10 million random inputs: $line"
+        digests+=("$mode exp-$rounding ${line##* digest=}")
+    done
+    # In round-to-nearest the mode-generic exp is the plain one: the same digest.
+    nearest=${digests[-4]}
+    plain=$(printf '%s\n' "${digests[@]}" | sed -n "s/^$mode exp //p")
+    [[ $nearest == "$mode exp-nearest $plain" ]] || die "exp_with::<Nearest> and exp differ in digest with fma=$mode: $nearest, $plain"
 done
 while read -r f _; do
     a=$(printf '%s\n' "${digests[@]}" | sed -n "s/^fma $f //p")
     b=$(printf '%s\n' "${digests[@]}" | sed -n "s/^libm $f //p")
     [[ -n $a && $a == "$b" ]] || die "$f: the FMA and libm::fma builds disagree ($a, $b)"
 done <tests/oracle/functions.txt
+for rounding in "${rounding_modes[@]}"; do
+    a=$(printf '%s\n' "${digests[@]}" | sed -n "s/^fma exp-$rounding //p")
+    b=$(printf '%s\n' "${digests[@]}" | sed -n "s/^libm exp-$rounding //p")
+    [[ -n $a && $a == "$b" ]] || die "exp in the $rounding mode: the FMA and libm::fma builds disagree ($a, $b)"
+done
 printf '%s\n' "${digests[@]}" >"$out/digests.txt"
 
 # Controls.
@@ -360,6 +386,19 @@ control pow-split-fma-exp pow_matches_core_math src/pow/fast.rs 'let zh = fma(LO
 control pow-split-fma-log pow_matches_core_math src/pow/fast.rs 'let z = fma(r, t, -1.0); // exact' 'let z = r * t - 1.0;'
 # (c) the harness pointed at a function that is not the port.
 control exp-wrong-function exp_matches_core_math tests/oracle/cases.rs 'port: Port::One(exp),' 'port: Port::One(libm::exp),'
+# (c2) the rounding modes of exp: each mode-dependent operation of the C, made wrong in one
+# directed mode, must be caught by exp_with in that mode against the C run under fesetround.
+# A rounding helper that moves the wrong way in downward mode.
+control rounding-downward-wrong-way exp_downward_matches_core_math_in_its_rounding_mode src/rounding.rs 'RoundingMode::Downward => e < 0.0,' 'RoundingMode::Downward => e > 0.0,'
+# Overflow giving infinity downward (the largest finite double), underflow giving zero upward (the
+# least subnormal), and 1 + x for tiny x as the plain sum (upward gives the double after 1).
+control exp-overflow-downward-infinity exp_downward_matches_core_math_in_its_rounding_mode src/exp/mod.rs 'return overflow::<R>(false);' 'return f64::INFINITY;'
+control exp-underflow-upward-zero exp_upward_matches_core_math_in_its_rounding_mode src/exp/mod.rs 'return underflow::<R>(false);' 'return 0.0;'
+control exp-tiny-upward-plain-sum exp_upward_matches_core_math_in_its_rounding_mode src/exp/mod.rs 'return round_sum::<R>(1.0, x);' 'return 1.0 + x;'
+# The exceptional cases of the accurate path, rounded as a plain sum instead of in the mode.
+control exp-database-plain-sum exp_downward_matches_core_math_in_its_rounding_mode src/exp/accurate.rs 'return round_sum::<R>(DB[lo][1], DB[lo][2]);' 'return DB[lo][1] + DB[lo][2];'
+# The fused multiply-add emulation, without the low part of the product.
+control rounding-fma-without-low-part exp_upward_matches_core_math_in_its_rounding_mode src/rounding.rs 'let v = sum_to_odd(tl, ul);' 'let v = tl;'
 # (d) the two-argument path of the harness: the arguments swapped.
 control atan2-swapped-arguments atan2_matches_core_math tests/oracle/cases.rs 'port: Port::TryTwo(try_atan2, atan2),' 'port: Port::TryTwo(|y, x| try_atan2(x, y), |y, x| atan2(x, y)),'
 # (e) the harness of the old design, which read the C's standard output: the
@@ -405,6 +444,12 @@ unit_control() {
     grep -qxF "test $test ... FAILED" "$log" || { cat "$log" >&2; die "control $name failed, but not by the unit test $test"; }
     printf 'control %s fails as it should: %s\n' "$name" "$(grep -m1 -E 'wrongly|left == right| is .*, not ' "$log")"
 }
+# The rounding helpers against the exact sum and product as integers: a helper that moves the wrong way
+# downward, an emulated fused multiply-add without the low part of the product, and a sum rounded to
+# odd that is even.
+unit_control rounding-helper-wrong-way rounding::tests::sums_round_as_the_exact_sum_does src/rounding.rs 'RoundingMode::Downward => e < 0.0,' 'RoundingMode::Downward => e > 0.0,'
+unit_control rounding-fma-without-low-part-unit rounding::tests::fused_multiply_adds_round_as_the_exact_value_does src/rounding.rs 'let v = sum_to_odd(tl, ul);' 'let v = tl;'
+unit_control rounding-odd-sum-even rounding::tests::a_sum_rounded_to_odd_is_the_odd_neighbor src/rounding.rs 'if e == 0.0 || s.to_bits() & 1 == 1 {' 'if e == 0.0 || s.to_bits() & 1 == 0 {'
 unit_control cos-exception-ulp cos::accurate::tests::exceptions_are_rounded_correctly src/cos/accurate.rs 'b(0x3fefffffffffff70) + b(0x370b56666666666c)' 'b(0x3fefffffffffff71) + b(0x370b56666666666c)'
 unit_control tan-exception-unit-ulp tan::accurate::tests::exceptions_are_rounded_correctly src/tan/accurate.rs 'b(0x3eae000000000546), // 0x1.e000000000546p-21' 'b(0x3eae000000000547), // 0x1.e000000000546p-21'
 unit_control pow-unproven-unreported pow::tests::the_give_up_returns_the_closest_result src/pow/mod.rs 'Err(qint_tod(&qz))' 'Ok(qint_tod(&qz))'

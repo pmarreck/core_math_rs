@@ -79,6 +79,19 @@ test with `round_sum`; CORE-MATH's error bounds cover the rounding of
 `fl ± eps` in every mode, round-to-nearest included. With the mode a const
 generic, `round_sum(Nearest, a, b)` compiles to `a + b`.
 
+What exp showed (2026-12-08): round-to-nearest intermediates are enough for
+the fast path, but not for the accurate path. With them, 8 hard inputs in
+Upward and 3 in Downward and TowardZero (exp(x) within about 2^-107 of a
+double) were mis-rounded, where the C was right. So an accurate path
+emulates the C's directed arithmetic operation by operation: `round_sum`,
+`round_product` and `round_fma` (a directed fused multiply-add, after Boldo
+and Melquiond, through round-to-odd) in place of each `+`, `*` and `fma` of
+the C. The fast path keeps round-to-nearest with its rounding test in the
+mode. Each mode gets its own non-generic function, so `exp` (nearest)
+compiles to the same instructions as before. The helpers require products
+of at least 2^-969 in magnitude, which exp's accurate path satisfies;
+each new function must check that of its own.
+
 Correctly rounded results are unique, so the Rust in mode M must equal the C
 run under `fesetround(M)`, bit for bit. The oracle builds the C with
 `-frounding-math`, as upstream's Makefiles do (`$(ROUNDING_MATH)`), so that

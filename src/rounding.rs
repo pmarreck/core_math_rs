@@ -1,0 +1,311 @@
+//! The four IEEE 754 rounding modes as types, and the exact helpers that make
+//! the operations whose result the C leaves to the hardware's rounding mode.
+//!
+//! CORE-MATH's C follows the mode the caller sets with `fesetround`. Rust
+//! cannot: LLVM compiles floating-point operations for round-to-nearest, so
+//! running them under another hardware mode is undefined behavior, and
+//! WebAssembly has no such mode. Here the mode is a type parameter chosen by
+//! the caller. A function's fast path stays in round-to-nearest (CORE-MATH's
+//! error bounds hold in every mode, so they hold there), with each operation
+//! whose result depends on the mode (its rounding test, overflow, underflow,
+//! tiny arguments) one of the helpers below. An accurate path does not get
+//! that latitude: exp's, computed to nearest, mis-rounded a few hard cases
+//! in the directed modes, so it emulates the C's directed arithmetic
+//! operation by operation with these helpers. Each is built from
+//! round-to-nearest arithmetic and is exact.
+//!
+//! With the mode a type, `R::MODE` is a constant, so every helper called with
+//! [`Nearest`] is the plain operation (`round_sum::<Nearest>(a, b)` is
+//! `a + b`) and the code of a round-to-nearest function does not change.
+
+/// A rounding mode of IEEE 754 binary arithmetic.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoundingMode {
+    /// Round to nearest, ties to even (the default mode).
+    Nearest,
+    /// Round toward positive infinity.
+    Upward,
+    /// Round toward negative infinity.
+    Downward,
+    /// Round toward zero (truncate).
+    TowardZero,
+}
+
+mod sealed {
+    pub trait Sealed {}
+}
+
+/// A rounding mode as a type, for the functions that take the mode as a type
+/// parameter (such as [`exp_with`](crate::exp_with)). It is implemented by
+/// [`Nearest`], [`Upward`], [`Downward`] and [`TowardZero`] only.
+pub trait Rounding: sealed::Sealed {
+    /// The mode this type stands for.
+    const MODE: RoundingMode;
+}
+
+macro_rules! mode {
+    ($(#[$doc:meta])* $name:ident) => {
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug)]
+        pub struct $name;
+        impl sealed::Sealed for $name {}
+        impl Rounding for $name {
+            const MODE: RoundingMode = RoundingMode::$name;
+        }
+    };
+}
+
+mode!(
+    /// Round to nearest, ties to even: the mode of the plain functions.
+    Nearest
+);
+mode!(
+    /// Round toward positive infinity.
+    Upward
+);
+mode!(
+    /// Round toward negative infinity.
+    Downward
+);
+mode!(
+    /// Round toward zero.
+    TowardZero
+);
+
+/// The least positive double, 2^-1074.
+const LEAST_SUBNORMAL: f64 = f64::from_bits(1);
+
+/// The double after `s` toward positive infinity, for a finite `s`.
+///
+/// Adding one to the bits of a positive double gives the next one up, across
+/// every binade boundary (the largest finite double goes to infinity, as it
+/// should). A negative double goes toward zero by subtracting one, and the
+/// least negative subnormal goes to -0. Zero goes to the least subnormal.
+#[inline(always)]
+fn next_up(s: f64) -> f64 {
+    if s == 0.0 {
+        LEAST_SUBNORMAL
+    } else if s > 0.0 {
+        f64::from_bits(s.to_bits() + 1)
+    } else {
+        f64::from_bits(s.to_bits() - 1)
+    }
+}
+
+/// The double after `s` toward negative infinity, for a finite `s`.
+#[inline(always)]
+fn next_down(s: f64) -> f64 {
+    -next_up(-s)
+}
+
+/// The result of an operation that overflows: what the C gets from
+/// `0x1p1023 * 0x1p1023` (negated for a negative result) in the mode.
+///
+/// To nearest it is an infinity. Directed toward the infinity of its sign it
+/// is that infinity; directed the other way, or toward zero, it is the
+/// largest finite double of its sign, since the exact result is beyond it and
+/// the infinity is not between the result and zero.
+#[inline(always)]
+pub(crate) fn overflow<R: Rounding>(negative: bool) -> f64 {
+    let infinity = match R::MODE {
+        RoundingMode::Nearest => true,
+        RoundingMode::Upward => !negative,
+        RoundingMode::Downward => negative,
+        RoundingMode::TowardZero => false,
+    };
+    let magnitude = if infinity { f64::INFINITY } else { f64::MAX };
+    if negative { -magnitude } else { magnitude }
+}
+
+/// The result of an operation whose exact result is nonzero and smaller than
+/// half the least subnormal: what the C gets from `0x1p-1022 * 0x1p-1022`
+/// (negated for a negative result) in the mode.
+///
+/// Nearest and toward zero give a zero of the sign of the result; directed
+/// away from zero gives the least subnormal of that sign, and directed toward
+/// zero a zero of that sign.
+#[inline(always)]
+pub(crate) fn underflow<R: Rounding>(negative: bool) -> f64 {
+    let away = match R::MODE {
+        RoundingMode::Nearest | RoundingMode::TowardZero => false,
+        RoundingMode::Upward => !negative,
+        RoundingMode::Downward => negative,
+    };
+    let magnitude = if away { LEAST_SUBNORMAL } else { 0.0 };
+    if negative { -magnitude } else { magnitude }
+}
+
+/// `s`, the round-to-nearest result of an operation on finite numbers, moved
+/// to the result of the mode, given `e`, the exact result minus `s`.
+///
+/// `s` is the double nearest to the exact result `v`, so `v` lies between `s`
+/// and a neighbor of `s` (at most half the gap to that neighbor away, on the
+/// side of `e`'s sign), and no double lies between `v` and `s`. Rounding up
+/// is then `s` when `e <= 0` and the next double up when `e > 0`; rounding
+/// down is symmetric; rounding toward zero is rounding down for a positive
+/// result and up for a negative one. This holds at a binade boundary (where
+/// the gap below a power of two is half the gap above), at an exact tie (`v`
+/// is half way and `e` has the sign of the side that round-to-nearest, ties
+/// to even, did not choose) and when `s` is the largest finite double (the
+/// next one up is infinity, correct for a `v` beyond it).
+#[inline(always)]
+fn directed<R: Rounding>(s: f64, e: f64) -> f64 {
+    let up = match R::MODE {
+        RoundingMode::Nearest | RoundingMode::Downward => false,
+        RoundingMode::Upward => e > 0.0,
+        RoundingMode::TowardZero => s < 0.0 && e > 0.0,
+    };
+    let down = match R::MODE {
+        RoundingMode::Nearest | RoundingMode::Upward => false,
+        RoundingMode::Downward => e < 0.0,
+        RoundingMode::TowardZero => s > 0.0 && e < 0.0,
+    };
+    if up {
+        next_up(s)
+    } else if down {
+        next_down(s)
+    } else {
+        s
+    }
+}
+
+/// `a + b` rounded in the mode, from round-to-nearest arithmetic: the C's
+/// `a + b` under `fesetround`.
+///
+/// The sum `s = a + b` rounds to nearest, and TwoSum (Knuth) gives its error
+/// `e = (a + b) - s` exactly, for any finite `a` and `b` whose sum does not
+/// overflow: no operation of TwoSum rounds. `s` moves to the result of the
+/// mode by `directed`. Beyond that:
+///
+/// - A sum that overflows to nearest (`s` infinite for finite operands) is
+///   [`overflow`]; operands that are not finite give `s`, which is the
+///   result in every mode (NaN, or the infinity).
+/// - A sum that is exactly zero follows IEEE 754's rule for its sign: two
+///   zeros of one sign keep it, and otherwise it is +0 in every mode but
+///   [`Downward`], where it is -0. Round-to-nearest gives that already
+///   except for [`Downward`], where `s` is the sign-blind +0 and the helper
+///   returns -0 as soon as either operand has the sign bit set.
+/// - A sum in the subnormal range is exact (`e = 0`), as is any sum of
+///   doubles whose result is smaller than the operands' least bit.
+#[inline(always)]
+pub(crate) fn round_sum<R: Rounding>(a: f64, b: f64) -> f64 {
+    let s = a + b;
+    if R::MODE == RoundingMode::Nearest {
+        return s;
+    }
+    if !s.is_finite() {
+        return if a.is_finite() && b.is_finite() {
+            overflow::<R>(s < 0.0)
+        } else {
+            s
+        };
+    }
+    if s == 0.0 {
+        return if R::MODE == RoundingMode::Downward
+            && (a.is_sign_negative() || b.is_sign_negative())
+        {
+            -0.0
+        } else {
+            s
+        };
+    }
+    let z = s - a;
+    let e = (a - (s - z)) + (b - z);
+    directed::<R>(s, e)
+}
+
+/// `a * b` rounded in the mode, from round-to-nearest arithmetic and one
+/// fused multiply-add.
+///
+/// The product `s = a * b` rounds to nearest and `e = fma(a, b, -s)` is its
+/// error exactly, provided the exact product is not smaller than 2^-969 in
+/// magnitude (below that the error of a product may need bits under the least
+/// subnormal, and a nonzero product that underflows to zero has no exact
+/// error here: [`underflow`] is the result of such a product, for a caller
+/// that knows it underflows). Overflow is [`overflow`]; a zero product (an
+/// operand is zero) has the sign of the operands' product in every mode.
+#[inline(always)]
+pub(crate) fn round_product<R: Rounding>(a: f64, b: f64) -> f64 {
+    let s = a * b;
+    if R::MODE == RoundingMode::Nearest {
+        return s;
+    }
+    if !s.is_finite() {
+        return if a.is_finite() && b.is_finite() {
+            overflow::<R>(s < 0.0)
+        } else {
+            s
+        };
+    }
+    if s == 0.0 {
+        debug_assert!(a == 0.0 || b == 0.0, "the product underflows");
+        return s;
+    }
+    debug_assert!(s.abs() >= f64::from_bits(0x0360_0000_0000_0000)); // 2^-969
+    let e = crate::fma::fma(a, b, -s);
+    directed::<R>(s, e)
+}
+
+/// `a + b` rounded to odd: the exact sum when it is a double, and otherwise
+/// the one of the two doubles around it whose last bit is 1.
+///
+/// The sum `s` rounds to nearest and TwoSum gives its error `e`. The two
+/// doubles around an inexact sum are `s` and its neighbor on the side of `e`,
+/// and consecutive doubles have last bits of different parity, so if `s` is
+/// even the neighbor is the odd one.
+#[inline(always)]
+fn sum_to_odd(a: f64, b: f64) -> f64 {
+    let s = a + b;
+    let z = s - a;
+    let e = (a - (s - z)) + (b - z);
+    if e == 0.0 || s.to_bits() & 1 == 1 {
+        s
+    } else if e > 0.0 {
+        next_up(s)
+    } else {
+        next_down(s)
+    }
+}
+
+/// `a * b + c` rounded in the mode with a single rounding, from
+/// round-to-nearest arithmetic and one fused multiply-add: the C's
+/// `__builtin_fma(a, b, c)` under `fesetround`.
+///
+/// This is the emulation of Boldo and Melquiond ("Emulation of FMA and
+/// correctly rounded sums: proved algorithms using rounding to odd", IEEE
+/// Transactions on Computers, 2008): the product is `uh + ul` exactly, `th +
+/// tl` is the exact sum of `c` and `uh`, `v` is `tl + ul` rounded to odd, and
+/// `th + v` rounded in the mode is the result. Rounding the inner sum to odd
+/// keeps whether the exact value is above, below or on `th`'s side of every
+/// boundary that the final rounding to 53 bits can ask about (a sticky bit
+/// below the last place, which also covers the ties of round-to-nearest).
+///
+/// It needs the product `a * b` not to overflow, and not below 2^-969 in
+/// magnitude unless it is zero (as [`round_product`]); the sum
+/// then does what [`round_sum`] does. An exact cancellation gives +0, or -0 downward.
+#[inline(always)]
+pub(crate) fn round_fma<R: Rounding>(a: f64, b: f64, c: f64) -> f64 {
+    if R::MODE == RoundingMode::Nearest {
+        return crate::fma::fma(a, b, c);
+    }
+    let uh = a * b;
+    if uh == 0.0 || c == 0.0 || !uh.is_finite() || !c.is_finite() {
+        return round_sum::<R>(round_product::<R>(a, b), c);
+    }
+    let ul = crate::fma::fma(a, b, -uh);
+    let th = c + uh;
+    let z = th - c;
+    let tl = (c - (th - z)) + (uh - z);
+    let v = sum_to_odd(tl, ul);
+    let z = round_sum::<R>(th, v);
+    // A zero here is an exact cancellation of the product and `c`, both
+    // nonzero: +0, or -0 downward.
+    if z == 0.0 && R::MODE == RoundingMode::Downward {
+        -0.0
+    } else {
+        z
+    }
+}
+
+#[cfg(test)]
+mod tests;

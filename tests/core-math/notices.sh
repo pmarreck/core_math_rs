@@ -26,9 +26,10 @@ notice() {
   ' "$1" | sed -E 's/ +/ /g; s/ $//'
 }
 
-# translations: the translated files under src of the current directory, one
+# translations: the translated files under src of the current directory (not
+# lib.rs, fma.rs and the rounding helpers, which are ours), one
 # per line, sorted.
-translations() { find src -name '*.rs' -type f ! -path src/lib.rs ! -path src/fma.rs | LC_ALL=C sort; }
+translations() { find src -name '*.rs' -type f ! -path src/lib.rs ! -path src/fma.rs ! -path src/rounding.rs ! -path 'src/rounding/*' | LC_ALL=C sort; }
 
 # notice_file: the NOTICE of the crate in the current directory. Each distinct
 # copyright notice of the translations' headers appears once, as its first

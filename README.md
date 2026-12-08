@@ -18,6 +18,21 @@ Ported so far: `acos`, `acosh`, `asin`, `asinh`, `atan`, `atan2`, `atanh`, `cos`
 - CORE-MATH's C is never part of a program. It is built only by tests, as an
   oracle.
 
+## Rounding modes
+
+Every function rounds to nearest. `exp` also comes in all four IEEE 754
+modes: `exp_with::<R>(x)` with `R` one of `Nearest`, `Upward`, `Downward` and
+`TowardZero`. It gives the bits of CORE-MATH's `cr_exp` run under
+`fesetround` of that mode, with the mode chosen by the type and never by the
+hardware (changing the hardware mode under Rust code is undefined behavior,
+and WebAssembly has none). `exp(x)` is `exp_with::<Nearest>(x)` and compiles to
+the same code as before there were modes. The helpers in `src/rounding.rs`
+(`round_sum`, `round_product`, `round_fma`, `overflow`, `underflow`) are exact,
+built from round-to-nearest arithmetic and one fused multiply-add; the
+mode-dependent operations of the C go through them, and the fast path's
+intermediates stay in round-to-nearest. The oracle runs the C in each mode
+(`oracle evalm`, built with `-frounding-math`) and compares on the same inputs.
+
 ## Translation conventions
 
 A port follows the C operation for operation: same branch structure, same
@@ -153,7 +168,7 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
 ## Running
 
 - Check: `nix build .#checks.x86_64-linux.test -L`. It runs clippy and
-  rustfmt, builds the C oracle (`-O2 -ffp-contract=off -fno-fast-math -mfma`),
+  rustfmt, builds the C oracle (`-O2 -ffp-contract=off -fno-fast-math -frounding-math -mfma`),
   compares every function with FMA on and off, and runs the controls. Its
   output (the summary, the digests and every run's log) leaves out the
   temporary directory, durations and thread numbers, and sorts the lines of

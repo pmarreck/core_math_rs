@@ -20,6 +20,11 @@
 //! A NaN result is equal to any NaN; every other result, signed zero
 //! included, must have the same bits as the C's. A mismatch fails the test
 //! after listing the first of them.
+//!
+//! A function with the rounding mode as a type (`exp_with`) is also compared,
+//! in each of the four modes, with the C run after `fesetround` of that mode
+//! (`oracle evalm`), on the same inputs. Those runs print
+//! `oracle-compare-rounding` lines, one per function and mode.
 
 mod cases;
 mod extras;
@@ -59,6 +64,7 @@ pub const SIGN: u64 = 1 << 63;
 pub const MANTISSA: u64 = (1 << 52) - 1;
 
 /// The port under test.
+#[derive(Clone, Copy)]
 pub enum Port {
     One(fn(f64) -> f64),
     Two(fn(f64, f64) -> f64),
@@ -94,6 +100,7 @@ fn continues(name: &str) -> bool {
 }
 
 /// One function under test and what is particular to it.
+#[derive(Clone, Copy)]
 pub struct Case {
     pub name: &'static str,
     pub port: Port,
@@ -309,12 +316,23 @@ fn is_nan(bits: u64) -> bool {
 }
 
 fn compare(case: &Case) {
+    compare_in(case, None);
+}
+
+/// Compares the port with the C, which runs in the hardware rounding mode
+/// `mode` (`nearest`, `upward`, `downward` or `towardzero`) when there is one,
+/// and otherwise as it starts (to nearest).
+fn compare_in(case: &Case, mode: Option<&str>) {
     let oracle = environment("CORE_MATH_ORACLE");
     let worst_cases = environment("CORE_MATH_WORST_CASES")
         .join(case.name)
         .join(format!("{}.wc", case.name));
-    let work =
-        std::env::temp_dir().join(format!("core-math-rs-{}-{}", case.name, std::process::id()));
+    let work = std::env::temp_dir().join(format!(
+        "core-math-rs-{}-{}-{}",
+        case.name,
+        mode.unwrap_or("default"),
+        std::process::id()
+    ));
     fs::create_dir_all(&work).unwrap();
     let stride = case.port.arity();
 
@@ -343,9 +361,12 @@ fn compare(case: &Case) {
     }
     writer.flush().unwrap();
     drop(writer);
-    let expected = run_oracle(&oracle, &["eval", case.name], &input_file, &results);
+    let expected = match mode {
+        None => run_oracle(&oracle, &["eval", case.name], &input_file, &results),
+        Some(mode) => run_oracle(&oracle, &["evalm", mode, case.name], &input_file, &results),
+    };
     // The C finishing the conversion it gave up on, where it can (`continues`).
-    let continued = continues(case.name).then(|| {
+    let continued = (mode.is_none() && continues(case.name)).then(|| {
         let oracle = environment("CORE_MATH_CONTINUE_ORACLE");
         run_oracle(&oracle, &["eval", case.name], &input_file, &results)
     });
@@ -472,9 +493,12 @@ fn compare(case: &Case) {
             }
         }
     }
+    let label = match mode {
+        None => format!("oracle-compare {}", case.name),
+        Some(mode) => format!("oracle-compare-rounding {} mode={mode}", case.name),
+    };
     println!(
-        "oracle-compare {} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count} aborts={aborts} approximations_checked={checked} digest={digest:016x}",
-        case.name,
+        "{label} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count} aborts={aborts} approximations_checked={checked} digest={digest:016x}",
         wc.len() / stride,
         special.len() / stride,
         random.len() / stride,
@@ -566,4 +590,23 @@ oracle_tests!(
     acos_matches_core_math,
     asin_matches_core_math,
     atan2_matches_core_math,
+);
+
+/// `exp_with` in each rounding mode against the C of `exp` run in that mode.
+macro_rules! rounding_tests {
+    ($($test:ident: $mode:literal, $marker:ident;)*) => {$(
+        #[test]
+        fn $test() {
+            let case = CASES.iter().find(|case| case.name == "exp").unwrap();
+            let port = Case { port: Port::One(core_math_rs::exp_with::<core_math_rs::$marker>), ..*case };
+            compare_in(&port, Some($mode));
+        }
+    )*};
+}
+
+rounding_tests!(
+    exp_nearest_matches_core_math_in_its_rounding_mode: "nearest", Nearest;
+    exp_upward_matches_core_math_in_its_rounding_mode: "upward", Upward;
+    exp_downward_matches_core_math_in_its_rounding_mode: "downward", Downward;
+    exp_toward_zero_matches_core_math_in_its_rounding_mode: "towardzero", TowardZero;
 );

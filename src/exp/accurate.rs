@@ -31,6 +31,7 @@ use super::tables::{T0, T1};
 use super::{as_ldexp, as_todenormal, fastsum, fasttwosum, muldd, opolydd};
 use crate::b;
 use crate::fma::fma;
+use crate::rounding::{Nearest, Rounding, round_product, round_sum};
 
 /// List of exceptional cases for which the accurate path does not yield
 /// the correctly-rounded value for at least one rounding mode.
@@ -145,7 +146,7 @@ const DB: [[f64; 3]; 21] = [
 ];
 
 /// `as_exp_database` of CORE-MATH.
-fn as_exp_database(x: f64, f: f64) -> f64 {
+fn as_exp_database<R: Rounding>(x: f64, f: f64) -> f64 {
     let mut lo = 0;
     let mut hi = DB.len();
     // binary search with invariant db[a][0] <= x < db[b][0]
@@ -159,7 +160,7 @@ fn as_exp_database(x: f64, f: f64) -> f64 {
     }
     // we have a+1=b thus db[a][0] <= x < db[a+1][0]
     if x == DB[lo][0] {
-        return DB[lo][1] + DB[lo][2];
+        return round_sum::<R>(DB[lo][1], DB[lo][2]);
     }
     f
 }
@@ -167,6 +168,19 @@ fn as_exp_database(x: f64, f: f64) -> f64 {
 /// Assumes |x| > 2^-54 since the case |x| <= 0x1p-54 is treated directly at
 /// the beginning of `exp`.
 pub(super) fn as_exp_accurate(x: f64) -> f64 {
+    accurate_in::<Nearest>(x)
+}
+
+/// `as_exp_accurate` for the other rounding modes: a function of its own, so
+/// that the round-to-nearest one stays as it was.
+#[inline(never)]
+pub(super) fn as_exp_accurate_with<R: Rounding>(x: f64) -> f64 {
+    accurate_in::<R>(x)
+}
+
+/// The body of both, with the rounding mode `R`.
+#[inline(always)]
+fn accurate_in<R: Rounding>(x: f64) -> f64 {
     // Q = ch[0]*x + ch[1]*x^2 + ... + ch[7]*x^7 approximates exp(x)-1 for |x| < 2^-13.528
     // (degrees 1 to 7)
     const CH: [[f64; 2]; 7] = [
@@ -180,7 +194,7 @@ pub(super) fn as_exp_accurate(x: f64) -> f64 {
     ];
     let mut ix = x.to_bits();
     const S: f64 = b(0x40b71547652b82fe);
-    let t = crate::round_ties_even(x * S);
+    let t = crate::round_ties_even(round_product::<R>(x, S));
     let jt = t as i64;
     let i0 = ((jt >> 6) & 0x3f) as usize;
     let i1 = (jt & 0x3f) as usize;
@@ -189,36 +203,37 @@ pub(super) fn as_exp_accurate(x: f64) -> f64 {
     let t0l = T0[i0][0];
     let t1h = T1[i1][1];
     let t1l = T1[i1][0];
-    let (th, tl) = muldd(t0h, t0l, t1h, t1l);
+    let (th, tl) = muldd::<R>(t0h, t0l, t1h, t1l);
 
     // Cody-Waite argument reduction: since |x| < 745, we have |t| < 2^23,
     // thus since l2h is exactly representable on 29 bits, l2h*t is exact.
     const L2H: f64 = b(0x3f262e42ff000000);
     const L2L: f64 = b(0x3d0718432a1b0e26);
     const L2LL: f64 = b(0x3999ff0342542fc3);
-    let dx = x - L2H * t;
-    let dxl = L2L * t;
-    let dxll = L2LL * t + fma(L2L, t, -dxl);
-    let (dxh, dxl) = fasttwosum(dx, dxl);
-    let dxl = dxl + dxll;
-    let (fh, fl) = opolydd(dxh, dxl, &CH);
-    let (fh, fl) = muldd(dxh, dxl, fh, fl);
-    let (fh, fl) = muldd(fh, fl, th, tl);
-    let (fh, fl) = fastsum(th, tl, fh, fl);
+    let dx = round_sum::<R>(x, -(L2H * t));
+    let dxl = round_product::<R>(L2L, t);
+    // fma(L2L, t, -dxl) is the error of the product dxl, exact in every mode.
+    let dxll = round_sum::<R>(round_product::<R>(L2LL, t), fma(L2L, t, -dxl));
+    let (dxh, dxl) = fasttwosum::<R>(dx, dxl);
+    let dxl = round_sum::<R>(dxl, dxll);
+    let (fh, fl) = opolydd::<R>(dxh, dxl, &CH);
+    let (fh, fl) = muldd::<R>(dxh, dxl, fh, fl);
+    let (fh, fl) = muldd::<R>(fh, fl, th, tl);
+    let (fh, fl) = fastsum::<R>(th, tl, fh, fl);
     if ix > 0xc086232bdd7abcd2 {
         // x < -0x1.6232bdd7abcd2p+9
         // ix=2^-1022-ie with -1075 <= ie <= -1022
         ix = ((1 - ie) as u64) << 52;
-        let (fh, e) = fasttwosum(f64::from_bits(ix), fh);
-        let fl = fl + e;
-        as_todenormal(fh + fl)
+        let (fh, e) = fasttwosum::<R>(f64::from_bits(ix), fh);
+        let fl = round_sum::<R>(fl, e);
+        as_todenormal(round_sum::<R>(fh, fl))
     } else {
-        let (mut fh, fl) = fasttwosum(fh, fl);
+        let (mut fh, fl) = fasttwosum::<R>(fh, fl);
         ix = fl.to_bits();
         // d<=4 due to the single argument x=-0x1.07e05e6e03b83p-2
         let d = ix.wrapping_add(4) & (!0u64 >> 12);
         if d <= 4 {
-            fh = as_exp_database(x, fh);
+            fh = as_exp_database::<R>(x, fh);
         }
         as_ldexp(fh, ie)
     }
