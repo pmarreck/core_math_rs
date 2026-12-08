@@ -147,7 +147,10 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
 
 - Check: `nix build .#checks.x86_64-linux.test -L`. It runs clippy and
   rustfmt, builds the C oracle (`-O2 -ffp-contract=off -fno-fast-math -mfma`),
-  compares every function with FMA on and off, and runs the controls.
+  compares every function with FMA on and off, and runs the controls. Its
+  output (the summary, the digests and every run's log) leaves out the
+  temporary directory, durations and thread numbers, and sorts the lines of
+  tests that run in parallel, so `nix build --rebuild` reproduces it exactly.
 - Locally, with the toolchain and the vendored `libm` available:
   `tests/core-math/check.sh CRATE_DIR CORE_MATH_SOURCE OUT_DIR`.
 - Benchmark: `./bm [--json FILE] [--functions a,b] [--samples N]
