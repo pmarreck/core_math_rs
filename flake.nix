@@ -107,6 +107,8 @@
 
         test = pkgs.runCommand "core_math_rs-test" {
           nativeBuildInputs = tools;
+          # The test-only MPFR program (tests/mpfr/atan2.c) is built in the check.
+          buildInputs = [ pkgs.mpfr pkgs.gmp ];
         } ''
           set -o pipefail
           ${cargoSetup}
@@ -133,6 +135,8 @@
       # complete check.
       devShells.${system}.default = pkgs.mkShell {
         packages = tools ++ [ pkgs.jq ];
+        # Headers and libraries of the test-only MPFR program (tests/mpfr/atan2.c).
+        buildInputs = [ pkgs.mpfr pkgs.gmp ];
       };
 
       apps.${system}.benchmark = {

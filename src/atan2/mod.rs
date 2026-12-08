@@ -28,13 +28,14 @@
 
 //! Correctly rounded atan2 of two binary64 values: the fast path.
 
+mod known;
 mod refine;
 mod refine_tables;
 mod tables;
 mod tint;
 
 use crate::fma::fma;
-use crate::{RoundingUnproven, b};
+use crate::{Nearest, Rounding, RoundingUnproven, b};
 use refine::atan2_accurate;
 use tables::{F2, O, T2};
 
@@ -135,10 +136,12 @@ fn as_atan2_special(y0: f64, x0: f64) -> f64 {
 
 /// The correctly rounded `atan2(y0, x0)` (`cr_atan2` of CORE-MATH).
 ///
-/// On the few inputs whose rounding CORE-MATH cannot establish (25 pairs of
-/// its own worst-case file at the pinned revision), this is the closest
-/// result its accurate path reached: the correctly rounded result or a double
-/// next to it. [`try_atan2`] reports those inputs.
+/// The 25 pairs of CORE-MATH's own worst-case file on which its C gives up
+/// ("Unexpected worst-case found") are answered from a table of correctly
+/// rounded results (the same with `y` negated). Should the accurate path give
+/// up on any other input, this is the closest result it reached: the
+/// correctly rounded result or a double next to it. [`try_atan2`] reports
+/// those inputs.
 pub fn atan2(y0: f64, x0: f64) -> f64 {
     let (Ok(r) | Err(r)) = atan2_rounded(y0, x0);
     r
@@ -146,9 +149,22 @@ pub fn atan2(y0: f64, x0: f64) -> f64 {
 
 /// The correctly rounded `atan2(y0, x0)`, or [`RoundingUnproven`] with the
 /// closest result the accurate path reached where CORE-MATH cannot establish
-/// the rounding (where its C prints a request to report the input and exits).
+/// the rounding (where its C prints a request to report the input and exits)
+/// and no result is known. None of the inputs known to make the C give up is
+/// an error: their results are tabulated (see `known.rs`) and verified
+/// against MPFR.
 pub fn try_atan2(y0: f64, x0: f64) -> Result<f64, RoundingUnproven> {
     atan2_rounded(y0, x0).map_err(RoundingUnproven::new)
+}
+
+/// The accurate path, and where it gives up (the C ends the program there) the
+/// table of the inputs known to make it give up (known.rs), whose results are
+/// correctly rounded. `Err` remains for any other input it gives up on. This
+/// is ours, not part of `cr_atan2`; the fast path does not reach it.
+#[inline(always)]
+fn accurate_or_known(y0: f64, x0: f64) -> Result<f64, f64> {
+    atan2_accurate(y0, x0)
+        .or_else(|closest| known::correctly_rounded(y0, x0, Nearest::MODE).ok_or(closest))
 }
 
 /// `cr_atan2`: the result, or the closest result as the error where the C
@@ -176,7 +192,7 @@ fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
     let gt = u64::from(aix < aiy);
     let dxy = aix.wrapping_sub(aiy) ^ gt.wrapping_neg();
     if dxy >= 53_u64 << 52 {
-        return atan2_accurate(y0, x0);
+        return accurate_or_known(y0, x0);
     }
     let sgn = ASGN[(gt ^ sx ^ sy) as usize];
     let kw = (sx << 2 | sy << 1 | gt) as usize;
@@ -249,7 +265,7 @@ fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
         lb = fh + (fl - eps);
         ub = fh + (fl + eps);
         if lb != ub {
-            return atan2_accurate(y0, x0);
+            return accurate_or_known(y0, x0);
         }
     }
     Ok(ub)

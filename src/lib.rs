@@ -61,6 +61,11 @@ pub use tanh::tanh;
 /// It carries the closest result that path reached. That result is within a
 /// tiny fraction of an ulp of the exact value, so it is the correctly rounded
 /// result or a double next to it. [`atan2`] and [`pow`] return it.
+///
+/// No input known today is an error: the 25 inputs on which CORE-MATH's atan2
+/// gives up are answered from a table of correctly rounded results, and pow's
+/// give-up is reached by no known input. The error stays for an input nobody
+/// has found.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RoundingUnproven {
     approximation: f64,
@@ -198,6 +203,19 @@ pub(crate) const fn join<T: Copy, const N: usize>(parts: &[&[T]]) -> [T; N] {
 
 #[cfg(test)]
 mod tests {
+    /// The error names the closest result and is a standard error.
+    #[test]
+    fn the_error_is_a_standard_error_that_names_the_approximation() {
+        let error = super::RoundingUnproven::new(1.5);
+        assert_eq!(error.approximation(), 1.5);
+        let message = error.to_string();
+        assert!(
+            message.contains(&format!("{:e}", error.approximation())),
+            "the message should name the approximation: {message}"
+        );
+        let _: &dyn std::error::Error = &error;
+    }
+
     /// `round_ties_even` is the standard library's, bit for bit, on the edges
     /// of its method (ties, 2^52, signed zeros, infinities, NaN) and on a
     /// million bit patterns; in a baseline x86-64 build the standard library's

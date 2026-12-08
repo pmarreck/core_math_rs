@@ -125,6 +125,11 @@ done <tests/oracle/functions.txt
 cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/continue" -o "$work/continue/oracle" tests/oracle/oracle.c \
     "${objects[@]}" -lm
 export CORE_MATH_CONTINUE_ORACLE=$work/continue/oracle
+# The test-only MPFR program (tests/mpfr/atan2.c): atan2 correctly rounded to binary64 in each
+# rounding mode, the independent reference for atan2's table of the inputs the C gives up on.
+mkdir "$work/mpfr"
+cc -O2 -Wall -Wextra -Werror -o "$work/mpfr/atan2" tests/mpfr/atan2.c -lmpfr -lgmp
+export CORE_MATH_MPFR_ATAN2=$work/mpfr/atan2
 # A second oracle whose C prints on standard output and error in every way and
 # gives up on one argument (tests/oracle/chatty.c): the results must be the same.
 mkdir "$work/chatty"
@@ -225,14 +230,26 @@ for mode in fma libm; do
         [[ $line == *' mismatches=0 '* ]] || die "$f has mismatches: $line"
         total=$(sed -E 's/.* random=([0-9]+) .*/\1/' <<<"$line")
         ((total >= 10000000)) || die "$f compared fewer than 10 million random inputs: $line"
-        # Every approximation of a continuing function was held to its C.
+        # Every input a continuing function's C gave up on was held to MPFR's correctly rounded
+        # result (the port must answer it), and 25 distinct inputs are known (26 lines of atan2.wc).
         if [[ $mark == continues ]]; then
             aborts=$(sed -E 's/.* aborts=([0-9]+) .*/\1/' <<<"$line")
-            [[ $line == *" approximations_checked=$aborts "* ]] ||
-                die "$f did not compare each approximation with the continuing C: $line"
+            [[ $line == *" mpfr_checked=$aborts "* ]] ||
+                die "$f did not compare each input the C gave up on with MPFR: $line"
+            ((aborts >= 25)) || die "$f: the C gave up on only $aborts inputs, not the 25 known: $line"
         fi
         digests+=("$mode $f ${line##* digest=}")
     done <tests/oracle/functions.txt
+    # atan2's table against MPFR (unit test): all 25 inputs, with y positive and negated, in all
+    # four rounding modes, without a mismatch; and the give-up path reached directly.
+    mpfr_line=$(grep -E '^mpfr-compare atan2 ' "$log") || die "no comparison of the atan2 table with MPFR ran with fma=$mode"
+    printf '  %s\n' "$mpfr_line"
+    [[ $mpfr_line == 'mpfr-compare atan2 inputs=25 negated_inputs=25 modes=4 results=200 mismatches=0' ]] ||
+        die "the atan2 table and MPFR disagree, or the comparison is short: $mpfr_line"
+    giveup_line=$(grep -E '^atan2 give-up: ' "$log") || die "the atan2 give-up test did not run with fma=$mode"
+    printf '  %s\n' "$giveup_line"
+    [[ $giveup_line == 'atan2 give-up: 50 pairs report the continuing C'*"'s approximation" ]] ||
+        die "the atan2 give-up test is short: $giveup_line"
     # exp in each rounding mode against the C run under fesetround of that
     # mode: every mode ran, on 10 million random inputs and more, without a
     # mismatch.
@@ -300,10 +317,10 @@ control asin-split-fma asin_matches_core_math src/asin/mod.rs 't = fma(x, x, -b(
 control atan2-table-ulp atan2_matches_core_math src/atan2/tables.rs b\(0x3f8fff555bbb7300\) b\(0x3f8fff555bbb7301\)
 control atan2-refine-table-ulp atan2_matches_core_math src/atan2/refine_tables.rs 0xb08498b17b88c39a, 0xb08498b17b88c39b,
 control atan2-split-fma atan2_matches_core_math src/atan2/mod.rs 'let zn = fma(-t0, x, y);' 'let zn = -t0 * x + y;'
-# (b2) atan2's give-up: the port must report it, and approximate with the C's
-# own conversion (the continuing oracle).
-control atan2-unproven-unreported atan2_matches_core_math src/atan2/tint.rs 'if undecided { Err(r) }' 'if undecided { Ok(r) }'
-control atan2-unproven-approximation atan2_matches_core_math src/atan2/tint.rs '{ Err(r) }' '{ Err(-r) }'
+# (b2) atan2's table of the inputs the C gives up on, bypassed: the port gives up again, which
+# the harness reports as unproven against MPFR's result. (The controls of the give-up path itself
+# are unit controls below: no known input reaches it through the public functions.)
+control atan2-table-bypassed atan2_matches_core_math src/atan2/mod.rs 'known::correctly_rounded(y0, x0, Nearest::MODE)' 'None'
 control sinh-table-ulp sinh_matches_core_math src/sinh/tables.rs b\(0x3ff02c9a3e778061\) b\(0x3ff02c9a3e778062\)
 control sinh-split-fma sinh_matches_core_math src/sinh/mod.rs 'let mut tl = t0h * t1l + t1h * t0l + fma(t0h, t1h, -th);' 'let mut tl = t0h * t1l + t1h * t0l + (t0h * t1h - th);'
 control cosh-table-ulp cosh_matches_core_math src/cosh/tables.rs b\(0x3ff02c9a3e778061\) b\(0x3ff02c9a3e778062\)
@@ -454,6 +471,14 @@ unit_control cos-exception-ulp cos::accurate::tests::exceptions_are_rounded_corr
 unit_control tan-exception-unit-ulp tan::accurate::tests::exceptions_are_rounded_correctly src/tan/accurate.rs 'b(0x3eae000000000546), // 0x1.e000000000546p-21' 'b(0x3eae000000000547), // 0x1.e000000000546p-21'
 unit_control pow-unproven-unreported pow::tests::the_give_up_returns_the_closest_result src/pow/mod.rs 'Err(qint_tod(&qz))' 'Ok(qint_tod(&qz))'
 unit_control pow-unproven-approximation pow::tests::the_give_up_returns_the_closest_result src/pow/mod.rs 'Err(qint_tod(&qz))' 'Err(-qint_tod(&qz))'
+# atan2's give-up path, reached directly (bypassing the table): it must report the input, and
+# approximate with the C's own conversion (the continuing oracle).
+unit_control atan2-unproven-unreported atan2::known::tests::the_give_up_returns_the_continuing_approximation src/atan2/tint.rs 'if undecided { Err(r) }' 'if undecided { Ok(r) }'
+unit_control atan2-unproven-approximation atan2::known::tests::the_give_up_returns_the_continuing_approximation src/atan2/tint.rs '{ Err(r) }' '{ Err(-r) }'
+# atan2's table, one ulp off, caught by the comparison with MPFR: a nearest result, and a result
+# of a directed mode.
+unit_control atan2-known-nearest-ulp atan2::known::tests::the_table_matches_mpfr src/atan2/known.rs 'nearest: 0x3d0e000000000026,' 'nearest: 0x3d0e000000000027,'
+unit_control atan2-known-directed-ulp atan2::known::tests::the_table_matches_mpfr src/atan2/known.rs 'downward: 0x3d0e000000000025,' 'downward: 0x3d0e000000000024,'
 # The inline round_ties_even of builds without SSE4.1 (FMA implies SSE4.1, so
 # this control builds for baseline x86-64): without its sign, -0.3 rounds to +0.
 unit_control round-ties-even-sign tests::round_ties_even_is_the_standard_librarys src/lib.rs '- b(0x4330000000000000)).copysign(y)' '- b(0x4330000000000000))' baseline

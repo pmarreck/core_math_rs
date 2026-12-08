@@ -18,6 +18,46 @@ Ported so far: `acos`, `acosh`, `asin`, `asinh`, `atan`, `atan2`, `atanh`, `cos`
 - CORE-MATH's C is never part of a program. It is built only by tests, as an
   oracle.
 
+## Related work
+
+Correct rounding is what makes math functions reproducible across
+platforms: the correctly rounded result is unique, so every correct
+implementation gives the same bits. CORE-MATH is the upstream of much of
+this field rather than one competitor among many.
+
+- **Other correctly rounded libraries.** [CRlibm](https://github.com/taschini/crlibm)
+  (ENS Lyon, binary64) is CORE-MATH's predecessor and no longer maintained.
+  RLIBM (Rutgers) generates its polynomials by linear programming, so one
+  implementation is correct for several formats and every rounding mode; it
+  covers float32, bfloat16 and posits rather than all of binary64.
+  [LLVM libc](https://libc.llvm.org/math) aims at correct rounding in all
+  four modes, tests against MPFR and CORE-MATH, and since 2026 backs MSVC's
+  math under `/Zc:cmath`
+  ([Microsoft](https://devblogs.microsoft.com/cppblog/bringing-correctly-rounded-math-to-production-with-llvm-libc/)).
+- **Adoption of CORE-MATH's code.** glibc has taken CORE-MATH's binary32
+  functions, and reportedly seven binary64 functions from release 2.43; AMD
+  libm 4.2 reportedly takes `tanhf` from it (both reported in a
+  [Julia forum thread](https://discourse.julialang.org/t/msvc-is-experimenting-with-correctly-rounded-math-llvm-libc/139402),
+  not confirmed here against the release notes).
+- **The reference.** [MPFR](https://www.mpfr.org/) is correctly rounded at
+  any precision, but far too slow for production; it is what correct
+  rounding is tested against (this crate checks its atan2 exception table
+  with it).
+- **Fast libraries that are not correctly rounded.** glibc's older code,
+  musl, Rust's `libm` crate, Intel's SVML and AMD's AOCL are usually within
+  an ulp, but their results differ between platforms and versions.
+- **Deterministic without being correct.** Reproducible summation (ReproBLAS,
+  Intel MKL's conditional numerical reproducibility), software floating
+  point (Berkeley SoftFloat, for the basic operations only) and fixed-point
+  libraries reach determinism by fixing one implementation.
+- **In Rust.** [`core-math`](https://docs.rs/crate/core-math/1.0.0) and
+  `core-math-sys` are safe bindings to the C library, not a port (they need
+  a C toolchain); [`metallic`](https://docs.rs/metallic) is pure Rust but
+  aims at errors below one ulp, not correct rounding. This crate is, as far
+  as we know, the first pure-Rust port of CORE-MATH: no C at all, typed
+  errors instead of `exit`, rounding modes that also work on WebAssembly,
+  and every function proven bit-identical to the C by an oracle check.
+
 ## Rounding modes
 
 Every function rounds to nearest. `exp` also comes in all four IEEE 754
@@ -88,13 +128,24 @@ port; do not simplify.
   and `NAME`, which returns the closest result. `atan2` gives up in `tint_tod`
   on 25 input pairs of its own worst-case file at the pinned revision (26
   lines, one listed twice). `pow` gives up after its last phase, on no known
-  input. The oracle build renames `exit` so that the C returns to the harness,
-  which then requires the fallible form to fail on exactly those inputs
-  (`aborts=N` in its report). For a function marked `continues` in
-  `tests/oracle/functions.txt` (atan2), a second build lets `exit` return so
-  that the C finishes its conversion, and every approximation must equal that
-  result (`approximations_checked=N`). pow's C ends at its `exit`, so a unit
-  test holds its approximation instead.
+  input. A known input is not an error: `atan2` consults a table of its 25
+  pairs (`atan2/known.rs`, ours, not a translation) where the C would give up,
+  with each pair's result correctly rounded in all four rounding modes, as
+  MPFR computes them (`tests/mpfr/atan2.c`, built by `./test` with Nix's
+  `mpfr` and `gmp`), which a unit test compares with the table bit for bit.
+  The error remains for an input nobody has found. The oracle build renames
+  `exit` so that the C returns to the harness, which then requires the port to
+  return MPFR's result on each input the C gives up on (`aborts=N` and
+  `mpfr_checked=N` in its report; the digest still takes those inputs as the
+  C's give-up, so it stays comparable with earlier runs). For a
+  function marked `continues` in `tests/oracle/functions.txt` (atan2), a
+  second build lets `exit` return so that the C finishes its conversion; it
+  must agree with the oracle everywhere else, and `continuing_differs=N` counts
+  the give-up inputs where its approximation is not MPFR's result (2: the
+  inputs just below a midpoint). The give-up path itself, which no known input
+  reaches through the public functions, is held by unit tests that call it
+  directly: atan2's must return the continuing C's approximation, pow's its
+  own (its C ends at its `exit`).
 - **Partial writes.** Where the C writes only some fields of its destination
   (`add_dint_11` of `pow` sets `hi`, `ex` and `sgn` and leaves `lo` as it was),
   the port takes the destination's old value as an argument and keeps its `lo`.

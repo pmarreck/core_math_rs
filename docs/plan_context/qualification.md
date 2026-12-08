@@ -19,6 +19,9 @@ therefore changes only the oracle's inputs.
 
 ## Typed errors
 
+(Since 2026-12-08, the 25 atan2 inputs are no longer errors: see "Known give-up
+inputs" below. The typed error remains for an input nobody has found.)
+
 - The C oracle protocol stays: the C build renames `exit`, and `eval` writes
   `BAILED` for an input on which the C gives up. The port must return an error
   on exactly those inputs.
@@ -28,10 +31,42 @@ therefore changes only the oracle's inputs.
 - atan2 gives up in `tint_tod` before converting its 192-bit result `a`.
   The best available approximation is the rest of that conversion. A second
   oracle build whose `exit` returns lets the C finish the same conversion, so
-  the approximation is checked against the C itself.
+  the approximation is checked against the C itself: by a unit test that calls
+  the give-up path directly (`atan2::known::tests`), since no known input
+  reaches it through the public functions.
 - pow gives up at the end of `cr_pow`, where the C has no code after `exit`.
   Its approximation is the port's rounding of the last phase's result, checked
   by a unit test of that tail, because no known input reaches it.
+
+## Known give-up inputs: a table checked against MPFR
+
+The port returns the correctly rounded result on all 25 inputs, in
+round-to-nearest, from a table (`src/atan2/known.rs`) consulted where the C
+would give up (`accurate_or_known`), after the accurate path. The fast path is
+untouched. The table also holds each result in the three directed modes, for
+when atan2 gets modes, and answers for `y` negated (the C gives up on those
+too, symmetrically).
+
+Every value comes from MPFR (`mpfr_atan2`, 53 bits, binary64 exponent range,
+`mpfr_subnormalize`), through the test-only program `tests/mpfr/atan2.c`.
+`./test` builds it with Nix's `mpfr` and `gmp`, compares the table with it bit
+for bit (25 inputs, and the same with `y` negated, times 4 modes: 200 results),
+and requires the oracle harness to find MPFR's nearest result in the port on
+every input the C gives up on (`mpfr_checked` equals `aborts`).
+
+Of the 25 round-to-nearest results, 23 equal the approximation the C reaches
+when it goes on past its give-up; the 2 that differ are the inputs just below
+a midpoint (`low == 0x3ff`), which that conversion rounds down and MPFR rounds
+up. The 5 inputs just above a midpoint (`low == 0x400`) agree. The harness
+reports it as `continuing_differs=2`. The digest of the atan2 oracle-compare
+line is unchanged by the table (`d830d580dc79ed2d`), because it counts the
+give-up inputs as the C's give-up.
+
+The controls: the table off by one ulp in a nearest and in a directed column
+(caught by the MPFR comparison), the table bypassed (the harness reports the
+give-ups as unproven against MPFR), and the give-up path itself, which the
+oracle no longer reaches, held by the unit controls `atan2-unproven-unreported`
+and `atan2-unproven-approximation`.
 
 ## Performance bar
 
@@ -57,9 +92,9 @@ a double or of a midpoint, whatever the rounding mode. Classified by the low
 
 Near a double, every value within the error bound rounds to that double to
 nearest, so 18 of the 25 approximations are proven correctly rounded in the
-only rounding mode Rust uses. The other 7 need more precision. The port still
-reports all 25, as the C does. Returning the 18 as proven results would depart
-from the C, so it waits on upstream's fix or an explicit decision.
+only rounding mode Rust uses. The other 7 needed more precision, which MPFR
+supplies. The port used to report all 25, as the C does; since 2026-12-08 it
+answers all 25 from the table of "Known give-up inputs" above.
 
 ## Performance against the C (2026-12-08)
 
