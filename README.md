@@ -8,9 +8,11 @@ pinned upstream operations and constants. The C code is built as a test oracle.
 
 Ported so far: `acos`, `acosh`, `asin`, `asinh`, `atan`, `atan2`, `atanh`, `cos`, `cosh`, `erf`, `erfc`, `exp`, `log`, `log10`, `log2`, `pow`, `sin`, `sinh`, `tan` and `tanh`.
 
-- Pinned CORE-MATH revision: `4531625f19bbc37c122cb3a6d3084c00db98a70a` of
+- Pinned CORE-MATH revision: `2a0cf1c8ae22c36ac3e6877ecad88447d8b18b1d` of
   `https://gitlab.inria.fr/core-math/core-math.git` (MIT). The pin lives in
-  `flake.nix` as `coreMathSource`.
+  `flake.nix` as `coreMathSource`. Each translated file names the revision
+  it was translated from (`4531625f`); the C of every ported function is the
+  same at the pin, which adds hard cases to the worst-case files.
 - The crate has no dependency except `libm` (for `fma` on targets without a
   fused multiply-add instruction) and no `unsafe`.
 - CORE-MATH's C is never part of a program. It is built only by tests, as an
