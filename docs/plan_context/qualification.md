@@ -200,3 +200,46 @@ latency on one and 12 cores, sin throughput on one core, cos latency on 12.
 digest matches. Both runs are within the 10% bar with a wide margin; the
 raw samples are in `.evidence/bench/20261208-ba92d38-final.json` and
 `20261208-d5f406e-quiet.json` (kept locally, not in the repository).
+
+## A build without FMA (x86-64 baseline, 2026-12-08)
+
+The owner asked for a comparison of a build without the FMA instruction,
+with a one-pass review and no deep optimization. `./bm --cpu x86-64` builds
+the C and the Rust for baseline x86-64 (no FMA, no SSE4.1). There the Rust
+calls `libm::fma`, which with libm's default `arch` feature detects the FMA
+instruction at run time and uses it through a function pointer (so this
+host, which has FMA, runs it in hardware); the C calls glibc's `fma`, which
+glibc also dispatches at run time.
+
+At 24e8949, on one core, the Rust ran 1.0 to 2.4 times slower than its v3
+build and mostly within 10% of the C at the same level, except exp (latency
+1.39, throughput 1.47 of the C), sin (1.16, 1.11), asin and acos (about
+1.10 latency).
+
+The review found two out-of-line calls in the hot paths: `libm::fma` for
+each fused multiply-add, and the C library's `rint` for `round_ties_even`
+(baseline x86-64 has no rounding instruction). Removing the first means
+compiling each function twice (with and without FMA) and choosing at run
+time; that belongs with the rounding-mode foundations, which make every
+function generic anyway. The second has an exact inline replacement,
+`crate::round_ties_even`: below 2^52, adding and subtracting 2^52 rounds
+|y| to an integer, ties to even, with `y`'s sign restored; it applies only
+to x86-64 without SSE4.1, so the v3 build is unchanged. With it (ratios to
+the C, one core):
+
+| Function | Latency before | after | Throughput before | after |
+| --- | --- | --- | --- | --- |
+| exp | 1.39 | 1.07 | 1.47 | 0.99 |
+| asin | 1.11 | 1.08 | 1.05 | 0.99 |
+| acos | 1.10 | 1.07 | 1.01 | 0.93 |
+| pow | 0.95 | 0.94 | 0.83 | 0.75 |
+| sin | 1.16 | 1.18 | 1.11 | 1.15 |
+| cos | 1.07 | 1.14 | 1.07 | 1.18 |
+
+sin and cos lost: glibc's `rint` itself dispatches at run time to SSE4.1's
+`roundsd` on this host, so the call cost one instruction there, and the
+inline sequence is longer on their critical path. ExNative's programs link
+musl, whose `rint` is software and out of line, where the inline sequence
+should win everywhere; that was not measured. Raw results:
+`.evidence/bench/20261208-24e8949-x86-64.json` and
+`20261208-rte-x86-64.json` (kept locally).

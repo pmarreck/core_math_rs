@@ -122,9 +122,10 @@ ABI layer (`cr_exp` and so on) that sets it from the status, as the C does.
 
 - `f64` and `f32` are stable Rust types.
 - `f16` and `f128` are primitive types on the pinned nightly toolchain,
-  behind feature gates; on stable the functions could take the bits (`u16`,
-  `u128`). To decide with ExNative before the first binary16 or binary128
-  function lands.
+  behind feature gates. The owner chose them (2026-12-08) over raw bits.
+  They sit behind optional cargo features (`f16`, `f128`) that turn the
+  gates on, so the rest of the crate still builds on stable Rust; once Rust
+  stabilizes the types, the features stop needing nightly.
 - bfloat16 and binary80 have no Rust type: a newtype over their bits
   (`u16`; a 64-bit significand and a 16-bit sign and exponent). The C's
   binary80 code computes in x87 `long double`, so its port needs exact 80-bit

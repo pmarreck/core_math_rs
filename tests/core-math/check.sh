@@ -386,8 +386,11 @@ printf 'control chatty-stdout fails as it should: %s\n' "$(grep -m1 -E 'partial 
 # oracle to see a mistake: the tables of exceptions of cos and tan, reached only when the fast path gives up on
 # their few arguments, and the give-up of pow, which no known input reaches. unit_control NAME TEST FILE OLD NEW:
 # FILE of a copy of the crate has OLD exactly once; with NEW in its place the unit test TEST must fail.
+# With a sixth argument `baseline`, the unit test is built for baseline x86-64
+# (without FMA or SSE4.1, as the libm::fma run), not with FMA.
 unit_control() {
-    local name=$1 test=$2 file=$3 old=$4 new=$5
+    local name=$1 test=$2 file=$3 old=$4 new=$5 flags='-C target-feature=+fma' target=$work/target-fma
+    if [[ ${6:-} == baseline ]]; then flags='' target=$work/target-libm; fi
     local dir=$work/control-$name
     cp -r "$work/crate" "$dir"
     [[ $(grep -cF -- "$old" "$dir/$file") == 1 ]] || die "control $name: '$old' is not exactly once in $file"
@@ -395,17 +398,20 @@ unit_control() {
     mutated=$(OLD=$old NEW=$new awk '{ i = index($0, ENVIRON["OLD"]); if (i) $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])); print }' "$dir/$file")
     printf '%s\n' "$mutated" >"$dir/$file"
     local log=$work/logs/control-$name.txt
-    if run_tests "$dir" '-C target-feature=+fma' "$work/target-fma" "$log" --lib -- --exact "$test"; then
+    if run_tests "$dir" "$flags" "$target" "$log" --lib -- --exact "$test"; then
         die "control $name: the unit test $test passed on a deliberately wrong crate"
     fi
     keep_log "$log" "$out/controls/$name.txt"
     grep -qxF "test $test ... FAILED" "$log" || { cat "$log" >&2; die "control $name failed, but not by the unit test $test"; }
-    printf 'control %s fails as it should: %s\n' "$name" "$(grep -m1 -E 'wrongly|left == right' "$log")"
+    printf 'control %s fails as it should: %s\n' "$name" "$(grep -m1 -E 'wrongly|left == right| is .*, not ' "$log")"
 }
 unit_control cos-exception-ulp cos::accurate::tests::exceptions_are_rounded_correctly src/cos/accurate.rs 'b(0x3fefffffffffff70) + b(0x370b56666666666c)' 'b(0x3fefffffffffff71) + b(0x370b56666666666c)'
 unit_control tan-exception-unit-ulp tan::accurate::tests::exceptions_are_rounded_correctly src/tan/accurate.rs 'b(0x3eae000000000546), // 0x1.e000000000546p-21' 'b(0x3eae000000000547), // 0x1.e000000000546p-21'
 unit_control pow-unproven-unreported pow::tests::the_give_up_returns_the_closest_result src/pow/mod.rs 'Err(qint_tod(&qz))' 'Ok(qint_tod(&qz))'
 unit_control pow-unproven-approximation pow::tests::the_give_up_returns_the_closest_result src/pow/mod.rs 'Err(qint_tod(&qz))' 'Err(-qint_tod(&qz))'
+# The inline round_ties_even of builds without SSE4.1 (FMA implies SSE4.1, so
+# this control builds for baseline x86-64): without its sign, -0.3 rounds to +0.
+unit_control round-ties-even-sign tests::round_ties_even_is_the_standard_librarys src/lib.rs '- b(0x4330000000000000)).copysign(y)' '- b(0x4330000000000000))' baseline
 # Nothing in the output may change from one run to the next.
 unstable=$(unstable_lines "$out")
 [[ -z $unstable ]] || die "these lines of the output would change from one run to the next: $unstable"

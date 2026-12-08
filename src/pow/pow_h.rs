@@ -85,7 +85,7 @@ pub(super) fn d_mul(ah: f64, al: f64, bh: f64, bl: f64) -> (f64, f64) {
 /// `is_int` of CORE-MATH: whether `x` is an integer.
 #[inline(always)]
 pub(super) fn is_int(x: f64) -> bool {
-    x == x.round_ties_even()
+    x == crate::round_ties_even(x)
 }
 
 /// `extract` of CORE-MATH: `(e, m)` such that `m` is odd and `x = 2^e * m`.

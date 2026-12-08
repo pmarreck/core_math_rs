@@ -145,7 +145,7 @@ fn scale(lb: f64, ie: i64) -> f64 {
 fn approximate(x: f64) -> (f64, f64, i64) {
     const S: f64 = b(0x40b71547652b82fe);
     let y = x * S;
-    let t = y.round_ties_even();
+    let t = crate::round_ties_even(y);
     // The C's `(i64)t`, for the integral |t| < 2^23 here, without the checks
     // of Rust's saturating cast (two compares and two conditional moves on the
     // critical path): adding 1.5*2^52 rounds y to the nearest integer, ties to

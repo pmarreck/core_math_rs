@@ -105,7 +105,7 @@ pub fn asin(x: f64) -> f64 {
         // 2*asin(sqrt((1-|x|)/2))
         let tt = 2.0 - 2.0 * x.abs();
         let y = tt * b(0x4040000000000000);
-        jd = y.round_ties_even();
+        jd = crate::round_ties_even(y);
         ji = nearest_i64(y);
         z = tt.sqrt().copysign(-x);
         zl = fma(z, z, -tt) * ((-0.5 / tt) * z);
@@ -122,7 +122,7 @@ pub fn asin(x: f64) -> f64 {
         f0l = 0.0;
         let tt = x * x;
         let y = tt * b(0x4060000000000000);
-        jd = y.round_ties_even();
+        jd = crate::round_ties_even(y);
         ji = nearest_i64(y);
         t = fma(x, x, -b(0x3f80000000000000) * jd);
         z = x;

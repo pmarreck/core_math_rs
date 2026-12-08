@@ -56,7 +56,8 @@ pub(super) fn as_acos_refine(x: f64, phi: f64) -> f64 {
     // now ch+cl approximates sqrt(1-x^2)
 
     // jf = round(|phi-pi/2|*64/pi)
-    let jf = ((phi - b(0x3ff921fb54442d18)).abs() * b(0x40345f306dc9c883)).round_ties_even() as i64;
+    let jf =
+        crate::round_ties_even((phi - b(0x3ff921fb54442d18)).abs() * b(0x40345f306dc9c883)) as i64;
 
     // 0 <= jf <= 32
     let ch_ = S[(32 - jf) as usize][1];

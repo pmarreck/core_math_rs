@@ -18,13 +18,16 @@
 # C: -O3 -march=x86-64-v3 -ffp-contract=off -fno-fast-math. Rust: opt-level 3
 # (codegen-units 1, fat LTO, target-cpu x86-64-v3) and opt-level s (the same
 # otherwise; ExNative's default profile for the programs it builds).
+# --cpu LEVEL builds both for another x86-64 level instead of x86-64-v3; at
+# x86-64 (no FMA instruction) the Rust calls libm::fma, a software fused
+# multiply-add, and the C calls the C library's fma.
 # Every case checks that C and Rust produce identical digests of the results
 # on the timed inputs, and fails otherwise.
 set -euo pipefail
 [[ -n ${BM_TRACE-} ]] && set -x
 crate=$1 core_math=$2 perf_c=$3 vendor=$4
 shift 4
-json=core_math_rs-bench.json functions=acos,asin,atan,atan2,exp,log2,sinh,cosh,tanh,atanh,asinh,acosh,log,log10,erf,erfc,sin,cos,tan,pow samples=11 count=100000 repeat=100 jobs=12
+json=core_math_rs-bench.json functions=acos,asin,atan,atan2,exp,log2,sinh,cosh,tanh,atanh,asinh,acosh,log,log10,erf,erfc,sin,cos,tan,pow samples=11 count=100000 repeat=100 jobs=12 cpu=x86-64-v3
 while (($#)); do
     case $1 in
         --json) json=$2; shift 2 ;;
@@ -33,6 +36,7 @@ while (($#)); do
         --count) count=$2; shift 2 ;;
         --repeat) repeat=$2; shift 2 ;;
         --jobs) jobs=$2; shift 2 ;;
+        --cpu) cpu=$2; shift 2 ;;
         *) echo "bm: unknown option $1" >&2; exit 2 ;;
     esac
 done
@@ -89,7 +93,7 @@ many=$(IFS=,; echo "${cpus[*]:0:jobs}")
 one=${cpus[0]}
 
 # C, one program per function, as CORE-MATH's perf builds it.
-cflags=(-O3 -march=x86-64-v3 -ffp-contract=off -fno-fast-math)
+cflags=(-O3 -march="$cpu" -ffp-contract=off -fno-fast-math)
 mkdir "$work/c"
 for f in "${names[@]}"; do
     read -ra lohi <<<"${domain[$f]}"
@@ -100,7 +104,7 @@ done
 # Rust, in the two profiles.
 build_rust() {
     local name=$1 level=$2
-    (cd "$crate" && RUSTFLAGS='-C target-cpu=x86-64-v3' CARGO_PROFILE_RELEASE_OPT_LEVEL=$level \
+    (cd "$crate" && RUSTFLAGS="-C target-cpu=$cpu" CARGO_PROFILE_RELEASE_OPT_LEVEL=$level \
         CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_TARGET_DIR="$work/target-$name" \
         cargo build --offline --frozen --release --example perf) >&2
     cp "$work/target-$name/release/examples/perf" "$work/rust-$name"
@@ -153,14 +157,14 @@ jq -s -e '
 model=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p')
 flags=$(grep -m1 '^flags' /proc/cpuinfo | sed 's/^flags[[:space:]]*:[[:space:]]*//')
 jq -s --arg model "$model" --arg flags "$flags" --arg one "$one" --arg many "$many" \
-    --arg count "$count" --arg repeat "$repeat" --arg kernel "$(uname -sr)" '
+    --arg count "$count" --arg repeat "$repeat" --arg kernel "$(uname -sr)" --arg cpu "$cpu" '
     def med: sort | if length % 2 == 1 then .[length / 2 | floor] else (.[length / 2 - 1] + .[length / 2]) / 2 end;
     {host: {cpu_model: $model, cpu_flags: $flags, kernel: $kernel},
      cpu_sets: {one: $one, many: $many},
      inputs: {count: ($count | tonumber), repeat: ($repeat | tonumber), seed: "0x434f52454d415448 (splitmix64)"},
-     build: {c: "-O3 -march=x86-64-v3 -ffp-contract=off -fno-fast-math",
-             rust_fast: "opt-level=3 codegen-units=1 lto=fat -C target-cpu=x86-64-v3",
-             rust_default: "opt-level=s codegen-units=1 lto=fat -C target-cpu=x86-64-v3"},
+     build: {c: "-O3 -march=\($cpu) -ffp-contract=off -fno-fast-math",
+             rust_fast: "opt-level=3 codegen-units=1 lto=fat -C target-cpu=\($cpu)",
+             rust_default: "opt-level=s codegen-units=1 lto=fat -C target-cpu=\($cpu)"},
      cases: map(. + {
         digest: .copies[0].digest,
         per_sample_ns: ([.copies[].samples_ns] | transpose | map(add / length))

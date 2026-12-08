@@ -88,6 +88,29 @@ impl std::fmt::Display for RoundingUnproven {
 
 impl std::error::Error for RoundingUnproven {}
 
+/// `y.round_ties_even()`, the C's `roundeven`. On x86-64 without SSE4.1 (a
+/// baseline build) Rust calls the C library's `rint` for it, out of line;
+/// this computes it inline there instead. Below 2^52, adding 2^52 to |y|
+/// rounds it to an integer, ties to even, and subtracting 2^52 is exact; the
+/// sign is `y`'s (so -0.3 gives -0). From 2^52 on, and for infinities and
+/// NaN, `y` is its own rounding.
+#[inline(always)]
+pub(crate) fn round_ties_even(y: f64) -> f64 {
+    #[cfg(all(target_arch = "x86_64", not(target_feature = "sse4.1")))]
+    {
+        let a = y.abs();
+        if a < b(0x4330000000000000) {
+            ((a + b(0x4330000000000000)) - b(0x4330000000000000)).copysign(y)
+        } else {
+            y
+        }
+    }
+    #[cfg(not(all(target_arch = "x86_64", not(target_feature = "sse4.1"))))]
+    {
+        y.round_ties_even()
+    }
+}
+
 /// The nearest integer to `y` (ties to even, in the default rounding mode), for
 /// |y| < 2^51, as an integer. It is what a C `(int64_t)roundeven(y)` gives
 /// for such `y`, without the checks of Rust's saturating `as` cast (two
@@ -169,4 +192,60 @@ pub(crate) const fn join<T: Copy, const N: usize>(parts: &[&[T]]) -> [T; N] {
     }
     assert!(n == N);
     joined
+}
+
+#[cfg(test)]
+mod tests {
+    /// `round_ties_even` is the standard library's, bit for bit, on the edges
+    /// of its method (ties, 2^52, signed zeros, infinities, NaN) and on a
+    /// million bit patterns; in a baseline x86-64 build the standard library's
+    /// calls the C library's `rint`.
+    #[test]
+    fn round_ties_even_is_the_standard_librarys() {
+        let same = |y: f64| {
+            let (ours, std) = (super::round_ties_even(y), y.round_ties_even());
+            assert!(
+                ours.to_bits() == std.to_bits() || (ours.is_nan() && std.is_nan()),
+                "round_ties_even({y:e}) is {ours:e}, not {std:e}"
+            );
+        };
+        let two52 = 4503599627370496.0_f64;
+        let edges = [
+            0.0,
+            0.3,
+            0.5,
+            0.49999999999999994,
+            1.5,
+            2.5,
+            3.5,
+            1e-300,
+            5e-324,
+            2251799813685247.5,
+            two52 - 0.5,
+            two52 - 1.0,
+            two52,
+            two52 + 1.0,
+            2.0 * two52,
+            1e300,
+            f64::MAX,
+            f64::INFINITY,
+        ];
+        for y in edges {
+            same(y);
+            same(-y);
+        }
+        same(f64::NAN);
+        let mut state = 0x434f52454d415448_u64;
+        for _ in 0..1_000_000 {
+            // splitmix64
+            state = state.wrapping_add(0x9e3779b97f4a7c15);
+            let mut z = state;
+            z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+            z ^= z >> 31;
+            same(f64::from_bits(z));
+            // and the values near the integers where the method rounds
+            same(f64::from_bits(z) % two52);
+        }
+    }
 }

@@ -180,7 +180,7 @@ pub(super) fn as_exp_accurate(x: f64) -> f64 {
     ];
     let mut ix = x.to_bits();
     const S: f64 = b(0x40b71547652b82fe);
-    let t = (x * S).round_ties_even();
+    let t = crate::round_ties_even(x * S);
     let jt = t as i64;
     let i0 = ((jt >> 6) & 0x3f) as usize;
     let i1 = (jt & 0x3f) as usize;

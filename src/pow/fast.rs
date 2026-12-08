@@ -158,7 +158,7 @@ pub(super) fn exp_1(rh: f64, rl: f64, s: f64) -> (f64, f64) {
     }
 
     const INVLOG2: f64 = b(0x40b71547652b82fe); // 0x1.71547652b82fep+12
-    let k = (rh * INVLOG2).round_ties_even();
+    let k = crate::round_ties_even(rh * INVLOG2);
 
     const LOG2H: f64 = b(0x3f262e42fefa39ef); // 0x1.62e42fefa39efp-13
     const LOG2L: f64 = b(0x3bbabc9e3b39803f); // 0x1.abc9e3b39803fp-68

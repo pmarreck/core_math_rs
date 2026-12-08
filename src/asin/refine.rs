@@ -55,7 +55,7 @@ pub(super) fn as_asin_refine(x: f64, phi: f64) -> f64 {
 
     // jf = round(|phi|*64/pi); 0 <= j <= 32. Not on the hot path (this is the
     // accurate path), so the saturating cast does no harm.
-    let jf = (phi.abs() * b(0x40345f306dc9c883)).round_ties_even();
+    let jf = crate::round_ties_even(phi.abs() * b(0x40345f306dc9c883));
     let j = jf as i64;
     let ch_ = S[(32 - j) as usize][1];
     let cl_ = S[(32 - j) as usize][0];

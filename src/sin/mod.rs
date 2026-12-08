@@ -107,7 +107,7 @@ fn reduce_large(x: f64) -> (u64, f64) {
 fn sin_moderate(x: f64, mut sbit: usize) -> f64 {
     let ax = x.abs();
     let invpi = b(0x40b45f306dc9c883); // |invpi/2^14 - 1/pi| < 2^-55.496
-    let k = (invpi * ax).round_ties_even();
+    let k = crate::round_ties_even(invpi * ax);
     // |2^14*(pih + pil) + pi| < 2^-108.041
     let rh = fma(k, PIH, ax); // rh is exact
     let rl = k * PIL;
