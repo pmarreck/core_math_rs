@@ -314,12 +314,14 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
     let res_min = res_h + fma(ERR[cancel], -res_h, res_l);
     let res_max = res_h + fma(ERR[cancel], res_h, res_l);
 
-    // Whether x^y is exact (it then needs the exact-case handling below).
-    let exact = is_exact(x, y);
-
     if res_min == res_max {
         return Ok(res_max);
     }
+
+    // Whether x^y is exact (it then needs the exact-case handling below). The
+    // C computes it before the rounding test, to restore the inexact flag that
+    // the port does not keep; computed there, it is a call on every pow.
+    let exact = is_exact(x, y);
 
     // Here the rounding test failed: the exact cases y = 1, 2, 1/2 and 0 where
     // the fast path might not have been accurate enough.
