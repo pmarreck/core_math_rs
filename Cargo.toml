@@ -8,8 +8,12 @@ license = "MIT"
 publish = false
 
 [dependencies]
-# Only for libm::fma, on targets without a fused multiply-add instruction
-# (src/fma.rs). The version is the one the runtime locks.
+# Only for libm::fma, on targets built without a fused multiply-add
+# instruction (src/fma.rs), and libm::ldexp, which is exact. The version is
+# the one the runtime locks. Its default `arch` feature stays on: on x86-64,
+# libm::fma then detects the FMA instruction at run time and uses it, so a
+# baseline x86-64 build still computes fused multiply-adds in hardware on
+# processors that have them (tests/core-math/check.sh requires it).
 libm = "=0.2.16"
 
 

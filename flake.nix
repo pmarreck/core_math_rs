@@ -25,11 +25,11 @@
       # rebuilds neither the library nor its check.
       librarySource = pkgs.lib.fileset.toSource {
         root = ./.;
-        fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./LICENSE ];
+        fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./LICENSE ./NOTICE ];
       };
       qualificationSource = pkgs.lib.fileset.toSource {
         root = ./.;
-        fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./tests ];
+        fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./tests ./LICENSE ./NOTICE ];
       };
       cargoSetup = ''
         export HOME="$TMPDIR"
@@ -82,6 +82,7 @@
             install -Dm644 "$dependency" "$out/lib/''${dependency##*/}"
           done
         install -Dm644 LICENSE "$out/share/doc/core_math_rs/LICENSE"
+        install -Dm644 NOTICE "$out/share/doc/core_math_rs/NOTICE"
       '';
 
       checks.${system} = {
@@ -117,6 +118,11 @@
             --extern core_math_rs="$packaged/libcore_math_rs.rlib" -L dependency="$packaged" \
             ${./tests/packaged/consumer.rs} -o "$TMPDIR/consumer"
           "$TMPDIR/consumer"
+          # The library's output carries the license and the CORE-MATH notices
+          # that the check below holds NOTICE to.
+          for file in LICENSE NOTICE; do
+            cmp ${self.packages.${system}.default}/share/doc/core_math_rs/$file ${qualificationSource}/$file
+          done
           bash ${./tests/core-math/notices.sh} ${qualificationSource} ${coreMathSource} | tee "$out/notices.txt"
           bash ${./tests/core-math/check.sh} ${qualificationSource} ${coreMathSource} "$out" | tee "$out/summary.txt"
         '';

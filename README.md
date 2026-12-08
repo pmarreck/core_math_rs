@@ -37,6 +37,13 @@ port; do not simplify.
   `// Source map: ...` naming each Rust item and the C function and line range
   it came from (`as_acos_refine is acos.c lines 292-431`). Upstream diffs are
   mapped to our files through these lines.
+- **NOTICE.** The top-level `NOTICE` gathers every distinct copyright notice
+  of the headers once, under the permission notice the files carrying it
+  include, so that a program linking the crate can ship them from one file.
+  It is generated (`tests/core-math/notices.sh --notice . > NOTICE`); `./test`
+  fails when it differs from the headers, or when the package or the library's
+  output leaves it out. It reproduces the headers as they are, including
+  upstream's "exp_dRESS" for "EXPRESS" in the notice of `dint.h` (log, log10).
 - **FMA.** `src/fma.rs` has the only fused multiply-add: `f64::mul_add` where
   the target has FMA (`target_feature = "fma"` or arm64), `libm::fma`
   elsewhere. Call `fma(a, b, c)` exactly where the C calls `__builtin_fma`.
