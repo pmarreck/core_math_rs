@@ -35,7 +35,7 @@ pub use acosh::acosh;
 pub use asin::asin;
 pub use asinh::asinh;
 pub use atan::atan;
-pub use atan2::atan2;
+pub use atan2::{atan2, try_atan2};
 pub use atanh::atanh;
 pub use cos::cos;
 pub use cosh::cosh;
@@ -46,11 +46,47 @@ pub use fma::HARDWARE_FMA;
 pub use log::log;
 pub use log2::log2;
 pub use log10::log10;
-pub use pow::pow;
+pub use pow::{pow, try_pow};
 pub use sin::sin;
 pub use sinh::sinh;
 pub use tan::tan;
 pub use tanh::tanh;
+
+/// The error of [`try_atan2`] and [`try_pow`] for an input whose correct
+/// rounding the accurate path of CORE-MATH cannot establish, where the C
+/// prints a request to report the input and exits.
+///
+/// It carries the closest result that path reached. That result is within a
+/// tiny fraction of an ulp of the exact value, so it is the correctly rounded
+/// result or a double next to it. [`atan2`] and [`pow`] return it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RoundingUnproven {
+    approximation: f64,
+}
+
+impl RoundingUnproven {
+    pub(crate) const fn new(approximation: f64) -> Self {
+        Self { approximation }
+    }
+
+    /// The closest result the accurate path reached: the correctly rounded
+    /// result or a double next to it.
+    pub const fn approximation(self) -> f64 {
+        self.approximation
+    }
+}
+
+impl std::fmt::Display for RoundingUnproven {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "CORE-MATH cannot establish the correct rounding of this result; the closest result it reached is {:e}",
+            self.approximation
+        )
+    }
+}
+
+impl std::error::Error for RoundingUnproven {}
 
 /// The nearest integer to `y` (ties to even, in the default rounding mode), for
 /// |y| < 2^51, as an integer. It is what a C `(int64_t)roundeven(y)` gives

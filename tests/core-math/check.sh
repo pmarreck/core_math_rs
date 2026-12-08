@@ -39,7 +39,7 @@ cargo clippy --offline --frozen --all-targets -- -D warnings
 cflags=(-O2 -ffp-contract=off -fno-fast-math -mfma -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3)
 mkdir "$work/oracle"
 objects=()
-while read -r f arity; do
+while read -r f arity _; do
     printf 'FUNCTION%s(%s)\n' "$arity" "$f" >>"$work/oracle/functions.h"
     # exit is renamed so that a function that gives up on an input (atan2's
     # "Unexpected worst-case found") returns to the oracle instead of ending
@@ -51,6 +51,21 @@ done <tests/oracle/functions.txt
 cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/oracle" -o "$work/oracle/oracle" tests/oracle/oracle.c \
     "${objects[@]}" -lm
 export CORE_MATH_ORACLE=$work/oracle/oracle
+# The continuing oracle: the functions marked `continues`, with an exit that
+# returns (tests/oracle/continue.h), so that each finishes the conversion it
+# gave up on. The tests require the port to approximate with that result.
+mkdir "$work/continue"
+objects=()
+while read -r f arity mark; do
+    [[ $mark == continues ]] || continue
+    printf 'FUNCTION%s(%s)\n' "$arity" "$f" >>"$work/continue/functions.h"
+    cc "${cflags[@]}" -include tests/oracle/continue.h -I"$core_math/src/binary64/$f" -c "$core_math/src/binary64/$f/$f.c" -o "$work/continue/$f.o"
+    objects+=("$work/continue/$f.o")
+done <tests/oracle/functions.txt
+((${#objects[@]})) || die 'no function is marked continues in tests/oracle/functions.txt'
+cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/continue" -o "$work/continue/oracle" tests/oracle/oracle.c \
+    "${objects[@]}" -lm
+export CORE_MATH_CONTINUE_ORACLE=$work/continue/oracle
 # A second oracle whose C prints on standard output and error in every way and
 # gives up on one argument (tests/oracle/chatty.c): the results must be the same.
 mkdir "$work/chatty"
@@ -78,12 +93,18 @@ for mode in fma libm; do
     run_tests "$work/crate" "$flags" "$work/target-$mode" "$log" || { cat "$log" >&2; die "the tests failed with fma=$mode"; }
     grep -E '^oracle-compare ' "$log" | sed 's/^/  /'
     grep -qE '^test chatty_c_does_not_disturb_the_results \.\.\. ok$' "$log" || die "the chatty-C control did not pass with fma=$mode"
-    while read -r f _; do
+    while read -r f _ mark; do
         line=$(grep -E "^oracle-compare $f " "$log") || die "no comparison of $f ran with fma=$mode"
         [[ $line == *" hardware_fma=$hardware "* ]] || die "$f ran with the wrong FMA: $line"
         [[ $line == *' mismatches=0 '* ]] || die "$f has mismatches: $line"
         total=$(sed -E 's/.* random=([0-9]+) .*/\1/' <<<"$line")
         ((total >= 10000000)) || die "$f compared fewer than 10 million random inputs: $line"
+        # Every approximation of a continuing function was held to its C.
+        if [[ $mark == continues ]]; then
+            aborts=$(sed -E 's/.* aborts=([0-9]+) .*/\1/' <<<"$line")
+            [[ $line == *" approximations_checked=$aborts "* ]] ||
+                die "$f did not compare each approximation with the continuing C: $line"
+        fi
         digests+=("$mode $f ${line##* digest=}")
     done <tests/oracle/functions.txt
 done
@@ -130,6 +151,10 @@ control asin-split-fma asin_matches src/asin/mod.rs 't = fma(x, x, -b(0x3f800000
 control atan2-table-ulp atan2_matches src/atan2/tables.rs b\(0x3f8fff555bbb7300\) b\(0x3f8fff555bbb7301\)
 control atan2-refine-table-ulp atan2_matches src/atan2/refine_tables.rs 0xb08498b17b88c39a, 0xb08498b17b88c39b,
 control atan2-split-fma atan2_matches src/atan2/mod.rs 'let zn = fma(-t0, x, y);' 'let zn = -t0 * x + y;'
+# (b2) atan2's give-up: the port must report it, and approximate with the C's
+# own conversion (the continuing oracle).
+control atan2-unproven-unreported atan2_matches src/atan2/tint.rs 'if undecided { Err(r) }' 'if undecided { Ok(r) }'
+control atan2-unproven-approximation atan2_matches src/atan2/tint.rs '{ Err(r) }' '{ Err(-r) }'
 control sinh-table-ulp sinh_matches src/sinh/tables.rs b\(0x3ff02c9a3e778061\) b\(0x3ff02c9a3e778062\)
 control sinh-split-fma sinh_matches src/sinh/mod.rs 'let mut tl = t0h * t1l + t1h * t0l + fma(t0h, t1h, -th);' 'let mut tl = t0h * t1l + t1h * t0l + (t0h * t1h - th);'
 control cosh-table-ulp cosh_matches src/cosh/tables.rs b\(0x3ff02c9a3e778061\) b\(0x3ff02c9a3e778062\)
@@ -213,7 +238,7 @@ control pow-split-fma-log pow_matches src/pow/fast.rs 'let z = fma(r, t, -1.0); 
 # (c) the harness pointed at a function that is not the port.
 control exp-wrong-function exp_matches tests/oracle/cases.rs 'port: Port::One(exp),' 'port: Port::One(libm::exp),'
 # (d) the two-argument path of the harness: the arguments swapped.
-control atan2-swapped-arguments atan2_matches tests/oracle/cases.rs 'port: Port::Two(atan2),' 'port: Port::Two(|y, x| atan2(x, y)),'
+control atan2-swapped-arguments atan2_matches tests/oracle/cases.rs 'port: Port::TryTwo(try_atan2, atan2),' 'port: Port::TryTwo(|y, x| try_atan2(x, y), |y, x| atan2(x, y)),'
 # (e) the harness of the old design, which read the C's standard output: the
 # oracle writes its results there, the harness reads them there, and the chatty
 # C's own output lands among them. The chatty-C test must fail.
@@ -232,12 +257,12 @@ if CORE_MATH_CHATTY_ORACLE=$work/chatty-stdout/oracle run_tests "$chatty_dir" '-
 fi
 grep -qE '^test chatty_c_does_not_disturb_the_results \.\.\. FAILED$' "$log" || { cat "$log" >&2; die 'control chatty-stdout failed, but not in the chatty-C test'; }
 printf 'control chatty-stdout fails as it should: %s\n' "$(grep -m1 -E 'partial word|changed the result|left == right' "$log")"
-# (f) unit tests inside the crate: the tables of exceptions of cos and tan are reached through the public
-# function (if at all) only when its fast path gives up on their few arguments, so the oracle may not see a wrong
-# entry; the unit tests of the accurate paths do. unit_control NAME FILE OLD NEW: FILE of a copy of the crate has
-# OLD exactly once; with NEW in its place the unit test `exceptions_are_rounded_correctly` must fail.
+# (f) unit tests inside the crate, for paths the public functions reach on too few inputs (or none) for the
+# oracle to see a mistake: the tables of exceptions of cos and tan, reached only when the fast path gives up on
+# their few arguments, and the give-up of pow, which no known input reaches. unit_control NAME TEST FILE OLD NEW:
+# FILE of a copy of the crate has OLD exactly once; with NEW in its place the unit test TEST must fail.
 unit_control() {
-    local name=$1 file=$2 old=$3 new=$4
+    local name=$1 test=$2 file=$3 old=$4 new=$5
     local dir=$work/control-$name
     cp -r "$work/crate" "$dir"
     [[ $(grep -cF -- "$old" "$dir/$file") == 1 ]] || die "control $name: '$old' is not exactly once in $file"
@@ -245,12 +270,14 @@ unit_control() {
     mutated=$(OLD=$old NEW=$new awk '{ i = index($0, ENVIRON["OLD"]); if (i) $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])); print }' "$dir/$file")
     printf '%s\n' "$mutated" >"$dir/$file"
     local log=$out/controls/$name.txt
-    if run_tests "$dir" '-C target-feature=+fma' "$work/target-fma" "$log" --lib exceptions_are_rounded_correctly; then
-        die "control $name: the unit test passed on a deliberately wrong table of exceptions"
+    if run_tests "$dir" '-C target-feature=+fma' "$work/target-fma" "$log" --lib "$test"; then
+        die "control $name: the unit test $test passed on a deliberately wrong crate"
     fi
-    grep -qF 'wrongly' "$log" || { cat "$log" >&2; die "control $name failed, but not by the unit test"; }
-    printf 'control %s fails as it should: %s\n' "$name" "$(grep -m1 'wrongly' "$log")"
+    grep -qE "^test [a-z0-9_:]*$test \.\.\. FAILED$" "$log" || { cat "$log" >&2; die "control $name failed, but not by the unit test $test"; }
+    printf 'control %s fails as it should: %s\n' "$name" "$(grep -m1 -E 'wrongly|left == right' "$log")"
 }
-unit_control cos-exception-ulp src/cos/accurate.rs 'b(0x3fefffffffffff70) + b(0x370b56666666666c)' 'b(0x3fefffffffffff71) + b(0x370b56666666666c)'
-unit_control tan-exception-unit-ulp src/tan/accurate.rs 'b(0x3eae000000000546), // 0x1.e000000000546p-21' 'b(0x3eae000000000547), // 0x1.e000000000546p-21'
+unit_control cos-exception-ulp exceptions_are_rounded_correctly src/cos/accurate.rs 'b(0x3fefffffffffff70) + b(0x370b56666666666c)' 'b(0x3fefffffffffff71) + b(0x370b56666666666c)'
+unit_control tan-exception-unit-ulp exceptions_are_rounded_correctly src/tan/accurate.rs 'b(0x3eae000000000546), // 0x1.e000000000546p-21' 'b(0x3eae000000000547), // 0x1.e000000000546p-21'
+unit_control pow-unproven-unreported the_give_up_returns_the_closest_result src/pow/mod.rs 'Err(qint_tod(&qz))' 'Ok(qint_tod(&qz))'
+unit_control pow-unproven-approximation the_give_up_returns_the_closest_result src/pow/mod.rs 'Err(qint_tod(&qz))' 'Err(-qint_tod(&qz))'
 printf 'core_math_rs: all comparisons and controls passed\n'

@@ -9,7 +9,7 @@ use super::extras::{
 use super::{Case, Port};
 use core_math_rs::{
     acos, acosh, asin, asinh, atan, atan2, atanh, cos, cosh, erf, erfc, exp, log, log2, log10, pow,
-    sin, sinh, tan, tanh,
+    sin, sinh, tan, tanh, try_atan2, try_pow,
 };
 use std::f64::consts::PI;
 
@@ -83,7 +83,7 @@ pub const CASES: [Case; 20] = [
     },
     Case {
         name: "atan2",
-        port: Port::Two(atan2),
+        port: Port::TryTwo(try_atan2, atan2),
         // The arguments of CORE-MATH's check of the special values are all
         // in the special values of the harness; here the one boundary of the
         // C: exponents that differ by 53 (atan2.c, dxy >= 53 << 52), covered by
@@ -342,7 +342,7 @@ pub const CASES: [Case; 20] = [
     },
     Case {
         name: "pow",
-        port: Port::Two(pow),
+        port: Port::TryTwo(try_pow, pow),
         // 0.5, 1, 2, 34 (the exponents of exact_pow), sqrt(2) and 1/sqrt(2) (the pivot of the logarithm), 2^-969
         // and 2^1014 (the exponents where the fast path gives up), 2^53 (the parity of y), and the limits
         // of exp_1 (RHO0, RHO1, RHO2, RHO3 of pow.c, as the bits of the doubles).

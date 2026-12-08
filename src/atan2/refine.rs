@@ -39,7 +39,8 @@ use crate::fma::fma;
 ///
 /// The C also keeps the floating-point environment (flags and `errno` for
 /// underflow); only the result is kept here, the flags being unobservable.
-pub(super) fn atan2_accurate(y: f64, x: f64) -> f64 {
+/// The error is the closest result where the C gives up (see `tint_tod`).
+pub(super) fn atan2_accurate(y: f64, x: f64) -> Result<f64, f64> {
     // First check when t=y/x is small and exact and x > 0, since for
     // |t| <= 0x1.d12ed0af1a27fp-27, atan(t) rounds to t (to nearest).
     let t = y / x;
@@ -48,9 +49,9 @@ pub(super) fn atan2_accurate(y: f64, x: f64) -> f64 {
     // to pi for y > 0 and x < 0, and to -pi for x, y < 0.
     if t == 0.0 {
         if x > 0.0 {
-            return t;
+            return Ok(t);
         }
-        return if y > 0.0 { PI_H + PI_L } else { -PI_H - PI_L };
+        return Ok(if y > 0.0 { PI_H + PI_L } else { -PI_H - PI_L });
     }
     let corr = fma(t, x, -y);
     if corr == 0.0 && x > 0.0 && t.abs() <= b(0x3e4d12ed0af1a27f) {
@@ -59,13 +60,13 @@ pub(super) fn atan2_accurate(y: f64, x: f64) -> f64 {
         // and t*x ~ y, the lower bit of t*x is >= 2^-1074, thus there is no
         // underflow in t*x-y.
         if y.abs() >= b(0x06c0000000000000) {
-            return fma(t, -b(0x3c90000000000000), t);
+            return Ok(fma(t, -b(0x3c90000000000000), t));
         }
         // Now |y| < 2^-969, since x >= 2^-1074, then t <= 2^105, thus we can
         // scale y and t by 2^105, which will ensure t*x-y does not underflow.
         let corr = fma(t * b(0x4680000000000000), x, -y * b(0x4680000000000000));
         if corr == 0.0 {
-            return fma(t, -b(0x3c90000000000000), t);
+            return Ok(fma(t, -b(0x3c90000000000000), t));
         }
     }
 
@@ -87,7 +88,7 @@ pub(super) fn atan2_accurate(y: f64, x: f64) -> f64 {
         z.l = z.l.wrapping_sub(2);
         z.m = z.m.wrapping_sub(u64::from(z.l < 2));
         z.h = z.h.wrapping_sub(u64::from(z.m < 1));
-        return tint_tod(&z, 1, y, x);
+        return tint_tod(&z, 1);
     }
 
     // below when we write y/x it should be read x/y when |x/y| < 1
@@ -179,5 +180,5 @@ pub(super) fn atan2_accurate(y: f64, x: f64) -> f64 {
         }
         err = 266;
     }
-    tint_tod(&z, err, y, x)
+    tint_tod(&z, err)
 }

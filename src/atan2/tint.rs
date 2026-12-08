@@ -24,7 +24,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/atan2/tint.h of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `Tint` is `tint_t` (lines 43-59) with `ZERO`, `ONE`, `PI`, `PI2` (lines 62-77); `mul_tint` is lines 99-154; `cmp_tint_abs` is lines 157-185; `rshift` is lines 187-218; `lshift` is lines 220-251; `add_tint` is lines 253-340; `tint_fromd` is lines 342-362; `as_ldexp` is lines 364-380 (the portable branch); `tint_tod` is lines 382-447; `inv_tint` is lines 449-491; `div_tint` is lines 493-532; `div_tint_d` is lines 534-542.
+// Source map: `Tint` is `tint_t` (lines 43-59) with `ZERO`, `ONE`, `PI`, `PI2` (lines 62-77); `mul_tint` is lines 99-154; `cmp_tint_abs` is lines 157-185; `rshift` is lines 187-218; `lshift` is lines 220-251; `add_tint` is lines 253-340; `tint_fromd` is lines 342-362; `as_ldexp` is lines 364-380 (the portable branch); `tint_tod` is lines 382-447 (its report and exit, lines 409-415, returns the rounded `a` as the error); `inv_tint` is lines 449-491; `div_tint` is lines 493-532; `div_tint_d` is lines 534-542.
 
 //! The 192-bit arithmetic of the accurate path of `cr_atan2`.
 
@@ -346,45 +346,33 @@ fn as_ldexp(x: f64, i: i64) -> f64 {
     f64::from_bits(x.to_bits().wrapping_add((i as u64) << 52))
 }
 
-/// A finite `x` as the C's `%a` writes it (for the report of a worst case).
-fn hex_float(x: f64) -> String {
-    let bits = x.to_bits();
-    let sign = if bits >> 63 != 0 { "-" } else { "" };
-    let exponent = ((bits >> 52) & 0x7ff) as i64;
-    let digits = format!("{:013x}", bits & (!0u64 >> 12));
-    let digits = digits.trim_end_matches('0');
-    let point = if digits.is_empty() { "" } else { "." };
-    if exponent == 0 {
-        return format!("{sign}0x0{point}{digits}p-1022");
-    }
-    format!("{sign}0x1{point}{digits}p{:+}", exponent - 1023)
-}
-
 /// Converts a to a double with correct rounding. If err=0, we are converting a
 /// double value. Otherwise, err is a bound in ulps on the maximal error on
-/// a.l; y,x are the inputs of atan2 (in case we can't round correctly).
+/// a.l.
 ///
-/// Where the C prints a request to report the worst case it found and exits,
-/// this panics (no worst case of the function is known to reach it).
-pub(super) fn tint_tod(a: &Tint, err: u64, y: f64, x: f64) -> f64 {
+/// Where the C cannot round correctly, prints the inputs of atan2 with a
+/// request to report them and exits, this finishes the conversion of `a` and
+/// returns it as the error: the closest result the accurate path reached. With
+/// err=0 the conversion is exact and never an error.
+pub(super) fn tint_tod(a: &Tint, err: u64) -> Result<f64, f64> {
     if a.ex >= 1025 {
         // overflow: |a| >= 2^1024 (the C's 0x1p1023 + 0x1p1023)
-        return if a.sgn != 0 {
+        return Ok(if a.sgn != 0 {
             f64::NEG_INFINITY
         } else {
             f64::INFINITY
-        };
+        });
     }
     if a.ex <= -1074 {
         // underflow: |a| < 2^-1074
         if a.ex < -1074 {
             // |a| < 2^-1075
-            return (if a.sgn != 0 { -b(1) } else { b(1) }) * 0.5;
+            return Ok((if a.sgn != 0 { -b(1) } else { b(1) }) * 0.5);
         }
         // 2^-1075 <= |a| < 2^-1074
         let mid = a.h == (1u64 << 63) && a.m == 0 && a.l == 0;
         // if mid, |a| = 2^-1075
-        return (if a.sgn != 0 { -b(1) } else { b(1) }) * (if mid { 0.5 } else { 0.75 });
+        return Ok((if a.sgn != 0 { -b(1) } else { b(1) }) * (if mid { 0.5 } else { 0.75 }));
     }
     let mut hh = a.h;
     let mut mm = a.m;
@@ -395,16 +383,11 @@ pub(super) fn tint_tod(a: &Tint, err: u64, y: f64, x: f64) -> f64 {
     // (a) a.m = 0 and the low 10 bits of a.h are zero and a.l < err
     // (b) a.m = 111...111 and the low 10 bits of a.h are 1 and
     //     a.l > 2^64 - err
-    if (mm == 0 || !mm == 0)
+    // (The C prints the inputs and exits here; the rest of the conversion is
+    // the closest result, returned as the error.)
+    let undecided = (mm == 0 || !mm == 0)
         && ((mm == 0 && (low == 0 || low == 0x400) && ll < err)
-            || (!mm == 0 && (low == 0x3ff || low == 0x7ff) && !ll < err))
-    {
-        panic!(
-            "Unexpected worst-case found, please report to core-math@inria.fr:\nWorst-case of atan2 found: y,x={},{}",
-            hex_float(y),
-            hex_float(x)
-        );
-    }
+            || (!mm == 0 && (low == 0x3ff || low == 0x7ff) && !ll < err));
     if ex <= -1022 {
         // subnormal case
         let sh = -1021 - ex; // 1 <= sh <= 52
@@ -433,14 +416,15 @@ pub(super) fn tint_tod(a: &Tint, err: u64, y: f64, x: f64) -> f64 {
     h = fma(l, s, s * h);
     h *= b(0x3cb0000000000000);
     // now -1021 <= ex <= 1024, thus 2^(ex-1) does not underflow/overflow
-    h * as_ldexp(1.0, i64::from(ex - 1))
+    let r = h * as_ldexp(1.0, i64::from(ex - 1));
+    if undecided { Err(r) } else { Ok(r) }
 }
 
 /// Returns an approximation of 1/A, assuming A is not zero. Assuming
 /// 1 <= r <= 2, the absolute error is bounded by 2^-103.9. In terms of ulp,
 /// it is bounded by 2^87.1 * ulp(r).
 fn inv_tint(a_in: &Tint) -> Tint {
-    let mut a = tint_tod(a_in, 0, 0.0, 0.0); // exact
+    let (Ok(mut a) | Err(mut a)) = tint_tod(a_in, 0); // exact (err=0 never fails)
     // To simplify the error analysis, we assume 0.5 <= a < 1
     let subnormal = a.abs() < b(0x0010000000000000);
     if subnormal {

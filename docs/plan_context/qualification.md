@@ -38,3 +38,22 @@ original. This plan reads that as at least as fast as CORE-MATH's C in
 throughput and latency, on one and on twelve cores, with matching result
 digests, and no slower than the imported port. The README's earlier target was
 within 10% of C.
+
+## The 25 atan2 inputs in round-to-nearest
+
+`tint_tod` gives up when the 192-bit result `a` lies within its error bound of
+a double or of a midpoint, whatever the rounding mode. Classified by the low
+11 bits of `a` after the 53 significant bits (2026-12-08):
+
+| Case | Inputs | Round-to-nearest |
+|---|---|---|
+| `low == 0x000`, just above a double | 15 | decided: that double |
+| `low == 0x7ff`, just below the next double | 3 | decided: that double |
+| `low == 0x400`, just above a midpoint | 5 | undecided |
+| `low == 0x3ff`, just below a midpoint | 2 | undecided |
+
+Near a double, every value within the error bound rounds to that double to
+nearest, so 18 of the 25 approximations are proven correctly rounded in the
+only rounding mode Rust uses. The other 7 need more precision. The port still
+reports all 25, as the C does. Returning the 18 as proven results would depart
+from the C, so it waits on upstream's fix or an explicit decision.

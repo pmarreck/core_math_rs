@@ -57,12 +57,20 @@ port; do not simplify.
   `noinline` attributes, and SSE or inline-assembly branches (use the portable
   branch of the C). `roundeven_finite` is `f64::round_ties_even`.
 - **Giving up.** Where the C prints a request to report an input and calls
-  `exit(1)` (`tint_tod` of `atan2`, on inputs of its own worst-case file at the
-  pinned revision), the port panics. The oracle build renames `printf` and
-  `exit` so that the C returns to the harness instead, which then requires the
-  port to panic on exactly those inputs (`aborts=N` in its report). `pow` gives
-  up the same way after its third phase ("Unexpected worst-case found"); no
-  input of the comparison reaches it (`aborts=0`).
+  `exit(1)`, because it cannot establish the rounding, the port finishes the
+  conversion it was making and returns that closest result as the error. The
+  function has two public forms built on one `#[inline(always)]` core that
+  returns `Result<f64, f64>`: `try_NAME`, whose error is `RoundingUnproven`,
+  and `NAME`, which returns the closest result. `atan2` gives up in `tint_tod`
+  on 25 input pairs of its own worst-case file at the pinned revision (26
+  lines, one listed twice). `pow` gives up after its last phase, on no known
+  input. The oracle build renames `exit` so that the C returns to the harness,
+  which then requires the fallible form to fail on exactly those inputs
+  (`aborts=N` in its report). For a function marked `continues` in
+  `tests/oracle/functions.txt` (atan2), a second build lets `exit` return so
+  that the C finishes its conversion, and every approximation must equal that
+  result (`approximations_checked=N`). pow's C ends at its `exit`, so a unit
+  test holds its approximation instead.
 - **Partial writes.** Where the C writes only some fields of its destination
   (`add_dint_11` of `pow` sets `hi`, `ex` and `sgn` and leaves `lo` as it was),
   the port takes the destination's old value as an argument and keeps its `lo`.
@@ -86,6 +94,9 @@ port; do not simplify.
 
 1. Port it under `src/NAME/` and export it from `src/lib.rs`.
 2. Add `NAME 1` (or `NAME 2` for two arguments) to `tests/oracle/functions.txt`.
+   If its C can give up (see Giving up), give it `try_NAME` and a `Port::TryTwo`
+   case, and add `continues` to its line when the code after its `exit` is the
+   conversion it gave up on.
 3. Add a `Case` in `tests/oracle/cases.rs`: the bits where the C changes branch
    (`thresholds`), the domain (`positive`, `exponents`, `interval`) and an
    `extra` generator (in `tests/oracle/extras.rs`) for anything special, such
@@ -142,5 +153,5 @@ catch mistakes.
 
 The initial package targets x86-64-v3 on Linux. Run `nix build` for the
 library and `./test` for the complete qualification check. See [INTENT.md](INTENT.md)
-and [PLAN.md](PLAN.md) for the scope and current work. The initial port still
-inherits the two abort cases documented above. The public API is under development.
+and [PLAN.md](PLAN.md) for the scope and current work. The public API is under
+development with ExNative, its first downstream user.

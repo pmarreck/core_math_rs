@@ -24,7 +24,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: the constants are atan2.c lines 55-65; `fasttwosum` and `fastsum` are lines 423-435; `as_atan2_special` is lines 437-485 and `atan2` is cr_atan2, lines 487-612. The accurate path atan2_accurate (lines 205-421) is in refine.rs and its helpers (tint.h) in tint.rs.
+// Source map: the constants are atan2.c lines 55-65; `fasttwosum` and `fastsum` are lines 423-435; `as_atan2_special` is lines 437-485 and `atan2_rounded` is cr_atan2, lines 487-612, with `atan2` and `try_atan2` its two public forms. The accurate path atan2_accurate (lines 205-421) is in refine.rs and its helpers (tint.h) in tint.rs.
 
 //! Correctly rounded atan2 of two binary64 values: the fast path.
 
@@ -33,8 +33,8 @@ mod refine_tables;
 mod tables;
 mod tint;
 
-use crate::b;
 use crate::fma::fma;
+use crate::{RoundingUnproven, b};
 use refine::atan2_accurate;
 use tables::{F2, O, T2};
 
@@ -134,18 +134,38 @@ fn as_atan2_special(y0: f64, x0: f64) -> f64 {
 }
 
 /// The correctly rounded `atan2(y0, x0)` (`cr_atan2` of CORE-MATH).
+///
+/// On the few inputs whose rounding CORE-MATH cannot establish (25 pairs of
+/// its own worst-case file at the pinned revision), this is the closest
+/// result its accurate path reached: the correctly rounded result or a double
+/// next to it. [`try_atan2`] reports those inputs.
 pub fn atan2(y0: f64, x0: f64) -> f64 {
+    let (Ok(r) | Err(r)) = atan2_rounded(y0, x0);
+    r
+}
+
+/// The correctly rounded `atan2(y0, x0)`, or [`RoundingUnproven`] with the
+/// closest result the accurate path reached where CORE-MATH cannot establish
+/// the rounding (where its C prints a request to report the input and exits).
+pub fn try_atan2(y0: f64, x0: f64) -> Result<f64, RoundingUnproven> {
+    atan2_rounded(y0, x0).map_err(RoundingUnproven::new)
+}
+
+/// `cr_atan2`: the result, or the closest result as the error where the C
+/// gives up. Both public forms inline it, so neither pays for the other.
+#[inline(always)]
+fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
     const ASGN: [f64; 2] = [0.0, -0.0];
 
     let iy = y0.to_bits();
     let ix = x0.to_bits();
     let aiy = iy & MASK;
     if aiy == 0 || aiy >= 0x7ff_u64 << 52 {
-        return as_atan2_special(y0, x0);
+        return Ok(as_atan2_special(y0, x0));
     }
     let aix = ix & MASK;
     if aix == 0 || aix >= 0x7ff_u64 << 52 {
-        return as_atan2_special(y0, x0);
+        return Ok(as_atan2_special(y0, x0));
     }
     let ax = x0.abs();
     let ay = y0.abs();
@@ -232,5 +252,5 @@ pub fn atan2(y0: f64, x0: f64) -> f64 {
             return atan2_accurate(y0, x0);
         }
     }
-    ub
+    Ok(ub)
 }

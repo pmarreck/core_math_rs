@@ -25,7 +25,7 @@ mod cases;
 mod extras;
 
 use cases::CASES;
-use core_math_rs::HARDWARE_FMA;
+use core_math_rs::{HARDWARE_FMA, RoundingUnproven};
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::PathBuf;
@@ -62,6 +62,35 @@ pub const MANTISSA: u64 = (1 << 52) - 1;
 pub enum Port {
     One(fn(f64) -> f64),
     Two(fn(f64, f64) -> f64),
+    /// A function of two arguments whose C can give up on an input: the
+    /// fallible form, which must fail exactly where the C gives up, and the
+    /// total form, which must return the same result or approximation.
+    TryTwo(
+        fn(f64, f64) -> Result<f64, RoundingUnproven>,
+        fn(f64, f64) -> f64,
+    ),
+}
+
+impl Port {
+    /// The number of arguments: each input is this many bit patterns.
+    fn arity(&self) -> usize {
+        match self {
+            Port::One(_) => 1,
+            Port::Two(_) | Port::TryTwo(..) => 2,
+        }
+    }
+}
+
+/// Whether tests/oracle/functions.txt marks the function `continues`: its C,
+/// built with an `exit` that returns (tests/oracle/continue.h), finishes the
+/// conversion it gave up on, and the check builds it into the oracle of
+/// `CORE_MATH_CONTINUE_ORACLE`. The port's approximations must then be that
+/// C's results.
+fn continues(name: &str) -> bool {
+    include_str!("functions.txt").lines().any(|line| {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        fields.first() == Some(&name) && fields.get(2) == Some(&"continues")
+    })
 }
 
 /// One function under test and what is particular to it.
@@ -83,7 +112,7 @@ pub struct Case {
 fn environment(name: &str) -> PathBuf {
     match std::env::var_os(name) {
         Some(value) => PathBuf::from(value),
-        None => panic!("{name} is not set: run these tests through the exnativeMath check"),
+        None => panic!("{name} is not set: run these tests through tests/core-math/check.sh"),
     }
 }
 
@@ -156,13 +185,13 @@ fn special_values(case: &Case, exponent_radius: u64, integers: u32, thin: bool) 
 /// The special inputs: the special values for one argument, or their
 /// product (thinned to fewer exponent neighbors) for two.
 fn special_inputs(case: &Case) -> Vec<u64> {
-    match case.port {
-        Port::One(_) => {
+    match case.port.arity() {
+        1 => {
             let mut inputs = special_values(case, 8, 4096, false);
             (case.extra)(&mut inputs);
             inputs
         }
-        Port::Two(_) => {
+        _ => {
             let mut values = special_values(case, 0, 40, true);
             values.sort_unstable();
             values.dedup();
@@ -186,10 +215,7 @@ fn name_seed(name: &str) -> u64 {
 }
 
 fn random_inputs(case: &Case) -> Vec<u64> {
-    let stride = match case.port {
-        Port::One(_) => 1,
-        Port::Two(_) => 2,
-    };
+    let stride = case.port.arity();
     let mut rng = Rng(0x434f_5245_4d41_5448 ^ name_seed(case.name));
     let mut inputs = Vec::with_capacity(3 * stride * RANDOM_PER_KIND);
     let sign = |rng: &mut Rng| {
@@ -293,10 +319,7 @@ fn compare(case: &Case) {
         std::process::id()
     ));
     fs::create_dir_all(&work).unwrap();
-    let stride = match case.port {
-        Port::One(_) => 1,
-        Port::Two(_) => 2,
-    };
+    let stride = case.port.arity();
 
     let results = work.join("results");
     let wc = run_oracle(
@@ -324,6 +347,11 @@ fn compare(case: &Case) {
     writer.flush().unwrap();
     drop(writer);
     let expected = run_oracle(&oracle, &["eval", case.name], &input_file, &results);
+    // The C finishing the conversion it gave up on, where it can (`continues`).
+    let continued = continues(case.name).then(|| {
+        let oracle = environment("CORE_MATH_CONTINUE_ORACLE");
+        run_oracle(&oracle, &["eval", case.name], &input_file, &results)
+    });
     fs::remove_dir_all(&work).unwrap();
     assert_eq!(
         expected.len() * stride,
@@ -333,17 +361,55 @@ fn compare(case: &Case) {
 
     let mut mismatches = Vec::new();
     let mut count = 0usize;
+    let mut mismatch = |line: String| {
+        count += 1;
+        if mismatches.len() < 10 {
+            mismatches.push(line);
+        }
+    };
+    let arguments = |k: usize| -> String {
+        inputs[k * stride..(k + 1) * stride]
+            .iter()
+            .map(|bits| format!("{bits:#018x}"))
+            .collect::<Vec<_>>()
+            .join(",")
+    };
     let mut aborts = 0usize;
     let mut digest = 0xcbf2_9ce4_8422_2325u64;
+    // The inputs on which the port reported an unproven rounding, with the
+    // approximation it reported.
+    let mut approximations = Vec::new();
     for (k, &want) in expected.iter().enumerate() {
         let x = f64::from_bits(inputs[k * stride]);
-        let call = || match case.port {
-            Port::One(port) => port(x),
-            Port::Two(port) => port(x, f64::from_bits(inputs[k * stride + 1])),
+        let y = || f64::from_bits(inputs[k * stride + 1]);
+        // BAILED where the port reports an unproven rounding, as the oracle
+        // writes it where the C gives up.
+        let got = match case.port {
+            Port::One(port) => port(x).to_bits(),
+            Port::Two(port) => port(x, y()).to_bits(),
+            Port::TryTwo(fallible, total) => {
+                let (got, value) = match fallible(x, y()) {
+                    Ok(value) => (value.to_bits(), value.to_bits()),
+                    Err(error) => {
+                        let approximation = error.approximation().to_bits();
+                        approximations.push((k, approximation));
+                        (BAILED, approximation)
+                    }
+                };
+                let total = total(x, y()).to_bits();
+                if !same(total, value) {
+                    mismatch(format!(
+                        "TOTAL FORM {}: x={} total={total:#018x} fallible={value:#018x}",
+                        case.name,
+                        arguments(k)
+                    ));
+                }
+                got
+            }
         };
-        let got = if want == BAILED {
-            // The C gave up on this input (see oracle.c): the port must panic
-            // where it does, and nowhere else.
+        if want == BAILED {
+            // The C gave up on this input (see oracle.c): the port must
+            // report it where the C gives up, and nowhere else.
             aborts += 1;
             let group = if k < wc.len() / stride {
                 "worst"
@@ -357,13 +423,7 @@ fn compare(case: &Case) {
                 .map(|&bits| hex_float(bits))
                 .collect();
             println!("oracle-abort {} {group} {}", case.name, args.join(","));
-            match std::panic::catch_unwind(call) {
-                Err(_) => BAILED,
-                Ok(value) => value.to_bits(),
-            }
-        } else {
-            call().to_bits()
-        };
+        }
         // A NaN is equal to every NaN; digest it as one.
         let canonical = if is_nan(got) {
             0x7ff8_0000_0000_0000
@@ -371,23 +431,52 @@ fn compare(case: &Case) {
             got
         };
         digest = (digest ^ canonical).wrapping_mul(0x0000_0100_0000_01b3);
-        if !(is_nan(got) && is_nan(want)) && got != want {
-            count += 1;
-            if mismatches.len() < 10 {
-                let args: Vec<String> = inputs[k * stride..(k + 1) * stride]
-                    .iter()
-                    .map(|bits| format!("{bits:#018x}"))
-                    .collect();
-                mismatches.push(format!(
-                    "MISMATCH {}: x={} port={got:#018x} CORE-MATH={want:#018x}",
+        // BAILED is a NaN, but only BAILED matches it.
+        let differs = if want == BAILED || got == BAILED {
+            got != want
+        } else {
+            !same(got, want)
+        };
+        if differs {
+            mismatch(format!(
+                "MISMATCH {}: x={} port={got:#018x} CORE-MATH={want:#018x}",
+                case.name,
+                arguments(k)
+            ));
+        }
+    }
+    // Where the C finishes its conversion, each approximation must be its
+    // result; on every other input it must agree with the oracle.
+    let mut checked = 0usize;
+    if let Some(continued) = &continued {
+        assert_eq!(
+            continued.len(),
+            expected.len(),
+            "the continuing oracle answered a different count"
+        );
+        for (k, (&finished, &want)) in continued.iter().zip(&expected).enumerate() {
+            if want != BAILED && !same(finished, want) {
+                mismatch(format!(
+                    "CONTINUING C {}: x={} continuing={finished:#018x} CORE-MATH={want:#018x}",
                     case.name,
-                    args.join(",")
+                    arguments(k)
+                ));
+            }
+        }
+        for &(k, approximation) in &approximations {
+            checked += 1;
+            if !same(approximation, continued[k]) {
+                mismatch(format!(
+                    "APPROXIMATION {}: x={} port={approximation:#018x} CORE-MATH={:#018x}",
+                    case.name,
+                    arguments(k),
+                    continued[k]
                 ));
             }
         }
     }
     println!(
-        "oracle-compare {} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count} aborts={aborts} digest={digest:016x}",
+        "oracle-compare {} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count} aborts={aborts} approximations_checked={checked} digest={digest:016x}",
         case.name,
         wc.len() / stride,
         special.len() / stride,
@@ -400,6 +489,11 @@ fn compare(case: &Case) {
         expected.len(),
         mismatches.join("\n")
     );
+}
+
+/// Whether two results are equal: the same bits, or both NaN.
+fn same(a: u64, b: u64) -> bool {
+    a == b || (is_nan(a) && is_nan(b))
 }
 
 /// The oracle's C may print on standard output and error with every function
@@ -431,17 +525,15 @@ fn chatty_c_does_not_disturb_the_results() {
         } else {
             (f64::from_bits(input) * 2.0).to_bits()
         };
-        let canonical = |bits: u64| {
-            if is_nan(bits) {
-                0x7ff8_0000_0000_0000
-            } else {
-                bits
-            }
+        // BAILED is a NaN, but only BAILED matches it.
+        let matches = if expected == BAILED || answer == BAILED {
+            answer == expected
+        } else {
+            same(answer, expected)
         };
-        assert_eq!(
-            canonical(answer),
-            canonical(expected),
-            "the chatty C changed the result for {input:#018x}"
+        assert!(
+            matches,
+            "the chatty C changed the result for {input:#018x}: {answer:#018x}, not {expected:#018x}"
         );
     }
 }

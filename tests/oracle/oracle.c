@@ -26,7 +26,10 @@
    own worst-case file). The check compiles them with exit renamed to
    oracle_exit below, so that such a call does not end the program: eval
    writes BAILED in place of the result, and the test requires the port to
-   panic on exactly those inputs. */
+   report an unproven rounding on exactly those inputs. A second build, the
+   continuing oracle, makes exit return instead (tests/oracle/continue.h), so
+   that the C finishes its conversion: the port's approximation must be the
+   result. */
 #define _POSIX_C_SOURCE 200809L
 #include <stdint.h>
 #include <stdio.h>
@@ -57,6 +60,11 @@ void oracle_exit(int status) {
   (void)status;
   longjmp(giving_up, 1);
 }
+
+/* The C's exit in the continuing oracle (tests/oracle/continue.h): it returns
+   to the function, which finishes the conversion it gave up on. */
+void oracle_continue(int status);
+void oracle_continue(int status) { (void)status; }
 
 static void die(const char *message) {
   fprintf(stderr, "oracle: %s\n", message);

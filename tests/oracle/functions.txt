@@ -3,7 +3,7 @@ log2 1
 exp 1
 acos 1
 asin 1
-atan2 2
+atan2 2 continues
 sinh 1
 cosh 1
 tanh 1
