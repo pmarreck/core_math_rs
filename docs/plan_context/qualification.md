@@ -5,9 +5,11 @@
 The oracle at the pinned revision `4531625f` reports `aborts=26` for atan2 in
 both FMA modes, all from `atan2.wc`, with matching digests
 (`d830d580dc79ed2d`). They are 25 distinct input pairs: `atan2.wc` lists
-`0x1.7fffffffffffdp-51,0x1.ffffffffffffap-1` twice. ExNative reported the
+`0x1.7fffffffffffdp-51,0x1.ffffffffffffap-1` twice. A report of the
 same 25 pairs to core-math@inria.fr on 2026-12-07, against upstream master
-`2a0cf1c8`. pow reports `aborts=0`.
+`2a0cf1c8`, was rejected by the list (posting is reserved for subscribers);
+the combined report waits in `atan2-upstream-report.md`. pow reports
+`aborts=0`.
 
 Upstream master was still `2a0cf1c8` on 2026-12-08. Between the pin and
 master no C file of the 20 ported functions changed: `atan2.c` and `atan2.wc`
