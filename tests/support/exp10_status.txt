@@ -1,0 +1,87 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I O U X
+#! never Z
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of exp10 that IEEE 754-2019 requires, written by hand from the
+# standard and from exp10's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - 10^x is irrational for a rational x that is not an integer, and for a
+#    negative integer it is a fraction 1/10^n, not a dyadic rational: none of
+#    those results is a double, so those calls are inexact, in every mode.
+#    That includes the tiny arguments whose result rounds to 1.
+#  - 10^n for an integer n from 0 to 22 is a double (10^22 = 2^22 * 5^22 and
+#    5^22 < 2^53), so those calls raise nothing, in any mode. 10^23 is not a
+#    double.
+#  - exp10(+-0) = 1, exp10(-inf) = +0 and exp10(+inf) = +inf are exact. A
+#    quiet NaN argument gives a quiet NaN silently; a signaling NaN is
+#    invalid.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest double, in every mode. Underflow is signaled
+#    when that rounded result is below 2^-1022 (tininess after rounding, the
+#    x86-64 convention) and the result is inexact (IEEE 754-2019, 7.5).
+#  - log10(2^1024) = 308.2547155599167..., and 0x1.34413509f79fep+8 is the
+#    greatest double below it: its 10^x is below 2^1024 by a relative 1.2e-13,
+#    far more than the 2^-54 that would round up to 2^1024 in round-to-nearest;
+#    the next double is above it by 6.6e-15, so it overflows in every mode.
+#  - log10(2^-1022) = -307.6526555685888...: 10^(-0x1.33a7146f72a42p+8) is
+#    2^-1022 (1 - 6.3e-15), which rounds below 2^-1022 even with an unbounded
+#    exponent, and the next double up has 10^x = 2^-1022 (1 + 1.2e-13): so no
+#    argument has a result that rounds up to exactly 2^-1022.
+#  - -0x1.439b746e36b52p+8 and the doubles below have a result below half the
+#    least subnormal (the least subnormal, 2^-1074, is 10^-323.3...), still tiny
+#    and inexact in every mode.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
+one                  0x3ff0000000000000  -   -   -   -
+two                  0x4000000000000000  -   -   -   -
+ten                  0x4024000000000000  -   -   -   -
+twenty-one           0x4035000000000000  -   -   -   -
+twenty-two           0x4036000000000000  -   -   -   -
+twenty-three         0x4037000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+minus-three          0xc008000000000000  X   X   X   X
+minus-twenty-two     0xc036000000000000  X   X   X   X
+half                 0x3fe0000000000000  X   X   X   X
+least-subnormal      0x0000000000000001  X   X   X   X
+minus-least-subnormal 0x8000000000000001 X   X   X   X
+tiny-cutoff          0x3c7bcb7b1526e50e  X   X   X   X
+above-tiny-cutoff    0x3c7bcb7b1526e50f  X   X   X   X
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  -   -   -   -
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+three-hundred        0x4072c00000000000  X   X   X   X
+three-hundred-eight  0x4073400000000000  X   X   X   X
+below-overflow       0x40734413509f79fe  X   X   X   X
+overflow-threshold   0x40734413509f79ff  OX  OX  OX  OX
+one-thousand         0x408f400000000000  OX  OX  OX  OX
+largest-double       0x7fefffffffffffff  OX  OX  OX  OX
+minus-three-hundred  0xc072c00000000000  X   X   X   X
+minus-three-hundred-eight 0xc073400000000000 UX UX UX UX
+last-normal-result   0xc0733a7146f72a41  X   X   X   X
+first-below-normal   0xc0733a7146f72a42  UX  UX  UX  UX
+minus-three-hundred-ten 0xc073600000000000 UX UX UX UX
+minus-three-hundred-twenty 0xc074000000000000 UX UX UX UX
+below-half-least     0xc07439b746e36b53  UX  UX  UX  UX
+minus-four-hundred   0xc079000000000000  UX  UX  UX  UX
+minus-largest-double 0xffefffffffffffff  UX  UX  UX  UX

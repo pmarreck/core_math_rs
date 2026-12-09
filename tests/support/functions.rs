@@ -25,6 +25,8 @@ macro_rules! for_each_function {
     ($callback:ident) => {
         $callback! {
             exp: One(exp_with), One(exp_status);
+            exp10: One(exp10_with), One(exp10_status);
+            exp2: One(exp2_with), One(exp2_status);
             log: One(log_with), One(log_status);
             pow: Two(pow_with), TryTwo(pow_status);
             sin: One(sin_with), One(sin_status);

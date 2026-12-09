@@ -1,0 +1,82 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I O U X
+#! never Z
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of exp2 that IEEE 754-2019 requires, written by hand from the
+# standard and from exp2's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - 2^x is irrational for every rational x that is not an integer, so no such
+#    argument has a representable result: those calls are inexact, in every
+#    mode. That includes the tiny arguments whose result rounds to 1.
+#  - 2^n for an integer n is the power of two 2^n: a double exactly when n is
+#    from -1074 (the least subnormal) to 1023 (the largest power of two), so
+#    those calls raise nothing, in any mode, and a subnormal result that is
+#    exact is not an underflow. 2^1024 and beyond overflow, and 2^n below the
+#    least subnormal is tiny and inexact (half the least subnormal, 2^-1075,
+#    is a tie that rounds to zero to nearest).
+#  - exp2(+-0) = 1, exp2(-inf) = +0 and exp2(+inf) = +inf are exact. A quiet
+#    NaN argument gives a quiet NaN silently; a signaling NaN is invalid.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest double, in every mode. Underflow is signaled
+#    when that rounded result is below 2^-1022 (tininess after rounding, the
+#    x86-64 convention) and the result is inexact (IEEE 754-2019, 7.5).
+#  - The double before 1024 has 2^x below 2^1024 by a relative 8e-14, far more
+#    than the 2^-54 that would round up to 2^1024 in round-to-nearest, and
+#    the double after -1022 below it, -1022 - 2^-43, has 2^x = 2^-1022 (1 -
+#    8e-14), so no argument has a result that rounds up to exactly 2^-1022.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
+one                  0x3ff0000000000000  -   -   -   -
+minus-one            0xbff0000000000000  -   -   -   -
+two                  0x4000000000000000  -   -   -   -
+ten                  0x4024000000000000  -   -   -   -
+half                 0x3fe0000000000000  X   X   X   X
+minus-half           0xbfe0000000000000  X   X   X   X
+least-subnormal      0x0000000000000001  X   X   X   X
+minus-least-subnormal 0x8000000000000001 X   X   X   X
+tiny-cutoff          0x3c971547652b82fe  X   X   X   X
+above-tiny-cutoff    0x3c971547652b82ff  X   X   X   X
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  -   -   -   -
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+largest-power-of-two 0x408ff80000000000  -   -   -   -
+below-largest-power  0x408ff7ffffffffff  X   X   X   X
+one-thousand-twenty-three-and-a-half 0x408ffc0000000000 X X X X
+below-overflow       0x408fffffffffffff  X   X   X   X
+overflow-threshold   0x4090000000000000  OX  OX  OX  OX
+above-overflow       0x4090000000000001  OX  OX  OX  OX
+one-thousand-twenty-five 0x4090040000000000 OX OX OX OX
+largest-double       0x7fefffffffffffff  OX  OX  OX  OX
+least-normal-result  0xc08ff00000000000  -   -   -   -
+above-least-normal   0xc08fefffffffffff  X   X   X   X
+first-below-normal   0xc08ff00000000001  UX  UX  UX  UX
+minus-one-thousand-twenty-three 0xc08ff80000000000 -  -   -   -
+minus-one-thousand-twenty-four 0xc090000000000000 -   -   -   -
+minus-one-thousand-twenty-five 0xc090040000000000 -   -   -   -
+minus-one-thousand-seventy-three-and-a-half 0xc090c60000000000 UX UX UX UX
+least-subnormal-result 0xc090c80000000000 -   -   -   -
+minus-one-thousand-seventy-four-and-a-half 0xc090ca0000000000 UX UX UX UX
+half-least-result    0xc090cc0000000000  UX  UX  UX  UX
+minus-one-thousand-seventy-six 0xc090d00000000000 UX UX UX UX
+minus-largest-double 0xffefffffffffffff  UX  UX  UX  UX

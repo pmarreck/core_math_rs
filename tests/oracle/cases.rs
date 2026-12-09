@@ -3,17 +3,17 @@
 
 use super::extras::{
     acos_extra, acosh_extra, asin_extra, asinh_extra, atan2_extra, atanh_extra, cosh_extra,
-    erf_extra, erfc_extra, exp_range, log10_extra, near_one, none, pow_extra, sinh_extra,
-    tan_extra, tanh_extra, trig_extra,
+    erf_extra, erfc_extra, exp_range, exp2_extra, exp10_extra, log10_extra, near_one, none,
+    pow_extra, sinh_extra, tan_extra, tanh_extra, trig_extra,
 };
 use super::{Case, Port};
 use core_math_rs::{
-    acos, acosh, asin, asinh, atan, atan2, atanh, cos, cosh, erf, erfc, exp, log, log2, log10, pow,
-    sin, sinh, tan, tanh, try_atan2, try_pow,
+    acos, acosh, asin, asinh, atan, atan2, atanh, cos, cosh, erf, erfc, exp, exp2, exp10, log,
+    log2, log10, pow, sin, sinh, tan, tanh, try_atan2, try_pow,
 };
 use std::f64::consts::PI;
 
-pub const CASES: [Case; 20] = [
+pub const CASES: [Case; 22] = [
     Case {
         name: "atan",
         port: Port::One(atan),
@@ -366,6 +366,38 @@ pub const CASES: [Case; 20] = [
         exponents: (0x3e0, 0x420),
         interval: (-20.0, 20.0),
         extra: pow_extra,
+    },
+    Case {
+        name: "exp2",
+        port: Port::One(exp2),
+        // 1022 (the least normal result: 0xc08ff00000000000 is -1022), 1024 (overflow), -1075 (underflow, half the least subnormal), -1024 (the subnormal branch's other end), and the C's tiny cutoff (exp2.c).
+        thresholds: &[
+            0x4090_0000_0000_0000,
+            0xc08f_f000_0000_0000,
+            0xc090_cc00_0000_0000,
+            0xc090_0000_0000_0000,
+            0x3c97_1547_652b_82fe,
+            0x3ca7_1547_652b_82fd,
+        ],
+        positive: false,
+        exponents: (0x3b0, 0x40a),
+        interval: (-1076.0, 1025.0),
+        extra: exp2_extra,
+    },
+    Case {
+        name: "exp10",
+        port: Port::One(exp10),
+        // 0x1.34413509f79fep+8 (the largest argument that does not overflow), -0x1.33a7146f72a42p+8 (the least argument with a normal result: the subnormal branch below it), -0x1.439b746e36b52p+8 (underflow to zero or the least subnormal), the C's tiny cutoff, and the exact powers of ten (0 to 22, in the special values) (exp10.c).
+        thresholds: &[
+            0x4073_4413_509f_79fe,
+            0xc073_3a71_46f7_2a42,
+            0xc074_39b7_46e3_6b52,
+            0x3c7b_cb7b_1526_e50e,
+        ],
+        positive: false,
+        exponents: (0x3b0, 0x408),
+        interval: (-324.0, 309.0),
+        extra: exp10_extra,
     },
 ];
 

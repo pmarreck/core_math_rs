@@ -18,3 +18,5 @@ sin 1
 cos 1
 tan 1
 pow 2
+exp2 1
+exp10 1
