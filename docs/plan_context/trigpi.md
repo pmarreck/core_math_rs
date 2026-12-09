@@ -11,7 +11,7 @@ its flags (12.8 million inputs per function and mode: the worst cases of the
 
 - The C's fast paths end with `lb == ub` for `lb = (r - er) + sh` and `ub =
   (r + er) + sh`. `decide` (`src/sinpi/mod.rs`) is that test in
-  round-to-nearest, and in a directed mode `round_pair_scaled` (the
+  round-to-nearest, and in a directed mode `scaled_test`, the test of `round_pair_scaled` (the
   same two sums with the interval moved half a gap), then an exact split of the
   sum by TwoSum when that declines. The fast paths' arithmetic stays in
   round-to-nearest.
@@ -88,3 +88,42 @@ much lower rate.
 0x000517cc1b727220) and below are tiny in every mode (the result is 2^-1022
 minus 2.08 least subnormals), the next integer's is 2^-1022 plus 1.06 of
 them: no result rounds to exactly 2^-1022 from below.
+
+## Speed
+
+Ratios of the Rust to the C's time per call (`./bm`, opt-level 3, x86-64-v3, the
+C under `-frounding-math` for the directed modes), two runs of the final code
+under the shared lock, on a machine that others were loading (load average 27
+to 190; the spread of a case is often 2 to 10% and up to 50%). Throughput and
+latency, one core and 12 cores; each cell is the least and the greatest of the
+two runs. The raw samples and digests are in the bm JSON of the runs (kept
+outside the repository).
+
+| function | mode | 1 core latency | 1 core throughput | 12 cores latency | 12 cores throughput |
+| --- | --- | --- | --- | --- | --- |
+| sinpi | nearest | 0.77-0.78 | 0.96-1.10 | 0.77-0.78 | 1.01-1.05 |
+| sinpi | upward | 0.79-0.81 | 0.65-0.76 | 0.82-0.82 | 0.80-0.82 |
+| sinpi | downward | 0.81-0.82 | 0.76-1.15 | 0.82-0.83 | 0.78-0.87 |
+| sinpi | towardzero | 0.82-0.84 | 0.77-0.79 | 0.83-0.83 | 0.84-0.88 |
+| cospi | nearest | 0.85-0.91 | 0.84-0.85 | 0.86-0.87 | 0.80-0.82 |
+| cospi | upward | 0.90-0.91 | 0.96-0.96 | 0.89-0.89 | 0.95-1.03 |
+| cospi | downward | 0.89-0.91 | 0.96-0.98 | 0.88-0.91 | 0.93-0.98 |
+| cospi | towardzero | 0.91-0.92 | 0.99-1.00 | 0.89-0.92 | 0.96-1.06 |
+| tanpi | nearest | 1.03-1.03 | 1.05-1.32 | 1.04-1.04 | 1.03-1.08 |
+| tanpi | upward | 0.99-0.99 | 1.04-1.08 | 1.00-1.01 | 1.07-1.08 |
+| tanpi | downward | 1.00-1.01 | 1.07-1.09 | 1.00-1.00 | 1.10-1.14 |
+| tanpi | towardzero | 1.01-1.02 | 1.07-1.09 | 1.01-1.04 | 1.11-1.15 |
+
+sinpi and cospi are within the bar of 10% in every case but two noisy samples
+of sinpi (1 core throughput, 1.10 and 1.15 in the run whose C spread was 40%).
+tanpi meets it at latency and, in round-to-nearest, at throughput (1.03 to 1.08;
+one sample of 1.32 had a spread of 30% in the C), and is up to 15% over it at throughput in the
+directed modes: 1.04 to 1.09 on one core, 1.07 to 1.15 on 12 (downward and toward zero
+1.10 to 1.15), so the bar is missed there by up to 5%. Where the cycles go for tanpi in a
+directed mode: the fast path is the C's operations (a division, a double-double product and
+sum), plus the rounding test of `scaled_test`, about ten more instructions than the C's two
+sums and a comparison (the half gap from the exponent bits, two fused multiply-adds for the
+ends of the interval, the check that the result keeps the binade of `th`); before the two
+fused multiply-adds replaced a product and three sums the directed throughput was 1.14 to
+1.21. Only 174 arguments in a million need the exact split and 139 the accurate path. A
+further saving would need a cheaper form of the test than the exponent arithmetic.
