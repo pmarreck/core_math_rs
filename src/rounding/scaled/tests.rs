@@ -161,3 +161,198 @@ fn the_nearest_test_is_the_c_s() {
         );
     }
 }
+
+/// `n * 2^e`, exactly (`n` is a small integer; `e` may reach the subnormals).
+fn scaled(n: i64, e: i32) -> f64 {
+    libm::ldexp(n as f64, e)
+}
+
+/// The helper in one binade `2^k`, whatever `k` (an `eps` of 2^-16 gaps, so
+/// that the inner sum's rounding stays below `eps / 4` there too): `fl` is
+/// `steps` half gaps plus a few quarters of `eps`, so that `fh + fl` falls on
+/// the grid, on a midpoint, or within `eps` of either, and every quantity is a
+/// multiple of 2^(k-70): the exact sum fits the reference's integers. Returns
+/// whether the test settled.
+fn check_binade<R: Rounding>(rng: &mut Rng, fh: f64) -> bool {
+    let k = ((fh.to_bits() >> 52) & 0x7ff) as i32 - 1023;
+    let eps = scaled(1, k - 68);
+    let steps = (rng.next() % 129) as i64 - 64;
+    let quarters = (rng.next() % 25) as i64 - 12;
+    let fl = scaled(steps, k - 53) + scaled(quarters, k - 70);
+    let Some(r) = round_pair_scaled::<R>(fh, fl, eps) else {
+        return false;
+    };
+    for quarter in [-4i64, -2, -1, 0, 1, 2, 4] {
+        let delta = scaled(quarter, k - 70);
+        assert!(delta.abs() <= eps);
+        let want = exact::<R>(fh, fl, delta).expect("the terms fit");
+        if on_the_grid(fh, fl, delta) {
+            continue;
+        }
+        assert!(
+            want.to_bits() == r.to_bits(),
+            "{:?}: fh {:#018x} fl {:#018x} delta {delta:e}: got {:#018x}, exact {:#018x}",
+            R::MODE,
+            fh.to_bits(),
+            fl.to_bits(),
+            r.to_bits(),
+            want.to_bits()
+        );
+    }
+    true
+}
+
+fn check_binade_all(rng: &mut Rng, fh: f64) -> [bool; 3] {
+    [
+        check_binade::<Upward>(rng, fh),
+        check_binade::<Downward>(rng, fh),
+        check_binade::<TowardZero>(rng, fh),
+    ]
+}
+
+/// Every binade a result can be in, with the half gap normal (2^-969 and up)
+/// and up to the last one, both signs, the mantissas at the ends of the
+/// binade (the power of two and its neighbors) and in the middle.
+#[test]
+fn a_certain_result_is_exact_in_every_binade() {
+    let mut rng = Rng(0xb17ade);
+    let (mut total, mut settled) = (0u32, 0u32);
+    for k in -969..=1023 {
+        for round in 0..24 {
+            let mantissa = match round % 6 {
+                0 => 0,
+                1 => 1 + rng.next() % 3,
+                2 => (1 << 52) - 1 - rng.next() % 3,
+                _ => rng.next() & ((1 << 52) - 1),
+            };
+            let sign = (rng.next() & 1) << 63;
+            let fh = f64::from_bits(sign | ((k + 1023) as u64) << 52 | mantissa);
+            for hit in check_binade_all(&mut rng, fh) {
+                total += 1;
+                settled += u32::from(hit);
+            }
+        }
+    }
+    assert!(
+        settled * 100 > total * 50,
+        "only {settled} of {total} settled"
+    );
+}
+
+/// The exact edges: the first and last binade of the contract, and the
+/// powers of two, the double below one and the one above it, signed.
+#[test]
+fn the_edges_of_the_range() {
+    let mut rng = Rng(77);
+    for k in [-969, -968, -1, 0, 1, 1022, 1023] {
+        let two_k = f64::from_bits(((k + 1023) as u64) << 52);
+        let below = f64::from_bits(two_k.to_bits() - 1);
+        let above = f64::from_bits(two_k.to_bits() + 1);
+        // The last double of the binade: the bits below the next power of two.
+        let top = f64::from_bits((((k + 1024) as u64) << 52) - 1);
+        for fh in [two_k, above, top] {
+            for sign in [fh, -fh] {
+                for _ in 0..200 {
+                    check_binade_all(&mut rng, sign);
+                }
+            }
+        }
+        // A power of two is never the answer (its lower neighbor is in the
+        // finer grid below), and neither is a result across a binade.
+        for sign in [1.0, -1.0] {
+            let fh = sign * below;
+            let fl = scaled(sign as i64, k - 52) * 0.75;
+            for r in [
+                round_pair_scaled::<Upward>(fh, fl, scaled(1, k - 68)),
+                round_pair_scaled::<Downward>(fh, fl, scaled(1, k - 68)),
+                round_pair_scaled::<TowardZero>(fh, fl, scaled(1, k - 68)),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                assert_eq!(r.abs().to_bits() >> 52, below.to_bits() >> 52);
+            }
+        }
+    }
+}
+
+/// Below 2^-970 (and for the non-finite) the answer is `None`, in every mode,
+/// for a `fl` of any size up to the contract's.
+#[test]
+fn an_fh_without_a_normal_half_gap_is_refused() {
+    let smallest_normal = f64::MIN_POSITIVE;
+    let fhs = [
+        0.0,
+        -0.0,
+        f64::from_bits(1),
+        -f64::from_bits(1),
+        f64::from_bits((1 << 52) - 1),
+        smallest_normal,
+        -smallest_normal * 3.0,
+        scaled(1, -1000),
+        scaled(1, -971),
+        -scaled(3, -972),
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+    ];
+    let fls = [
+        0.0,
+        1e-300,
+        -1e-300,
+        1e-310,
+        scaled(1, -1000),
+        3.0e-19,
+        -1.0,
+    ];
+    for fh in fhs {
+        for fl in fls {
+            for eps in [MAIN, 1.8e-19, scaled(1, -1040)] {
+                assert!(
+                    round_pair_scaled::<Upward>(fh, fl, eps).is_none(),
+                    "{fh:e} {fl:e}"
+                );
+                assert!(
+                    round_pair_scaled::<Downward>(fh, fl, eps).is_none(),
+                    "{fh:e} {fl:e}"
+                );
+                assert!(
+                    round_pair_scaled::<TowardZero>(fh, fl, eps).is_none(),
+                    "{fh:e} {fl:e}"
+                );
+            }
+        }
+    }
+}
+
+/// Near the overflow threshold: a sum that rounds to infinity (or to the
+/// next binade) is refused rather than answered.
+#[test]
+fn a_sum_that_overflows_is_refused() {
+    let max = f64::MAX;
+    let gap = scaled(1, 1023 - 52);
+    for fh in [max, -max, f64::from_bits(max.to_bits() - 1)] {
+        for fl in [gap * 0.75, -gap * 0.75, gap, -gap, 0.0] {
+            for r in [
+                round_pair_scaled::<Upward>(fh, fl, gap / 65536.0),
+                round_pair_scaled::<Downward>(fh, fl, gap / 65536.0),
+                round_pair_scaled::<TowardZero>(fh, fl, gap / 65536.0),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                assert!(r.is_finite() && (r.to_bits() ^ fh.to_bits()) >> 52 == 0);
+            }
+        }
+    }
+    // Upward from the largest double with a tail above half a gap: the exact
+    // result is beyond the largest double, which rounds to infinity upward.
+    assert_eq!(
+        round_pair_scaled::<Upward>(f64::MAX, gap * 0.75, gap / 65536.0),
+        None
+    );
+    assert_eq!(
+        round_pair_scaled::<Downward>(-f64::MAX, -gap * 0.75, gap / 65536.0),
+        None
+    );
+}

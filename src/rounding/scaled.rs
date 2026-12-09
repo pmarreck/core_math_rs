@@ -37,13 +37,30 @@ const MANTISSA: u64 = (1 << 52) - 1;
 /// not a double and lies within `eps` of `fh + fl`; `None` when that is not
 /// certain.
 ///
-/// Contract, for a directed mode: `fh` is a normal double whose half gap
-/// `2^(k-53)` is normal, `eps > 0`, and the inner sum `fl + (shift +- 1.25 eps)` rounds with an error of at most
-/// `eps / 4` (half a unit in its last place: the widening absorbs it). `Some(r)` is also
-/// a result the C's test gives, when its intermediates are within the same
-/// `eps` of `v`: the interval tested here covers the C's, so `None` happens a
-/// little more often than the C's test failing, and then the caller runs the
-/// C's own test. For [`Nearest`](super::Nearest) it is the plain test of the C.
+/// The contract, for a directed mode:
+///
+/// - `eps > 0` bounds the distance of `v` from `fh + fl`, as the C's `eps`
+///   does for its own test;
+/// - `fh` is a normal double whose half gap `2^(k-53)` is normal too (|`fh`|
+///   is at least 2^-969), and `fl` is a finite double of magnitude below 2^969
+///   (the next condition limits it further);
+/// - the inner sum `fl + (shift +- 1.25 eps)` rounds with an error of at most
+///   `eps / 4`, which half a unit in its last place is for a sum of a few
+///   gaps when `eps` is at least about 2^-50 gaps of `fh`, and for a larger
+///   `fl` when `eps` is at least 2 ulps of `fl` (the bounds of log and sin
+///   are far above both).
+///
+/// Then `Some(r)` is the result of the mode for `v`, and the C's test gives
+/// `r` too when its intermediates are within the same `eps` of `v` (the
+/// interval tested here covers the C's, so `None` happens a little more often
+/// than the C's test failing, and the caller then decides with a slower test).
+/// For a zero, a subnormal, an `fh` below 2^-970, an infinity or a NaN the
+/// answer is `None` too: the half gap computed from the exponent field wraps
+/// to an enormous number, or is not a number, and the sum then does not have
+/// the exponent of `fh`. (An `fh` in [2^-970, 2^-969) has a subnormal half
+/// gap, which this computation turns into zero: outside the contract, and the
+/// answer is not specified.) For [`Nearest`](super::Nearest) it is the plain
+/// test of the C.
 #[inline(always)]
 pub(crate) fn round_pair_scaled<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     if R::MODE == RoundingMode::Nearest {
@@ -51,8 +68,9 @@ pub(crate) fn round_pair_scaled<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Opti
         return if ub == lb { Some(lb) } else { None };
     }
     let bits = fh.to_bits();
-    // Half the gap at fh: 2^(k-53), with the sign of the mode's direction.
-    let half_gap = (bits & EXPONENT) - (53 << 52);
+    // Half the gap at fh: 2^(k-53), with the sign of the mode's direction. The
+    // subtraction wraps for an `fh` below the contract, which the check refuses.
+    let half_gap = (bits & EXPONENT).wrapping_sub(53 << 52);
     let shift = match R::MODE {
         RoundingMode::Upward => f64::from_bits(half_gap),
         RoundingMode::Downward => f64::from_bits(half_gap | SIGN),

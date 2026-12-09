@@ -6,10 +6,12 @@
 //!
 //! perf FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES [ROUNDING]
 //!
-//! ROUNDING (exp, log and sin only) is nearest (the default), upward, downward or
-//! towardzero, the mode of `exp_with` (`log_with`, `sin_with`), or one of those followed by `+status`
-//! (`upward+status`), which calls `exp_status` (`log_status`, `sin_status`) and keeps its status. The
-//! hardware mode stays round-to-nearest: the crate takes the mode as a type.
+//! ROUNDING (for the functions of the registry tests/support/functions.rs only)
+//! is nearest (the default), upward, downward or towardzero, the mode of
+//! `NAME_with`, or one of those followed by `+status` (`upward+status`), which
+//! calls `NAME_status` and keeps its status. The hardware mode stays
+//! round-to-nearest: the crate takes the mode as a type. Registering a function
+//! there is all it takes for this program to time it in every mode.
 //!
 //! A function of two arguments takes pairs, the first value drawn from the
 //! first domain and then the second from the second (as CORE-MATH's
@@ -22,13 +24,18 @@
 //! for each sample, after a warm-up sample.
 
 use core_math_rs::{
-    Downward, Nearest, Status, TowardZero, Upward, acos, acosh, asin, asinh, atan, atan2, atanh,
-    cos, cosh, erf, erfc, exp, exp_status, exp_with, log, log_status, log_with, log2, log10, pow,
-    sin, sin_status, sin_with, sinh, tan, tanh,
+    RoundingUnproven, Status, acos, acosh, asin, asinh, atan, atan2, atanh, cos, cosh, erf, erfc,
+    log2, log10, pow, sinh, tan, tanh,
 };
 use std::cell::Cell;
 use std::hint::black_box;
 use std::time::Instant;
+
+/// The functions that take a rounding mode, one line each (shared with the
+/// oracle and the tests of the exception flags).
+#[macro_use]
+#[path = "../tests/support/functions.rs"]
+mod functions;
 
 /// The same splitmix64 as perf.c.
 struct Rng(u64);
@@ -120,13 +127,123 @@ fn with_status(seen: &Cell<u8>, (result, status): (f64, Status)) -> f64 {
     result
 }
 
+/// [`with_status`] for a function that can give up on an input (its error
+/// carries the closest result it reached, with no flags). Used by the lines of
+/// the registry whose status can give up, if any.
+#[allow(dead_code)]
+#[inline(always)]
+fn with_try_status(seen: &Cell<u8>, result: Result<(f64, Status), RoundingUnproven>) -> f64 {
+    with_status(
+        seen,
+        result.unwrap_or_else(|e| (e.approximation(), Status::NONE)),
+    )
+}
+
+/// The time of one function of the registry in one rounding. The shape of a
+/// line of the registry (`One`, `Two`, `TryTwo` for the function with a mode,
+/// `One`, `Two`, `TryOne`, `TryTwo` for the one with status) picks the closure
+/// timed, which is the function itself, as a call written by hand would be.
+macro_rules! run_nearest {
+    (One, $f:path, $($rest:expr),+) => { run::<1>(|x, _| $f(x), $($rest),+) };
+    (Two, $f:path, $($rest:expr),+) => { run::<2>($f, $($rest),+) };
+    (TryTwo, $f:path, $($rest:expr),+) => { run::<2>($f, $($rest),+) };
+}
+
+macro_rules! run_mode {
+    (One, ($f:ident), $r:ty, $($rest:expr),+) => {
+        run::<1>(|x, _| core_math_rs::$f::<$r>(x), $($rest),+)
+    };
+    (Two, ($f:ident), $r:ty, $($rest:expr),+) => {
+        run::<2>(core_math_rs::$f::<$r>, $($rest),+)
+    };
+    (TryTwo, ($try:ident, $f:ident), $r:ty, $($rest:expr),+) => {
+        run::<2>(core_math_rs::$f::<$r>, $($rest),+)
+    };
+}
+
+macro_rules! run_status {
+    (One, ($f:ident), $r:ty, $seen:expr, $($rest:expr),+) => {
+        run::<1>(|x, _| with_status($seen, core_math_rs::$f::<$r>(x)), $($rest),+)
+    };
+    (Two, ($f:ident), $r:ty, $seen:expr, $($rest:expr),+) => {
+        run::<2>(|x, y| with_status($seen, core_math_rs::$f::<$r>(x, y)), $($rest),+)
+    };
+    (TryOne, ($f:ident), $r:ty, $seen:expr, $($rest:expr),+) => {
+        run::<1>(|x, _| with_try_status($seen, core_math_rs::$f::<$r>(x)), $($rest),+)
+    };
+    (TryTwo, ($f:ident), $r:ty, $seen:expr, $($rest:expr),+) => {
+        run::<2>(|x, y| with_try_status($seen, core_math_rs::$f::<$r>(x, y)), $($rest),+)
+    };
+}
+
+/// The number of arguments of a shape of the registry.
+macro_rules! shape_arity {
+    (One) => {
+        1
+    };
+    (Two) => {
+        2
+    };
+    (TryOne) => {
+        1
+    };
+    (TryTwo) => {
+        2
+    };
+}
+
+macro_rules! registered {
+    ($($name:ident: $mc:ident($($mf:ident),+), $sc:ident($($sf:ident),+);)*) => {
+        /// The functions that take a rounding mode.
+        const WITH_MODES: &[&str] = &[$(stringify!($name)),*];
+
+        /// The number of arguments of a function of the registry.
+        fn registered_arity(name: &str) -> Option<usize> {
+            match name {
+                $(stringify!($name) => Some(shape_arity!($mc)),)*
+                _ => None,
+            }
+        }
+
+        /// The digest, the times and the sink of a function of the registry
+        /// in `rounding` (a mode, with or without `+status`); `None` for
+        /// another function.
+        fn run_registered(
+            name: &str,
+            rounding: &str,
+            mode: &str,
+            inputs: &[f64],
+            repeat: usize,
+            samples: usize,
+            seen: &Cell<u8>,
+        ) -> Option<(u64, Vec<f64>, u64)> {
+            match name {
+                $(stringify!($name) => Some(match rounding {
+                    "nearest" => run_nearest!($mc, core_math_rs::$name, mode, inputs, repeat, samples),
+                    "upward" => run_mode!($mc, ($($mf),+), core_math_rs::Upward, mode, inputs, repeat, samples),
+                    "downward" => run_mode!($mc, ($($mf),+), core_math_rs::Downward, mode, inputs, repeat, samples),
+                    "towardzero" => run_mode!($mc, ($($mf),+), core_math_rs::TowardZero, mode, inputs, repeat, samples),
+                    "nearest+status" => run_status!($sc, ($($sf),+), core_math_rs::Nearest, seen, mode, inputs, repeat, samples),
+                    "upward+status" => run_status!($sc, ($($sf),+), core_math_rs::Upward, seen, mode, inputs, repeat, samples),
+                    "downward+status" => run_status!($sc, ($($sf),+), core_math_rs::Downward, seen, mode, inputs, repeat, samples),
+                    "towardzero+status" => run_status!($sc, ($($sf),+), core_math_rs::TowardZero, seen, mode, inputs, repeat, samples),
+                    other => panic!("unknown rounding {other}"),
+                }),)*
+                _ => None,
+            }
+        }
+    };
+}
+
+for_each_function!(registered);
+
 /// The number of arguments of a function.
 fn arity(name: &str) -> usize {
-    match name {
+    registered_arity(name).unwrap_or(match name {
         "atan2" => 2,
         "pow" => 2,
         _ => 1,
-    }
+    })
 }
 
 fn main() {
@@ -141,8 +258,9 @@ fn main() {
     );
     let rounding = args.get(6 + 2 * arity).map_or("nearest", |s| s.as_str());
     assert!(
-        rounding == "nearest" || name == "exp" || name == "log" || name == "sin",
-        "only exp, log and sin take a rounding mode here"
+        rounding == "nearest" || WITH_MODES.contains(&name.as_str()),
+        "only {} take a rounding mode here",
+        WITH_MODES.join(", ")
     );
     let mode = &args[2];
     let domain = |k: usize| {
@@ -163,167 +281,30 @@ fn main() {
         }
     }
     let seen = Cell::new(0u8);
-    let (digest, times, sink) = match name.as_str() {
-        "acos" => run::<1>(|x, _| acos(x), mode, &inputs, repeat, samples),
-        "asin" => run::<1>(|x, _| asin(x), mode, &inputs, repeat, samples),
-        "atan" => run::<1>(|x, _| atan(x), mode, &inputs, repeat, samples),
-        "atan2" => run::<2>(atan2, mode, &inputs, repeat, samples),
-        "exp" => match rounding {
-            "nearest" => run::<1>(|x, _| exp(x), mode, &inputs, repeat, samples),
-            "upward" => run::<1>(|x, _| exp_with::<Upward>(x), mode, &inputs, repeat, samples),
-            "downward" => run::<1>(
-                |x, _| exp_with::<Downward>(x),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "towardzero" => run::<1>(
-                |x, _| exp_with::<TowardZero>(x),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "nearest+status" => run::<1>(
-                |x, _| with_status(&seen, exp_status::<Nearest>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "upward+status" => run::<1>(
-                |x, _| with_status(&seen, exp_status::<Upward>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "downward+status" => run::<1>(
-                |x, _| with_status(&seen, exp_status::<Downward>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "towardzero+status" => run::<1>(
-                |x, _| with_status(&seen, exp_status::<TowardZero>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            other => panic!("unknown rounding {other}"),
-        },
-        "log2" => run::<1>(|x, _| log2(x), mode, &inputs, repeat, samples),
-        "sinh" => run::<1>(|x, _| sinh(x), mode, &inputs, repeat, samples),
-        "cosh" => run::<1>(|x, _| cosh(x), mode, &inputs, repeat, samples),
-        "tanh" => run::<1>(|x, _| tanh(x), mode, &inputs, repeat, samples),
-        "atanh" => run::<1>(|x, _| atanh(x), mode, &inputs, repeat, samples),
-        "asinh" => run::<1>(|x, _| asinh(x), mode, &inputs, repeat, samples),
-        "acosh" => run::<1>(|x, _| acosh(x), mode, &inputs, repeat, samples),
-        "log" => match rounding {
-            "nearest" => run::<1>(|x, _| log(x), mode, &inputs, repeat, samples),
-            "upward" => run::<1>(|x, _| log_with::<Upward>(x), mode, &inputs, repeat, samples),
-            "downward" => run::<1>(
-                |x, _| log_with::<Downward>(x),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "towardzero" => run::<1>(
-                |x, _| log_with::<TowardZero>(x),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "nearest+status" => run::<1>(
-                |x, _| with_status(&seen, log_status::<Nearest>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "upward+status" => run::<1>(
-                |x, _| with_status(&seen, log_status::<Upward>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "downward+status" => run::<1>(
-                |x, _| with_status(&seen, log_status::<Downward>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "towardzero+status" => run::<1>(
-                |x, _| with_status(&seen, log_status::<TowardZero>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            other => panic!("unknown rounding {other}"),
-        },
-        "log10" => run::<1>(|x, _| log10(x), mode, &inputs, repeat, samples),
-        "erf" => run::<1>(|x, _| erf(x), mode, &inputs, repeat, samples),
-        "erfc" => run::<1>(|x, _| erfc(x), mode, &inputs, repeat, samples),
-        "sin" => match rounding {
-            "nearest" => run::<1>(|x, _| sin(x), mode, &inputs, repeat, samples),
-            "upward" => run::<1>(|x, _| sin_with::<Upward>(x), mode, &inputs, repeat, samples),
-            "downward" => run::<1>(
-                |x, _| sin_with::<Downward>(x),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "towardzero" => run::<1>(
-                |x, _| sin_with::<TowardZero>(x),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "nearest+status" => run::<1>(
-                |x, _| with_status(&seen, sin_status::<Nearest>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "upward+status" => run::<1>(
-                |x, _| with_status(&seen, sin_status::<Upward>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "downward+status" => run::<1>(
-                |x, _| with_status(&seen, sin_status::<Downward>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            "towardzero+status" => run::<1>(
-                |x, _| with_status(&seen, sin_status::<TowardZero>(x)),
-                mode,
-                &inputs,
-                repeat,
-                samples,
-            ),
-            other => panic!("unknown rounding {other}"),
-        },
-        "cos" => run::<1>(|x, _| cos(x), mode, &inputs, repeat, samples),
-        "tan" => run::<1>(|x, _| tan(x), mode, &inputs, repeat, samples),
-        "pow" => run::<2>(pow, mode, &inputs, repeat, samples),
-        _ => panic!("unknown function {name}"),
-    };
+    let (digest, times, sink) =
+        match run_registered(name, rounding, mode, &inputs, repeat, samples, &seen) {
+            Some(result) => result,
+            None => match name.as_str() {
+                "acos" => run::<1>(|x, _| acos(x), mode, &inputs, repeat, samples),
+                "asin" => run::<1>(|x, _| asin(x), mode, &inputs, repeat, samples),
+                "atan" => run::<1>(|x, _| atan(x), mode, &inputs, repeat, samples),
+                "atan2" => run::<2>(atan2, mode, &inputs, repeat, samples),
+                "log2" => run::<1>(|x, _| log2(x), mode, &inputs, repeat, samples),
+                "sinh" => run::<1>(|x, _| sinh(x), mode, &inputs, repeat, samples),
+                "cosh" => run::<1>(|x, _| cosh(x), mode, &inputs, repeat, samples),
+                "tanh" => run::<1>(|x, _| tanh(x), mode, &inputs, repeat, samples),
+                "atanh" => run::<1>(|x, _| atanh(x), mode, &inputs, repeat, samples),
+                "asinh" => run::<1>(|x, _| asinh(x), mode, &inputs, repeat, samples),
+                "acosh" => run::<1>(|x, _| acosh(x), mode, &inputs, repeat, samples),
+                "log10" => run::<1>(|x, _| log10(x), mode, &inputs, repeat, samples),
+                "erf" => run::<1>(|x, _| erf(x), mode, &inputs, repeat, samples),
+                "erfc" => run::<1>(|x, _| erfc(x), mode, &inputs, repeat, samples),
+                "cos" => run::<1>(|x, _| cos(x), mode, &inputs, repeat, samples),
+                "tan" => run::<1>(|x, _| tan(x), mode, &inputs, repeat, samples),
+                "pow" => run::<2>(pow, mode, &inputs, repeat, samples),
+                _ => panic!("unknown function {name}"),
+            },
+        };
     black_box(seen.get());
     let times: Vec<String> = times.iter().map(|t| format!("{t:.4}")).collect();
     println!(

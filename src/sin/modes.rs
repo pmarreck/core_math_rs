@@ -22,7 +22,7 @@ use super::accurate::{sin_large_accurate_with, sin_small_accurate_with};
 use super::approx::{self, EPS_LARGE, EPS_MODERATE};
 use super::sin;
 use crate::b;
-use crate::rounding::{Downward, Rounding, RoundingMode, TowardZero, Upward};
+use crate::rounding::{Downward, Rounding, RoundingMode, TowardZero, Upward, round_pair_scaled};
 
 /// The correctly rounded sine of `x` in the rounding mode `R`: the result of
 /// CORE-MATH's `cr_sin` run under `fesetround` of that mode, bit for bit,
@@ -171,77 +171,18 @@ fn decide_exact<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     Some(f64::from_bits(s.to_bits().wrapping_add(delta as u64)))
 }
 
-/// The exponent field of a binary64.
-const EXPONENT: u64 = 0x7ff0_0000_0000_0000;
-/// The sign bit of a binary64.
-const SIGN: u64 = 1 << 63;
-/// The fraction field of a binary64.
-const FRACTION: u64 = (1 << 52) - 1;
-
-/// [`decide_exact`] where the sum `fh + fl` stays in the binade of `fh`, in
-/// the same two additions as the C's test (the result's dependent chain is
-/// two additions long, as the C's); `None` where that fails (the caller
-/// then runs `decide_exact`).
-///
-/// Directed upward, `up(v) = RN(v + h)` for every `v` that is not a double,
-/// where `h` is half the gap between the doubles around `v` and `RN` rounds to
-/// nearest: `v + h` is nearer to `up(v)` than to any other double. Downward,
-/// `down(v) = RN(v - h)`. Toward zero is one of the two, by the sign of `v`.
-/// So when `RN(Y + h + w)` and `RN(Y + h - w)` agree, no double lies in the
-/// interval `Y +- w` and that double is `up(v)` for every `v` in it. Here
-/// `Y = fh + fl`, `w` is `eps` widened by a quarter (which covers the rounding
-/// of `fl + h +- w`: at most half a unit in the last place of a number below
-/// 2^-13, 2^-67, against a quarter of `eps`, which is more than 2^-65), `h` is
-/// signed for the mode and the sign of `fh`, and the two sums are added to `fh`
-/// as the C adds `fl +- eps`. `h` is computed from `fh` alone, from its
-/// exponent field, early, off the chain that follows `fl`.
-///
-/// What makes it valid is that the values `Y + h +- w` lie in the binade of
-/// `fh` and not below `2^e + 4 gap` (`2^e` the power of two of `fh`): the
-/// grid of doubles is uniform there, and `RN(v + h)` is `up(v)`. Below the
-/// binade the gap halves, and a result `2^e` could be the rounding of a `v`
-/// whose `up` is the double under it. This is checked on the result `g` that
-/// came out, since `RN` is monotone and `g` is where both ends landed: its
-/// sign and exponent field are those of `fh` and its fraction is at least 4.
-/// (The top of the binade needs no margin: a value above it rounds to a
-/// `g` of the next exponent.) `fh` is a zero or at least 2^-900 in magnitude:
-/// a zero makes `h` an enormous number, whose exponent is not `fh`'s.
-#[inline(always)]
-fn decide_fast<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
-    let fh_bits = fh.to_bits();
-    // 2^(e - 53) for the exponent 2^e of fh: half the gap between doubles
-    // there. Its sign: up for upward, down for downward, and for toward zero
-    // opposite to the sign of fh.
-    let half = (fh_bits & EXPONENT).wrapping_sub(53 << 52) & EXPONENT;
-    let signed = match R::MODE {
-        RoundingMode::Nearest => half,
-        RoundingMode::Upward => half,
-        RoundingMode::Downward => half | SIGN,
-        RoundingMode::TowardZero => half | (!fh_bits & SIGN),
-    };
-    let h = f64::from_bits(signed);
-    let w = eps + 0.25 * eps;
-    let high = h + w;
-    let low = h - w;
-    let ub = fh + (fl + high);
-    let lb = fh + (fl + low);
-    let g = ub.to_bits();
-    // The same sign and exponent as fh, and the fraction at least 4.
-    let same_binade = (g ^ fh_bits) >> 52 == 0;
-    let interior = g & FRACTION >= 4;
-    if ub == lb && same_binade && interior {
-        Some(ub)
-    } else {
-        None
-    }
-}
-
 /// The result of the mode `R` for a value within `eps` of `fh + fl`, when
-/// that is certain; `None` when `fh + fl` is within `eps` of a double (see
-/// [`decide_exact`] and [`decide_fast`]).
+/// that is certain; `None` when `fh + fl` is within `eps` of a double.
+///
+/// The fast form is [`round_pair_scaled`]: the same two additions as the C's
+/// test, with the interval moved half a gap in the direction of the mode (the
+/// half gap computed from the exponent of `fh`, early, off the chain that
+/// follows `fl`), so the dependent chain is two additions long, as the C's. It
+/// declines where the sum leaves the binade of `fh` or lands on its power of
+/// two (about 1 argument in 20 here), and then [`decide_exact`] runs.
 #[inline(always)]
 fn decide<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
-    match decide_fast::<R>(fh, fl, eps) {
+    match round_pair_scaled::<R>(fh, fl, eps) {
         Some(r) => Some(r),
         None => decide_exact::<R>(fh, fl, eps),
     }

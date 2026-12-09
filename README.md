@@ -361,11 +361,13 @@ power of two or leaves the binade. `log(1)` is +0 in every mode. `log` itself
 is instruction for instruction the code it was before the modes.
 
 `sin` in a directed mode keeps the approximation of its fast paths in
-round-to-nearest and replaces CORE-MATH's rounding test: the sum `fh + fl` is
-split exactly into its nearest double and the error, and when the error is
-larger than the approximation's error bound the mode's result is that double
-or its neighbor on the error's side, chosen without a branch; within the bound
-the accurate path decides (a few arguments in a thousand, as in the C). The
+round-to-nearest and replaces CORE-MATH's rounding test with the same
+`round_pair_scaled` as `log`; where that refuses (the sum leaves the binade of
+`fh`, about 1 argument in 20) the sum `fh + fl` is split exactly into its
+nearest double and the error, and when the error is larger than the
+approximation's error bound the mode's result is that double or its neighbor on
+the error's side, chosen without a branch; within the bound the accurate path
+decides (a few arguments in a thousand, as in the C). The
 accurate paths are integer arithmetic up to their last addition, so only that
 addition, and the double-double operations of the small-argument path, go
 through the helpers. For |x| < 2^-26 the C computes `fma(x, -0x1p-54, x)`, whose
@@ -560,7 +562,10 @@ port; do not simplify.
    rejects it. Both must fail.
 5. Add the function to `examples/perf.rs` (and to `arity` there if it takes two
    arguments) and its domain bits to `benchmarks/math/run.sh` (CORE-MATH's
-   `src/generic/NAME/random_under_test.h`; one domain per argument).
+   `src/generic/NAME/random_under_test.h`; one domain per argument). A function
+   with rounding modes needs neither the arm nor the arity: its line in
+   `tests/support/functions.rs` gives both programs the function, its arity and
+   its modes.
 6. Nothing else needs registering: the check names are generic.
 
 The oracle compares every line of `NAME.wc`, the special values, and 12 million
@@ -601,13 +606,15 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
   back, an integer-domain mask) before anything else. It runs on this host, not in the Nix sandbox, so rerun single
   functions with a higher `--repeat`, interleaving C and Rust, when the machine
   is busy.
-  With `--rounding` (with `--functions exp` or `--functions sin`, the functions that take a mode)
+  With `--rounding` (with `--functions` naming only functions of the registry
+  `tests/support/functions.rs`, the ones that take a mode, which `./bm` and
+  `examples/perf.rs` both read)
   each listed mode is timed as well: the C runs under `fesetround` of the mode
   (checked with `fegetround`), built with `-frounding-math` as the oracle
-  builds it, against `exp_with::<mode>` (`sin_with`) of the crate, with the digests of both
+  builds it, against `NAME_with::<mode>` of the crate, with the digests of both
   compared per mode. The C is also timed at round-to-nearest with and without
   `-frounding-math` (columns `C_ns` and `C_rm_ns`), and `--status` adds the
-  cost of `exp_status::<mode>` against `exp_with::<mode>`.
+  cost of `NAME_status::<mode>` against `NAME_with::<mode>`.
 
 ## Tables
 

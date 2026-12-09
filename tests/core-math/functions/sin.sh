@@ -15,6 +15,10 @@ controls_sin() {
     control sin-upward-wrong-side modes::sin::upward_matches_core_math src/sin/modes.rs 'RoundingMode::Upward => i64::from(e_positive) * sign,' 'RoundingMode::Upward => i64::from(!e_positive) * sign,'
     control sin-downward-wrong-side modes::sin::downward_matches_core_math src/sin/modes.rs 'RoundingMode::Downward => i64::from(!e_positive) * -sign,' 'RoundingMode::Downward => i64::from(e_positive) * -sign,'
     control sin-toward-zero-wrong-side modes::sin::toward_zero_matches_core_math src/sin/modes.rs 'RoundingMode::TowardZero => -i64::from(s_positive != e_positive),' 'RoundingMode::TowardZero => -i64::from(s_positive == e_positive),'
+    # The fast rounding test is the shared round_pair_scaled (src/rounding/scaled.rs, also log's):
+    # the direction of its half gap in a directed mode and toward zero's sign.
+    control sin-scaled-downward-wrong-way modes::sin::downward_matches_core_math src/rounding/scaled.rs 'RoundingMode::Downward => f64::from_bits(half_gap | SIGN),' 'RoundingMode::Downward => f64::from_bits(half_gap),'
+    control sin-scaled-toward-zero-wrong-sign modes::sin::toward_zero_matches_core_math src/rounding/scaled.rs '_ => f64::from_bits(half_gap | (!bits & SIGN)),' '_ => f64::from_bits(half_gap | SIGN),'
     # A fast path that decides within eps of a double (the accurate path's cases).
     control sin-decide-threshold modes::sin::downward_matches_core_math src/sin/modes.rs 'if e.abs() <= eps {' 'if e.abs() <= 0.0 {'
     # The last addition of the accurate path as a plain sum, and the last addition of the small

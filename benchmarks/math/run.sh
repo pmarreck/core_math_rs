@@ -12,15 +12,16 @@
 #   --jobs N           copies of the many-core case (default 12)
 #   --rounding A,B     rounding modes to measure, among nearest, upward,
 #                      downward and towardzero (default: nearest; the others
-#                      for exp, log and sin only). The C runs under fesetround of the mode,
+#                      for the functions of tests/support/functions.rs, the
+#                      registry of those with rounding modes, only). The C runs under fesetround of the mode,
 #                      built with -frounding-math (as the oracle builds it:
 #                      without the flag GCC folds constants for round-to-nearest
 #                      and the C's results are wrong in another mode), and the
-#                      Rust calls exp_with::<mode> (log_with, sin_with). With this option the C is
+#                      Rust calls NAME_with::<mode>. With this option the C is
 #                      also built without that flag ("c") and the table shows
 #                      both ("c-rm" is the one with it); the reference of a
 #                      ratio is c-rm in a directed mode and c at nearest.
-#   --status           also time exp_status::<mode> (exp, log and sin only, with --rounding)
+#   --status           also time NAME_status::<mode> (the registry's functions only, with --rounding)
 #
 # The method is CORE-MATH's perf.sh: fixed-seed random inputs of a function's
 # usual domain generated before timing (src/generic/NAME/random_under_test.h),
@@ -96,15 +97,27 @@ TOML
 
 IFS=, read -ra names <<<"$functions"
 for f in "${names[@]}"; do [[ -n ${domain[$f]-} ]] || die "no benchmark domain for $f"; done
+# The functions that take a rounding mode: the lines `NAME: ...;` of the registry
+# (also read by the oracle and by examples/perf.rs), so registering a function
+# there is all it takes to benchmark it in every mode.
+mapfile -t with_modes < <(sed -n 's/^ *\([a-z][a-z0-9_]*\): [A-Z][A-Za-z]*(.*;$/\1/p' "$crate/tests/support/functions.rs")
+((${#with_modes[@]} > 0)) || die "no function with rounding modes in $crate/tests/support/functions.rs"
+only_with_modes() {
+    local f
+    for f in "${names[@]}"; do
+        [[ " ${with_modes[*]} " == *" $f "* ]] || die "$1: only $(IFS=,; echo "${with_modes[*]}") take one, not $f"
+    done
+}
 IFS=, read -ra rounds <<<"$roundings"
 for r in "${rounds[@]}"; do
     case $r in
         nearest) ;;
-        upward | downward | towardzero) [[ $functions == exp || $functions == log || $functions == sin ]] || die "rounding mode $r: only exp, log and sin take one (use --functions exp, log or sin)" ;;
+        upward | downward | towardzero) only_with_modes "rounding mode $r" ;;
         *) die "unknown rounding mode $r" ;;
     esac
 done
 ((status == 0 || rounding_given == 1)) || die '--status needs --rounding'
+((status == 0)) || only_with_modes '--status'
 
 # CPUs: one per physical core among those this process may use.
 allowed=$(taskset -pc $$ | sed 's/.*: //' | tr -d ' ')

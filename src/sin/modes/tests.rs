@@ -3,6 +3,11 @@
 use super::*;
 use crate::rounding::round_sum;
 
+/// The exponent field of a binary64.
+const EXPONENT: u64 = 0x7ff0_0000_0000_0000;
+/// The fraction field of a binary64.
+const FRACTION: u64 = (1 << 52) - 1;
+
 /// A splitmix64 generator, for fixed pseudo-random inputs.
 struct Rng(u64);
 
@@ -36,7 +41,7 @@ fn exact<R: Rounding>(fh: f64, fl_plus_delta: f64) -> f64 {
     round_sum::<R>(fh, fl_plus_delta)
 }
 
-/// Where `decide_fast` answers, the answer is the rounding in the mode of every value
+/// Where `round_pair_scaled` answers, the answer is the rounding in the mode of every value
 /// of `fh + fl +- eps` that we can sum exactly: `fl` and `delta` are multiples of
 /// 2^-66 below 2^-14, so `fl + delta` is a double. `fl` is placed near a
 /// double of the result's grid half of the time, so that the test is
@@ -71,7 +76,7 @@ fn fast_test_is_exact<R: Rounding>(seed: u64, trials: usize) -> (usize, usize) {
         if fl.abs() >= f64::from_bits(0x3f10_0000_0000_0000) {
             continue; // below 2^-14 only
         }
-        match decide_fast::<R>(fh, fl, eps) {
+        match round_pair_scaled::<R>(fh, fl, eps) {
             None => declined += 1,
             Some(r) => {
                 answered += 1;
@@ -129,9 +134,9 @@ fn the_fast_test_is_the_exact_rounding_toward_zero() {
 fn a_zero_fh_is_declined() {
     for fh in [0.0, -0.0] {
         for fl in [0.0, 1e-5, -1e-5, 1e-9] {
-            assert_eq!(decide_fast::<Upward>(fh, fl, EPS_MODERATE), None);
-            assert_eq!(decide_fast::<Downward>(fh, fl, EPS_MODERATE), None);
-            assert_eq!(decide_fast::<TowardZero>(fh, fl, EPS_MODERATE), None);
+            assert_eq!(round_pair_scaled::<Upward>(fh, fl, EPS_MODERATE), None);
+            assert_eq!(round_pair_scaled::<Downward>(fh, fl, EPS_MODERATE), None);
+            assert_eq!(round_pair_scaled::<TowardZero>(fh, fl, EPS_MODERATE), None);
         }
     }
 }

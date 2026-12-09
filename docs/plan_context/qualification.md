@@ -609,3 +609,133 @@ binade of `fh` and a check that the answer stays in it, which are integer
 operations and moves between the register files. That is the floor of this
 design; a design with a fixed binade (exp's [1, 2)) has no such work, but log's
 result is any double.
+
+## One scaled rounding test for log and sin (2026-12-09)
+
+log and sin each had a copy of the same idea: test the double-double `fh + fl`
+against the mode with the interval moved half a gap, the half gap taken from
+the exponent of `fh`. Both now call `round_pair_scaled`
+(`src/rounding/scaled.rs`, contract in its documentation), and sin's copy
+(`decide_fast`) is gone; sin keeps its exact fallback (`decide_exact`, a TwoSum)
+for the arguments where the helper declines, and log keeps the C's own test.
+
+Unit tests of the helper (`src/rounding/scaled/tests.rs`), all against the
+exact sum rounded by integer arithmetic: every binade from 2^-969 to the
+largest, both signs, the power of two and the doubles next to it and next to
+the top of the binade, a tail placed on the grid, on a midpoint and within
+`eps` of either, with the bounds of log and sin; the answer refused for a
+result that leaves the binade or lands on its power of two (and in
+overflow); the answer `None` for a zero, a subnormal, anything below 2^-970,
+an infinity and a NaN. Mutation checks: removing the `- 1` of the answer
+check, or the `eps / 4` widening, fails them.
+
+### Which formulation
+
+Two formulations of the answer check were measured in both functions, in
+instructions per call (`perf stat`, exact; one core, throughput):
+
+| | log up / down / toward zero | sin up / down / toward zero |
+|---|---|---|
+| before (log's helper, sin's own copy) | 83.4 / 85.4 / 86.4 | 104.8 / 106.8 / 109.8 |
+| sin's form for both (xor and shift for the binade, margin of 4 on the fraction) | 85.4 / 87.4 / 90.4 | 105.8 / 107.8 / 110.8 |
+| **log's form for both (kept)** | 83.4 / 85.4 / 86.4 | 101.8 / 103.8 / 104.8 |
+
+log's form (one subtraction and one unsigned comparison of the answer against
+the sign and exponent of `fh`) is the smaller in both, so it is the shared
+one: log is unchanged, sin saves 3 to 5 instructions per call. The results do
+not change: `perf`'s digests of all 20 functions in nearest, and of exp, log
+and sin in the four modes with and without status, are identical before and
+after (20 000 inputs each); `log`, `sin`, `sin_large`, `cr_log_accurate` and
+`sin_large_accurate` are the same instructions at x86-64-v3 (disassembly of the
+library, label names aside), and the directed sin functions are 3 to 5
+instructions shorter.
+
+### Speed, before and after
+
+`./bm --functions log --rounding nearest,upward,downward,towardzero`, the same
+for sin, under the shared lock, 11 samples, three runs each, median of the
+runs' medians (range of the three in brackets), ns per call, x86-64-v3,
+opt-level 3. The machine was shared and loaded in every run (load average at
+the start of the runs 15 to 84 before, 25 to 126 after), so these are noisy:
+the C's own medians moved by up to 30% between runs.
+
+| ratio to the C under `fesetround` | log before | log after | sin before | sin after |
+|---|---|---|---|---|
+| 1 core, throughput, upward | 1.20 (1.19-1.81) | 1.18 (1.15-1.19) | 1.01 (0.87-1.04) | 1.03 (1.03-1.03) |
+| 1 core, throughput, downward | 1.20 (0.72-1.20) | 1.15 (0.98-1.21) | 1.10 (1.05-1.13) | 1.01 (1.01-1.02) |
+| 1 core, throughput, toward zero | 1.18 (1.17-1.19) | 1.18 (1.18-1.25) | 1.04 (1.04-1.14) | 1.03 (0.89-1.03) |
+| 12 cores, throughput, upward | 1.19 (1.19-1.21) | 1.11 (1.10-1.17) | 1.08 (1.04-1.09) | 1.08 (1.02-1.11) |
+| 12 cores, throughput, downward | 1.14 (1.10-1.19) | 1.13 (1.07-1.16) | 1.10 (1.04-1.12) | 1.01 (1.01-1.02) |
+| 12 cores, throughput, toward zero | 1.14 (1.05-1.16) | 1.24 (1.22-1.34) | 1.10 (1.04-1.11) | 1.06 (1.02-1.07) |
+| latency, 1 and 12 cores, any directed mode | 0.93 to 0.95 | 0.93 to 0.95 | 0.98 to 1.01 | 0.98 to 1.02 |
+
+Read plainly: log's code is the same instruction for instruction, so its
+numbers are the same within the noise (1 core 1.15 to 1.20 before and after,
+the run-to-run differences above are the machine). sin's 3 to 5 instructions
+fewer show as at most a few percent, inside the noise too; sin stays at
+1.01 to 1.08 in throughput and 1.0 in latency. The 12-core log toward-zero
+after (1.24) and upward (1.11) are the loaded runs, not a change.
+
+### The open question: why log is at 1.18 and sin is not
+
+log cannot reach the bar of 1.10 with the shared helper, because the two
+functions differ in what bounds their throughput, not in the test. Per call
+(`perf stat`, one core, exact instruction counts; ns per call from the one-core
+throughput medians of the runs above, the C built with `-frounding-math`):
+
+| | instructions | over nearest | ns | instructions per ns |
+|---|---|---|---|---|
+| log, C (any mode) | 75.3 | | 5.8 | 12.9 |
+| log, Rust nearest | 64.3 | | 5.5 | 11.7 |
+| log, Rust directed | 83.4 to 86.4 | +19 to +22 | 6.9 | 12.0 to 12.6 |
+| sin, C (any mode) | 90.8 | | 9.1 | 10.0 |
+| sin, Rust nearest | 87.6 | | 9.5 | 9.2 |
+| sin, Rust directed | 101.8 to 104.8 | +14 to +17 | 9.2 to 9.3 | 11.0 to 11.3 |
+
+(Cycle counts under this load were not reliable: the same binary read 27 to 34
+cycles per call in two runs, so IPC is not quoted.)
+
+The test adds 14 to 22 instructions to both: the exponent of `fh` to the
+integer registers and back (a move, a mask, a subtraction, a move), the sign of
+the mode, two more sums (`shift +- w`), and the check of the answer (a move,
+a mask, a subtraction, a comparison). log's `fh` is not in a fixed binade, so
+none of it folds into a constant, as exp's does (its `fh` is in [1, 2)). Rust's
+`log` is 11 instructions shorter than the C (64 against 75), so the directed
+function ends 11% to 15% above the C's count (83.4 to 86.4 against 75.3), and
+log executes 12 to 13 instructions per ns, the rate of a core near its issue
+width: each added instruction costs its share, and the ratio of about 1.18
+follows the ratio of instructions. sin issues about as many extra instructions
+(11 to 14 over the C's 90.8) but runs at 10 to 11 instructions per ns, held by
+the length of its dependent chains, so they fit in slots that were idle: its
+ratio is 1.0 to 1.08. Earlier experiments in this file (no check of the answer
+about 1.11, a constant half gap about 1.15) show that no single part of the
+test dominates, and the formulations measured here (the check by xor and
+margin, 2 to 6 more instructions) are worse; a floating-point half gap
+(`from_bits(bits & EXPONENT) * 2^-53`) would save one instruction in about 85
+for upward and downward and was not taken, since it gives up that a zero or
+subnormal `fh` is refused.
+
+The recommendation to the open question stands: accept 1.18 for log's
+directed throughput (latency is 0.93 to 0.95, the results are exact), unless
+the owner wants the C's 10% enforced for throughput as well, in which case the
+work is in log's fast path itself (11 instructions shorter than the C's), not
+in the rounding test.
+
+## The functions with rounding modes in ./bm and perf (2026-12-09)
+
+`benchmarks/math/run.sh` and `examples/perf.rs` no longer hold lists of the
+functions that take a rounding mode (they were "exp, log and sin only" in two
+places each, edited by every function's chunk): both read the registry
+`tests/support/functions.rs`. `run.sh` takes the names from its lines
+(`sed`), checks `--rounding upward|downward|towardzero` and `--status`
+against them for every function listed in `--functions` (before, only a single
+function named exp, log or sin passed) and names the functions that take a mode
+in the error. `perf.rs` includes the registry's macro (the same file the oracle
+and the tests of the flags include) and builds one match from it: per function
+the nearest, the three directed modes, and each mode with status, with the
+closure picked by the shape of the line (`One`, `Two`, `TryTwo`, `TryOne`), so a
+registered function needs no arm, no list entry and no arity. The timed code is
+the same: the digests of all functions and modes and the instructions per call
+(exp, log and sin in nearest, directed and with status) are identical to the
+hand-written arms'. A function without modes keeps its arm, and with a rounding
+other than nearest the program stops naming the functions that take one.

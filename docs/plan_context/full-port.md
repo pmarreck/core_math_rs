@@ -184,7 +184,10 @@ One line in each shared list:
   up, `TryOne(f)` or `TryTwo(f)` for a status that returns `Result<(f64,
   Status), RoundingUnproven>`). Everything below follows from it: the four
   mode tests, the four status tests, the C against the table, the port against
-  the table, and the required lines.
+  the table, and the required lines. `./bm --rounding` and `--status`
+  (`benchmarks/math/run.sh`) and `examples/perf.rs` read the same line for the
+  function's name, arity and modes (no list of them to edit; a function's
+  benchmark domain is still its entry in `run.sh`'s `domain` table).
 - `tests/oracle/functions.txt` and `tests/oracle/cases.rs` already hold every
   function (the arity, the worst cases, the inputs).
 
@@ -202,6 +205,18 @@ round-to-nearest; a function whose table answers in directed modes extends
 `compare_status`).
 
 Lessons from exp, which each function must answer for itself:
+
+- The rounding test of a fast path ends a double-double `fh + fl` with error
+  at most `eps`. Use the helper that fits, never a copy: `round_pair` for a
+  result known to lie in the middle of [1, 2) (exp), and `round_pair_scaled`
+  (`src/rounding/scaled.rs`) for a result of any binade and sign (log, sin;
+  its contract is in its documentation: `fh` normal with a normal half gap,
+  an inner sum error of at most `eps / 4`). Both are two round-to-nearest
+  sums of the result moved half a gap, and decline (`None`) where they cannot
+  be sure; the caller then runs a slower exact test or the C's own, as log
+  (`round_sum` of the C's two sums) and sin (a TwoSum) do. A rounding test
+  other than the C's must be unit-tested against exact references, with
+  controls that fail when each half of its answer check is removed.
 
 - The helpers in `src/rounding.rs` require products of at least 2^-969 in
   magnitude. Show that the function's accurate path satisfies that, or handle
