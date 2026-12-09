@@ -588,16 +588,21 @@ port; do not simplify.
   `(int64_t)roundeven(y)`, with a comment citing the C line and the range.
 - **NaN.** NaN inputs return `x + x`, as in the C. Where the C returns `0./0.`
   (platform-dependent sign) return `f64::NAN`. Tests compare NaN with any NaN.
-- **Dropped.** `errno`, floating-point exception flags, `volatile` overflow and
+- **Dropped.** `errno`, the raising of floating-point exception flags in the
+  hardware (`NAME_status` returns IEEE 754's flags as a value instead; see
+  Exception status), `volatile` overflow and
   underflow tricks (return the value directly), `__builtin_expect`, `cold` and
   `noinline` attributes, and SSE or inline-assembly branches (use the portable
   branch of the C). `roundeven_finite` is `f64::round_ties_even`.
 - **Giving up.** Where the C prints a request to report an input and calls
   `exit(1)`, because it cannot establish the rounding, the port finishes the
   conversion it was making and returns that closest result as the error. The
-  function has two public forms built on one `#[inline(always)]` core that
-  returns `Result<f64, f64>`: `try_NAME`, whose error is `RoundingUnproven`,
-  and `NAME`, which returns the closest result. `atan2` gives up in `tint_tod`
+  public forms are built on one `#[inline(always)]` core that returns
+  `Result<f64, f64>`: `NAME` returns the closest result either way, and
+  `NAME_status::<R>`, where the function has modes, returns
+  `Result<(f64, Status), RoundingUnproven>`. `atan2` and `pow` also keep
+  `try_NAME`, whose error is `RoundingUnproven`, from before the modes; later
+  functions get no `try_` form. `atan2` gives up in `tint_tod`
   on 25 input pairs of its own worst-case file at the pinned revision (26
   lines, one listed twice). `pow` gives up after its last phase, on no known
   input. A known input is not an error: `atan2` consults a table of its 25
@@ -625,8 +630,8 @@ port; do not simplify.
   accurate path reads it (the `exceptions` of `cos` and of `tan`, which the
   public function never reaches for some of their arguments) has a unit test
   of the accurate path, `exceptions_are_rounded_correctly`, and a control in
-  `tests/core-math/check.sh` (`unit_control`) that changes one entry and
-  requires that test to fail.
+  the function's `tests/core-math/functions/NAME.sh` (`unit_control`) that
+  changes one entry and requires that test to fail.
 - **Missing initializers.** Where the C declares `T[4][17][3]` and gives fewer
   entries (acosh's `LL`), the rest are zero: write the zeros.
 - **Long tables.** A table that does not fit in 500 code lines is written in parts, one file each (`tables_c_1.rs`, ...), and joined at compile time by `crate::join` in a file of its own (`tables_c.rs`); a missing or extra row fails the build.
