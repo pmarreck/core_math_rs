@@ -30,6 +30,17 @@ hardware mode the caller set. Report the exception status explicitly for the
 same reason. Return a typed error if the accurate path cannot establish
 correct rounding.
 
+Be as strict as we are capable of being (owner, 2026-12-09): this library
+will underlie many other important things. Where the port's correctness rests
+on reasoning of its own (a rounding decision that is not the C's operation
+emulated exactly, such as a cheaper test or a shortcut), that reasoning is
+machine-checked for every input it covers (SMT with IEEE 754 floating-point
+theory, by two independent solvers, Bitwuzla and cvc5, in ./test), with its
+preconditions checked at run time where they are not proven, and anything not
+yet proven is labeled so. What the project states as fact, in its documents,
+commits and reports to others, is what it has shown; reasoning not yet shown
+is labeled as such.
+
 Where a significant trade-off between two dimensions remains after measuring
 (for example speed against correct rounding), the library's users make it
 themselves by selecting a mode, rather than the library choosing for them
