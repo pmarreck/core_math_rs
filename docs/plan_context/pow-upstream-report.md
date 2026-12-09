@@ -1,9 +1,9 @@
 # Report to CORE-MATH: cr_pow, one wrong result and four wrong flags
 
-Status: drafted, not sent. The parent sends it.
+Status: sent to core-math@inria.fr on 2026-12-09 03:56 EST from the owner's address (standing approval), as below, with two wording fixes made before sending: the upward result is "the least double that is not below the value", and the -O0 remark no longer points at the -O2 output.
 
 To: core-math@inria.fr
-Subject: pow: (-2^-1024)^-1 is wrong in two rounding modes; the exception flags differ from IEEE 754 in five ways
+Subject: pow: (-2^-1024)^-1 is wrong in two rounding modes; the exception flags differ from IEEE 754 in four ways
 
 ---
 
@@ -40,7 +40,7 @@ where repro.c is at the end of this message. Its output is:
 ## 1. A wrong result: (-2^-1024)^-1 in upward and downward
 
 The result is -2^1024, which overflows. Upward the correct result is -DBL_MAX
-(the double nearest to +inf that does not exceed the value) and downward -inf;
+(the least double that is not below the value) and downward -inf;
 cr_pow returns -inf upward and -DBL_MAX downward, the two swapped. Nearest and
 toward zero are right. MPFR: upward -0x1.fffffffffffffp+1023, downward -inf,
 overflow and inexact in both.
@@ -114,7 +114,7 @@ is_exact says so); when the first phase is exact (x a small power of two and y
 a short fraction, so that its logarithm and product are exact) and GCC removes
 the operations whose results the deferred exponential does not use, inexact is
 never raised. The deviation depends on the compiler: at -O0, where the
-operations are kept, the C raises underflow and inexact (see the output above).
+operations are kept, the C raises underflow and inexact.
 Raising `FE_UNDERFLOW | FE_INEXACT` at those four lines fixes it, since a value
 that reaches them is not exact.
 
@@ -220,7 +220,8 @@ against the patched C: no difference on 4 x 24,990,801 inputs):
          errno = ERANGE; // underflow
      #endif
 
-(The line numbers of the hunks are those of the files at 2a0cf1c8. We do not
+(The first five hunks are in pow.c and the last four in pow.h; the line
+numbers are those of the files at 2a0cf1c8. We do not
 claim these are the best fixes, only that they are sufficient.)
 
 ## The counts, for reference
@@ -280,7 +281,7 @@ static void run(const char *title, double x, double y, int mode, const char *mod
 
 int main(void) {
   /* 1. A wrong result: (-2^-1024)^-1 = -2^1024 overflows; upward it is -DBL_MAX
-        (the largest finite number below it... the one nearer to +inf), downward -inf. */
+        (the double nearest to it on the side of +inf), downward -inf. */
   run("pow(-0x1p-1024, -1)", -0x1p-1024, -1.0, FE_UPWARD, "upward", "-0x1.fffffffffffffp+1023, overflow inexact");
   run("pow(-0x1p-1024, -1)", -0x1p-1024, -1.0, FE_DOWNWARD, "downward", "-inf, overflow inexact");
   /* 2. Overflow and inexact missing: (3 * 2^30)^33 = 3^33 * 2^990 overflows. */
