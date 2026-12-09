@@ -28,8 +28,11 @@ macro_rules! for_each_function {
             exp10: One(exp10_with), One(exp10_status);
             exp2: One(exp2_with), One(exp2_status);
             expm1: One(expm1_with), One(expm1_status);
+            cbrt: One(cbrt_with), One(cbrt_status);
             log: One(log_with), One(log_status);
             pow: Two(pow_with), TryTwo(pow_status);
+            log1p: One(log1p_with), One(log1p_status);
+            rsqrt: One(rsqrt_with), One(rsqrt_status);
             sin: One(sin_with), One(sin_status);
         }
     };

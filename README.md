@@ -43,16 +43,16 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 | Format | Ported |
 | --- | --- |
-| binary64 (double precision) | 23 of 41 |
+| binary64 (double precision) | 26 of 41 |
 | binary32 (single precision) | 0 of 42 |
 | binary16 (half precision) | 0 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 23 of 195 |
+| all formats | 26 of 195 |
 
 <details open>
-<summary>binary64 (double precision): 23 of 41 functions ported</summary>
+<summary>binary64 (double precision): 26 of 41 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `atan2pi` | not yet ported |  |  |  |  |
 | `atanh` | ported | yes | - | - | - |
 | `atanpi` | not yet ported |  |  |  |  |
-| `cbrt` | not yet ported |  |  |  |  |
+| `cbrt` | ported | yes | yes | yes | - |
 | `cos` | ported | yes | - | - | - |
 | `cosh` | ported | yes | - | - | - |
 | `cospi` | not yet ported |  |  |  |  |
@@ -84,11 +84,11 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `log` | ported | yes | yes | yes | - |
 | `log10` | ported | yes | - | - | - |
 | `log10p1` | not yet ported |  |  |  |  |
-| `log1p` | not yet ported |  |  |  |  |
+| `log1p` | ported | yes | yes | yes | - |
 | `log2` | ported | yes | - | - | - |
 | `log2p1` | not yet ported |  |  |  |  |
 | `pow` | ported | yes | yes | yes | yes |
-| `rsqrt` | not yet ported |  |  |  |  |
+| `rsqrt` | ported | yes | yes | yes | - |
 | `sin` | ported | yes | yes | yes | - |
 | `sincos` | not yet ported |  |  |  |  |
 | `sinh` | ported | yes | - | - | - |
@@ -361,6 +361,22 @@ binade and sign, and refuses (the C's own test then runs) when the answer is a
 power of two or leaves the binade. `log(1)` is +0 in every mode. `log` itself
 is instruction for instruction the code it was before the modes.
 
+`cbrt` and `rsqrt` read the hardware mode in the C (`get_rounding_mode`) and
+otherwise rely on it: both end with a correction `y - dy` whose hardware
+rounding is the mode's. Here that one subtraction is `round_sum_ordered`
+(`src/rounding/ordered.rs`: Fast2Sum and a step to the neighbor on the side of
+the error, for |a| >= |b|), and the rest stays in round-to-nearest (the C's own
+tests, against 2^-75 and 2^-98, absorb the difference). `cbrt` rounds a perfect
+cube to its exact root in every mode, and keeps its list of hard cases for the
+directed modes; `rsqrt`'s refinement is integer arithmetic and takes the mode
+only in its last step (nearest rounds, upward adds one unit, downward and
+toward zero truncate). `rsqrt(+-0)` is `+-inf`, `rsqrt` of a negative number is
+NaN, and the reciprocal square root of a power of 4 is exact. `log1p` is `log`'s
+design (`round_pair_scaled` for the fast path, the mode's sum at the end of the
+accurate path) plus a closed form for |x| < 2^-53, where the C computes `fma(|x|,
+-2^-54, x)`, whose product is below the 2^-969 the helpers handle: the result is
+`x`, or the double just below `x` downward (and toward zero for a positive `x`).
+
 `sin` in a directed mode keeps the approximation of its fast paths in
 round-to-nearest and replaces CORE-MATH's rounding test with the same
 `round_pair_scaled` as `log`; where that refuses (the sum leaves the binade of
@@ -415,6 +431,16 @@ instead (`pow_status`). A `Status` is a set of the five flags (`Status::NONE`, `
 and `|` to accumulate across calls the way the sticky hardware flags do). It
 carries nothing else: errno belongs to the C ABI layer planned for later,
 which derives it from the flags.
+
+`cbrt_status` raises nothing for a zero, an infinity, a quiet NaN or a perfect
+cube (the C restores the flags it raised, so a perfect cube is exact in every
+mode), invalid for a signaling NaN, and inexact for every other argument.
+`rsqrt_status` raises division by zero for `+-0`, invalid for a negative
+argument and a signaling NaN, nothing for `+inf` and the powers of 4, and
+inexact for the rest. `log1p_status` raises division by zero for -1, invalid
+below -1 and for a signaling NaN, nothing for `+-0` and `+inf`, and inexact for
+the rest, with underflow for |x| < 2^-1022 (and for +2^-1022 where the mode
+steps below `x`).
 
 `log_status` raises division by zero for `log(+-0)`, invalid for a negative
 argument, `-inf` and a signaling NaN, nothing for `log(1)`, `log(+inf)` and a
@@ -600,35 +626,69 @@ port; do not simplify.
 
 ## Adding a function
 
-1. Port it under `src/NAME/` and export it from `src/lib.rs`. Every table of
-   its C comes from the generator (see Tables), never from a hand or
-   throwaway conversion.
-2. Add `NAME 1` (or `NAME 2` for two arguments) to `tests/oracle/functions.txt`.
-   If its C can give up (see Giving up), give it `try_NAME` and a `Port::TryTwo`
-   case, and add `continues` to its line when the code after its `exit` is the
-   conversion it gave up on.
-3. Add a `Case` in `tests/oracle/cases.rs`: the bits where the C changes branch
-   (`thresholds`), the domain (`positive`, `exponents`, `interval`) and an
-   `extra` generator (in `tests/oracle/extras.rs`) for anything special, such
-   as exp's subnormal scan or the arguments of a table of exceptional cases.
-   Add the name to `oracle_tests!` in `tests/oracle/main.rs`. For a function
-   of two arguments (`Port::Two`) the inputs are pairs, the special inputs are
+Every new function comes with its four rounding modes and its exception
+status, so there is one process (the recipe, with the lessons of `exp`, `log`
+and `sin`, is in `docs/plan_context/full-port.md`, "Adding a function's modes
+and status").
+
+1. **The port.** Under `src/NAME/` (`mod.rs`, `status.rs`, and the accurate
+   path and tables in files of their own), exported from `src/lib.rs` as
+   `NAME` (round-to-nearest, `NAME_with::<Nearest>`), `NAME_with::<R>` and
+   `NAME_status::<R>`. Every table of the C comes from the generator (see
+   Tables), never from a hand or throwaway conversion: add a manifest file
+   (`tools/tables/manifest/NAME.lua` for the tables of the file, and
+   `NAME_inline.lua` for the arrays written inside functions, whose markers
+   you put in the source by hand) and run the generator, inside `nix develop`
+   (without `rustfmt` it rewrites every table file unformatted).
+2. **The oracle.** Add `NAME 1` (or `NAME 2` for two arguments) to
+   `tests/oracle/functions.txt`, a `Case` to `tests/oracle/cases.rs` (the bits
+   where the C changes branch, `thresholds`; the domain, `positive`,
+   `exponents` and `interval`; and an `extra` generator, in
+   `tests/oracle/extras.rs` or its modules, for the inputs the C is
+   particular about: exact results, a table of exceptional cases) and
+   `NAME_matches_core_math` to `oracle_tests!` in `tests/oracle/main.rs`. For
+   a function of two arguments the inputs are pairs, the special inputs are
    the product of a thinned list of special values, and `extra` pushes pairs.
-4. Add controls to `tests/core-math/check.sh`: one table constant changed by one
-   ulp, and one FMA replaced by a multiplication and an addition. Choose an FMA
-   whose split changes some output, or the control passes and the check
-   rejects it. Both must fail.
-5. Add the function to `examples/perf.rs` (and to `arity` there if it takes two
-   arguments) and its domain bits to `benchmarks/math/run.sh` (CORE-MATH's
-   `src/generic/NAME/random_under_test.h`; one domain per argument). A function
-   with rounding modes needs neither the arm nor the arity: its line in
-   `tests/support/functions.rs` gives both programs the function, its arity and
-   its modes.
-6. Nothing else needs registering: the check names are generic.
+3. **The registry.** One line in `tests/support/functions.rs`:
+   `NAME: One(NAME_with), One(NAME_status);` (`Two` for two arguments). From
+   it follow the four tests of the modes, the four of the status, the C's
+   flags against the table, the port's against the table, the lines the check
+   requires, and the function's arity and modes in `./bm` and
+   `examples/perf.rs`. Write the table of the flags IEEE 754 requires by hand,
+   `tests/support/NAME_status.txt` (the header of `exp_status.txt` explains
+   its directives).
+4. **A C that can give up.** There is no new `try_` name (a downstream
+   consumer refuses any beyond `try_atan2` and `try_pow`): the plain `NAME`
+   and `NAME_with` return the approximation the accurate path reached, and
+   `NAME_status::<R>` returns `Result<(f64, Status), RoundingUnproven>`
+   (`TryOne` or `TryTwo` in the registry), as `pow`'s does. See Giving up.
+5. **The controls**, in `tests/core-math/functions/NAME.sh` (one file per
+   function, sourced by the check, with a `controls_NAME` function that uses
+   `control` and `unit_control` from `tests/core-math/lib.sh`): a table
+   constant wrong (by one ulp where one ulp changes some output; the Newton
+   steps of `cbrt` correct a first approximation that is one ulp off, so its
+   controls change the constants enough to matter), one fused multiply-add
+   split into a multiplication and an addition (choose one whose split
+   changes some output), each rounding decision made wrong in a directed
+   mode, each flag decision made wrong, and one row of the table of flags
+   made wrong, for the port and for the C. Each must fail with the harness's
+   own message, or the check rejects it.
+6. **Speed.** At most 10% slower than the C, throughput and latency, in every
+   mode: `./bm --functions NAME --rounding nearest,upward,downward,towardzero`.
+   Add the function's domain bits to `benchmarks/math/run.sh` (CORE-MATH's
+   `src/generic/NAME/random_under_test.h`, one domain per argument).
+7. **The documentation.** Regenerate the coverage table (`nix develop -c luajit
+   tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write`), name the
+   function in the text of "Rounding modes" and "Exception status", and add
+   the notice of a new copyright holder to `NOTICE`
+   (`tests/core-math/notices.sh --notice . > NOTICE`).
 
 The oracle compares every line of `NAME.wc`, the special values, and 12 million
 fixed-seed random inputs, bit for bit, with the FMA instruction and with
-`libm::fma`; the two runs must have the same digest.
+`libm::fma`, in each of the four modes (`NAME_with`, against the C run under
+`fesetround`) and with the flags the C raises (`NAME_status`); the two runs
+must have the same digest. Nothing else needs registering: the check names are
+generic.
 
 ## Taking an upstream change
 

@@ -150,11 +150,13 @@ pub fn atan2_extra(inputs: &mut Vec<u64>) {
     }
 }
 
+mod algebraic;
 mod databases;
 mod exp_family;
 mod pow_cases;
 mod trig;
 
+pub use algebraic::{cbrt_extra, log1p_extra};
 pub use databases::{
     acosh_extra, asinh_extra, atanh_extra, cosh_extra, erf_extra, erfc_extra, log10_extra,
     sinh_extra, tanh_extra,

@@ -21,3 +21,6 @@ pow 2
 exp2 1
 exp10 1
 expm1 1
+cbrt 1
+log1p 1
+rsqrt 1

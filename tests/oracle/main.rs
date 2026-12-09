@@ -139,6 +139,9 @@ macro_rules! oracle_tests {
 }
 
 oracle_tests!(
+    cbrt_matches_core_math,
+    log1p_matches_core_math,
+    rsqrt_matches_core_math,
     pow_matches_core_math,
     tan_matches_core_math,
     cos_matches_core_math,

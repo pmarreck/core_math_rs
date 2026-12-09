@@ -2,18 +2,19 @@
 //! results change character, and where the random inputs should go.
 
 use super::extras::{
-    acos_extra, acosh_extra, asin_extra, asinh_extra, atan2_extra, atanh_extra, cosh_extra,
-    erf_extra, erfc_extra, exp_range, exp2_extra, exp10_extra, expm1_extra, log10_extra, near_one,
-    none, pow_extra, sinh_extra, tan_extra, tanh_extra, trig_extra,
+    acos_extra, acosh_extra, asin_extra, asinh_extra, atan2_extra, atanh_extra, cbrt_extra,
+    cosh_extra, erf_extra, erfc_extra, exp_range, exp2_extra, exp10_extra, expm1_extra,
+    log1p_extra, log10_extra, near_one, none, pow_extra, sinh_extra, tan_extra, tanh_extra,
+    trig_extra,
 };
 use super::{Case, Port};
 use core_math_rs::{
-    acos, acosh, asin, asinh, atan, atan2, atanh, cos, cosh, erf, erfc, exp, exp2, exp10, expm1,
-    log, log2, log10, pow, sin, sinh, tan, tanh, try_atan2, try_pow,
+    acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, erf, erfc, exp, exp2, exp10,
+    expm1, log, log1p, log2, log10, pow, rsqrt, sin, sinh, tan, tanh, try_atan2, try_pow,
 };
 use std::f64::consts::PI;
 
-pub const CASES: [Case; 23] = [
+pub const CASES: [Case; 26] = [
     Case {
         name: "atan",
         port: Port::One(atan),
@@ -414,6 +415,73 @@ pub const CASES: [Case; 23] = [
         exponents: (0x000, 0x409),
         interval: (-40.0, 710.0),
         extra: expm1_extra,
+    },
+    Case {
+        name: "cbrt",
+        port: Port::One(cbrt),
+        // 1, 8 (exact cubes), the two arguments of round-to-nearest the C special-cases (cbrt.c,
+        // 0x1.9b78223aa307cp+1 and 0x1.a202bfc89ddffp+2) and the seven of its list for the directed
+        // modes (wlist).
+        thresholds: &[
+            0x3ff0_0000_0000_0000,
+            0x4020_0000_0000_0000,
+            0x4009_b782_23aa_307c,
+            0x401a_202b_fc89_ddff,
+            0x3ff3_a9cc_d7f0_22db,
+            0x3ff7_845d_2faa_c6fe,
+            0x3ffd_1ef8_1cbb_be71,
+            0x4000_a201_4f62_987c,
+            0x400f_e18a_044a_5501,
+            0x401a_6bb8_c803_147b,
+            0x401a_c853_8a03_1cbd,
+        ],
+        positive: false,
+        exponents: (0, 0x7fe),
+        interval: (-10.0, 10.0),
+        extra: cbrt_extra,
+    },
+    Case {
+        name: "rsqrt",
+        port: Port::One(rsqrt),
+        // 1, 4 and 1/4 (powers of 4, with exact results), the exponents where the C changes the way it
+        // forms r (2^-1022, the least normal, and 2^1022 and 2^1023, from 0x7fd on), and the largest
+        // subnormal (rsqrt.c, as_rsqrt_refine normalizes it).
+        thresholds: &[
+            0x3ff0_0000_0000_0000,
+            0x4010_0000_0000_0000,
+            0x3fd0_0000_0000_0000,
+            0x0010_0000_0000_0000,
+            0x000f_ffff_ffff_ffff,
+            0x7fd0_0000_0000_0000,
+            0x7fe0_0000_0000_0000,
+        ],
+        positive: true,
+        exponents: (0, 0x7fe),
+        interval: (0.0, 16.0),
+        extra: none,
+    },
+    Case {
+        name: "log1p",
+        port: Port::One(log1p),
+        // The branches of cr_log1p (log1p.c, as the bits of x): 2^-53 (tiny), 2^-12 and 0x1.19bp-21 (the
+        // polynomials), 0.0625 (the table path), 1, -1, -0.5 and 2^-10 (the accurate path's branches),
+        // 2^53 and 2^106 (where 1+x stops being split).
+        thresholds: &[
+            0x3ca0_0000_0000_0000,
+            0x3f30_0000_0000_0000,
+            0x3ea1_9b00_0000_0000,
+            0x3fb0_0000_0000_0000,
+            0x3ff0_0000_0000_0000,
+            0x3fe0_0000_0000_0000,
+            0x3f50_0000_0000_0000,
+            0x4340_0000_0000_0000,
+            0x4690_0000_0000_0000,
+            0x0010_0000_0000_0000,
+        ],
+        positive: false,
+        exponents: (0x380, 0x440),
+        interval: (-1.0, 8.0),
+        extra: log1p_extra,
     },
 ];
 

@@ -1,0 +1,74 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I Z X
+#! never O U
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of rsqrt (1/sqrt(x)) that IEEE 754-2019 requires, written by hand
+# from the standard and from the mathematics of the function, not taken from CORE-MATH's C
+# or from this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - rsqrt(+0) = +inf and rsqrt(-0) = -inf are exact infinite results from
+#    finite operands (IEEE 754-2019, 9.2.1): division by zero.
+#  - rsqrt of a negative number, -inf included, has no real value: invalid.
+#  - rsqrt(+inf) = +0 is exact. A quiet NaN argument gives a quiet NaN
+#    silently; a signaling NaN is invalid.
+#  - For a positive finite x, 1/sqrt(x) is a double exactly when x is a power
+#    of 4 (x = 4^k gives 2^-k; otherwise sqrt(x) is irrational or, for a
+#    power of 2 with an odd exponent, an irrational multiple of a power of 2,
+#    and a square root that is a rational with a numerator that is not a power
+#    of 2 does not have a reciprocal that is a double); those calls raise
+#    nothing, subnormal powers of 4 included (2^-1074 is (2^-537)^2). Every
+#    other call is inexact.
+#  - The result is between 2^-512 and 2^537: neither overflow nor underflow.
++zero                0x0000000000000000  Z   Z   Z   Z
+-zero                0x8000000000000000  Z   Z   Z   Z
+one                  0x3ff0000000000000  -   -   -   -
+four                 0x4010000000000000  -   -   -   -
+one-quarter          0x3fd0000000000000  -   -   -   -
+sixteen              0x4030000000000000  -   -   -   -
+two                  0x4000000000000000  X   X   X   X
+eight                0x4020000000000000  X   X   X   X
+one-half             0x3fe0000000000000  X   X   X   X
+three                0x4008000000000000  X   X   X   X
+nine                 0x4022000000000000  X   X   X   X
+after-one            0x3ff0000000000001  X   X   X   X
+before-one           0x3fefffffffffffff  X   X   X   X
+after-four           0x4010000000000001  X   X   X   X
+before-four          0x400fffffffffffff  X   X   X   X
+minus-one            0xbff0000000000000  I   I   I   I
+minus-four           0xc010000000000000  I   I   I   I
+minus-two            0xc000000000000000  I   I   I   I
+least-subnormal      0x0000000000000001  -   -   -   -
+second-subnormal     0x0000000000000002  X   X   X   X
+subnormal-four       0x0000000000000004  -   -   -   -
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+subnormal-two-pow-minus-1023 0x0008000000000000 X X X X
+minus-least-subnormal 0x8000000000000001 I   I   I   I
+least-normal         0x0010000000000000  -   -   -   -
+two-pow-1021         0x7fc0000000000000  X   X   X   X
+two-pow-1022         0x7fd0000000000000  -   -   -   -
+two-pow-1023         0x7fe0000000000000  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+minus-largest-double 0xffefffffffffffff  I   I   I   I
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I

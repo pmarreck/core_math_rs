@@ -1,0 +1,38 @@
+# The controls of cbrt, sourced by check.sh (see tests/core-math/lib.sh for `control` and
+# `unit_control`): each makes cbrt wrong in one way and requires the tests to fail.
+controls_cbrt() {
+    # A table constant wrong: 2^(1/3) and the polynomial's coefficient (the first approximation) by
+    # enough that the Newton steps of the C no longer reach the correct rounding (a single ulp of
+    # them is corrected, so a control of one ulp would pass), 1/3 as the multiplier of the correction,
+    # the nearest-mode offset, and a value of the list of hard cases of the directed modes.
+    control cbrt-escale-wrong cbrt_matches_core_math src/cbrt/mod.rs 'b(0x3ff428a2f98d728b)' 'b(0x3ff428a2f98e728b)'
+    control cbrt-polynomial-wrong cbrt_matches_core_math src/cbrt/mod.rs 'b(0x3fe2c9a3e94d1da5)' 'b(0x3fe3c9a3e94d1da5)'
+    control cbrt-correction-factor-wrong cbrt_matches_core_math src/cbrt/mod.rs 'const U0: f64 = b(0x3fd5555555555555);' 'const U0: f64 = b(0x3fd5555555555655);'
+    control cbrt-offset-wrong modes::cbrt::nearest_matches_core_math src/cbrt/mod.rs 'b(0x3ca0000000000000),' 'b(0x3c90000000000000),'
+    control cbrt-hard-case-ulp modes::cbrt::upward_matches_core_math src/cbrt/mod.rs 'b(0x3ff1236160ba9b93)' 'b(0x3ff1236160ba9b94)'
+    control cbrt-split-fma cbrt_matches_core_math src/cbrt/mod.rs 'let mut y2l = fma(y, y, -y2);' 'let mut y2l = y * y - y2;'
+    # The rounding modes of cbrt: each decision made wrong in one directed mode must be caught by
+    # cbrt_with in that mode against the C run under fesetround.
+    control cbrt-sum-plain-in-directed-mode modes::cbrt::upward_matches_core_math src/rounding/ordered.rs 'f64::from_bits(bits.wrapping_add(u64::from(step).wrapping_mul(direction)))' 's'
+    control cbrt-sum-upward-direction modes::cbrt::upward_matches_core_math src/rounding/ordered.rs 'RoundingMode::Upward => (e > 0.0, negative == 0),' 'RoundingMode::Upward => (e > 0.0, negative != 0),'
+    control cbrt-sum-downward-direction modes::cbrt::downward_matches_core_math src/rounding/ordered.rs 'RoundingMode::Downward => (e < 0.0, negative != 0),' 'RoundingMode::Downward => (e < 0.0, negative == 0),'
+    control cbrt-sum-toward-zero-side modes::cbrt::toward_zero_matches_core_math src/rounding/ordered.rs '((e.to_bits() >> 63) != negative)' '((e.to_bits() >> 63) == negative)'
+    control cbrt-sum-error-wrong-sign modes::cbrt::downward_matches_core_math src/rounding/ordered.rs 'let e = b - (s - a);' 'let e = (s - a) - b;'
+    control cbrt-mode-index-swapped modes::cbrt::downward_matches_core_math src/cbrt/mod.rs 'RoundingMode::Downward => 1,' 'RoundingMode::Downward => 2,'
+    control cbrt-exact-case-not-rounded modes::cbrt::downward_matches_core_math src/cbrt/mod.rs 'cvt3 = cvt3.wrapping_add(1 << 15) & 0xffff_ffff_ffff_0000;' 'cvt3 &= 0xffff_ffff_ffff_0000;'
+    control cbrt-hard-case-direction modes::cbrt::upward_matches_core_math src/cbrt/mod.rs 'if rm as u64 + sign == 2 {' 'if rm as u64 + sign == 3 {'
+    control cbrt-hard-case-nearest-value cbrt_matches_core_math src/cbrt/mod.rs 'b(0x3ff79d15d0e8d59c).copysign(zz)' 'b(0x3ff79d15d0e8d59d).copysign(zz)'
+    control cbrt-negative-scale-sign cbrt_matches_core_math src/cbrt/mod.rs 'let isc = ESCALE[it].to_bits() | (sign << 63);' 'let isc = ESCALE[it].to_bits();'
+    # The exception flags: each decision made wrong in one mode must be caught by the comparison with
+    # the flags the C raises: a perfect cube taken as inexact, a cube root that is not exact taken as
+    # exact (the odd significand's size), the subnormal significand, invalid dropped for a signaling NaN, and a result that is not cbrt_with's.
+    control cbrt-status-cube-inexact exception_status::cbrt::nearest_matches_core_math src/cbrt/status.rs '|| is_cube(x, result) {' '{'
+    control cbrt-status-significand-size exception_status::cbrt::downward_matches_core_math src/cbrt/status.rs 'odd_root < 1 << 18 &&' 'odd_root < 1 << 17 &&'
+    control cbrt-status-subnormal-significand exception_status::cbrt::toward_zero_matches_core_math src/cbrt/status.rs 'let significand = if bits >> 52 & 0x7ff == 0 {' 'let significand = if false {'
+    control cbrt-status-invalid-dropped exception_status::cbrt::nearest_matches_core_math src/cbrt/status.rs 'if bits & (1 << 51) == 0 {' 'if bits & (1 << 51) == 2 {'
+    control cbrt-status-wrong-result exception_status::cbrt::downward_matches_core_math src/cbrt/status.rs 'let result = cbrt_with::<R>(x);' 'let result = cbrt_with::<crate::Nearest>(x);'
+    # The table of flags written from IEEE 754 (tests/support/cbrt_status.txt), wrong in one row: both
+    # the port's test and the C's comparison with the table must fail.
+    control cbrt-status-table-port cbrt::matches_the_table_in_upward_mode tests/support/cbrt_status.txt 'eight                0x4020000000000000  -   -   -   -' 'eight                0x4020000000000000  -   X   -   -' "table entries differ from IEEE 754" status_tables
+    control cbrt-status-table-c exception_status::cbrt::core_math_c_raises_the_flags_of_ieee_754_on_the_table tests/support/cbrt_status.txt 'subnormal-cube       0x00000000000006c0  -   -   -   -' 'subnormal-cube       0x00000000000006c0  -   -   X   -' "table entries differ from IEEE 754"
+}
