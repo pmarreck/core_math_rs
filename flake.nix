@@ -31,6 +31,11 @@
         root = ./.;
         fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./tests ./LICENSE ./NOTICE ];
       };
+      # What the table check reads: the crate's sources and the generator.
+      tablesSource = pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = pkgs.lib.fileset.unions [ ./src ./tools ];
+      };
       cargoSetup = ''
         export HOME="$TMPDIR"
         export CARGO_HOME="$TMPDIR/cargo"
@@ -105,6 +110,19 @@
           done
         '';
 
+        # Every table of src regenerated from the pinned C (tools/tables), a
+        # byte-for-byte match with the committed files, and its controls.
+        # luajit runs the generator; rustfmt (in the toolchain) formats its
+        # output as `cargo fmt` does; gcc gives the reference value of every
+        # floating literal.
+        tables = pkgs.runCommand "core_math_rs-tables" {
+          nativeBuildInputs = tools ++ [ pkgs.luajit pkgs.findutils ];
+        } ''
+          set -o pipefail
+          mkdir -p "$out"
+          bash ${./tests/core-math/tables.sh} ${tablesSource} ${coreMathSource} "$out"
+        '';
+
         test = pkgs.runCommand "core_math_rs-test" {
           nativeBuildInputs = tools;
           # The test-only MPFR program (tests/mpfr/atan2.c) is built in the check.
@@ -115,6 +133,8 @@
           mkdir -p "$out"
           # The library builds for every ExNative target (checks.targets).
           cp ${self.checks.${system}.targets}/targets.txt "$out/targets.txt"
+          # Every table is the pinned C's (checks.tables).
+          cp ${self.checks.${system}.tables}/tables.txt "$out/tables.txt"
           packaged=${self.packages.${system}.default}/lib
           rustc --edition 2024 --target x86_64-unknown-linux-musl -C target-cpu=x86-64-v3 \
             --extern core_math_rs="$packaged/libcore_math_rs.rlib" -L dependency="$packaged" \
@@ -134,7 +154,7 @@
       # editing (`nix develop -c cargo test --test known`); ./test stays the
       # complete check.
       devShells.${system}.default = pkgs.mkShell {
-        packages = tools ++ [ pkgs.jq ];
+        packages = tools ++ [ pkgs.jq pkgs.luajit ];
         # Headers and libraries of the test-only MPFR program (tests/mpfr/atan2.c).
         buildInputs = [ pkgs.mpfr pkgs.gmp ];
       };

@@ -182,7 +182,9 @@ port; do not simplify.
 
 ## Adding a function
 
-1. Port it under `src/NAME/` and export it from `src/lib.rs`.
+1. Port it under `src/NAME/` and export it from `src/lib.rs`. Every table of
+   its C comes from the generator (see Tables), never from a hand or
+   throwaway conversion.
 2. Add `NAME 1` (or `NAME 2` for two arguments) to `tests/oracle/functions.txt`.
    If its C can give up (see Giving up), give it `try_NAME` and a `Port::TryTwo`
    case, and add `continues` to its line when the code after its `exit` is the
@@ -212,7 +214,9 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
 1. Diff `src/binary64/NAME/NAME.c` between the pinned revision and the new one.
 2. Map each changed line through the source-map comments to our file and port
    it with the conventions above.
-3. Change `rev` and `hash` of `coreMathSource` in `flake.nix`.
+3. Change `rev` and `hash` of `coreMathSource` in `flake.nix`, then regenerate
+   the tables (see Tables); the check fails until the committed tables are
+   the new C's.
 4. Run the check and the benchmark. The oracle confirms the bits; the
    benchmark confirms the speed.
 
@@ -239,13 +243,44 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
   functions with a higher `--repeat`, interleaving C and Rust, when the machine
   is busy.
 
-## Template tool
+## Tables
 
-The script that generated the tables from the C (hex floats to `b(0x...)`,
-brace-balanced initializers, line ranges) is not in the tree: it was a
-throwaway with machine-specific paths. Table text is plain data; copy it from
-the C and convert hex floats with any exact tool, then let the oracle check
-catch mistakes.
+Every table of the port that comes from an array of the C is written by
+`tools/tables/generate.lua` (LuaJIT) from the pinned CORE-MATH source: hex
+floats become `b(0x...)` bits by integer arithmetic, integers, `U128(low,
+high)`, and the `dint64_t`, `qint64_t` and `tint_t` structs keep their fields,
+and the comments between the C's rows come along. A table is described once,
+in `tools/tables/manifest/` (one file per function): its Rust file and
+constant, its C file and array (`nth` picks the n-th array of that name), the
+`kind` of its elements and, for a table too long for one file, `split` (rows
+per part; the parts are files of their own joined by `crate::join`). The
+generator owns only the lines between `// BEGIN GENERATED NAME ...` and
+`// END GENERATED NAME`; the license header, the provenance line, the
+documentation and the `use` lines stay as written. rustfmt formats the result.
+
+Regenerate every table in place, with CORE_MATH_SRC a checkout of CORE-MATH at
+the revision pinned in `flake.nix` (the directory that holds `src/binary64`):
+
+    nix develop -c luajit tools/tables/generate.lua --c "$CORE_MATH_SRC" --write
+
+`./test` runs the same generator into a temporary directory and requires every
+committed table file to be byte for byte the regenerated one (`checks.tables`,
+`tests/core-math/tables.sh`). It also compares the bits the generator gives
+every floating literal with the C compiler's own conversion, and has controls:
+a committed table changed by one ulp, a digit changed in a copy of the C, a
+table constant missing from the manifest, and a table too long for its file
+each fail with the check's message. A table constant in `src` (any `const` or
+`static` array, even one inside a function) that the manifest neither
+generates nor lists as exempt, with its reason, in
+`tools/tables/manifest/exempt.lua` fails the generator.
+
+To add the tables of a new function, add its manifest file and run the
+generator with `--new` (a file that does not exist yet is created from a
+template: the C file's license header, a provenance line, the imports of the
+element kind), or write the file with markers around each table constant and
+run with `--adopt` for a table already typed. `tools/tables/values.lua OLD NEW`
+compares the generated constants of a regenerated file with the old file by
+value, ignoring comments and the spelling of literals.
 
 The initial Nix package targets x86-64-v3 on Linux. As source, the library also
 builds for every target ExNative compiles for, at each target's baseline CPU
