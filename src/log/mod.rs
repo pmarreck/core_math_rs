@@ -33,11 +33,16 @@ mod accurate;
 mod dint;
 mod dint_log_tables;
 mod dint_tables;
+mod directed;
 mod log_tables;
+mod status;
 mod tables;
+
+pub use status::log_status;
 
 use crate::b;
 use crate::fma::fma;
+use crate::rounding::{Downward, Rounding, RoundingMode, TowardZero, Upward};
 use accurate::cr_log_accurate;
 use log_tables::LOG_INV;
 use tables::{INVERSE, P};
@@ -50,10 +55,26 @@ fn fast_two_sum(a: f64, b: f64) -> (f64, f64) {
     (hi, lo)
 }
 
+/// The absolute error bound of `cr_log_fast`, as the C's `err` of `cr_log`.
+const ERR: f64 = b(0x3bab600000000000); // 0x1.b6p-69
+
+/// The relative error bound of `cr_log_tiny`, as the C's `eps` there.
+const TINY_EPS: f64 = b(0x3c2d100000000000); // 0x1.d1p-61
+
 /// `cr_log_fast`: given 1 <= x < 2, where x = `v` as a double, a
 /// double-double approximation `(h, l)` of log(2^e*x), with absolute error
 /// bounded by 2^-68.22.
+///
+/// The body is `fast_approximate`, which the directed modes call too: this
+/// function keeps the inlining decision of the compiler (it was one function
+/// with one caller), so `log` stays the code it was.
 fn cr_log_fast(e: i32, v: u64) -> (f64, f64) {
+    fast_approximate(e, v)
+}
+
+/// The body of `cr_log_fast`.
+#[inline(always)]
+fn fast_approximate(e: i32, v: u64) -> (f64, f64) {
     let m = 0x10000000000000 | (v & 0xfffffffffffff);
     // x = m/2^52
     // if x > sqrt(2), we divide it by 2 to avoid cancellation
@@ -108,7 +129,19 @@ fn cr_log_tiny(x: f64) -> f64 {
     if x == 1.0 {
         return 0.0;
     }
+    let (h, l, r) = tiny_approximate(x);
+    let lb = h + (l - TINY_EPS * r);
+    let ub = h + (l + TINY_EPS * r);
+    if lb == ub {
+        return lb;
+    }
+    cr_log_accurate(x)
+}
 
+/// The approximation `h + l` of log(x) that `cr_log_tiny` tests, and
+/// `r = x - 1`, for 1-1/512 <= x < 1+1/512, x != 1.
+#[inline(always)]
+fn tiny_approximate(x: f64) -> (f64, f64, f64) {
     // p(r) = r + c[0]*r^2 + ... + c[5]*r^7 is a degree-7 approximation of
     // log(1+r) for |r| <= 1/512 with relative error less than 2^-71.173
     // BEGIN GENERATED C from log/log.c c (tools/tables)
@@ -130,15 +163,9 @@ fn cr_log_tiny(x: f64) -> f64 {
     p2 += r2 * p4;
     // add x
     let (h, l) = fast_two_sum(r, r2 * p2);
-    // fails with eps=0x1.30p-62, x=0x1.006b89404c919p+0 and rndz (without fma
-    // contraction)
-    const EPS: f64 = b(0x3c2d100000000000); // 0x1.d1p-61
-    let lb = h + (l - EPS * r);
-    let ub = h + (l + EPS * r);
-    if lb == ub {
-        return lb;
-    }
-    cr_log_accurate(x)
+    // The C's eps, TINY_EPS, fails when it is 0x1.30p-62, for
+    // x=0x1.006b89404c919p+0 and rndz (without fma contraction).
+    (h, l, r)
 }
 
 /// The correctly rounded natural logarithm of `x` (`cr_log` of CORE-MATH).
@@ -178,8 +205,7 @@ pub fn log(x: f64) -> f64 {
     // now x = m*2^e with 1 <= m < 2 (m = v.f) and -1074 <= e <= 1023
     let (h, l) = cr_log_fast(e, v);
 
-    // maximal absolute error from cr_log_fast
-    const ERR: f64 = b(0x3bab600000000000); // 0x1.b6p-69
+    // maximal absolute error from cr_log_fast: ERR
 
     // Note: the error analysis is quite tight since if we replace the
     // 0x1.b6p-69 bound by 0x1.3fp-69, it fails for x=0x1.71f7c59ede8ep+125
@@ -192,4 +218,43 @@ pub fn log(x: f64) -> f64 {
     }
     // the probability of failure of the fast path is about 2^-11.5
     cr_log_accurate(x)
+}
+
+/// The correctly rounded natural logarithm of `x` in the rounding mode `R`:
+/// the result of CORE-MATH's `cr_log` run under `fesetround` of that mode, bit
+/// for bit, with the mode chosen by the type `R` ([`Nearest`], [`Upward`],
+/// [`Downward`] or [`TowardZero`]) and never by the hardware.
+///
+/// The result is the double that mode rounds the exact log(`x`) to: for
+/// [`Upward`] the least double not below it, for [`Downward`] the greatest
+/// double not above it, for [`TowardZero`] the one of those that is not
+/// farther from zero. `log(1.0)` is +0 in every mode (never -0, even
+/// downward), `log(+-0.0)` is -inf, the logarithm of a negative number or of
+/// -inf is NaN, and `log(+inf)` is +inf, in every mode.
+pub fn log_with<R: Rounding>(x: f64) -> f64 {
+    // One function for each mode, each a copy of the body with the mode
+    // folded in. `log_with` must not hold the body itself: a function it
+    // reaches would be exported, called through the symbol table, and no
+    // longer the code of `log`.
+    match R::MODE {
+        RoundingMode::Nearest => log(x),
+        RoundingMode::Upward => log_upward(x),
+        RoundingMode::Downward => log_downward(x),
+        RoundingMode::TowardZero => log_toward_zero(x),
+    }
+}
+
+#[inline(never)]
+fn log_upward(x: f64) -> f64 {
+    directed::log_in::<Upward>(x)
+}
+
+#[inline(never)]
+fn log_downward(x: f64) -> f64 {
+    directed::log_in::<Downward>(x)
+}
+
+#[inline(never)]
+fn log_toward_zero(x: f64) -> f64 {
+    directed::log_in::<TowardZero>(x)
 }

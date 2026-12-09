@@ -19,7 +19,9 @@
 //! `a + b`) and the code of a round-to-nearest function does not change.
 
 mod biased;
+mod scaled;
 pub(crate) use biased::{round_pair, round_tail};
+pub(crate) use scaled::round_pair_scaled;
 
 /// A rounding mode of IEEE 754 binary arithmetic.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

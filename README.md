@@ -81,7 +81,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `expm1` | not yet ported |  |  |  |  |
 | `hypot` | not yet ported |  |  |  |  |
 | `lgamma` | not yet ported |  |  |  |  |
-| `log` | ported | yes | - | - | - |
+| `log` | ported | yes | yes | yes | - |
 | `log10` | ported | yes | - | - | - |
 | `log10p1` | not yet ported |  |  |  |  |
 | `log1p` | not yet ported |  |  |  |  |
@@ -338,18 +338,27 @@ this field rather than one competitor among many.
 
 ## Rounding modes
 
-Every function rounds to nearest. `exp` and `sin` also come in all four IEEE 754
-modes: `exp_with::<R>(x)` and `sin_with::<R>(x)` with `R` one of `Nearest`, `Upward`, `Downward` and
-`TowardZero`. They give the bits of CORE-MATH's `cr_exp` and `cr_sin` run under
+Every function rounds to nearest. `exp`, `log` and `sin` also come in all four IEEE 754
+modes: `exp_with::<R>(x)`, `log_with::<R>(x)` and `sin_with::<R>(x)` with `R` one of `Nearest`, `Upward`, `Downward` and
+`TowardZero`. They give the bits of CORE-MATH's `cr_exp`, `cr_log` and `cr_sin` run under
 `fesetround` of that mode, with the mode chosen by the type and never by the
 hardware (changing the hardware mode under Rust code is undefined behavior,
 and WebAssembly has none). `exp(x)` is `exp_with::<Nearest>(x)` and compiles to
-the same code as before there were modes (as does `sin`). The helpers in `src/rounding.rs`
+the same code as before there were modes (as do `log` and `sin`). The helpers in `src/rounding.rs`
 (`round_sum`, `round_product`, `round_fma`, `overflow`, `underflow`) are exact,
 built from round-to-nearest arithmetic and one fused multiply-add; the
 mode-dependent operations of the C go through them, and the fast path's
 intermediates stay in round-to-nearest. The oracle runs the C in each mode
 (`oracle evalm`, built with `-frounding-math`) and compares on the same inputs.
+
+`log` is the same with less to emulate: its accurate path is exact integer
+arithmetic, so in a directed mode only the rounding test of its two fast paths
+and the last sum of the accurate path depend on the mode. The test is
+`round_pair_scaled` (`src/rounding/scaled.rs`), which gives the C's answer from
+two round-to-nearest sums of the result moved half a gap, for a result of any
+binade and sign, and refuses (the C's own test then runs) when the answer is a
+power of two or leaves the binade. `log(1)` is +0 in every mode. `log` itself
+is instruction for instruction the code it was before the modes.
 
 `sin` in a directed mode keeps the approximation of its fast paths in
 round-to-nearest and replaces CORE-MATH's rounding test: the sum `fh + fl` is
@@ -366,14 +375,19 @@ says (the least subnormal gives zero toward zero).
 
 ## Exception status
 
-`exp_status::<R>(x)` and `sin_status::<R>(x)` return `(f64, Status)`: the bits of `exp_with::<R>(x)` (`sin_with::<R>(x)`)
+`exp_status::<R>(x)`, `log_status::<R>(x)` and `sin_status::<R>(x)` return `(f64, Status)`: the bits of `exp_with::<R>(x)` (`log_with`, `sin_with`)
 and the IEEE 754 exception flags (invalid, division by zero, overflow,
-underflow, inexact) that CORE-MATH's `cr_exp` (`cr_sin`) raises under `fesetround` of the
+underflow, inexact) that CORE-MATH's `cr_exp` (`cr_log`, `cr_sin`) raises under `fesetround` of the
 mode. A `Status` is a set of the five flags (`Status::NONE`, `INVALID`,
 `DIVIDE_BY_ZERO`, `OVERFLOW`, `UNDERFLOW`, `INEXACT`; `contains`, `is_empty`,
 and `|` to accumulate across calls the way the sticky hardware flags do). It
 carries nothing else: errno belongs to the C ABI layer planned for later,
 which derives it from the flags.
+
+`log_status` raises division by zero for `log(+-0)`, invalid for a negative
+argument, `-inf` and a signaling NaN, nothing for `log(1)`, `log(+inf)` and a
+quiet NaN, and inexact for every other positive finite argument, whose
+logarithm is transcendental; it never overflows or underflows.
 
 The flags are computed, never read from hardware. LLVM treats floating-point
 operations as free of side effects, so it folds, moves and drops them, and the

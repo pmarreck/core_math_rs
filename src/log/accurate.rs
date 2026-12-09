@@ -33,6 +33,7 @@ use super::dint::{Dint, add_dint, mul_dint, mul_dint_2};
 use super::dint_log_tables::LOG_INV_2;
 use super::dint_tables::{INVERSE_2, LOG2, M_ONE, P_2};
 use crate::b;
+use crate::rounding::{Nearest, Rounding, round_sum};
 
 /// `p_2`: the approximation for the second iteration.
 #[inline(always)]
@@ -50,6 +51,7 @@ fn p_2(z: &Dint) -> Dint {
 }
 
 /// `log_2`: the logarithm of a `dint64_t` value.
+#[inline(always)]
 fn log_2(x: &Dint) -> Dint {
     let mut x = *x;
     let mut e = x.ex;
@@ -97,7 +99,7 @@ fn dint_fromd(x: f64) -> Dint {
 /// `dint_tod`: a `dint64_t` value as a double, assuming the input is not in
 /// the subnormal range.
 #[inline(always)]
-fn dint_tod(a: &Dint) -> f64 {
+fn dint_tod<R: Rounding>(a: &Dint) -> f64 {
     let mut r = (a.hi >> 11) | (0x3ffu64 << 52);
     // r contains the upper 53 bits of a.hi, 1 <= r < 2
 
@@ -111,7 +113,11 @@ fn dint_tod(a: &Dint) -> f64 {
     }
 
     r |= a.sgn << 63;
-    let rf = b(r) + if a.sgn == 0 { rd } else { -rd };
+    // The one operation of the accurate path whose result depends on the
+    // rounding mode (everything before it is integer arithmetic): `rd` is
+    // always taken to be inexact, as the C does, so in a directed mode the sum
+    // rounds the truncated significand `r` away from zero or not by the sign.
+    let rf = round_sum::<R>(b(r), if a.sgn == 0 { rd } else { -rd });
 
     // For log, the result is always in the normal range, thus a.ex > -1023.
     // Similarly, we cannot have a.ex > 1023.
@@ -123,10 +129,23 @@ fn dint_tod(a: &Dint) -> f64 {
 /// `cr_log_accurate`: the accurate path, for the positive `x` other than 1.
 #[inline(never)]
 pub(super) fn cr_log_accurate(x: f64) -> f64 {
+    accurate_in::<Nearest>(x)
+}
+
+/// `cr_log_accurate` for the other rounding modes: a function of its own, so
+/// that the round-to-nearest one stays as it was.
+#[inline(never)]
+pub(super) fn cr_log_accurate_with<R: Rounding>(x: f64) -> f64 {
+    accurate_in::<R>(x)
+}
+
+/// The body of both, with the rounding mode `R`.
+#[inline(always)]
+fn accurate_in<R: Rounding>(x: f64) -> f64 {
     // the case x=1 was already checked in the fast path
 
     let xd = dint_fromd(x);
     // x = (-1)^sgn*2^ex*(hi/2^63+lo/2^127)
     let y = log_2(&xd);
-    dint_tod(&y)
+    dint_tod::<R>(&y)
 }

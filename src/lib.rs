@@ -45,7 +45,7 @@ pub use erf::erf;
 pub use erfc::erfc;
 pub use exp::{exp, exp_status, exp_with};
 pub use fma::HARDWARE_FMA;
-pub use log::log;
+pub use log::{log, log_status, log_with};
 pub use log2::log2;
 pub use log10::log10;
 pub use pow::{pow, try_pow};

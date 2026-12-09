@@ -1,0 +1,69 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I Z X
+#! never O U
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of log that IEEE 754-2019 requires, written by hand from the
+# standard and from log's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - log(1) = +0 is exact, so it raises nothing in any mode.
+#  - log(x) is transcendental for every positive algebraic x other than 1
+#    (Lindemann-Weierstrass), so no other positive finite argument has a
+#    representable result: those calls are inexact, in every mode. That
+#    includes the arguments next to 1, whose result is tiny but still not a
+#    double.
+#  - log(+-0) = -inf is an exact infinite result from finite operands: division
+#    by zero.
+#  - log of a negative number (infinities included) has no real value: invalid.
+#  - log(+inf) = +inf is exact. A quiet NaN argument gives a quiet NaN
+#    silently; a signaling NaN is invalid.
+#  - |log(x)| is at most 745.2 for every positive double (log of the least
+#    subnormal, 2^-1074, is -744.44, and log of the largest double is 709.78),
+#    and at least 2^-53 for x other than 1, so the result is never beyond the
+#    range of the doubles and never subnormal: neither overflow nor underflow
+#    is possible.
++zero                0x0000000000000000  Z   Z   Z   Z
+-zero                0x8000000000000000  Z   Z   Z   Z
+one                  0x3ff0000000000000  -   -   -   -
+minus-one            0xbff0000000000000  I   I   I   I
+two                  0x4000000000000000  X   X   X   X
+one-half             0x3fe0000000000000  X   X   X   X
+euler-number         0x4005bf0a8b145769  X   X   X   X
+after-one            0x3ff0000000000001  X   X   X   X
+before-one           0x3fefffffffffffff  X   X   X   X
+tiny-path-lower      0x3feff00000000000  X   X   X   X
+tiny-path-upper      0x3ff0080000000000  X   X   X   X
+below-tiny-path      0x3fefefffffffffff  X   X   X   X
+square-root-of-two   0x3ff6a09e667f3bcd  X   X   X   X
+least-subnormal      0x0000000000000001  X   X   X   X
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+minus-least-subnormal 0x8000000000000001 I   I   I   I
+minus-least-normal   0x8010000000000000  I   I   I   I
+minus-largest-double 0xffefffffffffffff  I   I   I   I
+minus-one-half       0xbfe0000000000000  I   I   I   I
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+hardest-to-round     0x6a562a88613629b6  X   X   X   X

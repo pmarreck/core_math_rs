@@ -498,3 +498,61 @@ at least 2^-52, far above the 2^-969 limit). |x| < 2^-26 (products far below the
 `x` or its neighbor toward zero. `sin` and `sin_large` have the same instructions
 as before (x86-64-v3 disassembly, label names aside); `sin_large_accurate` has the same
 instructions with four of them in another order.
+
+## log in the directed rounding modes (2026-12-08, night)
+
+`log_with::<R>` and `log_status::<R>` equal CORE-MATH's `cr_log` run under
+`fesetround` of each mode, result and flags, on 14 271 444 inputs per mode
+(worst cases, special values, random), in the FMA run and the `libm::fma` run
+with the same digests, and `log` (nearest) is the same code as before.
+
+- The accurate path of `cr_log` is exact integer arithmetic (`dint`); its only
+  operation that follows the hardware mode is the last sum of `dint_tod`
+  (`r + rd`, which the C always takes to be inexact). In a directed mode that
+  one sum is `round_sum::<R>`; a product limit does not arise (no products
+  there, and the final multiplication by a power of two is exact for the
+  normal results `log` has: |log x| is between 2^-53 and 745). The two fast
+  paths compute in round-to-nearest, as exp's does, with the C's rounding test
+  made in the mode.
+- That test is `round_pair_scaled` (`src/rounding/scaled.rs`), `round_pair`
+  for a result of any binade and sign (`fh` of `log` is any double, and `fl`
+  is not small next to its gap): the half gap comes from the exponent of `fh`,
+  and the requirement that the answer lies in the binade of `fh` and is not
+  its power of two is checked on the answer, with one subtraction and one
+  comparison. Where it cannot answer (1 call in 10 000) the C's own test runs
+  with `round_sum`, then the accurate path (about 1 call in 4400 reaches it,
+  in every mode). Unit tests compare it with the exact value on 200 000
+  inputs per mode, among them values placed within `1.5 eps` of a double and
+  of a midpoint, and two controls remove each half of the answer check.
+- `log(1)` is +0 in every mode (the C returns it before any arithmetic, so
+  downward does not give -0). `log` never overflows or underflows and is
+  inexact for every positive finite argument but 1.
+
+### Speed
+
+Medians of three runs (spread between runs in brackets), ns per call, `./bm`
+under the shared lock, x86-64-v3, opt-level 3, load average 24 to 37 (a busy
+shared machine: the spread of single samples is 1% to 90%, so differences of a
+few percent are not resolved):
+
+| | C (rounding-math) | Rust `log_with` | ratio | `log_status` / `log_with` |
+|---|---|---|---|---|
+| 12 cores, latency, upward | 17.96 (17.86-19.26) | 17.30 (17.22-18.65) | 0.96 | 1.01 |
+| 12 cores, latency, downward | 17.89 (17.88-18.71) | 17.34 (17.33-18.05) | 0.97 | 1.00 |
+| 12 cores, latency, toward zero | 17.99 (17.92-18.00) | 17.58 (17.58-17.77) | 0.98 | 1.02 |
+| 12 cores, throughput, upward | 6.27 (5.81-7.70) | 8.39 (7.37-9.16) | 1.34 | 1.2 |
+| 12 cores, throughput, downward | 5.84 (5.81-7.15) | 7.66 (7.54-8.67) | 1.31 | 1.2 |
+| 12 cores, throughput, toward zero | 5.88 (5.84-6.49) | 7.97 (7.71-9.21) | 1.36 | 1.2 |
+
+One core gives the same picture (latency 0.95 to 0.99, throughput 1.29 to
+1.34). Latency meets the bar of 10%; **throughput does not**: a directed mode
+costs about a third more than the C's, against exp's 0% after its speed work.
+The cost is the work `log` has that `exp` does not: the half gap and the
+binade of the answer come from `fh`, which is any double, by integer
+operations and moves between the integer and floating-point registers (about
+12 instructions more in a path of 95). Removing the binade check alone gave
+about 1.11 and a constant half gap about 1.15 in single-core runs, so no one
+part dominates. Latency stays at parity because the sums with the half gap
+run beside the evaluation of `fl`, not after it. An idea not tried: take the
+half gap from floating-point operations on `fh` (`fh * (1 + 0.75 * 2^-52) - fh`
+is its gap for every `fh`), which avoids the moves.

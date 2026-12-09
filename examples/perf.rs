@@ -6,9 +6,9 @@
 //!
 //! perf FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES [ROUNDING]
 //!
-//! ROUNDING (exp and sin only) is nearest (the default), upward, downward or
-//! towardzero, the mode of `exp_with` (`sin_with`), or one of those followed by `+status`
-//! (`upward+status`), which calls `exp_status` (`sin_status`) and keeps its status. The
+//! ROUNDING (exp, log and sin only) is nearest (the default), upward, downward or
+//! towardzero, the mode of `exp_with` (`log_with`, `sin_with`), or one of those followed by `+status`
+//! (`upward+status`), which calls `exp_status` (`log_status`, `sin_status`) and keeps its status. The
 //! hardware mode stays round-to-nearest: the crate takes the mode as a type.
 //!
 //! A function of two arguments takes pairs, the first value drawn from the
@@ -23,8 +23,8 @@
 
 use core_math_rs::{
     Downward, Nearest, Status, TowardZero, Upward, acos, acosh, asin, asinh, atan, atan2, atanh,
-    cos, cosh, erf, erfc, exp, exp_status, exp_with, log, log2, log10, pow, sin, sin_status,
-    sin_with, sinh, tan, tanh,
+    cos, cosh, erf, erfc, exp, exp_status, exp_with, log, log_status, log_with, log2, log10, pow,
+    sin, sin_status, sin_with, sinh, tan, tanh,
 };
 use std::cell::Cell;
 use std::hint::black_box;
@@ -141,8 +141,8 @@ fn main() {
     );
     let rounding = args.get(6 + 2 * arity).map_or("nearest", |s| s.as_str());
     assert!(
-        rounding == "nearest" || name == "exp" || name == "sin",
-        "only exp and sin take a rounding mode here"
+        rounding == "nearest" || name == "exp" || name == "log" || name == "sin",
+        "only exp, log and sin take a rounding mode here"
     );
     let mode = &args[2];
     let domain = |k: usize| {
@@ -222,7 +222,53 @@ fn main() {
         "atanh" => run::<1>(|x, _| atanh(x), mode, &inputs, repeat, samples),
         "asinh" => run::<1>(|x, _| asinh(x), mode, &inputs, repeat, samples),
         "acosh" => run::<1>(|x, _| acosh(x), mode, &inputs, repeat, samples),
-        "log" => run::<1>(|x, _| log(x), mode, &inputs, repeat, samples),
+        "log" => match rounding {
+            "nearest" => run::<1>(|x, _| log(x), mode, &inputs, repeat, samples),
+            "upward" => run::<1>(|x, _| log_with::<Upward>(x), mode, &inputs, repeat, samples),
+            "downward" => run::<1>(
+                |x, _| log_with::<Downward>(x),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "towardzero" => run::<1>(
+                |x, _| log_with::<TowardZero>(x),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "nearest+status" => run::<1>(
+                |x, _| with_status(&seen, log_status::<Nearest>(x)),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "upward+status" => run::<1>(
+                |x, _| with_status(&seen, log_status::<Upward>(x)),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "downward+status" => run::<1>(
+                |x, _| with_status(&seen, log_status::<Downward>(x)),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "towardzero+status" => run::<1>(
+                |x, _| with_status(&seen, log_status::<TowardZero>(x)),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            other => panic!("unknown rounding {other}"),
+        },
         "log10" => run::<1>(|x, _| log10(x), mode, &inputs, repeat, samples),
         "erf" => run::<1>(|x, _| erf(x), mode, &inputs, repeat, samples),
         "erfc" => run::<1>(|x, _| erfc(x), mode, &inputs, repeat, samples),
