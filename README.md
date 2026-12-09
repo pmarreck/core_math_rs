@@ -1,12 +1,14 @@
 # core_math_rs
 
-A pure Rust port of 20 binary64 transcendental functions from
+A pure Rust port, in progress, of the correctly rounded math functions of
 [CORE-MATH](https://core-math.gitlabpages.inria.fr/). The Rust code follows the
 pinned upstream operations and constants. The C code is built as a test oracle.
 
 [![Mechatron Prime CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fthelio-nixos.tail66c90.ts.net%2Fbadges%2Fcore_math_rs.json&style=for-the-badge)](https://thelio-nixos.tail66c90.ts.net/mechatron-prime/)
 
-Ported so far: `acos`, `acosh`, `asin`, `asinh`, `atan`, `atan2`, `atanh`, `cos`, `cosh`, `erf`, `erfc`, `exp`, `log`, `log10`, `log2`, `pow`, `sin`, `sinh`, `tan` and `tanh`.
+Coverage by format and function is below. Every CORE-MATH function of every
+format has a row; the table is generated, and `./test` fails when it is stale.
+A function that is not ported yet is listed as such.
 
 - Pinned CORE-MATH revision: `2a0cf1c8ae22c36ac3e6877ecad88447d8b18b1d` of
   `https://gitlab.inria.fr/core-math/core-math.git` (MIT). The pin lives in
@@ -17,6 +19,282 @@ Ported so far: `acos`, `acosh`, `asin`, `asinh`, `atan`, `atan2`, `atanh`, `cos`
   fused multiply-add instruction) and no `unsafe`.
 - CORE-MATH's C is never part of a program. It is built only by tests, as an
   oracle.
+
+## Coverage
+
+What the crate's public API offers, per function and format. The columns are
+what its exports give: the plain function (rounds to nearest), the
+`NAME_with::<R>` form (all four rounding modes, chosen by the type `R`), the
+`NAME_status::<R>` form (the result with its exception status) and the
+`try_NAME` form (an error instead of a result that is not proven correctly
+rounded). `yes` means the export exists; `-` means it does not.
+
+The table is generated from the pinned C source (its functions) and from
+`src/lib.rs` (the exports) by `tools/coverage/generate.lua`, and `./test`
+requires the committed text to equal the generated one, so a function cannot
+be exported without its row or listed without existing. To update it after a
+change to the exports:
+
+```sh
+nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
+```
+
+<!-- BEGIN GENERATED coverage (tools/coverage/generate.lua; regenerate with: nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write) -->
+
+| Format | Ported |
+| --- | --- |
+| binary64 (double precision) | 20 of 41 |
+| binary32 (single precision) | 0 of 42 |
+| binary16 (half precision) | 0 of 43 |
+| bfloat16 (binaryb16 upstream) | 0 of 43 |
+| binary128 (quadruple precision) | 0 of 16 |
+| binary80 (x87 extended precision) | 0 of 10 |
+| all formats | 20 of 195 |
+
+<details open>
+<summary>binary64 (double precision): 20 of 41 functions ported</summary>
+
+| Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
+| --- | --- | --- | --- | --- | --- |
+| `acos` | ported | yes | - | - | - |
+| `acosh` | ported | yes | - | - | - |
+| `acospi` | not yet ported |  |  |  |  |
+| `asin` | ported | yes | - | - | - |
+| `asinh` | ported | yes | - | - | - |
+| `asinpi` | not yet ported |  |  |  |  |
+| `atan` | ported | yes | - | - | - |
+| `atan2` | ported | yes | - | - | yes |
+| `atan2pi` | not yet ported |  |  |  |  |
+| `atanh` | ported | yes | - | - | - |
+| `atanpi` | not yet ported |  |  |  |  |
+| `cbrt` | not yet ported |  |  |  |  |
+| `cos` | ported | yes | - | - | - |
+| `cosh` | ported | yes | - | - | - |
+| `cospi` | not yet ported |  |  |  |  |
+| `erf` | ported | yes | - | - | - |
+| `erfc` | ported | yes | - | - | - |
+| `exp` | ported | yes | yes | yes | - |
+| `exp10` | not yet ported |  |  |  |  |
+| `exp10m1` | not yet ported |  |  |  |  |
+| `exp2` | not yet ported |  |  |  |  |
+| `exp2m1` | not yet ported |  |  |  |  |
+| `expm1` | not yet ported |  |  |  |  |
+| `hypot` | not yet ported |  |  |  |  |
+| `lgamma` | not yet ported |  |  |  |  |
+| `log` | ported | yes | - | - | - |
+| `log10` | ported | yes | - | - | - |
+| `log10p1` | not yet ported |  |  |  |  |
+| `log1p` | not yet ported |  |  |  |  |
+| `log2` | ported | yes | - | - | - |
+| `log2p1` | not yet ported |  |  |  |  |
+| `pow` | ported | yes | - | - | yes |
+| `rsqrt` | not yet ported |  |  |  |  |
+| `sin` | ported | yes | - | - | - |
+| `sincos` | not yet ported |  |  |  |  |
+| `sinh` | ported | yes | - | - | - |
+| `sinpi` | not yet ported |  |  |  |  |
+| `tan` | ported | yes | - | - | - |
+| `tanh` | ported | yes | - | - | - |
+| `tanpi` | not yet ported |  |  |  |  |
+| `tgamma` | not yet ported |  |  |  |  |
+
+</details>
+
+<details>
+<summary>binary32 (single precision): 0 of 42 functions ported</summary>
+
+| Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
+| --- | --- | --- | --- | --- | --- |
+| `acos` | not yet ported |  |  |  |  |
+| `acosh` | not yet ported |  |  |  |  |
+| `acospi` | not yet ported |  |  |  |  |
+| `asin` | not yet ported |  |  |  |  |
+| `asinh` | not yet ported |  |  |  |  |
+| `asinpi` | not yet ported |  |  |  |  |
+| `atan` | not yet ported |  |  |  |  |
+| `atan2` | not yet ported |  |  |  |  |
+| `atan2pi` | not yet ported |  |  |  |  |
+| `atanh` | not yet ported |  |  |  |  |
+| `atanpi` | not yet ported |  |  |  |  |
+| `cbrt` | not yet ported |  |  |  |  |
+| `compound` | not yet ported |  |  |  |  |
+| `cos` | not yet ported |  |  |  |  |
+| `cosh` | not yet ported |  |  |  |  |
+| `cospi` | not yet ported |  |  |  |  |
+| `erf` | not yet ported |  |  |  |  |
+| `erfc` | not yet ported |  |  |  |  |
+| `exp` | not yet ported |  |  |  |  |
+| `exp10` | not yet ported |  |  |  |  |
+| `exp10m1` | not yet ported |  |  |  |  |
+| `exp2` | not yet ported |  |  |  |  |
+| `exp2m1` | not yet ported |  |  |  |  |
+| `expm1` | not yet ported |  |  |  |  |
+| `hypot` | not yet ported |  |  |  |  |
+| `lgamma` | not yet ported |  |  |  |  |
+| `log` | not yet ported |  |  |  |  |
+| `log10` | not yet ported |  |  |  |  |
+| `log10p1` | not yet ported |  |  |  |  |
+| `log1p` | not yet ported |  |  |  |  |
+| `log2` | not yet ported |  |  |  |  |
+| `log2p1` | not yet ported |  |  |  |  |
+| `pow` | not yet ported |  |  |  |  |
+| `rsqrt` | not yet ported |  |  |  |  |
+| `sin` | not yet ported |  |  |  |  |
+| `sincos` | not yet ported |  |  |  |  |
+| `sinh` | not yet ported |  |  |  |  |
+| `sinpi` | not yet ported |  |  |  |  |
+| `tan` | not yet ported |  |  |  |  |
+| `tanh` | not yet ported |  |  |  |  |
+| `tanpi` | not yet ported |  |  |  |  |
+| `tgamma` | not yet ported |  |  |  |  |
+
+</details>
+
+<details>
+<summary>binary16 (half precision): 0 of 43 functions ported</summary>
+
+| Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
+| --- | --- | --- | --- | --- | --- |
+| `acos` | not yet ported |  |  |  |  |
+| `acosh` | not yet ported |  |  |  |  |
+| `acospi` | not yet ported |  |  |  |  |
+| `asin` | not yet ported |  |  |  |  |
+| `asinh` | not yet ported |  |  |  |  |
+| `asinpi` | not yet ported |  |  |  |  |
+| `atan` | not yet ported |  |  |  |  |
+| `atan2` | not yet ported |  |  |  |  |
+| `atan2pi` | not yet ported |  |  |  |  |
+| `atanh` | not yet ported |  |  |  |  |
+| `atanpi` | not yet ported |  |  |  |  |
+| `cbrt` | not yet ported |  |  |  |  |
+| `compound` | not yet ported |  |  |  |  |
+| `cos` | not yet ported |  |  |  |  |
+| `cosh` | not yet ported |  |  |  |  |
+| `cospi` | not yet ported |  |  |  |  |
+| `erf` | not yet ported |  |  |  |  |
+| `erfc` | not yet ported |  |  |  |  |
+| `exp` | not yet ported |  |  |  |  |
+| `exp10` | not yet ported |  |  |  |  |
+| `exp10m1` | not yet ported |  |  |  |  |
+| `exp2` | not yet ported |  |  |  |  |
+| `exp2m1` | not yet ported |  |  |  |  |
+| `expm1` | not yet ported |  |  |  |  |
+| `hypot` | not yet ported |  |  |  |  |
+| `lgamma` | not yet ported |  |  |  |  |
+| `log` | not yet ported |  |  |  |  |
+| `log10` | not yet ported |  |  |  |  |
+| `log10p1` | not yet ported |  |  |  |  |
+| `log1p` | not yet ported |  |  |  |  |
+| `log2` | not yet ported |  |  |  |  |
+| `log2p1` | not yet ported |  |  |  |  |
+| `pow` | not yet ported |  |  |  |  |
+| `rsqrt` | not yet ported |  |  |  |  |
+| `sin` | not yet ported |  |  |  |  |
+| `sincos` | not yet ported |  |  |  |  |
+| `sinh` | not yet ported |  |  |  |  |
+| `sinpi` | not yet ported |  |  |  |  |
+| `sqrt` | not yet ported |  |  |  |  |
+| `tan` | not yet ported |  |  |  |  |
+| `tanh` | not yet ported |  |  |  |  |
+| `tanpi` | not yet ported |  |  |  |  |
+| `tgamma` | not yet ported |  |  |  |  |
+
+</details>
+
+<details>
+<summary>bfloat16 (binaryb16 upstream): 0 of 43 functions ported</summary>
+
+| Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
+| --- | --- | --- | --- | --- | --- |
+| `acos` | not yet ported |  |  |  |  |
+| `acosh` | not yet ported |  |  |  |  |
+| `acospi` | not yet ported |  |  |  |  |
+| `asin` | not yet ported |  |  |  |  |
+| `asinh` | not yet ported |  |  |  |  |
+| `asinpi` | not yet ported |  |  |  |  |
+| `atan` | not yet ported |  |  |  |  |
+| `atan2` | not yet ported |  |  |  |  |
+| `atan2pi` | not yet ported |  |  |  |  |
+| `atanh` | not yet ported |  |  |  |  |
+| `atanpi` | not yet ported |  |  |  |  |
+| `cbrt` | not yet ported |  |  |  |  |
+| `compound` | not yet ported |  |  |  |  |
+| `cos` | not yet ported |  |  |  |  |
+| `cosh` | not yet ported |  |  |  |  |
+| `cospi` | not yet ported |  |  |  |  |
+| `erf` | not yet ported |  |  |  |  |
+| `erfc` | not yet ported |  |  |  |  |
+| `exp` | not yet ported |  |  |  |  |
+| `exp10` | not yet ported |  |  |  |  |
+| `exp10m1` | not yet ported |  |  |  |  |
+| `exp2` | not yet ported |  |  |  |  |
+| `exp2m1` | not yet ported |  |  |  |  |
+| `expm1` | not yet ported |  |  |  |  |
+| `hypot` | not yet ported |  |  |  |  |
+| `lgamma` | not yet ported |  |  |  |  |
+| `log` | not yet ported |  |  |  |  |
+| `log10` | not yet ported |  |  |  |  |
+| `log10p1` | not yet ported |  |  |  |  |
+| `log1p` | not yet ported |  |  |  |  |
+| `log2` | not yet ported |  |  |  |  |
+| `log2p1` | not yet ported |  |  |  |  |
+| `pow` | not yet ported |  |  |  |  |
+| `rsqrt` | not yet ported |  |  |  |  |
+| `sin` | not yet ported |  |  |  |  |
+| `sincos` | not yet ported |  |  |  |  |
+| `sinh` | not yet ported |  |  |  |  |
+| `sinpi` | not yet ported |  |  |  |  |
+| `sqrt` | not yet ported |  |  |  |  |
+| `tan` | not yet ported |  |  |  |  |
+| `tanh` | not yet ported |  |  |  |  |
+| `tanpi` | not yet ported |  |  |  |  |
+| `tgamma` | not yet ported |  |  |  |  |
+
+</details>
+
+<details>
+<summary>binary128 (quadruple precision): 0 of 16 functions ported</summary>
+
+| Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
+| --- | --- | --- | --- | --- | --- |
+| `acos` | not yet ported |  |  |  |  |
+| `asin` | not yet ported |  |  |  |  |
+| `atan` | not yet ported |  |  |  |  |
+| `atan2` | not yet ported |  |  |  |  |
+| `cbrt` | not yet ported |  |  |  |  |
+| `cos` | not yet ported |  |  |  |  |
+| `exp` | not yet ported |  |  |  |  |
+| `exp10` | not yet ported |  |  |  |  |
+| `exp2` | not yet ported |  |  |  |  |
+| `expm1` | not yet ported |  |  |  |  |
+| `hypot` | not yet ported |  |  |  |  |
+| `log` | not yet ported |  |  |  |  |
+| `rsqrt` | not yet ported |  |  |  |  |
+| `sin` | not yet ported |  |  |  |  |
+| `sqrt` | not yet ported |  |  |  |  |
+| `tan` | not yet ported |  |  |  |  |
+
+</details>
+
+<details>
+<summary>binary80 (x87 extended precision): 0 of 10 functions ported</summary>
+
+| Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
+| --- | --- | --- | --- | --- | --- |
+| `atan2` | not yet ported |  |  |  |  |
+| `cbrt` | not yet ported |  |  |  |  |
+| `cos` | pending upstream (worst cases only) |  |  |  |  |
+| `exp` | not yet ported |  |  |  |  |
+| `exp2` | not yet ported |  |  |  |  |
+| `hypot` | not yet ported |  |  |  |  |
+| `log2` | not yet ported |  |  |  |  |
+| `pow` | not yet ported |  |  |  |  |
+| `rsqrt` | not yet ported |  |  |  |  |
+| `sin` | pending upstream (worst cases only) |  |  |  |  |
+
+</details>
+
+<!-- END GENERATED coverage -->
 
 ## Related work
 

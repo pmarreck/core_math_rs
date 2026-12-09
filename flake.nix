@@ -36,6 +36,11 @@
         root = ./.;
         fileset = pkgs.lib.fileset.unions [ ./src ./tools ];
       };
+      # What the coverage check reads: the exports, the README and the generator.
+      coverageSource = pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = pkgs.lib.fileset.unions [ ./src ./tools ./README.md ];
+      };
       cargoSetup = ''
         export HOME="$TMPDIR"
         export CARGO_HOME="$TMPDIR/cargo"
@@ -123,6 +128,16 @@
           bash ${./tests/core-math/tables.sh} ${tablesSource} ${coreMathSource} "$out"
         '';
 
+        # The README coverage table against the pinned C functions and the
+        # crate exports (tools/coverage), and its controls.
+        coverage = pkgs.runCommand "core_math_rs-coverage" {
+          nativeBuildInputs = tools ++ [ pkgs.luajit pkgs.findutils ];
+        } ''
+          set -o pipefail
+          mkdir -p "$out"
+          bash ${./tests/core-math/coverage.sh} ${coverageSource} ${coreMathSource} "$out"
+        '';
+
         test = pkgs.runCommand "core_math_rs-test" {
           nativeBuildInputs = tools;
           # The test-only MPFR program (tests/mpfr/atan2.c) is built in the check.
@@ -135,6 +150,8 @@
           cp ${self.checks.${system}.targets}/targets.txt "$out/targets.txt"
           # Every table is the pinned C's (checks.tables).
           cp ${self.checks.${system}.tables}/tables.txt "$out/tables.txt"
+          # The README coverage table is the C functions and exports (checks.coverage).
+          cp ${self.checks.${system}.coverage}/coverage.txt "$out/coverage.txt"
           packaged=${self.packages.${system}.default}/lib
           rustc --edition 2024 --target x86_64-unknown-linux-musl -C target-cpu=x86-64-v3 \
             --extern core_math_rs="$packaged/libcore_math_rs.rlib" -L dependency="$packaged" \
