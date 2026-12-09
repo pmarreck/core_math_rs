@@ -73,6 +73,53 @@ mode-dependent operations of the C go through them, and the fast path's
 intermediates stay in round-to-nearest. The oracle runs the C in each mode
 (`oracle evalm`, built with `-frounding-math`) and compares on the same inputs.
 
+## Exception status
+
+`exp_status::<R>(x)` returns `(f64, Status)`: the bits of `exp_with::<R>(x)`
+and the IEEE 754 exception flags (invalid, division by zero, overflow,
+underflow, inexact) that CORE-MATH's `cr_exp` raises under `fesetround` of the
+mode. A `Status` is a set of the five flags (`Status::NONE`, `INVALID`,
+`DIVIDE_BY_ZERO`, `OVERFLOW`, `UNDERFLOW`, `INEXACT`; `contains`, `is_empty`,
+and `|` to accumulate across calls the way the sticky hardware flags do). It
+carries nothing else: errno belongs to the C ABI layer planned for later,
+which derives it from the flags.
+
+The flags are computed, never read from hardware. LLVM treats floating-point
+operations as free of side effects, so it folds, moves and drops them, and the
+hardware flags after Rust code say nothing reliable (and WebAssembly has
+none). `exp_status` decides each flag where the C raises it: inexact because
+exp(x) is transcendental for a nonzero finite x (so never exact, in any mode),
+overflow from the threshold above which exp(x) exceeds 2^1024, underflow from
+the rounded result, invalid for a signaling NaN, and none for the exact cases
+(`exp(+-0)`, `exp(+-inf)`, a quiet NaN). The result is the same on every
+platform. `exp` and `exp_with` are untouched: they compile to the same machine
+code as before `exp_status` existed (the status has a function of its own), and
+a caller that ignores the flags pays nothing.
+
+Underflow follows CORE-MATH and the x86-64 convention, "tininess after
+rounding": it is signaled when the result rounded to 53 bits as if the
+exponent range were unbounded is below 2^-1022, and the result is inexact. An
+exact result never signals underflow (IEEE 754-2019's default handling). A
+result that rounds up to exactly 2^-1022 from below signals no underflow
+either, although aarch64 hardware, which detects tininess before rounding,
+would raise it; the status here is computed, so it does not depend on the
+platform. (No argument of `exp` has such a result: the doubles on either side of
+-1022 ln 2 give 0x1.00000000007cp-1022 and 0x0.ffffffffffe7cp-1022.)
+
+The oracle proves the flags equal to the C's. `oracle evalf` runs the C in each
+rounding mode with `feclearexcept` before each call and `fetestexcept` after
+it, and the port's result and flags must equal the C's on every input of the
+rounding-mode comparison (about 13.7 million per mode: the worst cases, the
+special values, random inputs), in the run with the FMA instruction and in the
+run with `libm::fma` (`oracle-compare-status` lines, with a digest that includes
+the flags). Neither side is taken on trust: a table of the flags IEEE 754
+requires (`tests/support/exp_status.txt`: zeros, infinities, quiet and
+signaling NaNs, the overflow and underflow thresholds and their neighbors,
+for all four modes), written by hand and independent of both, holds the C
+(in the oracle) and the port (`tests/exp_status.rs`). The check has controls
+that change one flag decision in `src/exp/status.rs`, one row of the table,
+and the oracle's reading of the flags, and requires each to fail.
+
 ## Translation conventions
 
 A port follows the C operation for operation: same branch structure, same

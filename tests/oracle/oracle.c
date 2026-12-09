@@ -20,6 +20,13 @@
                        downward or towardzero. The C is built with
                        -frounding-math, as upstream's Makefiles do, so that the
                        compiler does not fold its arithmetic for round-to-nearest.
+   oracle evalf MODE NAME OUT
+                       the same, and also the exception flags each call raised:
+                       OUT holds two 64-bit words per input, the bits of the
+                       result and then the flags, which the harness reads as
+                       a set of five bits (below). The flags are cleared
+                       (feclearexcept) just before each call and read
+                       (fetestexcept) just after it, so they are the C's own.
 
    The results go to the file OUT and nowhere else. The C of CORE-MATH may
    print to its standard output and error (atan2 does, and a fortified build
@@ -121,13 +128,39 @@ static int parse(int arguments) {
   return 0;
 }
 
-/* One call, or BAILED if the function gave up. */
-static uint64_t call(double (*f1)(double), double (*f2)(double, double), uint64_t x, uint64_t y) {
+/* The exception flags of the C library's fenv.h as the harness reads them: one
+   bit each, in this order (tests/oracle/status.rs). */
+#define FLAG_INVALID 1
+#define FLAG_DIVIDE_BY_ZERO 2
+#define FLAG_OVERFLOW 4
+#define FLAG_UNDERFLOW 8
+#define FLAG_INEXACT 16
+
+/* The flags raised since the last feclearexcept, in the harness's encoding. */
+static uint64_t raised(void) {
+  int f = fetestexcept(FE_ALL_EXCEPT);
+  uint64_t r = 0;
+  if (f & FE_INVALID) r |= FLAG_INVALID;
+  if (f & FE_DIVBYZERO) r |= FLAG_DIVIDE_BY_ZERO;
+  if (f & FE_OVERFLOW) r |= FLAG_OVERFLOW;
+  if (f & FE_UNDERFLOW) r |= FLAG_UNDERFLOW;
+  if (f & FE_INEXACT) r |= FLAG_INEXACT;
+  return r;
+}
+
+/* One call, or BAILED if the function gave up. When FLAGS is not NULL, the
+   flags the call raised go to *FLAGS (0 where the function gave up: its
+   flags mean nothing). */
+static uint64_t call(double (*f1)(double), double (*f2)(double, double), uint64_t x, uint64_t y,
+                     uint64_t *flags) {
   bits_t a, b, r;
   a.u = x;
   b.u = y;
+  if (flags) *flags = 0;
   if (setjmp(giving_up)) return BAILED;
+  if (flags) feclearexcept(FE_ALL_EXCEPT);
   r.f = f1 ? f1(a.f) : f2(a.f, b.f);
+  if (flags) *flags = raised();
   return r.u;
 }
 
@@ -140,7 +173,7 @@ static int rounding_mode(const char *mode) {
   return -1;
 }
 
-static int eval(const char *mode, const char *name) {
+static int eval(const char *mode, const char *name, int with_flags) {
   if (mode != NULL) {
     int m = rounding_mode(mode);
     if (m < 0 || fesetround(m) != 0) die("cannot set the rounding mode");
@@ -155,13 +188,18 @@ static int eval(const char *mode, const char *name) {
 #undef FUNCTION2
   if (f1 == NULL && f2 == NULL) die("unknown function");
   uint64_t buffer[65536];
+  uint64_t answers[2 * 65536];
   size_t n, step = f1 ? 1 : 2;
   while ((n = fread(buffer, sizeof buffer[0], 65536, stdin)) > 0) {
     if (n % step) die("partial argument list");
+    size_t calls = n / step, width = with_flags ? 2 : 1;
     for (size_t i = 0; i < n; i += step) {
-      buffer[i / step] = call(f1, f2, buffer[i], step == 2 ? buffer[i + 1] : 0);
+      uint64_t flags;
+      answers[width * (i / step)] =
+          call(f1, f2, buffer[i], step == 2 ? buffer[i + 1] : 0, with_flags ? &flags : NULL);
+      if (with_flags) answers[2 * (i / step) + 1] = flags;
     }
-    if (fwrite(buffer, sizeof buffer[0], n / step, results) != n / step) die("write failed");
+    if (fwrite(answers, sizeof answers[0], width * calls, results) != width * calls) die("write failed");
   }
   return 0;
 }
@@ -174,9 +212,10 @@ int main(int argc, char **argv) {
   }
   if (argc == 3 && strcmp(argv[1], "parse") == 0) status = parse(1);
   else if (argc == 3 && strcmp(argv[1], "parse2") == 0) status = parse(2);
-  else if (argc == 4 && strcmp(argv[1], "eval") == 0) status = eval(NULL, argv[2]);
-  else if (argc == 5 && strcmp(argv[1], "evalm") == 0) status = eval(argv[2], argv[3]);
-  else die("usage: oracle parse OUT | oracle parse2 OUT | oracle eval NAME OUT | oracle evalm MODE NAME OUT");
+  else if (argc == 4 && strcmp(argv[1], "eval") == 0) status = eval(NULL, argv[2], 0);
+  else if (argc == 5 && strcmp(argv[1], "evalm") == 0) status = eval(argv[2], argv[3], 0);
+  else if (argc == 5 && strcmp(argv[1], "evalf") == 0) status = eval(argv[2], argv[3], 1);
+  else die("usage: oracle parse OUT | oracle parse2 OUT | oracle eval NAME OUT | oracle evalm MODE NAME OUT | oracle evalf MODE NAME OUT");
   if (fclose(results) != 0) die("write failed");
   return status;
 }

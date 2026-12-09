@@ -15,5 +15,10 @@ return {
       reason = "computed by constant code from the generated table C (src/atan/tables.rs), "
         .. "rotated so that a mask indexes it; it holds no value of its own.",
     },
+    {
+      file = "src/status.rs",
+      names = { "NAMES" },
+      reason = "the names of the five exception flags, which Debug prints; not a table of the C.",
+    },
   },
 }

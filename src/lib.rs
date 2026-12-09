@@ -28,6 +28,7 @@ mod pow;
 mod rounding;
 mod sin;
 mod sinh;
+mod status;
 mod tan;
 mod tanh;
 
@@ -42,7 +43,7 @@ pub use cos::cos;
 pub use cosh::cosh;
 pub use erf::erf;
 pub use erfc::erfc;
-pub use exp::{exp, exp_with};
+pub use exp::{exp, exp_status, exp_with};
 pub use fma::HARDWARE_FMA;
 pub use log::log;
 pub use log2::log2;
@@ -51,6 +52,7 @@ pub use pow::{pow, try_pow};
 pub use rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward};
 pub use sin::sin;
 pub use sinh::sinh;
+pub use status::Status;
 pub use tan::tan;
 pub use tanh::tanh;
 

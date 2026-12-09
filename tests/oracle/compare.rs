@@ -1,0 +1,198 @@
+//! The comparison of each port with the C, bit for bit, in the hardware
+//! rounding mode of the C when the port takes one.
+
+use super::giveup::{continues, mpfr_nearest, mpfr_reference};
+use super::inputs::Inputs;
+use super::run::{BAILED, environment, hex_float, is_nan, run_oracle, same};
+use super::{Case, Port};
+use core_math_rs::HARDWARE_FMA;
+use std::collections::HashMap;
+use std::fs;
+
+pub fn compare(case: &Case) {
+    compare_in(case, None);
+}
+
+/// Compares the port with the C, which runs in the hardware rounding mode
+/// `mode` (`nearest`, `upward`, `downward` or `towardzero`) when there is one,
+/// and otherwise as it starts (to nearest).
+pub fn compare_in(case: &Case, mode: Option<&str>) {
+    let oracle = environment("CORE_MATH_ORACLE");
+    let work = std::env::temp_dir().join(format!(
+        "core-math-rs-{}-{}-{}",
+        case.name,
+        mode.unwrap_or("default"),
+        std::process::id()
+    ));
+    fs::create_dir_all(&work).unwrap();
+    let stride = case.port.arity();
+
+    let results = work.join("results");
+    let Inputs {
+        all: inputs,
+        worst,
+        special,
+        random,
+        file: input_file,
+    } = Inputs::build(case, &oracle, &work);
+    let expected = match mode {
+        None => run_oracle(&oracle, &["eval", case.name], &input_file, &results),
+        Some(mode) => run_oracle(&oracle, &["evalm", mode, case.name], &input_file, &results),
+    };
+    // MPFR's result for the inputs the C gave up on.
+    let reference = if mpfr_reference(case.name) {
+        mpfr_nearest(&inputs, &expected)
+    } else {
+        HashMap::new()
+    };
+    // The C finishing the conversion it gave up on, where it can (`continues`).
+    let continued = (mode.is_none() && continues(case.name)).then(|| {
+        let oracle = environment("CORE_MATH_CONTINUE_ORACLE");
+        run_oracle(&oracle, &["eval", case.name], &input_file, &results)
+    });
+    fs::remove_dir_all(&work).unwrap();
+    assert_eq!(
+        expected.len() * stride,
+        inputs.len(),
+        "the oracle answered a different count"
+    );
+
+    let mut mismatches = Vec::new();
+    let mut count = 0usize;
+    let mut mismatch = |line: String| {
+        count += 1;
+        if mismatches.len() < 10 {
+            mismatches.push(line);
+        }
+    };
+    let arguments = |k: usize| -> String {
+        inputs[k * stride..(k + 1) * stride]
+            .iter()
+            .map(|bits| format!("{bits:#018x}"))
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    let mut aborts = 0usize;
+    let mut digest = 0xcbf2_9ce4_8422_2325u64;
+    for (k, &want) in expected.iter().enumerate() {
+        let x = f64::from_bits(inputs[k * stride]);
+        let y = || f64::from_bits(inputs[k * stride + 1]);
+        // BAILED where the port reports an unproven rounding, as the oracle
+        // writes it where the C gives up.
+        let got = match case.port {
+            Port::One(port) => port(x).to_bits(),
+            Port::Two(port) => port(x, y()).to_bits(),
+            Port::TryTwo(fallible, total) => {
+                let (got, value) = match fallible(x, y()) {
+                    Ok(value) => (value.to_bits(), value.to_bits()),
+                    Err(error) => (BAILED, error.approximation().to_bits()),
+                };
+                let total = total(x, y()).to_bits();
+                if !same(total, value) {
+                    mismatch(format!(
+                        "TOTAL FORM {}: x={} total={total:#018x} fallible={value:#018x}",
+                        case.name,
+                        arguments(k)
+                    ));
+                }
+                got
+            }
+        };
+        if want == BAILED {
+            // The C gave up on this input (see oracle.c): the port must
+            // report it where the C gives up, and nowhere else, unless
+            // MPFR's result is the reference, which it must return.
+            aborts += 1;
+            let group = if k < worst / stride {
+                "worst"
+            } else if k < (worst + special) / stride {
+                "special"
+            } else {
+                "random"
+            };
+            let args: Vec<String> = inputs[k * stride..(k + 1) * stride]
+                .iter()
+                .map(|&bits| hex_float(bits))
+                .collect();
+            println!("oracle-abort {} {group} {}", case.name, args.join(","));
+        }
+        // A NaN is equal to every NaN; digest it as one.
+        let canonical = if is_nan(got) {
+            0x7ff8_0000_0000_0000
+        } else {
+            got
+        };
+        // Where the C gives up the digest takes BAILED (a NaN, so digested as
+        // one), as it did when the port reported those inputs, so that it
+        // stays comparable with earlier runs: MPFR's reference holds the
+        // port's result there.
+        let digested = if want == BAILED {
+            0x7ff8_0000_0000_0000
+        } else {
+            canonical
+        };
+        digest = (digest ^ digested).wrapping_mul(0x0000_0100_0000_01b3);
+        let target = reference.get(&k).copied().unwrap_or(want);
+        // BAILED is a NaN, but only BAILED matches it.
+        let differs = if target == BAILED || got == BAILED {
+            got != target
+        } else {
+            !same(got, target)
+        };
+        if differs && got == BAILED && target != BAILED {
+            mismatch(format!(
+                "UNPROVEN {}: x={} the port gives up where MPFR rounds to {target:#018x}",
+                case.name,
+                arguments(k)
+            ));
+        } else if differs {
+            mismatch(format!(
+                "MISMATCH {}: x={} port={got:#018x} CORE-MATH={want:#018x} reference={target:#018x}",
+                case.name,
+                arguments(k)
+            ));
+        }
+    }
+    // The C finishing its conversion where it gave up agrees with the oracle
+    // everywhere else; where it gave up, count its approximations that MPFR's
+    // correctly rounded result does not equal (a conversion that cannot tell
+    // which side of a midpoint the value is on may be off by one).
+    let mut continuing_differs = 0usize;
+    if let Some(continued) = &continued {
+        assert_eq!(
+            continued.len(),
+            expected.len(),
+            "the continuing oracle answered a different count"
+        );
+        for (k, (&finished, &want)) in continued.iter().zip(&expected).enumerate() {
+            if want != BAILED && !same(finished, want) {
+                mismatch(format!(
+                    "CONTINUING C {}: x={} continuing={finished:#018x} CORE-MATH={want:#018x}",
+                    case.name,
+                    arguments(k)
+                ));
+            }
+        }
+        for (&k, &correct) in &reference {
+            continuing_differs += usize::from(!same(continued[k], correct));
+        }
+    }
+    let label = match mode {
+        None => format!("oracle-compare {}", case.name),
+        Some(mode) => format!("oracle-compare-rounding {} mode={mode}", case.name),
+    };
+    println!(
+        "{label} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count} aborts={aborts} mpfr_checked={} continuing_differs={continuing_differs} digest={digest:016x}",
+        worst / stride,
+        special / stride,
+        random / stride,
+        expected.len(),
+        reference.len()
+    );
+    assert!(
+        count == 0,
+        "{count} of {} results differ from CORE-MATH's:\n{}",
+        expected.len(),
+        mismatches.join("\n")
+    );
+}

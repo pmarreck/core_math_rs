@@ -29,7 +29,10 @@
 //! Correctly rounded exponential function for binary64 values: the fast path.
 
 mod accurate;
+mod status;
 mod tables;
+
+pub use status::exp_status;
 
 use crate::b;
 use crate::fma::fma;

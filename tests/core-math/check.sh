@@ -16,6 +16,11 @@
 #    of the four rounding modes, is compared the same way with the C run
 #    under fesetround of that mode (oracle evalm): a line per mode, each
 #    required, without mismatches, and with the same digest in both runs.
+#    The same inputs and modes compare exp_status (result and the five
+#    exception flags) with the flags the C raises (oracle evalf), a required
+#    `oracle-compare-status` line per mode with a digest that includes the
+#    flags, and both the C and the port are held to a table of the flags
+#    IEEE 754 requires (tests/support/exp_status.txt).
 # 3. Controls: the same tests, run on a copy of the crate with one table
 #    constant changed by one ulp, one fused multiply-add replaced by a
 #    multiplication and a separate addition, or the libm crate's exp in place
@@ -266,6 +271,32 @@ for mode in fma libm; do
     nearest=${digests[-4]}
     plain=$(printf '%s\n' "${digests[@]}" | sed -n "s/^$mode exp //p")
     [[ $nearest == "$mode exp-nearest $plain" ]] || die "exp_with::<Nearest> and exp differ in digest with fma=$mode: $nearest, $plain"
+    # exp_status in each rounding mode against the result and the exception flags the C raises
+    # under fesetround of that mode: every mode ran, on 10 million random inputs and more, without
+    # a mismatch, and the inputs reached each flag exp can raise (never division by zero).
+    for rounding in "${rounding_modes[@]}"; do
+        line=$(grep -E "^oracle-compare-status exp mode=$rounding " "$log") || die "no comparison of the exception flags of exp in the $rounding mode ran with fma=$mode"
+        printf '  %s\n' "$line"
+        [[ $line == *" hardware_fma=$hardware "* ]] || die "the flags of exp in the $rounding mode ran with the wrong FMA: $line"
+        [[ $line == *' mismatches=0 '* ]] || die "the flags of exp in the $rounding mode have mismatches: $line"
+        total=$(sed -E 's/.* random=([0-9]+) .*/\1/' <<<"$line")
+        ((total >= 10000000)) || die "the flags of exp in the $rounding mode compared fewer than 10 million random inputs: $line"
+        [[ $line == *' divide_by_zero=0 '* ]] || die "the C raised division by zero in exp in the $rounding mode: $line"
+        for flag in invalid overflow underflow inexact; do
+            raised=$(sed -E "s/.* $flag=([0-9]+) .*/\1/" <<<"$line")
+            ((raised > 0)) || die "no input raised $flag in the flags of exp in the $rounding mode: $line"
+        done
+        digests+=("$mode exp-status-$rounding ${line##* digest=}")
+    done
+    # The C's flags on the table of IEEE 754's (all four modes), and the port's, which a test of
+    # the crate holds to the same table.
+    line=$(grep -E '^oracle-table exp ' "$log") || die "the C was not compared with the table of IEEE 754's flags with fma=$mode"
+    printf '  %s\n' "$line"
+    [[ $line =~ ^oracle-table\ exp\ rows=([0-9]+)\ modes=4\ mismatches=0$ ]] && ((BASH_REMATCH[1] >= 30)) ||
+        die "the C and the table of IEEE 754's flags disagree, or the table is short: $line"
+    for test in nearest upward downward toward_zero; do
+        grep -qE "^test exp_status_matches_the_table_in_${test}_mode \.\.\. ok$" "$log" || die "exp_status was not held to the table in the $test mode with fma=$mode"
+    done
 done
 while read -r f _; do
     a=$(printf '%s\n' "${digests[@]}" | sed -n "s/^fma $f //p")
@@ -276,15 +307,19 @@ for rounding in "${rounding_modes[@]}"; do
     a=$(printf '%s\n' "${digests[@]}" | sed -n "s/^fma exp-$rounding //p")
     b=$(printf '%s\n' "${digests[@]}" | sed -n "s/^libm exp-$rounding //p")
     [[ -n $a && $a == "$b" ]] || die "exp in the $rounding mode: the FMA and libm::fma builds disagree ($a, $b)"
+    a=$(printf '%s\n' "${digests[@]}" | sed -n "s/^fma exp-status-$rounding //p")
+    b=$(printf '%s\n' "${digests[@]}" | sed -n "s/^libm exp-status-$rounding //p")
+    [[ -n $a && $a == "$b" ]] || die "the flags of exp in the $rounding mode: the FMA and libm::fma builds disagree ($a, $b)"
 done
 printf '%s\n' "${digests[@]}" >"$out/digests.txt"
 
 # Controls.
 control_number=0
-# control NAME TEST FILE OLD NEW: FILE of a copy of the crate has OLD exactly
-# once; with NEW in its place the test must fail with the harness's message.
+# control NAME TEST FILE OLD NEW [MESSAGE [TARGET]]: FILE of a copy of the crate has OLD exactly
+# once; with NEW in its place the test (of the integration test TARGET, `oracle` unless given)
+# must fail with the harness's message (MESSAGE, "differ from CORE-MATH" unless given).
 control() {
-    local name=$1 test=$2 file=$3 old=$4 new=$5
+    local name=$1 test=$2 file=$3 old=$4 new=$5 message=${6:-differ from CORE-MATH} target=${7:-oracle}
     local dir=$work/control-$((++control_number))
     cp -r "$work/crate" "$dir"
     [[ $(grep -cF -- "$old" "$dir/$file") == 1 ]] || die "control $name: '$old' is not exactly once in $file"
@@ -293,13 +328,13 @@ control() {
     printf '%s\n' "$mutated" >"$dir/$file"
     cmp -s "$dir/$file" "$work/crate/$file" && die "control $name changed nothing"
     local log=$work/logs/control-$name.txt
-    if run_tests "$dir" '-C target-feature=+fma' "$work/target-fma" "$log" --test oracle -- --exact "$test"; then
+    if run_tests "$dir" '-C target-feature=+fma' "$work/target-fma" "$log" --test "$target" -- --exact "$test"; then
         die "control $name: the check passed on a deliberately wrong crate"
     fi
     keep_log "$log" "$out/controls/$name.txt"
-    grep -qxF "test $test ... FAILED" "$log" && grep -qF 'differ from CORE-MATH' "$log" ||
+    grep -qxF "test $test ... FAILED" "$log" && grep -qF -- "$message" "$log" ||
         { cat "$log" >&2; die "control $name failed, but not by the comparison in $test"; }
-    printf 'control %s fails as it should: %s\n' "$name" "$(grep -m1 -E '^[0-9]+ of [0-9]+ results differ' "$log")"
+    printf 'control %s fails as it should: %s\n' "$name" "$(grep -m1 -E '^[0-9]+ of [0-9]+ (results|table entries) differ' "$log")"
 }
 
 # (a) one table constant, one ulp off.
@@ -416,6 +451,37 @@ control exp-tiny-upward-plain-sum exp_upward_matches_core_math_in_its_rounding_m
 control exp-database-plain-sum exp_downward_matches_core_math_in_its_rounding_mode src/exp/accurate.rs 'return round_sum::<R>(DB[lo][1], DB[lo][2]);' 'return DB[lo][1] + DB[lo][2];'
 # The fused multiply-add emulation, without the low part of the product.
 control rounding-fma-without-low-part exp_upward_matches_core_math_in_its_rounding_mode src/rounding.rs 'let v = sum_to_odd(tl, ul);' 'let v = tl;'
+# (c3) the exception flags of exp (src/exp/status.rs): each decision made wrong in one mode must be
+# caught by the comparison with the flags the C raises under fesetround of that mode. The inexact
+# decision (the tiny arguments taken as exact), the underflow decision (the threshold for a tiny
+# result moved up, and a zero result taken as not tiny), the overflow decision (the threshold one
+# ulp up), invalid dropped for a signaling NaN, and a result that is not exp_with's.
+control exp-status-inexact-tiny exp_nearest_status_matches_core_math src/exp/status.rs 'if aix == 0x7ff0_0000_0000_0000 || aix == 0 {' 'if aix == 0x7ff0_0000_0000_0000 || aix <= 0x3c90_0000_0000_0000 {'
+control exp-status-underflow-threshold exp_upward_status_matches_core_math src/exp/status.rs '< 0x0010_0000_0000_0000 {' '< 0x0020_0000_0000_0000 {'
+control exp-status-underflow-zero-result exp_toward_zero_status_matches_core_math src/exp/status.rs 'if result.to_bits() & (!0u64 >> 1) < 0x0010_0000_0000_0000 {' 'if (1..0x0010_0000_0000_0000).contains(&(result.to_bits() & (!0u64 >> 1))) {'
+control exp-status-overflow-threshold exp_downward_status_matches_core_math src/exp/status.rs 'if ix >= 0x4086_2e42_fefa_39f0 && ix >> 63 == 0 {' 'if ix >= 0x4086_2e42_fefa_39f1 && ix >> 63 == 0 {'
+control exp-status-invalid-dropped exp_nearest_status_matches_core_math src/exp/status.rs 'if ix & (1 << 51) == 0 {' 'if ix & (1 << 51) == 2 {'
+control exp-status-wrong-result exp_upward_status_matches_core_math src/exp/status.rs 'let result = exp_with::<R>(x);' 'let result = exp_with::<crate::Nearest>(x);'
+# The table of flags written from IEEE 754 (tests/support/exp_status.txt), wrong in one row: both
+# the port's test and the C's comparison with the table must fail.
+control exp-status-table-port exp_status_matches_the_table_in_upward_mode tests/support/exp_status.txt 'one-thousand         0x408f400000000000  OX  OX  OX  OX' 'one-thousand         0x408f400000000000  OX  X   OX  OX' "table entries differ from IEEE 754" exp_status
+control exp-status-table-c status::core_math_c_raises_the_flags_of_ieee_754_on_the_table tests/support/exp_status.txt 'signaling-nan        0x7ff4000000000000  I   I   I   I' 'signaling-nan        0x7ff4000000000000  I   I   -   I' "table entries differ from IEEE 754"
+# A C whose flags are not read (oracle.c's evalf writes none): the table shows it.
+flags_dir=$work/control-evalf-flags-dropped
+cp -r "$work/crate" "$flags_dir"
+sed -i 's|int f = fetestexcept(FE_ALL_EXCEPT);|int f = 0;|' "$flags_dir/tests/oracle/oracle.c"
+cmp -s "$flags_dir/tests/oracle/oracle.c" "$work/crate/tests/oracle/oracle.c" && die 'control evalf-flags-dropped changed nothing in oracle.c'
+mkdir "$work/flags-dropped"
+cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/oracle" -o "$work/flags-dropped/oracle" "$flags_dir/tests/oracle/oracle.c" "$work"/oracle/*.o -lm
+log=$work/logs/control-evalf-flags-dropped.txt
+if CORE_MATH_ORACLE=$work/flags-dropped/oracle run_tests "$flags_dir" '-C target-feature=+fma' "$work/target-fma" "$log" \
+    --test oracle -- --exact status::core_math_c_raises_the_flags_of_ieee_754_on_the_table; then
+    die 'control evalf-flags-dropped: the table test passed although the C'"'"'s flags are not read'
+fi
+keep_log "$log" "$out/controls/evalf-flags-dropped.txt"
+grep -qxF 'test status::core_math_c_raises_the_flags_of_ieee_754_on_the_table ... FAILED' "$log" && grep -qF 'table entries differ from IEEE 754' "$log" ||
+    { cat "$log" >&2; die 'control evalf-flags-dropped failed, but not by the table of IEEE 754'"'"'s flags'; }
+printf 'control evalf-flags-dropped fails as it should: %s\n' "$(grep -m1 -E '^[0-9]+ of [0-9]+ table entries differ' "$log")"
 # (d) the two-argument path of the harness: the arguments swapped.
 control atan2-swapped-arguments atan2_matches_core_math tests/oracle/cases.rs 'port: Port::TryTwo(try_atan2, atan2),' 'port: Port::TryTwo(|y, x| try_atan2(x, y), |y, x| atan2(x, y)),'
 # (e) the harness of the old design, which read the C's standard output: the
@@ -424,9 +490,9 @@ control atan2-swapped-arguments atan2_matches_core_math tests/oracle/cases.rs 'p
 chatty_dir=$work/control-chatty-stdout
 cp -r "$work/crate" "$chatty_dir"
 sed -i 's|results = fopen(argv\[argc - 1\], "wb");|results = stdout;|' "$chatty_dir/tests/oracle/oracle.c"
-sed -i 's|bits_of(&fs::read(results).unwrap())|bits_of(\&output.stdout)|' "$chatty_dir/tests/oracle/main.rs"
+sed -i 's|bits_of(&fs::read(results).unwrap())|bits_of(\&output.stdout)|' "$chatty_dir/tests/oracle/run.rs"
 cmp -s "$chatty_dir/tests/oracle/oracle.c" "$work/crate/tests/oracle/oracle.c" && die 'control chatty-stdout changed nothing in oracle.c'
-cmp -s "$chatty_dir/tests/oracle/main.rs" "$work/crate/tests/oracle/main.rs" && die 'control chatty-stdout changed nothing in main.rs'
+cmp -s "$chatty_dir/tests/oracle/run.rs" "$work/crate/tests/oracle/run.rs" && die 'control chatty-stdout changed nothing in run.rs'
 mkdir "$work/chatty-stdout"
 cc "${cflags[@]}" -Dexit=oracle_exit -I"$work/chatty" -Wall -Wextra -Werror -o "$work/chatty-stdout/oracle" \
     "$chatty_dir/tests/oracle/oracle.c" "$work/chatty/chatty.o" -lm
