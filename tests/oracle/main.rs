@@ -47,41 +47,24 @@
 mod cases;
 mod compare;
 mod extras;
+#[macro_use]
+#[path = "../support/functions.rs"]
+mod functions;
+#[macro_use]
+mod generated;
 mod giveup;
 mod inputs;
+#[path = "../support/ports.rs"]
+mod ports;
 mod run;
 mod status;
 
 use cases::CASES;
-use compare::{compare, compare_in};
-use core_math_rs::RoundingUnproven;
+use compare::compare;
 pub use inputs::{MANTISSA, Rng, SIGN, around};
+pub use ports::{Port, StatusPort};
 use run::{BAILED, environment, run_oracle, same, write_words};
 use std::fs;
-
-/// The port under test.
-#[derive(Clone, Copy)]
-pub enum Port {
-    One(fn(f64) -> f64),
-    Two(fn(f64, f64) -> f64),
-    /// A function of two arguments whose C can give up on an input: the
-    /// fallible form, which must fail exactly where the C gives up, and the
-    /// total form, which must return the same result or approximation.
-    TryTwo(
-        fn(f64, f64) -> Result<f64, RoundingUnproven>,
-        fn(f64, f64) -> f64,
-    ),
-}
-
-impl Port {
-    /// The number of arguments: each input is this many bit patterns.
-    fn arity(&self) -> usize {
-        match self {
-            Port::One(_) => 1,
-            Port::Two(_) | Port::TryTwo(..) => 2,
-        }
-    }
-}
 
 /// One function under test and what is particular to it.
 #[derive(Clone, Copy)]
@@ -170,39 +153,6 @@ oracle_tests!(
     atan2_matches_core_math,
 );
 
-/// `exp_with` in each rounding mode against the C of `exp` run in that mode.
-macro_rules! rounding_tests {
-    ($($test:ident: $mode:literal, $marker:ident;)*) => {$(
-        #[test]
-        fn $test() {
-            let case = CASES.iter().find(|case| case.name == "exp").unwrap();
-            let port = Case { port: Port::One(core_math_rs::exp_with::<core_math_rs::$marker>), ..*case };
-            compare_in(&port, Some($mode));
-        }
-    )*};
-}
-
-/// `exp_status` in each rounding mode against the result and the flags of
-/// the C of `exp` run in that mode (`oracle evalf`).
-macro_rules! status_tests {
-    ($($test:ident: $mode:literal, $marker:ident;)*) => {$(
-        #[test]
-        fn $test() {
-            status::compare_status($mode, core_math_rs::exp_status::<core_math_rs::$marker>);
-        }
-    )*};
-}
-
-status_tests!(
-    exp_nearest_status_matches_core_math: "nearest", Nearest;
-    exp_upward_status_matches_core_math: "upward", Upward;
-    exp_downward_status_matches_core_math: "downward", Downward;
-    exp_toward_zero_status_matches_core_math: "towardzero", TowardZero;
-);
-
-rounding_tests!(
-    exp_nearest_matches_core_math_in_its_rounding_mode: "nearest", Nearest;
-    exp_upward_matches_core_math_in_its_rounding_mode: "upward", Upward;
-    exp_downward_matches_core_math_in_its_rounding_mode: "downward", Downward;
-    exp_toward_zero_matches_core_math_in_its_rounding_mode: "towardzero", TowardZero;
-);
+// The tests of the functions with rounding modes and exception status, one
+// set per line of the registry (tests/support/functions.rs).
+for_each_function!(generated_tests);

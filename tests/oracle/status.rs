@@ -1,5 +1,6 @@
-//! The exception flags: `exp_status` against the flags the C raises, and the
-//! C against a table written from IEEE 754.
+//! The exception flags: `NAME_status` against the flags the C raises, and the
+//! C against a table written from IEEE 754, for each function of the registry
+//! (tests/support/functions.rs).
 //!
 //! `oracle evalf` runs the C with the flags cleared before each call and
 //! reads them after it, in the hardware rounding mode named. The port's flags
@@ -7,18 +8,24 @@
 //!
 //! - on every input of the rounding-mode comparison (CORE-MATH's worst cases,
 //!   the special values and the random inputs), the port's result and its
-//!   flags are the C's, in each of the four modes;
-//! - on the rows of `tests/support/exp_status.txt`, whose flags were written
-//!   by hand from IEEE 754 and from exp's mathematics, the C raises exactly
-//!   the table's flags. The port is held to the same table by
-//!   `tests/exp_status.rs`. This is what shows that the C's flags are the
+//!   flags are the C's, in each of the four modes. Where the C gives up on an
+//!   input (its flags then mean nothing), a port that can give up must give up
+//!   too, and is counted in `aborts=`; a port that answers there is a
+//!   mismatch, unless MPFR is the reference of the function (`giveup.rs`), in
+//!   which case round-to-nearest holds its result to MPFR's;
+//! - on the rows of `tests/support/NAME_status.txt`, whose flags were written
+//!   by hand from IEEE 754 and from the function's mathematics, the C raises
+//!   exactly the table's flags. The port is held to the same table by
+//!   `tests/status_tables.rs`. This is what shows that the C's flags are the
 //!   right ones to compare with: the compiler could have dropped or moved a
 //!   flag-raising operation of the C, and the C's own flags would then
 //!   disagree with the table.
 
-use super::cases::CASES;
+use super::StatusPort;
+use super::cases::case_named;
+use super::giveup::{mpfr_nearest, mpfr_reference};
 use super::inputs::Inputs;
-use super::run::{environment, hex_float, run_oracle, same, write_words};
+use super::run::{BAILED, environment, hex_float, run_oracle, same, write_words};
 use core_math_rs::{HARDWARE_FMA, Status};
 use std::fs;
 
@@ -72,14 +79,21 @@ fn word_of_letters(letters: &str) -> u64 {
     })
 }
 
-/// Compares `exp_status` in the rounding mode `mode` with the C run in it:
-/// the result bits (a NaN equals any NaN) and the flags, on every input of
-/// the case, printing an `oracle-compare-status` line.
-pub fn compare_status(mode: &str, port: fn(f64) -> (f64, Status)) {
-    let case = CASES.iter().find(|case| case.name == "exp").unwrap();
+/// Compares `port` (the function `name` with status, in the rounding mode
+/// `mode`) with the C run in that mode: the result bits (a NaN equals any
+/// NaN) and the flags, on every input of the case, printing an
+/// `oracle-compare-status` line.
+pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
+    let case = case_named(name);
+    let stride = case.port.arity();
+    assert_eq!(
+        port.arity(),
+        stride,
+        "the registered function {name} and its case take different numbers of arguments"
+    );
     let oracle = environment("CORE_MATH_ORACLE");
     let work = std::env::temp_dir().join(format!(
-        "core-math-rs-exp-status-{mode}-{}",
+        "core-math-rs-{name}-status-{mode}-{}",
         std::process::id()
     ));
     fs::create_dir_all(&work).unwrap();
@@ -91,27 +105,48 @@ pub fn compare_status(mode: &str, port: fn(f64) -> (f64, Status)) {
         random,
         file,
     } = Inputs::build(case, &oracle, &work);
-    let answers = run_oracle(&oracle, &["evalf", mode, "exp"], &file, &results);
+    let answers = run_oracle(&oracle, &["evalf", mode, name], &file, &results);
     fs::remove_dir_all(&work).unwrap();
     assert_eq!(
-        answers.len(),
+        answers.len() * stride,
         2 * inputs.len(),
         "the oracle answered a different count"
     );
+    // MPFR's round-to-nearest result for the inputs the C gave up on, when
+    // that is what the function is held to there.
+    let reference = if mode == "nearest" && mpfr_reference(name) {
+        let results: Vec<u64> = answers.chunks(2).map(|pair| pair[0]).collect();
+        mpfr_nearest(&inputs, &results)
+    } else {
+        Default::default()
+    };
 
     let mut mismatches = Vec::new();
     let mut count = 0usize;
+    let mut aborts = 0usize;
     let mut raised = [0usize; 5];
     let mut digest = 0xcbf2_9ce4_8422_2325u64;
-    for (k, &bits) in inputs.iter().enumerate() {
-        let (want, want_flags) = (answers[2 * k], answers[2 * k + 1]);
-        let (result, status) = port(f64::from_bits(bits));
-        let (got, got_flags) = (result.to_bits(), word(status));
+    for (k, pair) in answers.chunks(2).enumerate() {
+        let (want, want_flags) = (pair[0], pair[1]);
+        let arguments = &inputs[k * stride..(k + 1) * stride];
+        let shown = arguments
+            .iter()
+            .map(|&bits| hex_float(bits))
+            .collect::<Vec<_>>()
+            .join(",");
+        let floats: Vec<f64> = arguments.iter().map(|&bits| f64::from_bits(bits)).collect();
+        // BAILED where the port reports an unproven rounding, as the oracle
+        // writes it where the C gives up (its flags are then none).
+        let (got, got_flags) = match port.call(&floats) {
+            Ok((result, status)) => (result.to_bits(), word(status)),
+            Err(_) => (BAILED, 0),
+        };
         for (n, (_, bit, _)) in FLAG_BITS.iter().enumerate() {
             raised[n] += usize::from(want_flags & bit != 0);
         }
-        // A NaN is equal to every NaN; digest it as one.
-        let canonical = if result.is_nan() {
+        // A NaN is equal to every NaN (BAILED included, as the digest has it);
+        // digest it as one.
+        let canonical = if f64::from_bits(got).is_nan() {
             0x7ff8_0000_0000_0000
         } else {
             got
@@ -119,21 +154,54 @@ pub fn compare_status(mode: &str, port: fn(f64) -> (f64, Status)) {
         for part in [canonical, got_flags] {
             digest = (digest ^ part).wrapping_mul(0x0000_0100_0000_01b3);
         }
-        if !same(got, want) || got_flags != want_flags {
+        let problem = if want == BAILED {
+            aborts += 1;
+            match (got == BAILED, reference.get(&k)) {
+                (true, _) => None,
+                (false, Some(&correct)) if same(got, correct) => None,
+                (false, Some(&correct)) => Some(format!(
+                    "port={got:#018x} where the C gives up and MPFR rounds to {correct:#018x}"
+                )),
+                (false, None) => Some(format!(
+                    "port={got:#018x} {} where the C gives up",
+                    names(got_flags)
+                )),
+            }
+        } else if got == BAILED {
+            Some(format!(
+                "the port gives up where CORE-MATH={want:#018x} {}",
+                names(want_flags)
+            ))
+        } else if !same(got, want) || got_flags != want_flags {
+            Some(format!(
+                "port={got:#018x} {} CORE-MATH={want:#018x} {}",
+                names(got_flags),
+                names(want_flags)
+            ))
+        } else {
+            None
+        };
+        if let Some(problem) = problem {
             count += 1;
             if mismatches.len() < 10 {
                 mismatches.push(format!(
-                    "STATUS MISMATCH exp mode={mode}: x={} port={got:#018x} {} CORE-MATH={want:#018x} {}",
-                    hex_float(bits),
-                    names(got_flags),
-                    names(want_flags)
+                    "STATUS MISMATCH {name} mode={mode}: x={shown} {problem}"
                 ));
             }
         }
     }
+    // A function that cannot give up has no `aborts` to report.
+    let gave_up = if port.can_give_up() {
+        format!(" aborts={aborts}")
+    } else {
+        String::new()
+    };
     println!(
-        "oracle-compare-status exp mode={mode} hardware_fma={HARDWARE_FMA} worst_cases={worst} special={special} random={random} total={} mismatches={count} invalid={} divide_by_zero={} overflow={} underflow={} inexact={} digest={digest:016x}",
-        inputs.len(),
+        "oracle-compare-status {name} mode={mode} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count}{gave_up} invalid={} divide_by_zero={} overflow={} underflow={} inexact={} digest={digest:016x}",
+        worst / stride,
+        special / stride,
+        random / stride,
+        answers.len() / 2,
         raised[0],
         raised[1],
         raised[2],
@@ -143,26 +211,28 @@ pub fn compare_status(mode: &str, port: fn(f64) -> (f64, Status)) {
     assert!(
         count == 0,
         "{count} of {} results differ from CORE-MATH's (result bits or exception flags):\n{}",
-        inputs.len(),
+        answers.len() / 2,
         mismatches.join("\n")
     );
 }
 
-/// The C's flags on the rows of the table, in each of the four modes.
-#[test]
-fn core_math_c_raises_the_flags_of_ieee_754_on_the_table() {
+/// The C's flags on the rows of the table of `name`, in each of the four
+/// modes.
+pub fn check_c_against_table(name: &str) {
+    let arity = case_named(name).port.arity();
     let oracle = environment("CORE_MATH_ORACLE");
-    let work = std::env::temp_dir().join(format!("core-math-rs-exp-table-{}", std::process::id()));
+    let work =
+        std::env::temp_dir().join(format!("core-math-rs-{name}-table-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
-    let rows = status_table::rows();
-    let inputs: Vec<u64> = rows.iter().map(|row| row.bits).collect();
+    let rows = status_table::rows(name, arity);
+    let inputs: Vec<u64> = rows.iter().flat_map(|row| row.bits.clone()).collect();
     let file = work.join("inputs");
     write_words(&file, &inputs);
     let mut wrong = Vec::new();
     for (column, mode) in status_table::MODES.iter().enumerate() {
         let answers = run_oracle(
             &oracle,
-            &["evalf", mode, "exp"],
+            &["evalf", mode, name],
             &file,
             &work.join("results"),
         );
@@ -171,10 +241,15 @@ fn core_math_c_raises_the_flags_of_ieee_754_on_the_table() {
             let want = word_of_letters(row.flags[column]);
             let got = answers[2 * k + 1];
             if got != want {
+                let shown: Vec<String> = row
+                    .bits
+                    .iter()
+                    .map(|bits| format!("{bits:#018x}"))
+                    .collect();
                 wrong.push(format!(
-                    "{} (x={:#018x}) in the {mode} mode: the C raised {}, IEEE 754 requires {}",
+                    "{} (x={}) in the {mode} mode: the C raised {}, IEEE 754 requires {}",
                     row.name,
-                    row.bits,
+                    shown.join(","),
                     names(got),
                     names(want)
                 ));
@@ -183,7 +258,7 @@ fn core_math_c_raises_the_flags_of_ieee_754_on_the_table() {
     }
     fs::remove_dir_all(&work).unwrap();
     println!(
-        "oracle-table exp rows={} modes={} mismatches={}",
+        "oracle-table {name} rows={} modes={} mismatches={}",
         rows.len(),
         status_table::MODES.len(),
         wrong.len()
@@ -195,4 +270,64 @@ fn core_math_c_raises_the_flags_of_ieee_754_on_the_table() {
         rows.len() * status_table::MODES.len(),
         wrong.join("\n")
     );
+}
+
+/// `evalm` and `evalf` serve the functions of two arguments (the modes and
+/// the status of pow and atan2 are compared through them): the arguments are
+/// read in pairs, the rounding mode is set before the calls, and the flags are
+/// those of each call alone.
+#[test]
+fn the_oracle_serves_functions_of_two_arguments_in_each_mode_with_flags() {
+    let oracle = environment("CORE_MATH_ORACLE");
+    let work = std::env::temp_dir().join(format!("core-math-rs-two-args-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let file = work.join("inputs");
+    // 10^400 overflows; (-8)^(1/3) is not a real number; 2^3 is exact.
+    let pairs = [
+        (10.0f64, 400.0f64),
+        (-8.0, 1.0 / 3.0),
+        (2.0, 3.0),
+        (10.0, 400.0),
+    ];
+    let words: Vec<u64> = pairs
+        .iter()
+        .flat_map(|&(x, y)| [x.to_bits(), y.to_bits()])
+        .collect();
+    write_words(&file, &words);
+    let results = work.join("results");
+    // (mode, the result of 10^400)
+    for (mode, overflow) in [
+        ("nearest", f64::INFINITY),
+        ("upward", f64::INFINITY),
+        ("downward", f64::MAX),
+        ("towardzero", f64::MAX),
+    ] {
+        let plain = run_oracle(&oracle, &["evalm", mode, "pow"], &file, &results);
+        let flagged = run_oracle(&oracle, &["evalf", mode, "pow"], &file, &results);
+        assert_eq!(plain.len(), pairs.len(), "{mode}: one result per pair");
+        assert_eq!(
+            flagged.len(),
+            2 * pairs.len(),
+            "{mode}: a result and flags per pair"
+        );
+        for k in [0, 3] {
+            assert_eq!(plain[k], overflow.to_bits(), "{mode}: 10^400");
+            assert_eq!(flagged[2 * k], plain[k], "{mode}: evalf and evalm agree");
+            assert_eq!(
+                flagged[2 * k + 1] & 20,
+                20,
+                "{mode}: 10^400 raises overflow and inexact: {}",
+                names(flagged[2 * k + 1])
+            );
+        }
+        assert!(f64::from_bits(plain[1]).is_nan(), "{mode}: (-8)^(1/3)");
+        assert_eq!(flagged[3] & 1, 1, "{mode}: (-8)^(1/3) is invalid");
+        assert_eq!(plain[2], 8.0f64.to_bits(), "{mode}: 2^3");
+        // The flags of a call are its own: the repeated 10^400 raises what the first did.
+        assert_eq!(
+            flagged[1], flagged[7],
+            "{mode}: flags are cleared before each call"
+        );
+    }
+    fs::remove_dir_all(&work).unwrap();
 }

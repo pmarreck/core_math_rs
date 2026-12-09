@@ -1,3 +1,19 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs):
+#
+#   #! reaches LETTERS   flags the inputs of the comparison must reach in every
+#                        rounding mode, and the table must show in some row
+#   #! never LETTERS     flags the C must never raise (no input, no row)
+#   #! min_random N      the least number of random inputs per mode
+#   #! min_rows N        the least number of rows
+#
+#! reaches I O U X
+#! never Z
+#! min_random 10000000
+#! min_rows 30
+#
 # The exception flags of exp that IEEE 754-2019 requires, written by hand from the
 # standard and from exp's mathematics, not taken from CORE-MATH's C or from
 # this crate. One row per argument:

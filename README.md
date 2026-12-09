@@ -394,7 +394,7 @@ the flags). Neither side is taken on trust: a table of the flags IEEE 754
 requires (`tests/support/exp_status.txt`: zeros, infinities, quiet and
 signaling NaNs, the overflow and underflow thresholds and their neighbors,
 for all four modes), written by hand and independent of both, holds the C
-(in the oracle) and the port (`tests/exp_status.rs`). The check has controls
+(in the oracle) and the port (`tests/status_tables.rs`). The check has controls
 that change one flag decision in `src/exp/status.rs`, one row of the table,
 and the oracle's reading of the flags, and requires each to fail.
 

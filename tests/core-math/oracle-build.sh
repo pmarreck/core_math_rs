@@ -1,0 +1,48 @@
+# The oracles of check.sh, sourced by it: CORE-MATH's C built for the tests.
+# CORE-MATH's C, as an oracle.
+# Fortified, as the Nix compiler builds C by default, wherever this runs: a
+# fortified build turns the C's printf into puts and __printf_chk and so on.
+cflags=(-O2 -ffp-contract=off -fno-fast-math -frounding-math -mfma -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3)
+mkdir "$work/oracle"
+objects=()
+while read -r f arity _; do
+    printf 'FUNCTION%s(%s)\n' "$arity" "$f" >>"$work/oracle/functions.h"
+    # exit is renamed so that a function that gives up on an input (atan2's
+    # "Unexpected worst-case found") returns to the oracle instead of ending
+    # it; the oracle writes its results to a file, never to the standard
+    # output the C prints on; see tests/oracle/oracle.c.
+    cc "${cflags[@]}" -Dexit=oracle_exit -I"$core_math/src/binary64/$f" -c "$core_math/src/binary64/$f/$f.c" -o "$work/oracle/$f.o"
+    objects+=("$work/oracle/$f.o")
+done <tests/oracle/functions.txt
+cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/oracle" -o "$work/oracle/oracle" tests/oracle/oracle.c \
+    "${objects[@]}" -lm
+export CORE_MATH_ORACLE=$work/oracle/oracle
+# The continuing oracle: the functions marked `continues`, with an exit that
+# returns (tests/oracle/continue.h), so that each finishes the conversion it
+# gave up on. The tests require the port to approximate with that result.
+mkdir "$work/continue"
+objects=()
+while read -r f arity mark; do
+    [[ $mark == continues ]] || continue
+    printf 'FUNCTION%s(%s)\n' "$arity" "$f" >>"$work/continue/functions.h"
+    cc "${cflags[@]}" -include tests/oracle/continue.h -I"$core_math/src/binary64/$f" -c "$core_math/src/binary64/$f/$f.c" -o "$work/continue/$f.o"
+    objects+=("$work/continue/$f.o")
+done <tests/oracle/functions.txt
+((${#objects[@]})) || die 'no function is marked continues in tests/oracle/functions.txt'
+cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/continue" -o "$work/continue/oracle" tests/oracle/oracle.c \
+    "${objects[@]}" -lm
+export CORE_MATH_CONTINUE_ORACLE=$work/continue/oracle
+# The test-only MPFR program (tests/mpfr/atan2.c): atan2 correctly rounded to binary64 in each
+# rounding mode, the independent reference for atan2's table of the inputs the C gives up on.
+mkdir "$work/mpfr"
+cc -O2 -Wall -Wextra -Werror -o "$work/mpfr/atan2" tests/mpfr/atan2.c -lmpfr -lgmp
+export CORE_MATH_MPFR_ATAN2=$work/mpfr/atan2
+# A second oracle whose C prints on standard output and error in every way and
+# gives up on one argument (tests/oracle/chatty.c): the results must be the same.
+mkdir "$work/chatty"
+printf 'FUNCTION1(chatty)\n' >"$work/chatty/functions.h"
+cc "${cflags[@]}" -Dexit=oracle_exit -c tests/oracle/chatty.c -o "$work/chatty/chatty.o"
+cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/chatty" -o "$work/chatty/oracle" tests/oracle/oracle.c \
+    "$work/chatty/chatty.o" -lm
+export CORE_MATH_CHATTY_ORACLE=$work/chatty/oracle
+export CORE_MATH_WORST_CASES=$core_math/src/binary64

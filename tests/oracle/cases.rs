@@ -368,3 +368,11 @@ pub const CASES: [Case; 20] = [
         extra: pow_extra,
     },
 ];
+
+/// The case of the function `name`.
+pub fn case_named(name: &str) -> &'static Case {
+    CASES
+        .iter()
+        .find(|case| case.name == name)
+        .unwrap_or_else(|| panic!("tests/oracle/cases.rs has no case for {name}"))
+}

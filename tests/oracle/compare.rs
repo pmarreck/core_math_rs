@@ -1,6 +1,7 @@
 //! The comparison of each port with the C, bit for bit, in the hardware
 //! rounding mode of the C when the port takes one.
 
+use super::cases::case_named;
 use super::giveup::{continues, mpfr_nearest, mpfr_reference};
 use super::inputs::Inputs;
 use super::run::{BAILED, environment, hex_float, is_nan, run_oracle, same};
@@ -11,6 +12,19 @@ use std::fs;
 
 pub fn compare(case: &Case) {
     compare_in(case, None);
+}
+
+/// Compares the function `name` with the rounding mode as a type (`port`, as
+/// the registry of tests/support/functions.rs builds it for the mode) with the
+/// C run under `fesetround` of `mode`, on the inputs of its case.
+pub fn run_mode(name: &str, mode: &str, port: Port) {
+    let case = case_named(name);
+    assert_eq!(
+        port.arity(),
+        case.port.arity(),
+        "the registered function {name} and its case take different numbers of arguments"
+    );
+    compare_in(&Case { port, ..*case }, Some(mode));
 }
 
 /// Compares the port with the C, which runs in the hardware rounding mode

@@ -145,6 +145,82 @@ The check calls the layer from C and compares the result, `fetestexcept` and
 errno with the C's, in all four modes. Ask ExNative whether it needs the
 hardware flags or only the returned status before building the layer.
 
+### Adding a function's modes and status
+
+The oracle and the check are written once for every function of a registry, so
+a function gets `NAME_with::<R>` (the four rounding modes) and
+`NAME_status::<R>` (the result and the exception flags) with new files and one
+line in each of two lists. Nothing else in the harness names the function.
+
+Files to add:
+
+1. `tests/support/NAME_status.txt`: the table of the flags IEEE 754 requires,
+   written by hand from the standard and the function's mathematics, never
+   taken from the C or the port. Its `#!` directives are the function's entry
+   in the manifest (the header of `tests/support/exp_status.txt` explains
+   them): `reaches` (letters of the flags the inputs must reach in every
+   mode), `never` (letters of the flags the C must never raise; the table may
+   not show them either), `min_random` (the least number of random inputs per
+   mode) and `min_rows`. A function of two arguments has two BITS columns per
+   row (`NAME x_bits y_bits NEAREST UPWARD DOWNWARD TOWARDZERO`). The arity
+   itself comes from `tests/oracle/functions.txt`.
+2. The controls: add to `tests/core-math/functions/NAME.sh` (it exists, with
+   the function's older controls) in `controls_NAME`, using `control` and
+   `unit_control` from `tests/core-math/lib.sh`. Test names are
+   `modes::NAME::MODE_matches_core_math` (MODE is nearest, upward, downward or
+   toward_zero), `exception_status::NAME::MODE_matches_core_math`,
+   `exception_status::NAME::core_math_c_raises_the_flags_of_ieee_754_on_the_table`
+   and, in the target `status_tables`, `NAME::matches_the_table_in_MODE_mode`.
+   Copy exp's controls: a rounding decision made wrong in one directed mode,
+   each flag decision made wrong, one row of the table made wrong (the port's
+   test and the C's), the tiny range, the exact cases.
+3. The code: `src/NAME/` with `NAME_with`, `NAME_status` and the exports in
+   `src/lib.rs`.
+
+One line in each shared list:
+
+- `tests/support/functions.rs`: `NAME: One(NAME_with), One(NAME_status);`
+  (`Two` for two arguments, `TryTwo(fallible, total)` for modes that can give
+  up, `TryOne(f)` or `TryTwo(f)` for a status that returns `Result<(f64,
+  Status), RoundingUnproven>`). Everything below follows from it: the four
+  mode tests, the four status tests, the C against the table, the port against
+  the table, and the required lines.
+- `tests/oracle/functions.txt` and `tests/oracle/cases.rs` already hold every
+  function (the arity, the worst cases, the inputs).
+
+The check (`tests/core-math/verify.sh`) fails when a table has no registered
+tests, when tests have no table, when a function in the registry is missing
+from `functions.txt` or has no controls file, when a required line is
+missing, has mismatches, has fewer random inputs than `min_random`, does not
+reach a `reaches` flag or raises a `never` flag, when `NAME_with::<Nearest>`
+and `NAME` differ in digest, and when the FMA and `libm::fma` runs differ in
+any digest. A status that can give up is counted in `aborts=`: the C's
+give-up is reported as unproven and the port must give up on exactly those
+inputs (a port that answers there is a mismatch, except where MPFR is the
+reference, which `status.rs` holds to MPFR's nearest result only in
+round-to-nearest; a function whose table answers in directed modes extends
+`compare_status`).
+
+Lessons from exp, which each function must answer for itself:
+
+- The helpers in `src/rounding.rs` require products of at least 2^-969 in
+  magnitude. Show that the function's accurate path satisfies that, or handle
+  the tiny range otherwise.
+- exp's underflow rule (`|result| < 2^-1022`) is exact only because no exp
+  result rounds to exactly 2^-1022. In general underflow is tininess after
+  rounding to 53 bits with an unbounded exponent (CORE-MATH's convention), so
+  a result of exactly +-2^-1022 reached from below, in a directed or nearest
+  mode, may still be tiny. Prove that case cannot occur for the function, or
+  decide it from the accurate value.
+- Inexact must be exactly the C's: where the function has exact cases
+  (log(1) = 0, sin(+-0), pow's exact powers) it must not raise it.
+- The plain function (`log`, `sin`, `pow`) must keep its machine code: show it
+  by disassembly at x86-64-v3 before and after. The `try_` exports stay
+  exactly `try_atan2` and `try_pow` (a downstream consumer forbids new `try_`
+  names), and an unused variant must add nothing to a downstream binary.
+- A new table goes through the table generator (`tools/tables`, `generate
+  --new`), or is exempted with a reason in `tools/tables/manifest/exempt.lua`.
+
 ### The oracle, per format
 
 - binary16 and bfloat16 have 65,536 inputs: every function is checked
