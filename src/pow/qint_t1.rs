@@ -35,4 +35,6 @@ use super::qint_t1_2::T1_3_2;
 use crate::join;
 
 /// The table, joined from its parts at compile time (a missing or extra row fails the build).
+// BEGIN GENERATED T1_3 from pow/qint.h T1_3 (tools/tables)
 pub(super) const T1_3: [Qint; 64] = join(&[&T1_3_1 as &[_], &T1_3_2 as &[_]]);
+// END GENERATED T1_3

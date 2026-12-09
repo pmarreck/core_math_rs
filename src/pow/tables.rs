@@ -33,6 +33,7 @@ use crate::b;
 
 /// For 181 <= i <= 362, `INVERSE[i-181]` is a 9-bit approximation of 1/x for i*2^-8 <= x < (i+1)*2^-8, such that
 /// r*y-1 is exact on 53 bits and |r*y-1| < 0.0040283203125.
+// BEGIN GENERATED INVERSE from pow/pow.h _INVERSE (tools/tables)
 pub(super) const INVERSE: [f64; 182] = [
     b(0x3ff6900000000000),
     b(0x3ff6700000000000),
@@ -217,8 +218,10 @@ pub(super) const INVERSE: [f64; 182] = [
     b(0x3fe6b00000000000),
     b(0x3fe6a00000000000),
 ];
+// END GENERATED INVERSE
 
 /// `T1[i]` is the best double-double approximation of 2^(i/64), with error < 2^-107.
+// BEGIN GENERATED T1 from pow/pow.h T1 (tools/tables)
 pub(super) const T1: [[f64; 2]; 64] = [
     [b(0x3ff0000000000000), b(0x0000000000000000)],
     [b(0x3ff02c9a3e778061), b(0xbc719083535b085d)],
@@ -285,8 +288,10 @@ pub(super) const T1: [[f64; 2]; 64] = [
     [b(0x3fff50765b6e4540), b(0x3c99d3e12dd8a18b)],
     [b(0x3fffa7c1819e90d8), b(0x3c874853f3a5931e)],
 ];
+// END GENERATED T1
 
 /// `T2[i]` is the best double-double approximation of 2^(i/2^12), with error < 2^-107.
+// BEGIN GENERATED T2 from pow/pow.h T2 (tools/tables)
 pub(super) const T2: [[f64; 2]; 64] = [
     [b(0x3ff0000000000000), b(0x0000000000000000)],
     [b(0x3ff000b175effdc7), b(0x3c9ae8e38c59c72a)],
@@ -353,22 +358,27 @@ pub(super) const T2: [[f64; 2]; 64] = [
     [b(0x3ff02b338c811703), b(0x3c94a47a505b3a47)],
     [b(0x3ff02be6e199c811), b(0x3c9e47120223467f)],
 ];
+// END GENERATED T2
 
 /// A degree-8 polynomial approximating log(1+x)-x+x^2/2 over [-0.0040283203125, 0.0040283203125] (`P_1[0]` is degree 3).
+// BEGIN GENERATED P_1 from pow/pow.h P_1 (tools/tables)
 pub(super) const P_1: [f64; 6] = [
-    b(0x3fd5555555555558),
-    b(0xbfd0000000000003),
-    b(0x3fc999999981f535),
-    b(0xbfc55555553d1eb4),
-    b(0x3fc2494526fd4a06),
-    b(0xbfc0001f0c80e8ce),
+    b(0x3fd5555555555558), // degree 3
+    b(0xbfd0000000000003), // degree 4
+    b(0x3fc999999981f535), // degree 5
+    b(0xbfc55555553d1eb4), // degree 6
+    b(0x3fc2494526fd4a06), // degree 7
+    b(0xbfc0001f0c80e8ce), // degree 8
 ];
+// END GENERATED P_1
 
 /// A degree-4 polynomial approximating exp(x) over [-2^-12.905, 2^-12.905].
+// BEGIN GENERATED Q_1 from pow/pow.h Q_1 (tools/tables)
 pub(super) const Q_1: [f64; 5] = [
-    b(0x3ff0000000000000),
-    b(0x3ff0000000000000),
-    b(0x3fe0000000000000),
-    b(0x3fc5555555997996),
-    b(0x3fa5555555849d8d),
+    b(0x3ff0000000000000), // degree 0
+    b(0x3ff0000000000000), // degree 1
+    b(0x3fe0000000000000), // degree 2
+    b(0x3fc5555555997996), // degree 3
+    b(0x3fa5555555849d8d), // degree 4
 ];
+// END GENERATED Q_1

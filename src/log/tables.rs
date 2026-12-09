@@ -34,6 +34,7 @@ use crate::b;
 
 /// `_INVERSE` of the C: `INVERSE[i - 362]` is a 10-bit approximation of
 /// `1/x`, for `i*2^-9 <= x < (i+1)*2^-9`.
+// BEGIN GENERATED INVERSE from log/log.c _INVERSE (tools/tables)
 pub(super) const INVERSE: [f64; 363] = [
     b(0x3ff6980000000000),
     b(0x3ff6880000000000),
@@ -399,13 +400,16 @@ pub(super) const INVERSE: [f64; 363] = [
     b(0x3fe6a80000000000),
     b(0x3fe6a00000000000),
 ];
+// END GENERATED INVERSE
 
 /// The degree-6 polynomial of the fast path (`P[0]` is 1).
+// BEGIN GENERATED P from log/log.c P (tools/tables)
 pub(super) const P: [f64; 6] = [
-    b(0x3ff0000000000000), /* degree 1 */
-    b(0xbfdffffffffffffa), /* degree 2 */
-    b(0x3fd555555554f4d8), /* degree 3 */
-    b(0xbfd0000000537df6), /* degree 4 */
-    b(0x3fc999a14758b084), /* degree 5 */
-    b(0xbfc55362255e0f63), /* degree 6 */
+    b(0x3ff0000000000000), // degree 1
+    b(0xbfdffffffffffffa), // degree 2
+    b(0x3fd555555554f4d8), // degree 3
+    b(0xbfd0000000537df6), // degree 4
+    b(0x3fc999a14758b084), // degree 5
+    b(0xbfc55362255e0f63), // degree 6
 ];
+// END GENERATED P

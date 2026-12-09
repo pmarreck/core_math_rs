@@ -32,6 +32,7 @@
 use crate::b;
 
 /// `LOG_INV[i-181]` is a double-double approximation of -log(INVERSE[i-181]).
+// BEGIN GENERATED LOG_INV from pow/pow.h _LOG_INV (tools/tables)
 pub(super) const LOG_INV: [[f64; 2]; 182] = [
     [b(0xbfd5ff3070a79000), b(0xbd2e9e439f105039)],
     [b(0xbfd5a42ab0f4d000), b(0x3cde63af2df7ba69)],
@@ -216,3 +217,4 @@ pub(super) const LOG_INV: [[f64; 2]; 182] = [
     [b(0x3fd602d08af09000), b(0x3d1ebe9176df3f65)],
     [b(0x3fd630030b3ab000), b(0xbd2db623e731ae00)],
 ];
+// END GENERATED LOG_INV

@@ -92,8 +92,12 @@ pub(super) fn log_1(x: f64) -> (f64, f64, usize) {
     let mut t = f64::from_bits(t_bits);
 
     // Use sqrt(2) as the pivot: t is brought to [1/sqrt(2), sqrt(2)).
-    const CY: [f64; 2] = [1.0, 0.5];
+    // BEGIN GENERATED CY from pow/pow.c cy (tools/tables)
+    const CY: [f64; 2] = [b(0x3ff0000000000000), b(0x3fe0000000000000)];
+    // END GENERATED CY
+    // BEGIN GENERATED CM from pow/pow.c cm (tools/tables)
     const CM: [u32; 2] = [44, 45];
+    // END GENERATED CM
     let c = usize::from(m >= 0x16a09e667f3bcd);
 
     e += c as i64;

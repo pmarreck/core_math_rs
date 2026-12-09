@@ -36,8 +36,10 @@ use super::qint_log_inv_2_3::LOG_INV_3_2_3;
 use crate::join;
 
 /// The table, joined from its parts at compile time (a missing or extra row fails the build).
+// BEGIN GENERATED LOG_INV_3_2 from pow/qint.h _LOG_INV_3_2 (tools/tables)
 pub(super) const LOG_INV_3_2: [Qint; 129] = join(&[
     &LOG_INV_3_2_1 as &[_],
     &LOG_INV_3_2_2 as &[_],
     &LOG_INV_3_2_3 as &[_],
 ]);
+// END GENERATED LOG_INV_3_2

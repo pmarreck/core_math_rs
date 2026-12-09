@@ -32,6 +32,7 @@
 
 use super::qint::{Qint, q};
 
+// BEGIN GENERATED T1_3_1 from pow/qint.h T1_3 (tools/tables)
 pub(super) const T1_3_1: [Qint; 55] = [
     q(0x8000000000000000, 0x0, 0x0, 0x0, 0, 0x0),
     q(
@@ -467,3 +468,4 @@ pub(super) const T1_3_1: [Qint; 55] = [
         0x0,
     ),
 ];
+// END GENERATED T1_3_1

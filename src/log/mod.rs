@@ -59,8 +59,12 @@ fn cr_log_fast(e: i32, v: u64) -> (f64, f64) {
     // if x > sqrt(2), we divide it by 2 to avoid cancellation
     let c = (m >= 0x16a09e667f3bcd) as usize;
     let e = e + c as i32; // now -1074 <= e <= 1024
-    const CY: [f64; 2] = [1.0, 0.5];
+    // BEGIN GENERATED CY from log/log.c cy (tools/tables)
+    const CY: [f64; 2] = [b(0x3ff0000000000000), b(0x3fe0000000000000)];
+    // END GENERATED CY
+    // BEGIN GENERATED CM from log/log.c cm (tools/tables)
     const CM: [u64; 2] = [43, 44];
+    // END GENERATED CM
 
     let i = (m >> CM[c]) as usize;
     // we have i=511,512 for 0x1.ffp-1 <= x < 0x1.008p+0
@@ -107,6 +111,7 @@ fn cr_log_tiny(x: f64) -> f64 {
 
     // p(r) = r + c[0]*r^2 + ... + c[5]*r^7 is a degree-7 approximation of
     // log(1+r) for |r| <= 1/512 with relative error less than 2^-71.173
+    // BEGIN GENERATED C from log/log.c c (tools/tables)
     const C: [f64; 6] = [
         b(0xbfe0000000000000),
         b(0x3fd5555555555555),
@@ -115,6 +120,7 @@ fn cr_log_tiny(x: f64) -> f64 {
         b(0xbfc5555b5558ae30),
         b(0x3fc24915abb06a90),
     ];
+    // END GENERATED C
     let r = x - 1.0;
     let r2 = r * r;
     let p6 = C[4] + r * C[5];

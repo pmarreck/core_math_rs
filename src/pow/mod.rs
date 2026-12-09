@@ -275,7 +275,9 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
             return Ok(f64::NAN);
         }
 
-        const CS: [f64; 2] = [1.0, -1.0];
+        // BEGIN GENERATED CS from pow/pow.c cs (tools/tables)
+        const CS: [f64; 2] = [b(0x3ff0000000000000), b(0xbff0000000000000)];
+        // END GENERATED CS
 
         // Set the sign to 1 for y even, to -1 for y odd.
         let y_parity = if y.abs() >= b(0x4340000000000000) {
@@ -310,7 +312,12 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
 
     // The error bounds: exp_1 gives a relative error of 2^-63.78597, the two
     // sources add up to err[cancel].
-    const ERR: [f64; 2] = [b(0x3bf2700000000000), b(0x3c55700000000000)]; // 0x1.27p-64, 0x1.57p-58
+    // BEGIN GENERATED ERR from pow/pow.c err (tools/tables)
+    const ERR: [f64; 2] = [
+        b(0x3bf2700000000000), // 2^-63.797 < 0x1.27p-64
+        b(0x3c55700000000000), // 2^-57.579 < 0x1.57p-58
+    ];
+    // END GENERATED ERR
     let res_min = res_h + fma(ERR[cancel], -res_h, res_l);
     let res_max = res_h + fma(ERR[cancel], res_h, res_l);
 

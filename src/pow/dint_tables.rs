@@ -43,6 +43,7 @@ pub(super) const LOG2_INV: Dint = d(0xb8aa3b295c17f0bc, 0x0, 12, 0x0);
 /// `ZERO`: a representation of 0, which ensures that `dint_tod(ZERO) = 0`.
 pub(super) const ZERO: Dint = d(0x0, 0x0, -1076, 0x0);
 
+// BEGIN GENERATED T1_2 from pow/dint.h T1_2 (tools/tables)
 pub(super) const T1_2: [Dint; 64] = [
     d(0x8000000000000000, 0x0, 0, 0x0),
     d(0x8164d1f3bc030773, 0x7be56527bd14def5, 0, 0x0),
@@ -109,8 +110,10 @@ pub(super) const T1_2: [Dint; 64] = [
     d(0xfa83b2db722a033a, 0x7c25bb14315d7fcd, 0, 0x0),
     d(0xfd3e0c0cf486c174, 0x853f3a5931e0ee03, 0, 0x0),
 ];
+// END GENERATED T1_2
 
 /// `T2_2[i]` approximates 2^(i/2^12).
+// BEGIN GENERATED T2_2 from pow/dint.h T2_2 (tools/tables)
 pub(super) const T2_2: [Dint; 64] = [
     d(0x8000000000000000, 0x0, 0, 0x0),
     d(0x80058baf7fee3b5d, 0x1c718b38e549cb93, 0, 0x0),
@@ -177,8 +180,10 @@ pub(super) const T2_2: [Dint; 64] = [
     d(0x81599c6408b81a94, 0x8f4a0b6748df7960, 0, 0x0),
     d(0x815f370cce408bc8, 0xe2404468cfe5ab9f, 0, 0x0),
 ];
+// END GENERATED T2_2
 
 /// The polynomial `P_2`: degree 9 (zero constant coefficient), approximating log(1+z) for |z| < 0.0001221, largest degree first.
+// BEGIN GENERATED P_2 from pow/dint.h P_2 (tools/tables)
 pub(super) const P_2: [Dint; 9] = [
     d(0xe38e3954a09e560e, 0x0, -4, 0x0),
     d(0x800000399d09d767, 0x0, -3, 0x1),
@@ -190,8 +195,10 @@ pub(super) const P_2: [Dint; 9] = [
     d(0xffffffffffffffff, 0xfffffffffffe33ca, -2, 0x1),
     d(0x8000000000000000, 0x0, 0, 0x0),
 ];
+// END GENERATED P_2
 
 /// The polynomial `Q_2`: degree 7, approximating exp(z) for |z| < 0.00016923, largest degree first.
+// BEGIN GENERATED Q_2 from pow/dint.h Q_2 (tools/tables)
 pub(super) const Q_2: [Dint; 8] = [
     d(0xd00d00cd98416862, 0x0, -13, 0x0),
     d(0xb60b60b932146a54, 0x0, -10, 0x0),
@@ -202,3 +209,4 @@ pub(super) const Q_2: [Dint; 8] = [
     d(0x8000000000000000, 0x88, 0, 0x0),
     d(0xffffffffffffffff, 0xffffffffffffffd0, -1, 0x0),
 ];
+// END GENERATED Q_2

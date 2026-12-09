@@ -163,6 +163,7 @@ pub(super) fn is_exact(x: f64, y: f64) -> bool {
     }
 
     // xmax[y] for 1 <= y <= 33 is the largest odd m such that m^y fits in 53 bits.
+    // BEGIN GENERATED XMAX from pow/pow.c xmax (tools/tables)
     const XMAX: [u64; 34] = [
         0,
         0xffffffffffffffff,
@@ -199,6 +200,7 @@ pub(super) fn is_exact(x: f64, y: f64) -> bool {
         3,
         3,
     ];
+    // END GENERATED XMAX
     if y >= 0.0 && is_int(y) {
         // Let x = m*2^e with m an odd integer: x^y is exact when y = 0 or
         // y = 1, when m = 1 and -1074 <= e*y < 1024, or when |x| is not a
