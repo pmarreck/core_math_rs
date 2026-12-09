@@ -25,15 +25,14 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/pow/pow.h of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `fast_extract` is pow.h lines 43-51; `fast_two_sum` is lines 108-118; `fast_sum` is lines 135-144; `a_mul` is lines 146-150; `s_mul` is lines 152-160; `d_mul` is lines 162-171; `is_int` is lines 182-183; `extract` is lines 185-195; `round_54` is lines 197-201; `pow2` is lines 203-211; `dint_toi` is lines 212-221; `dint_tod_subnormal` is lines 223-305; `dint_tod` is lines 307-373; `qint_fromd` is lines 375-390; `qint_toi` is lines 392-399; `subnormalize_qint` is lines 401-434 and `qint_tod` is lines 436-523. `roundeven_finite` is `round_ties_even`; `is_signaling` is in mod.rs. `two_sum`, `d_square` and `dtoi`, which `cr_pow` does not use, are left out. The rounding modes other than to nearest and the exception flags are dropped.
+// Source map: `fast_extract` is pow.h lines 43-51; `fast_two_sum` is lines 108-118; `fast_sum` is lines 135-144; `a_mul` is lines 146-150; `s_mul` is lines 152-160; `d_mul` is lines 162-171; `is_int` is lines 182-183; `extract` is lines 185-195; `round_54` is lines 197-201; `pow2` is lines 203-211; `dint_toi` is lines 212-221; `qint_fromd` is lines 375-390 and `qint_toi` is lines 392-399. The conversions to doubles (`dint_tod`, `qint_tod` and their helpers) are in convert.rs. `roundeven_finite` is `round_ties_even`; `is_signaling` is in mod.rs. `two_sum`, `d_square` and `dtoi`, which `cr_pow` does not use, are left out.
 
 //! The helpers of `pow.h` of `cr_pow`: double-double arithmetic, the
 //! conversions of `dint64_t` and `qint64_t` values to doubles and integers.
 
 use super::dint::Dint;
 use super::qint::Qint;
-use crate::b;
-use crate::fma::fma;
+use crate::rounding::{Rounding, round_fma, round_product, round_sum};
 
 /// `fast_extract` of CORE-MATH: the exponent and the mantissa of `x`.
 #[inline(always)]
@@ -44,42 +43,49 @@ pub(super) fn fast_extract(x: f64) -> (i64, u64) {
     (e - 0x3ff, m)
 }
 
+// The arithmetic of the first phase, in the rounding mode `M`: every operation
+// the C does in the hardware (`fesetround` of the mode) is a helper of
+// src/rounding.rs, which for `Nearest` is the plain operation. The fast paths
+// of every mode compute in `Nearest` (CORE-MATH's error bounds hold in every
+// mode); the exception flags of a directed mode are computed by running the
+// first phase in that mode (`status.rs`).
+
 /// `fast_two_sum` of CORE-MATH: `a + b` as `hi + lo`, for |a| >= |b|.
 #[inline(always)]
-pub(super) fn fast_two_sum(a: f64, b: f64) -> (f64, f64) {
-    let hi = a + b;
-    let e = hi - a; // exact
-    (hi, b - e) // exact
+pub(super) fn fast_two_sum<M: Rounding>(a: f64, b: f64) -> (f64, f64) {
+    let hi = round_sum::<M>(a, b);
+    let e = round_sum::<M>(hi, -a); // exact
+    (hi, round_sum::<M>(b, -e)) // exact
 }
 
 /// `fast_sum` of CORE-MATH: `a + (bh + bl)` as `hi + lo`, assuming |a| >= |bh|.
 #[inline(always)]
-pub(super) fn fast_sum(a: f64, bh: f64, bl: f64) -> (f64, f64) {
-    let (hi, lo) = fast_two_sum(a, bh);
-    (hi, lo + bl)
+pub(super) fn fast_sum<M: Rounding>(a: f64, bh: f64, bl: f64) -> (f64, f64) {
+    let (hi, lo) = fast_two_sum::<M>(a, bh);
+    (hi, round_sum::<M>(lo, bl))
 }
 
 /// `a_mul` of CORE-MATH: `a * b` exactly as `hi + lo`.
 #[inline(always)]
-pub(super) fn a_mul(a: f64, b: f64) -> (f64, f64) {
-    let hi = a * b;
-    (hi, fma(a, b, -hi))
+pub(super) fn a_mul<M: Rounding>(a: f64, b: f64) -> (f64, f64) {
+    let hi = round_product::<M>(a, b);
+    (hi, round_fma::<M>(a, b, -hi))
 }
 
 /// `s_mul` of CORE-MATH: `a * (bh + bl)` as `hi + lo`, with error bounded by ulp(lo).
 #[inline(always)]
-pub(super) fn s_mul(a: f64, bh: f64, bl: f64) -> (f64, f64) {
-    let (hi, s) = a_mul(a, bh); // exact
-    (hi, fma(a, bl, s))
+pub(super) fn s_mul<M: Rounding>(a: f64, bh: f64, bl: f64) -> (f64, f64) {
+    let (hi, s) = a_mul::<M>(a, bh); // exact
+    (hi, round_fma::<M>(a, bl, s))
 }
 
 /// `d_mul` of CORE-MATH: `(ah + al) * (bh + bl) - al * bl`, which is the product
 /// when al <= ulp(ah) and bl <= ulp(bh).
 #[inline(always)]
-pub(super) fn d_mul(ah: f64, al: f64, bh: f64, bl: f64) -> (f64, f64) {
-    let (hi, s) = a_mul(ah, bh);
-    let t = fma(al, bh, s);
-    (hi, fma(ah, bl, t))
+pub(super) fn d_mul<M: Rounding>(ah: f64, al: f64, bh: f64, bl: f64) -> (f64, f64) {
+    let (hi, s) = a_mul::<M>(ah, bh);
+    let t = round_fma::<M>(al, bh, s);
+    (hi, round_fma::<M>(ah, bl, t))
 }
 
 /// `is_int` of CORE-MATH: whether `x` is an integer.
@@ -106,15 +112,6 @@ pub(super) fn round_54(x: &Dint) -> (i64, i64) {
     (x.ex - 53, ((x.hi >> 10) + ((x.hi >> 9) & 0x1)) as i64)
 }
 
-/// `pow2` of CORE-MATH: `x` multiplied by 2^e.
-pub(super) fn pow2(mut x: f64, e: i64) -> f64 {
-    if (e & 0x1) != 0 {
-        x *= b(0x4000000000000000); // 0x1p+1
-    }
-    let e2 = f64::from_bits((((e >> 1) + 0x3ff) as u64 & 0x7ff) << 52);
-    (x * e2) * e2
-}
-
 /// `dint_toi` of CORE-MATH: converts a `dint64_t` value to an integer,
 /// rounding towards zero.
 pub(super) fn dint_toi(a: &Dint) -> i64 {
@@ -123,89 +120,6 @@ pub(super) fn dint_toi(a: &Dint) -> i64 {
     }
     let r = (a.hi >> (63 - a.ex)) as i64;
     if a.sgn != 0 { r.wrapping_neg() } else { r }
-}
-
-/// `dint_tod_subnormal` of CORE-MATH, in the default rounding mode: rounds `a`
-/// to a double, assuming it is in the subnormal range.
-fn dint_tod_subnormal(a: &Dint) -> f64 {
-    let ex = (-(1011 + a.ex)) as u64; // ex >= 12
-    // Shift hi, lo right by ex bits so that the least significant bit of hi
-    // corresponds to 2^-1074.
-    if ex >= 64 {
-        // All bits disappear: |a| < 2^-1074.
-        let rb = a.hi >> 63; // only used when ex = 64
-        let sb = (a.hi << 1) | a.lo; // idem
-        let ret = if ex > 64 || rb == 0 || sb == 0 {
-            0.0
-        } else {
-            b(0x0000000000000001) // 0x1p-1074
-        };
-        return if a.sgn != 0 { -ret } else { ret };
-    }
-
-    // Now ex < 64.
-    let mut hi = a.hi >> ex;
-    let rb = (a.hi >> (ex - 1)) & 0x1; // round bit
-    let sb = u64::from((a.hi << (65 - ex)) != 0 || a.lo != 0); // sticky bit
-    hi += if sb != 0 { rb } else { hi & rb };
-
-    // Now hi <= 2^52 stores the low bits of the result (up to sign); if hi has
-    // overflowed into 2^52 this is exactly what we want.
-    f64::from_bits(hi | (a.sgn << 63))
-}
-
-/// `dint_tod` of CORE-MATH: converts a `dint64_t` value to a double.
-pub(super) fn dint_tod(a: &Dint) -> f64 {
-    if a.ex < -1022 {
-        return dint_tod_subnormal(a);
-    }
-
-    // r is the significand in [1,2).
-    let mut r = (a.hi >> 11) | (0x3ffu64 << 52);
-
-    // Round r.
-    let mut rd = 0.0f64;
-    if (a.hi >> 10) & 0x1 != 0 {
-        rd += b(0x3ca0000000000000); // 0x1p-53
-    }
-    if (a.hi & 0x3ff) != 0 || a.lo != 0 {
-        rd += b(0x3c90000000000000); // 0x1p-54
-    }
-    if a.sgn != 0 {
-        rd = -rd;
-    }
-    r |= a.sgn << 63;
-    let mut rf = f64::from_bits(r) + rd;
-
-    let e;
-    if a.ex > -1023 {
-        // The result is a normal double.
-        if a.ex > 1023 {
-            if a.ex == 1024 {
-                // 2^1024 <= |a| < 2^1025
-                rf *= b(0x4000000000000000); // 0x1p+1
-                e = b(0x7fe0000000000000); // 0x1p+1023
-            } else {
-                // |a| >= 2^1025
-                rf = b(0x7fefffffffffffff); // 0x1.fffffffffffffp+1023
-                e = b(0x7fefffffffffffff);
-            }
-        } else {
-            e = f64::from_bits((((a.ex + 1023) & 0x7ff) as u64) << 52);
-        }
-    } else if a.ex < -1074 {
-        // The subnormal case (not reached: `a.ex < -1022` returned above).
-        if a.ex == -1075 {
-            rf *= b(0x3fe0000000000000); // 0x1p-1
-            e = b(0x0000000000000001); // 0x1p-1074
-        } else {
-            rf = b(0x0000000000000001); // 0x0.0000000000001p-1022
-            e = b(0x0000000000000001);
-        }
-    } else {
-        e = f64::from_bits(1u64 << (a.ex + 1074));
-    }
-    rf * e
 }
 
 /// `qint_fromd` of CORE-MATH: the `qint64_t` value of a non-zero double.
@@ -229,90 +143,4 @@ pub(super) fn qint_toi(a: &Qint) -> i64 {
     }
     let r = (a.hh() >> (63 - a.ex)) as i64;
     if a.sgn != 0 { r.wrapping_neg() } else { r }
-}
-
-/// `subnormalize_qint` of CORE-MATH, in the default rounding mode, assuming
-/// `a.ex > -1075`.
-fn subnormalize_qint(a: &Qint) -> Qint {
-    if a.ex > -1023 {
-        return *a;
-    }
-    let ex = (-(1011 + a.ex)) as u64; // 12 <= ex < 64
-    let mut hi = a.hh() >> ex;
-    let md = (a.hh() >> (ex - 1)) & 0x1;
-    let lo = u64::from((a.hh() & (!0u64 >> ex)) != 0 || a.hl() != 0 || a.lh() != 0 || a.ll() != 0);
-    hi += if lo != 0 { md } else { hi & md };
-    let hh = hi << ex;
-    let mut r = Qint {
-        rh: u128::from(hh) << 64,
-        rl: 0,
-        ex: a.ex,
-        sgn: a.sgn,
-    };
-    if hh == 0 {
-        r.ex += 1;
-        r.rh = u128::from(1u64 << 63) << 64;
-    }
-    r
-}
-
-/// `qint_tod` of CORE-MATH: converts a `qint64_t` value to a double.
-pub(super) fn qint_tod(a: &Qint) -> f64 {
-    // First check the case a.ex == -1075 (adapted from dint_tod_subnormal()).
-    if a.ex == -1075 {
-        let ex = (-(1011 + a.ex)) as u64;
-        let rb = a.hh() >> 63; // only used when ex = 64
-        let sb = (a.hh() << 1) != 0 || a.hl() != 0 || a.lh() != 0 || a.ll() != 0;
-        let ret = if ex > 64 || rb == 0 || !sb {
-            0.0
-        } else {
-            b(0x0000000000000001) // 0x1p-1074
-        };
-        return if a.sgn != 0 { -ret } else { ret };
-    }
-
-    // Now a.ex > -1075.
-    let a = subnormalize_qint(a);
-
-    let mut r = (a.hh() >> 11) | (0x3ffu64 << 52);
-    let mut rd = 0.0f64;
-    if (a.hh() & 0x400) != 0 {
-        rd += b(0x3ca0000000000000); // 0x1p-53
-    }
-    if (a.hh() & 0x3ff) != 0 || a.hl() != 0 || a.lh() != 0 || a.ll() != 0 {
-        rd += b(0x3c90000000000000); // 0x1p-54
-    }
-    if a.sgn != 0 {
-        rd = -rd;
-    }
-    r |= a.sgn << 63;
-    let mut rf = f64::from_bits(r) + rd;
-
-    let e;
-    if a.ex > -1023 {
-        // The result is a normal double.
-        if a.ex > 1023 {
-            if a.ex == 1024 {
-                rf *= b(0x4000000000000000); // 0x1p+1
-                e = b(0x7fe0000000000000); // 0x1p+1023
-            } else {
-                rf = b(0x7fefffffffffffff); // 0x1.fffffffffffffp+1023
-                e = b(0x7fefffffffffffff);
-            }
-        } else {
-            e = f64::from_bits((((a.ex + 1023) & 0x7ff) as u64) << 52);
-        }
-    } else if a.ex < -1074 {
-        // Subnormal case.
-        if a.ex == -1075 {
-            rf *= b(0x3fe0000000000000); // 0x1p-1
-            e = b(0x0000000000000001); // 0x1p-1074
-        } else {
-            rf = b(0x0000000000000001); // 0x0.0000000000001p-1022
-            e = b(0x0000000000000001);
-        }
-    } else {
-        e = f64::from_bits(1u64 << (a.ex + 1074));
-    }
-    rf * e
 }

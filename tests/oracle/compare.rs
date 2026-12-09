@@ -1,6 +1,9 @@
 //! The comparison of each port with the C, bit for bit, in the hardware
 //! rounding mode of the C when the port takes one.
 
+use super::adjudicate::{
+    Verdict, judge, mode_index, reference as mpfr_reference_all, require_recorded,
+};
 use super::cases::case_named;
 use super::giveup::{continues, mpfr_nearest, mpfr_reference};
 use super::inputs::Inputs;
@@ -88,6 +91,9 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
     };
     let mut aborts = 0usize;
     let mut digest = 0xcbf2_9ce4_8422_2325u64;
+    // The inputs where the port is not the C: (index, port, C, input), held
+    // to MPFR after the loop.
+    let mut differing: Vec<(usize, u64, u64)> = Vec::new();
     for (k, &want) in expected.iter().enumerate() {
         let x = f64::from_bits(inputs[k * stride]);
         let y = || f64::from_bits(inputs[k * stride + 1]);
@@ -159,12 +165,35 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
                 case.name,
                 arguments(k)
             ));
+        } else if differs && target == want {
+            differing.push((k, got, want));
         } else if differs {
             mismatch(format!(
                 "MISMATCH {}: x={} port={got:#018x} CORE-MATH={want:#018x} reference={target:#018x}",
                 case.name,
                 arguments(k)
             ));
+        }
+    }
+    // MPFR decides each difference: the port's result must be the correctly
+    // rounded one, and the C's not.
+    let mut c_wrong_result = 0usize;
+    let inputs_of: Vec<Vec<u64>> = differing
+        .iter()
+        .map(|&(k, _, _)| inputs[k * stride..(k + 1) * stride].to_vec())
+        .collect();
+    let adjudicated = mpfr_reference_all(case.name, &inputs_of);
+    let column = mode_index(mode.unwrap_or("nearest"));
+    for (n, &(k, got, want)) in differing.iter().enumerate() {
+        let correct = adjudicated.as_ref().map(|all| all[n][column]);
+        match judge((got, 0), (want, 0), correct.map(|(result, _)| (result, 0))) {
+            Verdict::CIsWrong { .. } => c_wrong_result += 1,
+            Verdict::Unconfirmed => mismatch(format!(
+                "UNCONFIRMED {}: x={} port={got:#018x} CORE-MATH={want:#018x} MPFR={}",
+                case.name,
+                arguments(k),
+                correct.map_or("not available".to_string(), |(c, _)| format!("{c:#018x}"))
+            )),
         }
     }
     // The C finishing its conversion where it gave up agrees with the oracle
@@ -196,7 +225,7 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
         Some(mode) => format!("oracle-compare-rounding {} mode={mode}", case.name),
     };
     println!(
-        "{label} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count} aborts={aborts} mpfr_checked={} continuing_differs={continuing_differs} digest={digest:016x}",
+        "{label} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count} aborts={aborts} mpfr_checked={} continuing_differs={continuing_differs} c_wrong_result={c_wrong_result} digest={digest:016x}",
         worst / stride,
         special / stride,
         random / stride,
@@ -208,5 +237,11 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
         "{count} of {} results differ from CORE-MATH's:\n{}",
         expected.len(),
         mismatches.join("\n")
+    );
+    require_recorded(
+        case.name,
+        "rounding",
+        mode.unwrap_or("nearest"),
+        &[("c_wrong_result".to_string(), c_wrong_result)],
     );
 }

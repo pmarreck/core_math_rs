@@ -22,6 +22,9 @@
 //!   disagree with the table.
 
 use super::StatusPort;
+use super::adjudicate::{
+    Verdict, judge, mode_index, reference as mpfr_reference_all, require_recorded,
+};
 use super::cases::case_named;
 use super::giveup::{mpfr_nearest, mpfr_reference};
 use super::inputs::Inputs;
@@ -31,6 +34,19 @@ use std::fs;
 
 #[path = "../support/status_table.rs"]
 mod status_table;
+
+/// How many of the inputs where the C is wrong to print (the environment
+/// variable `CORE_MATH_SHOW_DEVIATIONS`, none by default): for reviewing them.
+fn show_deviations() -> usize {
+    std::env::var("CORE_MATH_SHOW_DEVIATIONS")
+        .ok()
+        .and_then(|count| count.parse().ok())
+        .unwrap_or(0)
+}
+
+/// An input on which the port is not the C: its index, and the result and flags
+/// of the port and of the C.
+type Difference = (usize, (u64, u64), (u64, u64));
 
 /// The flags in the encoding of oracle.c: one bit each, in IEEE 754's order.
 const FLAG_BITS: [(Status, u64, &str); 5] = [
@@ -126,6 +142,9 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
     let mut aborts = 0usize;
     let mut raised = [0usize; 5];
     let mut digest = 0xcbf2_9ce4_8422_2325u64;
+    // The inputs where the port is not the C: (index, port result and
+    // flags, C result and flags), held to MPFR after the loop.
+    let mut differing: Vec<Difference> = Vec::new();
     for (k, pair) in answers.chunks(2).enumerate() {
         let (want, want_flags) = (pair[0], pair[1]);
         let arguments = &inputs[k * stride..(k + 1) * stride];
@@ -173,11 +192,8 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
                 names(want_flags)
             ))
         } else if !same(got, want) || got_flags != want_flags {
-            Some(format!(
-                "port={got:#018x} {} CORE-MATH={want:#018x} {}",
-                names(got_flags),
-                names(want_flags)
-            ))
+            differing.push((k, (got, got_flags), (want, want_flags)));
+            None
         } else {
             None
         };
@@ -190,6 +206,72 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
             }
         }
     }
+    // MPFR decides each difference: the port's result and flags must be the
+    // correctly rounded result and IEEE 754's flags, and the C's not.
+    let mut c_wrong_result = 0usize;
+    let mut c_wrong_flags = 0usize;
+    // The flags the C raised and IEEE 754 does not, and those it did not
+    // raise and IEEE 754 does, by flag.
+    let mut c_extra = [0usize; 5];
+    let mut c_missing = [0usize; 5];
+    let inputs_of: Vec<Vec<u64>> = differing
+        .iter()
+        .map(|&(k, _, _)| inputs[k * stride..(k + 1) * stride].to_vec())
+        .collect();
+    let adjudicated = mpfr_reference_all(name, &inputs_of);
+    let column = mode_index(mode);
+    for (n, &(k, port_answer, c_answer)) in differing.iter().enumerate() {
+        let shown = inputs[k * stride..(k + 1) * stride]
+            .iter()
+            .map(|&bits| hex_float(bits))
+            .collect::<Vec<_>>()
+            .join(",");
+        let describe = |(result, flags): (u64, u64)| format!("{result:#018x} {}", names(flags));
+        let correct = adjudicated.as_ref().map(|all| all[n][column]);
+        match judge(port_answer, c_answer, correct) {
+            Verdict::CIsWrong { result, flags } => {
+                let correct = correct.unwrap();
+                c_wrong_result += usize::from(result);
+                c_wrong_flags += usize::from(flags);
+                for (n, (_, bit, _)) in FLAG_BITS.iter().enumerate() {
+                    c_extra[n] += usize::from(c_answer.1 & !correct.1 & bit != 0);
+                    c_missing[n] += usize::from(correct.1 & !c_answer.1 & bit != 0);
+                }
+                if n < show_deviations() {
+                    println!(
+                        "oracle-deviation {name} mode={mode} x={shown} port={} CORE-MATH={}",
+                        describe(port_answer),
+                        describe(c_answer)
+                    );
+                }
+            }
+            Verdict::Unconfirmed => {
+                count += 1;
+                if mismatches.len() < 10 {
+                    mismatches.push(format!(
+                        "STATUS MISMATCH {name} mode={mode}: x={shown} port={} CORE-MATH={} MPFR={}",
+                        describe(port_answer),
+                        describe(c_answer),
+                        correct.map_or("not available".to_string(), describe)
+                    ));
+                }
+            }
+        }
+    }
+    // The classes of the wrong flags, each by flag, where there are any.
+    let mut classes = String::new();
+    let mut found: Vec<(String, usize)> = vec![
+        ("c_wrong_result".to_string(), c_wrong_result),
+        ("c_wrong_flags".to_string(), c_wrong_flags),
+    ];
+    for (n, (_, _, flag)) in FLAG_BITS.iter().enumerate() {
+        for (kind, counts) in [("extra", &c_extra), ("missing", &c_missing)] {
+            found.push((format!("c_{kind}_{flag}"), counts[n]));
+            if counts[n] != 0 {
+                classes += &format!(" c_{kind}_{flag}={}", counts[n]);
+            }
+        }
+    }
     // A function that cannot give up has no `aborts` to report.
     let gave_up = if port.can_give_up() {
         format!(" aborts={aborts}")
@@ -197,7 +279,7 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
         String::new()
     };
     println!(
-        "oracle-compare-status {name} mode={mode} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count}{gave_up} invalid={} divide_by_zero={} overflow={} underflow={} inexact={} digest={digest:016x}",
+        "oracle-compare-status {name} mode={mode} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count}{gave_up} c_wrong_result={c_wrong_result} c_wrong_flags={c_wrong_flags}{classes} invalid={} divide_by_zero={} overflow={} underflow={} inexact={} digest={digest:016x}",
         worst / stride,
         special / stride,
         random / stride,
@@ -214,6 +296,7 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
         answers.len() / 2,
         mismatches.join("\n")
     );
+    require_recorded(name, "status", mode, &found);
 }
 
 /// The C's flags on the rows of the table of `name`, in each of the four
@@ -229,6 +312,7 @@ pub fn check_c_against_table(name: &str) {
     let file = work.join("inputs");
     write_words(&file, &inputs);
     let mut wrong = Vec::new();
+    let mut differing = 0usize;
     for (column, mode) in status_table::MODES.iter().enumerate() {
         let answers = run_oracle(
             &oracle,
@@ -240,25 +324,39 @@ pub fn check_c_against_table(name: &str) {
         for (k, row) in rows.iter().enumerate() {
             let want = word_of_letters(row.flags[column]);
             let got = answers[2 * k + 1];
-            if got != want {
-                let shown: Vec<String> = row
-                    .bits
-                    .iter()
-                    .map(|bits| format!("{bits:#018x}"))
-                    .collect();
+            // The C differs from the table in its flags, or in its result where
+            // the table gives one.
+            let wrong_result = row.values[column].is_some_and(|value| !same(answers[2 * k], value));
+            let differs = got != want || wrong_result;
+            let known = row.c_differs.contains(mode);
+            differing += usize::from(differs);
+            let shown: Vec<String> = row
+                .bits
+                .iter()
+                .map(|bits| format!("{bits:#018x}"))
+                .collect();
+            if differs && !known {
                 wrong.push(format!(
-                    "{} (x={}) in the {mode} mode: the C raised {}, IEEE 754 requires {}",
+                    "{} (x={}) in the {mode} mode: the C raised {} and returned {:#018x}, IEEE 754 requires {} and {}",
                     row.name,
                     shown.join(","),
                     names(got),
-                    names(want)
+                    answers[2 * k],
+                    names(want),
+                    row.values[column].map_or("any result".to_string(), |v| format!("{v:#018x}"))
+                ));
+            } else if !differs && known {
+                wrong.push(format!(
+                    "{} (x={}) in the {mode} mode: the C is listed as differing from IEEE 754 (`#! c_differs`) and no longer does",
+                    row.name,
+                    shown.join(",")
                 ));
             }
         }
     }
     fs::remove_dir_all(&work).unwrap();
     println!(
-        "oracle-table {name} rows={} modes={} mismatches={}",
+        "oracle-table {name} rows={} modes={} mismatches={} c_differs={differing}",
         rows.len(),
         status_table::MODES.len(),
         wrong.len()

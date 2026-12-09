@@ -48,7 +48,7 @@ pub use fma::HARDWARE_FMA;
 pub use log::{log, log_status, log_with};
 pub use log2::log2;
 pub use log10::log10;
-pub use pow::{pow, try_pow};
+pub use pow::{pow, pow_status, pow_with, try_pow};
 pub use rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward};
 pub use sin::{sin, sin_status, sin_with};
 pub use sinh::sinh;

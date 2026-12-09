@@ -1,0 +1,272 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; see
+# tests/support/exp_status.txt for what they mean.
+#
+#! reaches I Z O U X
+#! min_random 10000000
+#! min_rows 150
+#! c_differs minus-two-pow-minus-one-thousand-twenty-four-pow-minus-one upward downward
+#! c_differs three-times-two-pow-thirty-pow-thirty-three nearest upward downward towardzero
+#! c_differs least-subnormal-pow-two-pow-one-thousand-fourteen nearest upward downward towardzero
+#! c_differs two-pow-minus-one-thousand-twenty-two-point-five nearest upward downward towardzero
+#! c_differs two-pow-minus-one-thousand-seventy-four-point-five nearest upward downward towardzero
+#! c_differs one-ulp-above-two-pow-nine-forty-five-pow-minus-one upward downward towardzero
+#! c_differs just-below-two-pow-minus-two-seventy-pow-three-and-a-half towardzero
+#
+# The exception flags of pow that IEEE 754-2019 (9.2.1, and Annex F of C) requires,
+# written by hand from the standard and from pow's mathematics, not taken from
+# CORE-MATH's C or from this crate. One row per pair of arguments:
+#
+#   NAME  X_BITS  Y_BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# X_BITS and Y_BITS are the binary64 patterns of the two arguments. Each of the
+# four columns is the flags a call raises in that rounding mode: letters from
+# I (invalid), Z (division by zero), O (overflow), U (underflow), X (inexact),
+# or - for none.
+#
+# The reasoning, in short:
+#  - pow(x, +-0) is 1 for every x, even a quiet NaN, an infinity or a zero, and
+#    pow(+1, y) is 1 for every y, even a quiet NaN; both are exact. pow(-1,
+#    +-inf) is 1. A signaling NaN argument is invalid, in the cases where the
+#    other argument would give 1 as well.
+#  - pow(+-0, y) is an infinity with division by zero for every finite y < 0
+#    (the sign is negative only for -0 and an odd integer y); the result for an
+#    infinite y is exact (an operation on an infinite operand never divides by
+#    zero), and the result for y > 0 is a zero.
+#  - pow(x < 0, finite y that is not an integer) has no real value: invalid.
+#  - The infinities give exact results.
+#  - A result that is a double is exact and raises nothing: integer powers
+#    whose significand fits (3^33, 10^22), powers of two (also in the subnormal
+#    range, 2^-1074), the square root of a perfect square. 3^34 needs 54 bits
+#    (a midpoint between two doubles) and is inexact.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest double, in every mode, and is also inexact.
+#    Underflow is signaled when that rounded result is below 2^-1022 and
+#    inexact (tininess after rounding, IEEE 754-2019 7.5; the table has no row
+#    whose result rounds up to 2^-1022 itself from below, which only a few
+#    inputs reach).
+#
+# Where CORE-MATH's C differs from IEEE 754, the rows at the end of the table say
+# what IEEE 754 requires and `#! c_differs` lists the modes in which the C
+# differs (flags, and for one row the result): a subnormal result computed by the
+# second phase raises underflow without inexact, `is_exact` of the C takes some
+# overflowing powers for exact (no flag) and raises overflow for a subnormal
+# power of two to a huge power, the first phase raises underflow spuriously in
+# the directed modes for a few results near 2^-945, and -2^-1024 to the power -1
+# has its directed results swapped. The port has IEEE 754's.
+two-pow-plus-zero                                    0x4004000000000000  0x0000000000000000  -   -   -   -
+two-pow-minus-zero                                   0x4004000000000000  0x8000000000000000  -   -   -   -
+qnan-pow-zero                                        0x7ff8000000000000  0x0000000000000000  -   -   -   -
+qnan-pow-minus-zero                                  0x7ff8000000000000  0x8000000000000000  -   -   -   -
+snan-pow-zero                                        0x7ff4000000000000  0x0000000000000000  I   I   I   I
+inf-pow-zero                                         0x7ff0000000000000  0x0000000000000000  -   -   -   -
+minus-inf-pow-zero                                   0xfff0000000000000  0x8000000000000000  -   -   -   -
+zero-pow-zero                                        0x0000000000000000  0x0000000000000000  -   -   -   -
+minus-zero-pow-zero                                  0x8000000000000000  0x0000000000000000  -   -   -   -
+negative-pow-zero                                    0xc00c000000000000  0x0000000000000000  -   -   -   -
+one-pow-qnan                                         0x3ff0000000000000  0x7ff8000000000000  -   -   -   -
+one-pow-snan                                         0x3ff0000000000000  0x7ff4000000000000  I   I   I   I
+one-pow-inf                                          0x3ff0000000000000  0x7ff0000000000000  -   -   -   -
+one-pow-minus-inf                                    0x3ff0000000000000  0xfff0000000000000  -   -   -   -
+one-pow-huge                                         0x3ff0000000000000  0x7e37e43c8800759c  -   -   -   -
+one-pow-minus-one                                    0x3ff0000000000000  0xbff0000000000000  -   -   -   -
+minus-one-pow-inf                                    0xbff0000000000000  0x7ff0000000000000  -   -   -   -
+minus-one-pow-minus-inf                              0xbff0000000000000  0xfff0000000000000  -   -   -   -
+minus-one-pow-odd                                    0xbff0000000000000  0x4008000000000000  -   -   -   -
+minus-one-pow-even                                   0xbff0000000000000  0x4010000000000000  -   -   -   -
+minus-one-pow-huge                                   0xbff0000000000000  0x7e37e43c8800759c  -   -   -   -
+minus-one-pow-largest-odd                            0xbff0000000000000  0x433fffffffffffff  -   -   -   -
+qnan-pow-two                                         0x7ff8000000000000  0x4000000000000000  -   -   -   -
+two-pow-qnan                                         0x4000000000000000  0x7ff8000000000000  -   -   -   -
+qnan-payload-pow-two                                 0x7ff8000000000001  0x4000000000000000  -   -   -   -
+negative-qnan-pow-two                                0xfff8000000000000  0x4000000000000000  -   -   -   -
+snan-pow-two                                         0x7ff4000000000000  0x4000000000000000  I   I   I   I
+snan-payload-pow-two                                 0x7ff0000000000001  0x4000000000000000  I   I   I   I
+negative-snan-pow-two                                0xfff4000000000000  0x4000000000000000  I   I   I   I
+two-pow-snan                                         0x4000000000000000  0x7ff4000000000000  I   I   I   I
+two-pow-snan-payload                                 0x4000000000000000  0x7ff0000000000001  I   I   I   I
+two-pow-negative-snan                                0x4000000000000000  0xfff4000000000000  I   I   I   I
+qnan-pow-qnan                                        0x7ff8000000000000  0x7ff8000000000000  -   -   -   -
+snan-pow-snan                                        0x7ff4000000000000  0x7ff4000000000000  I   I   I   I
+snan-pow-qnan                                        0x7ff4000000000000  0x7ff8000000000000  I   I   I   I
+zero-pow-qnan                                        0x0000000000000000  0x7ff8000000000000  -   -   -   -
+inf-pow-qnan                                         0x7ff0000000000000  0x7ff8000000000000  -   -   -   -
+zero-pow-minus-one                                   0x0000000000000000  0xbff0000000000000  Z   Z   Z   Z
+minus-zero-pow-minus-one                             0x8000000000000000  0xbff0000000000000  Z   Z   Z   Z
+zero-pow-minus-three                                 0x0000000000000000  0xc008000000000000  Z   Z   Z   Z
+minus-zero-pow-minus-three                           0x8000000000000000  0xc008000000000000  Z   Z   Z   Z
+zero-pow-minus-two                                   0x0000000000000000  0xc000000000000000  Z   Z   Z   Z
+minus-zero-pow-minus-two                             0x8000000000000000  0xc000000000000000  Z   Z   Z   Z
+zero-pow-minus-half                                  0x0000000000000000  0xbfe0000000000000  Z   Z   Z   Z
+minus-zero-pow-minus-half                            0x8000000000000000  0xbfe0000000000000  Z   Z   Z   Z
+zero-pow-minus-huge                                  0x0000000000000000  0xfe37e43c8800759c  Z   Z   Z   Z
+minus-zero-pow-minus-huge                            0x8000000000000000  0xfe37e43c8800759c  Z   Z   Z   Z
+zero-pow-minus-least                                 0x0000000000000000  0x8000000000000001  Z   Z   Z   Z
+minus-zero-pow-minus-largest-odd                     0x8000000000000000  0xc33fffffffffffff  Z   Z   Z   Z
+zero-pow-minus-inf                                   0x0000000000000000  0xfff0000000000000  -   -   -   -
+minus-zero-pow-minus-inf                             0x8000000000000000  0xfff0000000000000  -   -   -   -
+zero-pow-inf                                         0x0000000000000000  0x7ff0000000000000  -   -   -   -
+minus-zero-pow-inf                                   0x8000000000000000  0x7ff0000000000000  -   -   -   -
+zero-pow-one                                         0x0000000000000000  0x3ff0000000000000  -   -   -   -
+minus-zero-pow-one                                   0x8000000000000000  0x3ff0000000000000  -   -   -   -
+zero-pow-three                                       0x0000000000000000  0x4008000000000000  -   -   -   -
+minus-zero-pow-three                                 0x8000000000000000  0x4008000000000000  -   -   -   -
+minus-zero-pow-two                                   0x8000000000000000  0x4000000000000000  -   -   -   -
+zero-pow-half                                        0x0000000000000000  0x3fe0000000000000  -   -   -   -
+minus-zero-pow-half                                  0x8000000000000000  0x3fe0000000000000  -   -   -   -
+zero-pow-least                                       0x0000000000000000  0x0000000000000001  -   -   -   -
+minus-two-pow-half                                   0xc000000000000000  0x3fe0000000000000  I   I   I   I
+minus-eight-pow-third                                0xc020000000000000  0x3fd5555555555555  I   I   I   I
+minus-one-pow-half                                   0xbff0000000000000  0x3fe0000000000000  I   I   I   I
+minus-tiny-pow-half                                  0x8000000000000001  0x3fe0000000000000  I   I   I   I
+minus-two-pow-least                                  0xc000000000000000  0x0000000000000001  I   I   I   I
+minus-largest-pow-half                               0xffefffffffffffff  0x3fe0000000000000  I   I   I   I
+minus-two-pow-near-integer                           0xc000000000000000  0x4008000000000001  I   I   I   I
+inf-pow-two                                          0x7ff0000000000000  0x4000000000000000  -   -   -   -
+inf-pow-minus-two                                    0x7ff0000000000000  0xc000000000000000  -   -   -   -
+inf-pow-half                                         0x7ff0000000000000  0x3fe0000000000000  -   -   -   -
+inf-pow-minus-least                                  0x7ff0000000000000  0x8000000000000001  -   -   -   -
+inf-pow-inf                                          0x7ff0000000000000  0x7ff0000000000000  -   -   -   -
+inf-pow-minus-inf                                    0x7ff0000000000000  0xfff0000000000000  -   -   -   -
+minus-inf-pow-three                                  0xfff0000000000000  0x4008000000000000  -   -   -   -
+minus-inf-pow-minus-three                            0xfff0000000000000  0xc008000000000000  -   -   -   -
+minus-inf-pow-two                                    0xfff0000000000000  0x4000000000000000  -   -   -   -
+minus-inf-pow-minus-two                              0xfff0000000000000  0xc000000000000000  -   -   -   -
+minus-inf-pow-half                                   0xfff0000000000000  0x3fe0000000000000  -   -   -   -
+minus-inf-pow-minus-half                             0xfff0000000000000  0xbfe0000000000000  -   -   -   -
+minus-inf-pow-inf                                    0xfff0000000000000  0x7ff0000000000000  -   -   -   -
+minus-inf-pow-minus-inf                              0xfff0000000000000  0xfff0000000000000  -   -   -   -
+minus-inf-pow-one                                    0xfff0000000000000  0x3ff0000000000000  -   -   -   -
+two-pow-inf                                          0x4000000000000000  0x7ff0000000000000  -   -   -   -
+two-pow-minus-inf                                    0x4000000000000000  0xfff0000000000000  -   -   -   -
+half-pow-inf                                         0x3fe0000000000000  0x7ff0000000000000  -   -   -   -
+half-pow-minus-inf                                   0x3fe0000000000000  0xfff0000000000000  -   -   -   -
+minus-two-pow-inf                                    0xc000000000000000  0x7ff0000000000000  -   -   -   -
+minus-two-pow-minus-inf                              0xc000000000000000  0xfff0000000000000  -   -   -   -
+minus-half-pow-inf                                   0xbfe0000000000000  0x7ff0000000000000  -   -   -   -
+minus-half-pow-minus-inf                             0xbfe0000000000000  0xfff0000000000000  -   -   -   -
+two-pow-three                                        0x4000000000000000  0x4008000000000000  -   -   -   -
+two-pow-minus-one                                    0x4000000000000000  0xbff0000000000000  -   -   -   -
+two-pow-one-thousand-twenty-three                    0x4000000000000000  0x408ff80000000000  -   -   -   -
+two-pow-minus-one-thousand-twenty-two                0x4000000000000000  0xc08ff00000000000  -   -   -   -
+two-pow-minus-one-thousand-seventy-four              0x4000000000000000  0xc090c80000000000  -   -   -   -
+half-pow-one-thousand-seventy-four                   0x3fe0000000000000  0x4090c80000000000  -   -   -   -
+four-pow-half                                        0x4010000000000000  0x3fe0000000000000  -   -   -   -
+nine-pow-half                                        0x4022000000000000  0x3fe0000000000000  -   -   -   -
+sixteen-pow-quarter                                  0x4030000000000000  0x3fd0000000000000  -   -   -   -
+eighty-one-pow-three-quarters                        0x4054400000000000  0x3fe8000000000000  -   -   -   -
+four-pow-minus-half                                  0x4010000000000000  0xbfe0000000000000  -   -   -   -
+three-pow-two                                        0x4008000000000000  0x4000000000000000  -   -   -   -
+minus-three-pow-three                                0xc008000000000000  0x4008000000000000  -   -   -   -
+minus-three-pow-two                                  0xc008000000000000  0x4000000000000000  -   -   -   -
+three-pow-thirty-three                               0x4008000000000000  0x4040800000000000  -   -   -   -
+ten-pow-twenty-two                                   0x4024000000000000  0x4036000000000000  -   -   -   -
+one-point-five-pow-two                               0x3ff8000000000000  0x4000000000000000  -   -   -   -
+x-pow-one                                            0x3fb999999999999a  0x3ff0000000000000  -   -   -   -
+minus-x-pow-one                                      0xbfb999999999999a  0x3ff0000000000000  -   -   -   -
+subnormal-pow-one                                    0x0000000000000003  0x3ff0000000000000  -   -   -   -
+largest-pow-one                                      0x7fefffffffffffff  0x3ff0000000000000  -   -   -   -
+two-pow-minus-five-eleven-squared                    0x2000000000000000  0x4000000000000000  -   -   -   -
+least-pow-half-exact                                 0x0000000000000001  0x3fe0000000000000  -   -   -   -
+least-pow-minus-half-exact                           0x0000000000000001  0xbfe0000000000000  -   -   -   -
+two-pow-minus-two                                    0x4000000000000000  0xc000000000000000  -   -   -   -
+minus-two-pow-minus-three                            0xc000000000000000  0xc008000000000000  -   -   -   -
+minus-two-pow-one-thousand-twenty-three              0xc000000000000000  0x408ff80000000000  -   -   -   -
+minus-two-pow-minus-one-thousand-seventy-four-even   0xc000000000000000  0xc090c80000000000  -   -   -   -
+one-pow-two                                          0x3ff0000000000000  0x4000000000000000  -   -   -   -
+two-pow-half                                         0x4000000000000000  0x3fe0000000000000  X   X   X   X
+ten-pow-twenty-three                                 0x4024000000000000  0x4037000000000000  X   X   X   X
+three-pow-thirty-four-a-midpoint                     0x4008000000000000  0x4041000000000000  X   X   X   X
+three-pow-thirty-five                                0x4008000000000000  0x4041800000000000  X   X   X   X
+tenth-pow-two                                        0x3fb999999999999a  0x4000000000000000  X   X   X   X
+e-pow-pi                                             0x4005bf0a8b145769  0x400921fb54442d18  X   X   X   X
+two-pow-minus-point-one                              0x4000000000000000  0xbfb999999999999a  X   X   X   X
+one-plus-pow-two                                     0x3ff0000000000001  0x4000000000000000  X   X   X   X
+one-plus-pow-tiny                                    0x3ff0000000000001  0x1a70000000000000  X   X   X   X
+one-plus-pow-least                                   0x3ff0000000000001  0x0000000000000001  X   X   X   X
+one-minus-pow-tiny                                   0x3fefffffffffffff  0x0170000000000000  X   X   X   X
+two-pow-two-pow-minus-one-thousand                   0x4000000000000000  0x0170000000000000  X   X   X   X
+minus-two-pow-minus-seven                            0xc000000000000000  0xc01c000000000000  -   -   -   -
+minus-three-pow-minus-three                          0xc008000000000000  0xc008000000000000  X   X   X   X
+minus-ten-pow-three                                  0xc024000000000000  0x4008000000000000  -   -   -   -
+three-pow-minus-one                                  0x4008000000000000  0xbff0000000000000  X   X   X   X
+two-pow-huge-below-one                               0x3fefffffffffffff  0x430c6bf526340000  X   X   X   X
+seven-pow-four                                       0x401c000000000000  0x4010000000000000  -   -   -   -
+ten-pow-four-hundred                                 0x4024000000000000  0x4079000000000000  OX  OX  OX  OX
+two-pow-one-thousand-twenty-four                     0x4000000000000000  0x4090000000000000  OX  OX  OX  OX
+two-pow-one-thousand-twenty-five                     0x4000000000000000  0x4090040000000000  OX  OX  OX  OX
+minus-ten-pow-four-hundred-one                       0xc024000000000000  0x4079100000000000  OX  OX  OX  OX
+minus-ten-pow-four-hundred                           0xc024000000000000  0x4079000000000000  OX  OX  OX  OX
+minus-two-pow-one-thousand-twenty-five               0xc000000000000000  0x4090040000000000  OX  OX  OX  OX
+largest-pow-just-above-one                           0x7fefffffffffffff  0x3ff0000000000001  OX  OX  OX  OX
+largest-pow-two                                      0x7fefffffffffffff  0x4000000000000000  OX  OX  OX  OX
+two-pow-just-below-one-thousand-twenty-four          0x4000000000000000  0x408ffffffffffffe  X   X   X   X
+e-pow-seven-hundred-ten                              0x4005bf0a8b145769  0x4086300000000000  OX  OX  OX  OX
+e-pow-seven-hundred-nine                             0x4005bf0a8b145769  0x4086280000000000  X   X   X   X
+subnormal-power-of-two-minus-one-negative       0x8004000000000000  0xbff0000000000000  OX  OX  OX  OX
+least-pow-minus-one                                  0x0000000000000001  0xbff0000000000000  OX  OX  OX  OX
+half-pow-minus-one-thousand-twenty-four              0x3fe0000000000000  0xc090000000000000  OX  OX  OX  OX
+half-pow-minus-one-thousand-twenty-three             0x3fe0000000000000  0xc08ff80000000000  -   -   -   -
+one-plus-pow-huge                                    0x3ff0000000000001  0x7e37e43c8800759c  OX  OX  OX  OX
+one-plus-pow-five-trillion                           0x3ff0000000000001  0x432ff973cafa8000  X   X   X   X
+one-plus-pow-three-times-ten-fifteen-and-more        0x3ff0000000000001  0x43cbc16d674ec800  OX  OX  OX  OX
+huge-pow-huge                                        0x7e37e43c8800759c  0x7e37e43c8800759c  OX  OX  OX  OX
+one-e-nine-pow-forty                                 0x41cdcd6500000000  0x4044000000000000  OX  OX  OX  OX
+ten-pow-minus-four-hundred                           0x4024000000000000  0xc079000000000000  UX  UX  UX  UX
+minus-ten-pow-minus-four-hundred-one                 0xc024000000000000  0xc079100000000000  UX  UX  UX  UX
+two-pow-minus-one-thousand-seventy-five              0x4000000000000000  0xc090cc0000000000  UX  UX  UX  UX
+half-pow-one-thousand-seventy-five                   0x3fe0000000000000  0x4090cc0000000000  UX  UX  UX  UX
+two-pow-minus-one-thousand-seventy-six               0x4000000000000000  0xc090d00000000000  UX  UX  UX  UX
+two-pow-minus-ten-thousand                           0x4000000000000000  0xc0c3880000000000  UX  UX  UX  UX
+least-pow-two                                        0x0000000000000001  0x4000000000000000  UX  UX  UX  UX
+least-pow-one-and-a-half                             0x0000000000000001  0x3ff8000000000000  UX  UX  UX  UX
+tenth-pow-four-hundred                               0x3fb999999999999a  0x4079000000000000  UX  UX  UX  UX
+minus-tenth-pow-four-hundred-one                     0xbfb999999999999a  0x4079100000000000  UX  UX  UX  UX
+three-pow-minus-seven-hundred                        0x4008000000000000  0xc085e00000000000  UX  UX  UX  UX
+three-pow-minus-six-hundred-seventy-eight            0x4008000000000000  0xc085300000000000  UX  UX  UX  UX
+three-pow-minus-six-hundred-fifty                    0x4008000000000000  0xc084500000000000  UX  UX  UX  UX
+three-pow-minus-six-hundred-forty                    0x4008000000000000  0xc084000000000000  X   X   X   X
+subnormal-pow-three-halves                           0x0000000000004000  0x3ff8000000000000  UX  UX  UX  UX
+five-eleven-pow-two-below                            0x1fffffffffffffff  0x4000000000000000  UX  UX  UX  UX
+one-minus-pow-huge                                   0x3fefffffffffffff  0x7e37e43c8800759c  UX  UX  UX  UX
+one-minus-pow-ten-quintillion                        0x3fefffffffffffff  0x43e158e460913d00  UX  UX  UX  UX
+one-plus-pow-minus-huge                              0x3ff0000000000001  0xfe37e43c8800759c  UX  UX  UX  UX
+zero-point-nine-pow-seven-thousand                   0x3feccccccccccccd  0x40bf400000000000  UX  UX  UX  UX
+two-pow-minus-one-thousand-twenty-one-point-five     0x4000000000000000  0xc08fec0000000000  X   X   X   X
+minus-two-pow-minus-one-thousand-seventy-five        0xc000000000000000  0xc090cc0000000000  UX  UX  UX  UX
+minus-two-pow-minus-one-thousand-seventy-three       0xc000000000000000  0xc090c40000000000  -   -   -   -
+qnan-pow-snan                                        0x7ff8000000000000  0x7ff4000000000000  I   I   I   I
+minus-three-pow-two-pow-fifty-three                  0xc008000000000000  0x4340000000000000  OX  OX  OX  OX
+minus-three-pow-largest-odd                          0xc008000000000000  0x433fffffffffffff  OX  OX  OX  OX
+minus-half-pow-two-pow-fifty-three                   0xbfe0000000000000  0x4340000000000000  UX  UX  UX  UX
+minus-half-pow-largest-odd                           0xbfe0000000000000  0x433fffffffffffff  UX  UX  UX  UX
+one-plus-pow-just-above-zero                         0x3ff0000000000001  0x01a56e1fc2f8f359  X   X   X   X
+# Inputs on which CORE-MATH's C is wrong (its flags or, once, its result), with what
+# IEEE 754 requires. The `#! c_differs` directives at the top list, for each, the
+# modes in which the C differs from the row; the check requires it to differ in
+# exactly those, so that a fix of the C or a new deviation is noticed. Each is
+# also confirmed by MPFR in tests/oracle (docs/plan_context/pow-upstream-report.md).
+#
+# -2^-1024 to the power -1 is -2^1024: it overflows, and the result is -inf in
+# the modes that round negative values away from zero to infinity (nearest,
+# downward) and -DBL_MAX in the others. The C has the two directed results
+# swapped.
+minus-two-pow-minus-one-thousand-twenty-four-pow-minus-one  0x8004000000000000  0xbff0000000000000  OX  OX  OX  OX
+# (3 * 2^30)^33 = 3^33 * 2^990 overflows (3^33 is above 2^52): overflow and inexact.
+# The C's is_exact counts the bits of 3 where it needs those of 3^33, takes the
+# power for exact, and raises nothing.
+three-times-two-pow-thirty-pow-thirty-three  0x41e8000000000000  0x4040800000000000  OX  OX  OX  OX
+# The least subnormal to the power 2^1014 is far below the least subnormal:
+# underflow and inexact. The C's is_exact computes y * e = 2^1014 * -1074, which
+# overflows a double, and raises overflow.
+least-subnormal-pow-two-pow-one-thousand-fourteen  0x0000000000000001  0x7f50000000000000  UX  UX  UX  UX
+# 2^-1022.5 is a subnormal and not a double: underflow and inexact. The C raises
+# underflow only, its integer phases raising no inexact.
+two-pow-minus-one-thousand-twenty-two-point-five  0x4000000000000000  0xc08ff40000000000  UX  UX  UX  UX
+two-pow-minus-one-thousand-seventy-four-point-five  0x4000000000000000  0xc090ca0000000000  UX  UX  UX  UX
+# Results near 2^-945, normal and inexact. In the directed modes the C's first phase
+# raises underflow for them (a product below 2^-1022 in its own arithmetic, which
+# is inexact); IEEE 754 requires inexact only.
+one-ulp-above-two-pow-nine-forty-five-pow-minus-one  0x7b00000000000001  0xbff0000000000000  X  X  X  X
+just-below-two-pow-minus-two-seventy-pow-three-and-a-half  0x2f0ffffffffffffe  0x400c000000000000  X  X  X  X
+#! value minus-two-pow-minus-one-thousand-twenty-four-pow-minus-one 0xfff0000000000000 0xffefffffffffffff 0xfff0000000000000 0xffefffffffffffff

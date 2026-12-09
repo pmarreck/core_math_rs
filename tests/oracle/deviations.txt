@@ -1,0 +1,28 @@
+# The inputs on which CORE-MATH's C is wrong and the port is right, by class,
+# confirmed by MPFR (tests/oracle/adjudicate.rs). One line per function,
+# comparison (rounding: results only; status: results and flags) and rounding
+# mode; the classes are c_wrong_result and c_wrong_flags, absent ones are 0.
+# The counts are those of the inputs of the comparison (a fixed seed), so they
+# change only if the C, the port or the inputs change.
+#
+# pow (docs/plan_context/pow-upstream-report.md describes each class).
+# Results: pow(-2^-1024, -1), which the inputs contain twice, is -inf upward and
+# -DBL_MAX downward in the C where the correctly rounded results are the other
+# way round. Flags, by class:
+#  - c_extra_overflow: `is_exact` raises overflow (and inexact) for a power of
+#    two x with y * log2|x| beyond the largest double, whatever the result;
+#  - c_missing_overflow, and with it c_missing_inexact: `is_exact` takes a
+#    power for exact (it counts the bits of x's odd part, not of its power),
+#    so that an overflow of (3 * 2^30)^33 and the like raises no flag;
+#  - c_missing_inexact besides those: underflow without inexact for a subnormal
+#    result (x = 2, y a short fraction);
+#  - c_extra_underflow: underflow where the result is not tiny (the first
+#    phase's own arithmetic, in the directed modes only).
+pow rounding nearest
+pow rounding upward c_wrong_result=2
+pow rounding downward c_wrong_result=2
+pow rounding towardzero
+pow status nearest c_wrong_flags=1874 c_extra_overflow=1748 c_missing_overflow=16 c_missing_inexact=126
+pow status upward c_wrong_result=2 c_wrong_flags=1882 c_extra_overflow=1748 c_missing_overflow=16 c_extra_underflow=8 c_missing_inexact=126
+pow status downward c_wrong_result=2 c_wrong_flags=1888 c_extra_overflow=1748 c_missing_overflow=16 c_extra_underflow=14 c_missing_inexact=126
+pow status towardzero c_wrong_flags=1921 c_extra_overflow=1748 c_missing_overflow=16 c_extra_underflow=47 c_missing_inexact=126

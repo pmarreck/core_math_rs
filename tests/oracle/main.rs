@@ -40,10 +40,18 @@
 //! are held to the table of flags IEEE 754 requires (`status.rs`). Those runs
 //! print `oracle-compare-status` lines.
 //!
+//! Where the port and the C differ and MPFR shows the port to be right (the
+//! correctly rounded result, IEEE 754's flags) and the C wrong, the input is
+//! counted, by class, in `c_wrong_result` and `c_wrong_flags` of the line,
+//! and the counts must be those of `deviations.txt` (`adjudicate`). Any other
+//! difference fails.
+//!
 //! The harness is split by purpose: `inputs` (what is compared), `run` (the
 //! oracle program and small helpers), `giveup` (the inputs the C gives up
-//! on), `compare` (the bit-for-bit comparison) and `status` (the flags).
+//! on), `compare` (the bit-for-bit comparison), `status` (the flags) and
+//! `adjudicate` (MPFR's verdict where they differ).
 
+mod adjudicate;
 mod cases;
 mod compare;
 mod extras;

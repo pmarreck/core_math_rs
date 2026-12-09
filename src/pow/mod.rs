@@ -29,12 +29,14 @@
 
 //! Correctly rounded `x^y` of two binary64 values.
 
+mod convert;
 mod dint;
 mod dint_inverse_tables;
 mod dint_log_tables;
 mod dint_tables;
 mod exact;
 mod fast;
+mod generic;
 mod log_tables;
 mod pow_h;
 mod qint;
@@ -54,19 +56,40 @@ mod qint_t2;
 mod qint_t2_1;
 mod qint_t2_2;
 mod qint_tables;
+mod special;
+mod status;
 mod tables;
 mod ziv2;
 mod ziv3;
 
 use crate::fma::fma;
+use crate::rounding::{Nearest, Rounding, round_sum};
+use crate::status::Status;
 use crate::{RoundingUnproven, b};
+use convert::{dint_tod, qint_tod};
 use dint::{dint_fromd, mul_dint_21};
 use exact::{exact_pow, is_exact};
 use fast::{exp_1, log_1};
-use pow_h::{dint_tod, is_int, qint_fromd, qint_tod, s_mul};
+use pow_h::{is_int, qint_fromd, s_mul};
 use qint::{Qint, mul_qint_41};
+use status::Flags;
+pub use status::{pow_status, pow_with};
 use ziv2::{exp_2, log_2};
 use ziv3::{exp_3, log_3};
+
+// The sign of the result for an even and an odd integer y.
+// BEGIN GENERATED CS from pow/pow.c cs (tools/tables)
+const CS: [f64; 2] = [b(0x3ff0000000000000), b(0xbff0000000000000)];
+// END GENERATED CS
+
+// The error bounds of the first phase's rounding test: exp_1 gives a relative
+// error of 2^-63.78597, the two sources add up to err[cancel].
+// BEGIN GENERATED ERR from pow/pow.c err (tools/tables)
+const ERR: [f64; 2] = [
+    b(0x3bf2700000000000), // 2^-63.797 < 0x1.27p-64
+    b(0x3c55700000000000), // 2^-57.579 < 0x1.57p-58
+];
+// END GENERATED ERR
 
 /// `is_signaling` of CORE-MATH: for a NaN `x`, whether it is a signaling NaN.
 fn is_signaling(x: f64) -> bool {
@@ -275,10 +298,6 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
             return Ok(f64::NAN);
         }
 
-        // BEGIN GENERATED CS from pow/pow.c cs (tools/tables)
-        const CS: [f64; 2] = [b(0x3ff0000000000000), b(0xbff0000000000000)];
-        // END GENERATED CS
-
         // Set the sign to 1 for y even, to -1 for y odd.
         let y_parity = if y.abs() >= b(0x4340000000000000) {
             0
@@ -293,7 +312,7 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
 
     // Phase 1 (fast path), algorithm phase_1 of reference [5].
     // Approximate log(x).
-    let (mut lh, mut ll, cancel) = log_1(x);
+    let (mut lh, mut ll, cancel) = log_1::<Nearest>(x);
 
     // Avoid a spurious underflow/overflow in y*log(x): require
     // 2^-969 <= |y| < 2^1014.
@@ -304,20 +323,14 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
     }
 
     // Approximate y * log(x).
-    let (rh, rl) = s_mul(y, lh, ll);
+    let (rh, rl) = s_mul::<Nearest>(y, lh, ll);
 
     // rh + rl approximates y log(x) with absolute error 2^-63.799 (2^-57.580
     // if x is in (1/sqrt(2), sqrt(2))). Compute exp(rh+rl), multiplied by s.
     let (res_h, res_l) = exp_1(rh, rl, s);
 
     // The error bounds: exp_1 gives a relative error of 2^-63.78597, the two
-    // sources add up to err[cancel].
-    // BEGIN GENERATED ERR from pow/pow.c err (tools/tables)
-    const ERR: [f64; 2] = [
-        b(0x3bf2700000000000), // 2^-63.797 < 0x1.27p-64
-        b(0x3c55700000000000), // 2^-57.579 < 0x1.57p-58
-    ];
-    // END GENERATED ERR
+    // sources add up to err[cancel] (ERR, above).
     let res_min = res_h + fma(ERR[cancel], -res_h, res_l);
     let res_max = res_h + fma(ERR[cancel], res_h, res_l);
 
@@ -381,11 +394,11 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
     r.sgn = u64::from(s == -1.0);
 
     if rd {
-        return Ok(dint_tod(&r));
+        return Ok(dint_tod::<Nearest, ()>(&r, exact, &mut ()));
     }
 
     // Phase 2, exact cases.
-    if let Some(e) = exact_pow(x0, y, &r, exact) {
+    if let Some(e) = exact_pow::<Nearest, ()>(x0, y, &r, exact, &mut ()) {
         return Ok(e);
     }
 
@@ -408,7 +421,7 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
         });
     }
 
-    last_phase_tod(exp_3(&qr), &qr, s)
+    last_phase_tod::<Nearest, ()>(exp_3(&qr), &qr, s, &mut ())
 }
 
 /// The end of `cr_pow`: the rounding test of the last phase on `qz`, which
@@ -416,7 +429,12 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
 /// y*log|x|. Where the C cannot decide the rounding, prints the inputs with a
 /// request to report them and exits, the error is the same conversion of
 /// `qz`: the closest result.
-fn last_phase_tod(mut qz: Qint, qr: &Qint, s: f64) -> Result<f64, f64> {
+fn last_phase_tod<R: Rounding, F: Flags>(
+    mut qz: Qint,
+    qr: &Qint,
+    s: f64,
+    flags: &mut F,
+) -> Result<f64, f64> {
     // The rounding test of the last phase.
     const ERR_BND_3: u64 = 60;
     let r1 = qz.hh() << 54 | qz.hl() >> 10;
@@ -428,29 +446,32 @@ fn last_phase_tod(mut qz: Qint, qr: &Qint, s: f64) -> Result<f64, f64> {
     if rd {
         qz.sgn = u64::from(s == -1.0);
         qz.rl &= !0x3ffu128; // ll = ll & (~0ull << 10)
-        return Ok(qint_tod(&qz));
+        return Ok(qint_tod::<R, F>(&qz, flags));
     }
 
     // The result is exact or extremely close to a midpoint: only x^y with y*log(x) tiny
     // (x^y rounds to 1 - or 1 + - to nearest) is left.
     if qr.ex < -56 {
-        return Ok(if qr.sgn == 0 {
-            1.0 + b(0x39b0000000000000) // 1.0 + 0x1p-100
-        } else {
-            1.0 - b(0x39b0000000000000) // 1.0 - 0x1p-100
-        });
+        flags.raise(Status::INEXACT);
+        let tiny = b(0x39b0000000000000); // 0x1p-100
+        return Ok(round_sum::<R>(1.0, if qr.sgn == 0 { tiny } else { -tiny }));
     }
 
     // The C prints a request to report this worst case and calls exit(1).
     qz.sgn = u64::from(s == -1.0);
     qz.rl &= !0x3ffu128;
-    Err(qint_tod(&qz))
+    Err(qint_tod::<R, F>(&qz, flags))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::last_phase_tod;
     use super::qint::q;
+    use super::{Nearest, Rounding};
+    use crate::rounding::{Downward, TowardZero, Upward};
+
+    fn last_phase_tod(qz: super::Qint, qr: &super::Qint, s: f64) -> Result<f64, f64> {
+        super::last_phase_tod::<Nearest, ()>(qz, qr, s, &mut ())
+    }
 
     // A last-phase result of 1.5 (hh/2^63 with ex = 0) plus a few units of the
     // last limb: the bits after the 54th are zero up to the error bound, so
@@ -469,6 +490,68 @@ mod tests {
             Err(-1.5)
         );
         assert_eq!(last_phase_tod(q(hh, hl, lh, ll, 3, 0), &qr, 1.0), Err(12.0));
+    }
+
+    /// `last_phase_tod` in each mode on one last-phase result.
+    fn in_each_mode(
+        limbs: (u64, u64, u64, u64),
+        qr: &super::Qint,
+        s: f64,
+    ) -> [Result<f64, f64>; 4] {
+        fn one<R: Rounding>(
+            limbs: (u64, u64, u64, u64),
+            qr: &super::Qint,
+            s: f64,
+        ) -> Result<f64, f64> {
+            let (hh, hl, lh, ll) = limbs;
+            super::last_phase_tod::<R, ()>(q(hh, hl, lh, ll, 0, 0), qr, s, &mut ())
+        }
+        [
+            one::<Nearest>(limbs, qr, s),
+            one::<Upward>(limbs, qr, s),
+            one::<Downward>(limbs, qr, s),
+            one::<TowardZero>(limbs, qr, s),
+        ]
+    }
+
+    #[test]
+    fn the_give_up_is_the_same_in_every_mode() {
+        // The undecided last phase (its sticky bits are cleared before the
+        // conversion): 1.5 exactly, in each mode, for either sign.
+        let qr = q(0x8000_0000_0000_0000, 0, 0, 0, 0, 0);
+        assert_eq!(in_each_mode(UNDECIDED, &qr, 1.0), [Err(1.5); 4]);
+        assert_eq!(in_each_mode(UNDECIDED, &qr, -1.0), [Err(-1.5); 4]);
+    }
+
+    #[test]
+    fn decided_results_are_rounded_in_each_mode() {
+        // 1.5 plus a bit far below its last place: up moves a positive
+        // result to the next double, down a negative one, and the modes that
+        // go the other way, or to nearest, keep 1.5.
+        let qr = q(0x8000_0000_0000_0000, 0, 0, 0, 0, 0);
+        let next = f64::from_bits(1.5f64.to_bits() + 1);
+        assert_eq!(
+            in_each_mode(DECIDED, &qr, 1.0),
+            [Ok(1.5), Ok(next), Ok(1.5), Ok(1.5)]
+        );
+        assert_eq!(
+            in_each_mode(DECIDED, &qr, -1.0),
+            [Ok(-1.5), Ok(-1.5), Ok(-next), Ok(-1.5)]
+        );
+        // y*log|x| below 2^-56: x^y rounds to 1 + 2^-100 or 1 - 2^-100 in
+        // the mode.
+        let tiny = q(0x8000_0000_0000_0000, 0, 0, 0, -60, 0);
+        let above = f64::from_bits(1.0f64.to_bits() + 1);
+        let below = f64::from_bits(1.0f64.to_bits() - 1);
+        assert_eq!(
+            in_each_mode(UNDECIDED, &tiny, 1.0),
+            [Ok(1.0), Ok(above), Ok(1.0), Ok(1.0)]
+        );
+        let tiny_negative = q(0x8000_0000_0000_0000, 0, 0, 0, -60, 1);
+        assert_eq!(
+            in_each_mode(UNDECIDED, &tiny_negative, 1.0),
+            [Ok(1.0), Ok(1.0), Ok(below), Ok(below)]
+        );
     }
 
     #[test]

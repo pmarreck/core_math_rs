@@ -37,6 +37,10 @@ export CORE_MATH_CONTINUE_ORACLE=$work/continue/oracle
 mkdir "$work/mpfr"
 cc -O2 -Wall -Wextra -Werror -o "$work/mpfr/atan2" tests/mpfr/atan2.c -lmpfr -lgmp
 export CORE_MATH_MPFR_ATAN2=$work/mpfr/atan2
+# The same for the functions whose C is held to MPFR where the port differs from it
+# (tests/oracle/adjudicate.rs): the result and the exception flags in each rounding mode.
+cc -O2 -Wall -Wextra -Werror -o "$work/mpfr/pow" tests/mpfr/pow.c -lmpfr -lgmp
+export CORE_MATH_ADJUDICATOR_POW=$work/mpfr/pow
 # A second oracle whose C prints on standard output and error in every way and
 # gives up on one argument (tests/oracle/chatty.c): the results must be the same.
 mkdir "$work/chatty"

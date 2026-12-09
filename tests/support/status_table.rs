@@ -11,6 +11,13 @@ pub struct Row {
     /// The bits of each argument.
     pub bits: Vec<u64>,
     pub flags: [&'static str; 4],
+    /// The result IEEE 754 requires in each mode, where the table says it
+    /// (`#! value`): the rows where CORE-MATH's C returns another one.
+    pub values: [Option<u64>; 4],
+    /// The modes in which the C is known to differ from the table, in its
+    /// flags or its result (`#! c_differs`). The C is held to differ exactly
+    /// there: a fix of the C, or a new deviation, fails the check.
+    pub c_differs: Vec<&'static str>,
 }
 
 /// The rounding modes of a row's columns, as the oracle names them.
@@ -30,9 +37,63 @@ macro_rules! table_texts {
 }
 for_each_function!(table_texts);
 
+/// The words after `#! KEY` of every such line of the table of `function`.
+fn lines(function: &str, key: &str) -> Vec<Vec<&'static str>> {
+    let prefix = format!("#! {key} ");
+    text(function)
+        .lines()
+        .filter_map(|line| line.strip_prefix(prefix.as_str()))
+        .map(|rest| rest.split_whitespace().collect())
+        .collect()
+}
+
 /// The rows of the table of `function`: `NAME BITS... NEAREST UPWARD DOWNWARD
-/// TOWARDZERO`, with as many BITS as the function has arguments.
+/// TOWARDZERO`, with as many BITS as the function has arguments, and the
+/// directives `#! value NAME N U D Z` (hexadecimal result bits of each mode,
+/// `-` where the table does not say) and `#! c_differs NAME MODE...`.
 pub fn rows(function: &str, arity: usize) -> Vec<Row> {
+    let values = lines(function, "value");
+    let differs = lines(function, "c_differs");
+    let table = rows_without_directives(function, arity);
+    for line in values.iter().chain(&differs) {
+        assert!(
+            table.iter().any(|row| row.name == line[0]),
+            "a directive of {function}_status.txt names the row {}, which does not exist",
+            line[0]
+        );
+    }
+    table
+        .into_iter()
+        .map(|row| {
+            let mut value = [None; 4];
+            if let Some(line) = values.iter().find(|line| line[0] == row.name) {
+                assert_eq!(line.len(), 5, "`#! value {}` needs four results", row.name);
+                for (slot, word) in value.iter_mut().zip(&line[1..]) {
+                    *slot = (*word != "-").then(|| {
+                        u64::from_str_radix(word.strip_prefix("0x").unwrap(), 16).unwrap()
+                    });
+                }
+            }
+            let c_differs = differs
+                .iter()
+                .find(|line| line[0] == row.name)
+                .map(|line| {
+                    for mode in &line[1..] {
+                        assert!(MODES.contains(mode), "`#! c_differs` names the mode {mode}");
+                    }
+                    line[1..].to_vec()
+                })
+                .unwrap_or_default();
+            Row {
+                values: value,
+                c_differs,
+                ..row
+            }
+        })
+        .collect()
+}
+
+fn rows_without_directives(function: &str, arity: usize) -> Vec<Row> {
     text(function)
         .lines()
         .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
@@ -57,6 +118,8 @@ pub fn rows(function: &str, arity: usize) -> Vec<Row> {
                     fields[arity + 3],
                     fields[arity + 4],
                 ],
+                values: [None; 4],
+                c_differs: Vec::new(),
             }
         })
         .collect()

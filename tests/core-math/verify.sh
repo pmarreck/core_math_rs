@@ -43,6 +43,24 @@ verify_registry() {
     done
 }
 
+# verify_deviations LINE FUNCTION KIND MODE: the counts of the inputs on which the C is wrong and the port
+# right (confirmed by MPFR, tests/oracle/adjudicate.rs) that LINE reports are those of
+# tests/oracle/deviations.txt. A class the line does not print is zero, as it is where the file
+# does not record it, and the line must print c_wrong_result (so that a comparison that did not
+# adjudicate fails). The test itself holds the same counts; this keeps the check from accepting a
+# log whose comparison did not.
+verify_deviations() {
+    local line=$1 f=$2 kind=$3 rounding=$4 key found expected keys
+    [[ $line == *' c_wrong_result='* ]] || die "the $kind comparison of $f in the $rounding mode did not count the C's wrong results: $line"
+    keys=$(grep -ohE ' c_[a-z_]+=' <<<"$line" | tr -d ' =')
+    keys+=$'\n'$(awk -v f="$f" -v k="$kind" -v m="$rounding" '$1 == f && $2 == k && $3 == m { for (i = 4; i <= NF; i++) { split($i, kv, "="); print kv[1] } }' tests/oracle/deviations.txt)
+    for key in $(sort -u <<<"$keys"); do
+        found=$(sed -nE "s/.* $key=([0-9]+)( .*|\$)/\1/p" <<<"$line")
+        expected=$(awk -v f="$f" -v k="$kind" -v m="$rounding" -v key="$key" '$1 == f && $2 == k && $3 == m { for (i = 4; i <= NF; i++) { split($i, kv, "="); if (kv[1] == key) print kv[2] } }' tests/oracle/deviations.txt)
+        [[ ${found:-0} == "${expected:-0}" ]] || die "$f ($kind, $rounding mode): $key=${found:-0} where tests/oracle/deviations.txt records ${expected:-0}: $line"
+    done
+}
+
 # verify_line LINE DESCRIPTION MIN_RANDOM: the line of a comparison ran with the FMA of this run
 # (`hardware`), without mismatches, on at least MIN_RANDOM random inputs.
 verify_line() {
@@ -64,6 +82,7 @@ verify_modes() {
     for rounding in "${rounding_modes[@]}"; do
         line=$(grep -E "^oracle-compare-rounding $f mode=$rounding " "$log") || die "no comparison of $f in the $rounding mode ran with fma=$mode"
         verify_line "$line" "$f in the $rounding mode" "$least"
+        verify_deviations "$line" "$f" rounding "$rounding"
         digests+=("$mode $f-$rounding ${line##* digest=}")
         [[ $rounding == nearest ]] && nearest=${line##* digest=}
     done
@@ -81,6 +100,7 @@ verify_status() {
     for rounding in "${rounding_modes[@]}"; do
         line=$(grep -E "^oracle-compare-status $f mode=$rounding " "$log") || die "no comparison of the exception flags of $f in the $rounding mode ran with fma=$mode"
         verify_line "$line" "the flags of $f in the $rounding mode" "$least"
+        verify_deviations "$line" "$f" status "$rounding"
         for letter in $(table_directive "$f" never); do
             name=$(flag_name "$letter")
             [[ $line == *" $name=0 "* ]] || die "the C raised $name in $f in the $rounding mode: $line"
@@ -97,13 +117,16 @@ verify_status() {
 # verify_table NAME: the C's flags on the table of IEEE 754's (all four modes), and the port's, which
 # a test of the crate holds to the same table.
 verify_table() {
-    local f=$1 line least rounding
+    local f=$1 line least rounding listed
     least=$(table_directive "$f" min_rows)
     [[ $least =~ ^[0-9]+$ ]] || die "tests/support/${f}_status.txt has no \`#! min_rows N\`"
     line=$(grep -E "^oracle-table $f " "$log") || die "the C was not compared with the table of IEEE 754's flags for $f with fma=$mode"
     printf '  %s\n' "$line"
-    [[ $line =~ ^oracle-table\ $f\ rows=([0-9]+)\ modes=4\ mismatches=0$ ]] && ((BASH_REMATCH[1] >= least)) ||
+    [[ $line =~ ^oracle-table\ $f\ rows=([0-9]+)\ modes=4\ mismatches=0\ c_differs=([0-9]+)$ ]] && ((BASH_REMATCH[1] >= least)) ||
         die "the C and the table of IEEE 754's flags for $f disagree, or the table is short: $line"
+    # The pairs of a row and a mode in which the C is known to differ from the table (`#! c_differs`).
+    listed=$(sed -n 's/^#! c_differs //p' "tests/support/${f}_status.txt" | awk '{ n += NF - 1 } END { print n + 0 }')
+    ((BASH_REMATCH[2] == listed)) || die "the C differs from the table of $f in ${BASH_REMATCH[2]} entries, and the table lists $listed: $line"
     for rounding in nearest upward downward toward_zero; do
         grep -qE "^test $f::matches_the_table_in_${rounding}_mode \.\.\. ok$" "$log" || die "$f's status was not held to the table in the $rounding mode with fma=$mode"
     done

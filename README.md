@@ -87,7 +87,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `log1p` | not yet ported |  |  |  |  |
 | `log2` | ported | yes | - | - | - |
 | `log2p1` | not yet ported |  |  |  |  |
-| `pow` | ported | yes | - | - | yes |
+| `pow` | ported | yes | yes | yes | yes |
 | `rsqrt` | not yet ported |  |  |  |  |
 | `sin` | ported | yes | yes | yes | - |
 | `sincos` | not yet ported |  |  |  |  |
@@ -338,13 +338,13 @@ this field rather than one competitor among many.
 
 ## Rounding modes
 
-Every function rounds to nearest. `exp`, `log` and `sin` also come in all four IEEE 754
-modes: `exp_with::<R>(x)`, `log_with::<R>(x)` and `sin_with::<R>(x)` with `R` one of `Nearest`, `Upward`, `Downward` and
-`TowardZero`. They give the bits of CORE-MATH's `cr_exp`, `cr_log` and `cr_sin` run under
+Every function rounds to nearest. `exp`, `log`, `pow` and `sin` also come in all four IEEE 754
+modes: `exp_with::<R>(x)`, `log_with::<R>(x)`, `pow_with::<R>(x, y)` and `sin_with::<R>(x)` with `R` one of `Nearest`, `Upward`, `Downward` and
+`TowardZero`. They give the bits of CORE-MATH's `cr_exp`, `cr_log`, `cr_pow` and `cr_sin` run under
 `fesetround` of that mode, with the mode chosen by the type and never by the
 hardware (changing the hardware mode under Rust code is undefined behavior,
 and WebAssembly has none). `exp(x)` is `exp_with::<Nearest>(x)` and compiles to
-the same code as before there were modes (as do `log` and `sin`). The helpers in `src/rounding.rs`
+the same code as before there were modes (as do `log`, `pow` and `sin`). The helpers in `src/rounding.rs`
 (`round_sum`, `round_product`, `round_fma`, `overflow`, `underflow`) are exact,
 built from round-to-nearest arithmetic and one fused multiply-add; the
 mode-dependent operations of the C go through them, and the fast path's
@@ -374,6 +374,32 @@ through the helpers. For |x| < 2^-26 the C computes `fma(x, -0x1p-54, x)`, whose
 products fall below the 2^-969 the helpers handle, so that range is decided
 exactly instead: the result is `x` or its neighbor toward zero, as the mode
 says (the least subnormal gives zero toward zero).
+
+For `pow`, the accurate phases are integer arithmetic, so only the conversions
+to a double depend on the mode (`dint_tod`, `qint_tod`, the exact cases of
+`exact_pow` with its integer-to-double conversion and its scaling by a power of
+two, the square and the square root of `y == 2` and `y == 0.5`); they use the
+helpers of `src/rounding/scale.rs`, which round an exact integer once, in the
+mode, including the subnormal range where the products of `src/rounding.rs` are
+not exact. The fast path decides its rounding test in the mode with
+`round_pair` (the mirrored mode for a negative result), and `pow_with` is
+CORE-MATH's `cr_pow` bit for bit, except on the inputs where the C is wrong
+(below), with the approximation where its last phase cannot decide (no known
+input) as `pow`. `pow` and `try_pow` have their own copy of the body, so that
+their machine code is what it was.
+
+Where CORE-MATH's C is wrong, the port is right. The comparison with the C
+accepts a difference only when MPFR (the test-only program `tests/mpfr/pow.c`)
+gives the port's result and flags and not the C's; it counts such inputs by
+class on the line it prints (`c_wrong_result`, `c_wrong_flags` and, by flag,
+`c_extra_overflow`, `c_missing_inexact`, and so on) and the counts must be
+those of `tests/oracle/deviations.txt`, so that a new deviation, or one that
+upstream fixes, fails the check until it is reviewed. For `pow` there is one
+wrong result, `pow(-2^-1024, -1)` in the upward and downward modes (the C
+returns -inf and -DBL_MAX the wrong way round), and flags that differ in
+round-to-nearest too (the next section); `docs/plan_context/pow-upstream-report.md`
+describes each, with a reproducer, MPFR's answer and the line of the C that
+causes it.
 
 ## Exception status
 
@@ -405,6 +431,23 @@ division by zero. The result is the same on every
 platform. `exp`, `exp_with`, `sin` and `sin_with` are untouched: they compile to the same machine
 code as before the status existed (the status has a function of its own), and
 a caller that ignores the flags pays nothing.
+
+`pow_status::<R>(x, y)` returns `Result<(f64, Status), RoundingUnproven>`: the
+same, with the error where the C gives up. Its flags are IEEE 754's, which
+CORE-MATH's are not on a few inputs (the oracle counts them and MPFR confirms
+each, see the section on rounding modes; the table of flags,
+`tests/support/pow_status.txt`, has a row for each kind and says in which modes
+the C differs from it, `#! c_differs`): CORE-MATH's `is_exact` takes the bit
+count of the odd part of x where it means that of x^y, so an overflowing power
+such as `(3 * 2^30)^33` looks exact and raises nothing, and its product `y * e`
+raises overflow for a subnormal power of two to a huge power; a subnormal
+result computed by the integer phases raises underflow without inexact; and
+the first phase raises a spurious underflow for some results near 2^-945, in
+the directed modes. `pow_status` raises what IEEE 754 requires: inexact for
+every result that is not exact, overflow and underflow with it where the
+result rounded with an unbounded exponent range is out of range, nothing for
+an exact result. `pow(NaN, sNaN)` is invalid, as the C's comparison with zero
+makes it.
 
 Underflow follows CORE-MATH and the x86-64 convention, "tininess after
 rounding": it is signaled when the result rounded to 53 bits as if the

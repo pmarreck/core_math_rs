@@ -739,3 +739,85 @@ the same: the digests of all functions and modes and the instructions per call
 (exp, log and sin in nearest, directed and with status) are identical to the
 hand-written arms'. A function without modes keeps its arm, and with a rounding
 other than nearest the program stops naming the functions that take one.
+
+## pow in all four rounding modes (2026-12-09)
+
+`pow_with::<mode>` and `pow_status::<mode>` against the C under `fesetround`,
+`./bm --functions pow --rounding nearest,upward,downward,towardzero --status`,
+the method of the section on exp above (the C built with `-frounding-math`,
+digests of C and Rust required equal per mode, which they were). Machine: the
+same shared Threadripper, load average 15 and 53 and 15 at the start of the
+three runs, with others' builds going on during them (a fourth run, at load 70
+to 105, had spreads of 30% to 90% and is not used).
+
+pow's directed modes are `pow`'s fast path unchanged, in round-to-nearest, with
+the rounding test replaced by the one of `round_pair` (in the binade of the
+result, the mirrored mode for a negative result, the C's own test where the
+shortcut declines) and a scaling by a power of two. The other phases are
+integer arithmetic, and only the conversion of their result to a double
+depends on the mode. Instructions per call on the benchmark's inputs (`perf
+stat`, user mode): 213 in round-to-nearest and 229 in a directed mode (+7.6%),
+the same in the three directed modes.
+
+Ratio of Rust (opt-level 3) to the C, median of the three runs' ratios, with the
+range of the three ratios (spread of the samples within a run: 0 to 22% for
+latency, 2% to 54% for throughput, which is why the 12 core throughput of the C
+itself reads 21.4 (upward), 22.7 (nearest), 23.4 (downward) and 23.8 ns (toward
+zero), modes that cost it the same):
+
+| | nearest | upward | downward | toward zero |
+|---|---|---|---|---|
+| 12 cores, latency | 1.010 | 1.006 (1.003 to 1.013) | 1.013 (1.007 to 1.015) | 1.010 (1.002 to 1.028) |
+| 12 cores, throughput | 0.993 | 1.033 (1.025 to 1.034) | **1.102** (1.033, 1.102, 1.111) | 1.023 (1.009 to 1.035) |
+| 1 core, latency | 1.013 | 1.014 (1.002 to 1.033) | 1.011 (1.000 to 1.014) | 1.003 (0.977 to 1.015) |
+| 1 core, throughput | 0.981 | 1.027 (1.016 to 1.099) | 1.033 (1.022 to 1.464) | 1.040 (1.029 to 1.043) |
+
+Round-to-nearest is where it was (the machine code of `pow` and `try_pow` is
+identical instruction for instruction to that before, at x86-64-v3). In the
+directed modes latency is at the C's (0 to 1.4% over) and throughput is 2% to
+4% over in 14 of 16 cases: within the bar. The 12 core throughput downward
+reads 1.10 (runs: 1.11, 1.03, 1.10, with spreads of 8% to 24%): at this load
+that case cannot be told from 1.03 or from 1.11, and the 7.6% instructions say
+the true cost is a few percent. The one-core downward throughput run at 1.464 is a
+run with spreads of 33% to 48%. Whether to spend effort on the 16 extra
+instructions (the biased interval's additions and the mirrored mode) is the
+owner's call; the test reads about 25 instructions where the C's reads 10.
+
+`pow_status::<mode>` of that first version modeled the C's flags (a model of the
+first phase's exactness and of its spurious underflow, which cost a second pass
+over the arguments); it is superseded by the measurement below.
+
+### After the flags were made IEEE 754's (2026-12-09)
+
+The port now raises IEEE 754's flags where CORE-MATH's C differs (the policy: the
+port is right where the C is wrong, and MPFR adjudicates, see
+`pow-upstream-report.md`), which removed the model of the C's quirks from
+`pow_status`: inexact is raised where a result is not exact, and `is_exact` is
+called only to find out whether the round-to-nearest fast path's result might be
+exact. `pow_with`'s flag-free paths are the same source (only the code that
+runs when flags are recorded changed); the machine code of `pow` and `try_pow` is
+identical to before at x86-64-v3, instruction for instruction. The three runs of the benchmark again, same method
+(load average 12, 56 and 34 at the start; spreads 0 to 55% within a run, with
+other builds going on):
+
+Ratio of Rust (opt-level 3) to the C, median of the three runs' ratios (the three
+ratios in brackets):
+
+| | nearest | upward | downward | toward zero |
+|---|---|---|---|---|
+| 12 cores, latency | 1.009 | 1.013 (1.011, 1.041, 1.013) | 1.013 (1.015, 1.013, 1.006) | 1.024 (1.024, 1.011, 1.038) |
+| 12 cores, throughput | 0.963 | 1.031 (1.031, 1.224, 1.031) | 1.054 (1.054, 1.097, 1.032) | 1.055 (1.052, 1.145, 1.055) |
+| 1 core, latency | 1.015 | 1.017 (1.045, 1.011, 1.017) | 1.002 (0.986, 1.069, 1.002) | 1.013 (1.036, 1.013, 0.986) |
+| 1 core, throughput | 0.977 | 1.032 (1.010, 1.051, 1.032) | 1.027 (1.017, 1.037, 1.027) | 0.942 (0.865, 0.942, 1.053) |
+
+Every median is within the 10% bar (the worst, 1.055, is toward zero on 12 cores
+throughput, whose three runs read 1.05, 1.15 and 1.06 at spreads of 6% to 17%).
+`pow_status::<mode>` against `pow_with::<mode>` (medians of the three runs):
+latency -1% to +13%, throughput +3% to +27% (on one core +25% in
+round-to-nearest and +6% to +27% in the directed modes, where it is `is_exact`
+and the second pass over `rh`; +3% to +8% in the directed modes on 12 cores).
+No bar applies.
+
+Raw samples are kept locally, not in the repository
+(`.evidence/pow-modes/bm-1.json` to `bm-3.json` and `bm-5.json` to `bm-7.json`,
+and the tables `bm-N.txt`).

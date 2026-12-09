@@ -235,6 +235,45 @@ Lessons from exp, which each function must answer for itself:
   names), and an unused variant must add nothing to a downstream binary.
 - A new table goes through the table generator (`tools/tables`, `generate
   --new`), or is exempted with a reason in `tools/tables/manifest/exempt.lua`.
+What pow added (the registry shapes `Two(pow_with)` and `TryTwo(pow_status)`
+worked as they are, with no change to the harness; there is no `try_pow_with`
+because of the consumer's rule):
+
+- Write the body once for the mode and for a recorder of flags (`pow_in<R,
+  F: Flags>`, `()` records nothing), guard every flag computation with
+  `if F::ON { .. }` so that it is gone from MIR, not only from LLVM, and keep
+  the plain function's own copy of the body when that is what makes its machine
+  code the same: a generic body that is `Nearest` and `()` changed the register
+  allocation and the layout of the special cases, even though the IR agreed in
+  size. `pow_with` and `pow_status` reach only non-generic `#[inline(never)]`
+  functions, one per mode: a generic public function that inlines the body
+  exports every function the body calls (they become `.globl` and called
+  through the GOT in `pow` itself).
+- Where CORE-MATH's C is wrong, the port is right (the policy of atan2's table
+  of known inputs): the result is the correctly rounded one and the flags are
+  IEEE 754's (`Status`), whatever the C does. Do not model the C's quirks; write
+  the IEEE flags (inexact for every result that is not exact, overflow and
+  underflow where the unbounded-exponent rounding is out of range) and let the
+  oracle list where the C differs. A test-only MPFR program (`tests/mpfr/NAME.c`,
+  results and flags per mode, `tests/mpfr/pow.c` is the pattern, built by
+  `tests/core-math/oracle-build.sh` as `CORE_MATH_ADJUDICATOR_NAME`) then adjudicates
+  each input where the port and the C differ (`tests/oracle/adjudicate.rs`):
+  accepted only if MPFR gives the port's result and flags and not the C's; the
+  accepted ones are counted by class on the comparison's line (`c_wrong_result`,
+  `c_wrong_flags`, `c_extra_FLAG`, `c_missing_FLAG`) and must equal
+  `tests/oracle/deviations.txt`, which `tests/core-math/verify.sh` checks again
+  on the log. A table row where the C differs is listed in the table
+  (`#! c_differs ROW MODE...`, with the results the row requires in
+  `#! value ROW N U D Z` where the result is what is wrong): the C-against-table
+  check requires the C to differ in exactly those modes. List each class in
+  `docs/plan_context/NAME-upstream-report.md`, with a reproducer and the line of
+  the C, and check that the report's patch removes every difference (build the
+  oracle from the patched C: the counts must all be zero).
+- A conversion of an exact integer significand to a double, and a scaling by
+  a power of two, are rounded once from the integer (`round_scaled` in
+  `src/rounding/scale.rs`), flags included (inexact, tininess after rounding,
+  overflow), so that the subnormal range and a result of exactly 2^-1022 from
+  below need no case of their own.
 
 ### The oracle, per format
 

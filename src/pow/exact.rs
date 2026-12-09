@@ -30,13 +30,21 @@
 //! `exact_pow` and `is_exact` of `cr_pow`: the cases where x^y is exact.
 
 use super::dint::{Dint, add_dint, cmp_dint_abs};
-use super::pow_h::{extract, is_int, pow2, round_54};
-use crate::b;
+use super::pow_h::{extract, is_int, round_54};
+use super::status::Flags;
+use crate::rounding::{Rounding, int_to_f64, overflow, scale_pow2, underflow};
+use crate::status::Status;
 
 /// `exact_pow` of CORE-MATH: if x^y is exact, its value, given the
 /// approximation `z` of x^y (`exact` is whether x^y is exact, as `is_exact`
 /// says).
-pub(super) fn exact_pow(x: f64, y: f64, z: &Dint, exact: bool) -> Option<f64> {
+pub(super) fn exact_pow<R: Rounding, F: Flags>(
+    x: f64,
+    y: f64,
+    z: &Dint,
+    exact: bool,
+    flags: &mut F,
+) -> Option<f64> {
     let s: i64 = if z.sgn != 0 { -1 } else { 1 };
 
     // x = 2^e * m with m odd.
@@ -47,15 +55,25 @@ pub(super) fn exact_pow(x: f64, y: f64, z: &Dint, exact: bool) -> Option<f64> {
         let g_f = e as f64 * y;
 
         if is_int(g_f) {
-            let mut r = if z.sgn != 0 { -1.0 } else { 1.0 };
+            let r = if z.sgn != 0 { -1.0 } else { 1.0 };
             if g_f <= -1075.0 {
-                r = (s as f64 * b(0x0000000000000001)) * b(0x3fe0000000000000); // _s * 0x1p-1074 * 0.5
-            } else if 1024.0 <= g_f {
-                r = s as f64 * (b(0x7fe0000000000000) + b(0x7fe0000000000000)); // _s * (0x1p1023 + 0x1p1023)
-            } else {
-                r = pow2(r, g_f as i64);
+                // _s * 0x1p-1074 * 0.5: a product that underflows.
+                raise(flags, Status::UNDERFLOW | Status::INEXACT);
+                return Some(underflow::<R>(z.sgn != 0));
             }
-            return Some(r);
+            if 1024.0 <= g_f {
+                // The C computes `_s * (0x1p1023 + 0x1p1023)`: the sum overflows
+                // in the mode, and only then takes the sign, which is the wrong
+                // infinity or largest double for a negative result in a directed
+                // mode (upward gives -inf where -DBL_MAX is correct, and
+                // downward the opposite). The overflow of the sign's own result
+                // is what IEEE 754 requires, and what this does. It is reached
+                // for x = -2^-1024 and y = -1, whose result -2^1024 the first
+                // phase leaves to this one.
+                raise(flags, Status::OVERFLOW | Status::INEXACT);
+                return Some(overflow::<R>(z.sgn != 0));
+            }
+            return Some(pow2::<R, F>(r, g_f as i64, flags));
         }
         return None;
     }
@@ -108,8 +126,8 @@ pub(super) fn exact_pow(x: f64, y: f64, z: &Dint, exact: bool) -> Option<f64> {
         // counts are taken modulo 64, as the C's shifts are on x86 and arm64.
         let sh = (g - big_g) as u32;
         if (k as u64 & !(!1u64).wrapping_shl(sh)) == 1u64.wrapping_shl(sh) {
-            let r = (k.wrapping_shr(sh) * s) as f64;
-            return Some(pow2(r, g));
+            let r = to_double::<R, F>(k.wrapping_shr(sh) * s, flags);
+            return Some(pow2::<R, F>(r, g, flags));
         }
         return None;
     }
@@ -140,9 +158,32 @@ pub(super) fn exact_pow(x: f64, y: f64, z: &Dint, exact: bool) -> Option<f64> {
         return None;
     }
 
-    let r = (k * s) as f64;
+    let r = to_double::<R, F>(k * s, flags);
     let g = (e as u64).wrapping_mul(n << f) as i64;
-    Some(pow2(r, g))
+    Some(pow2::<R, F>(r, g, flags))
+}
+
+/// Records the flags of an operation the C does in the hardware.
+#[inline(always)]
+fn raise<F: Flags>(flags: &mut F, status: Status) {
+    if F::ON {
+        flags.raise(status);
+    }
+}
+
+/// The C's `(double) v` in the mode, raising what the conversion raises.
+fn to_double<R: Rounding, F: Flags>(v: i64, flags: &mut F) -> f64 {
+    let (r, status) = int_to_f64::<R>(v);
+    raise(flags, status);
+    r
+}
+
+/// `pow2` of CORE-MATH in the mode: `x` times 2^`e`, rounded once (the first
+/// of the C's two products is exact), raising what the products raise.
+fn pow2<R: Rounding, F: Flags>(x: f64, e: i64, flags: &mut F) -> f64 {
+    let (r, status) = scale_pow2::<R>(x, e);
+    raise(flags, status);
+    r
 }
 
 /// `is_exact` of CORE-MATH: whether x^y might be exact (a necessary condition
