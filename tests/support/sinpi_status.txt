@@ -1,0 +1,105 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 40
+#
+# The exception flags of sinpi that IEEE 754-2019 requires, written by hand
+# from the standard and from sinpi's mathematics, not taken from CORE-MATH's C
+# or from this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - sinPi(x) = sin(pi x). It is exact where x is a multiple of 1/2: a zero
+#    for an integer (IEEE 754-2019, 9.2.1: sinPi(+n) is +0 and sinPi(-n) is
+#    -0, so the zero has the sign of x) and +-1 for a half-integer. Those
+#    raise nothing, in every mode. Every double of magnitude 2^52 and up is an
+#    integer, so sinpi of it is exact too.
+#  - For every other finite x, pi x is irrational and sin(pi x) is
+#    transcendental (Lindemann-Weierstrass, with Niven's theorem for the
+#    rational multiples of pi), so the result is not a double: inexact, in
+#    every mode.
+#  - sinpi(+-0) = +-0 is exact. sinpi(+-inf) has no value: invalid, and a NaN.
+#    A quiet NaN argument gives a quiet NaN silently; a signaling NaN is
+#    invalid. sinpi never overflows (|sinpi x| <= 1) and never divides by zero.
+#  - For a nonzero x with |x| < 2^-54, sinpi(x) = pi x (1 - (pi x)^2/6 + ...)
+#    is within a relative 2^-107 of pi x, and pi x is never a double (pi is
+#    irrational), so the result is inexact.
+#  - Underflow is signaled when the result rounded to 53 bits with an
+#    unbounded exponent range is below 2^-1022 and inexact (IEEE 754-2019,
+#    7.5; tininess after rounding, the x86-64 convention). In units of the
+#    least subnormal 2^-1074, 2^-1022 is 2^52 and pi x is pi times the integer
+#    of x. 2^52 / pi = 1433540284805664.66..., so for the integer 1433540284805664
+#    (the bits 0x000517cc1b727220) the result is 2^52 - 2.08 units and so tiny in every mode, and for
+#    the next integer it is 2^52 + 1.06 units (sin(pi x) is below pi x by a
+#    relative 2^-107 at most), at least 2^-1022 in every mode: no underflow.
+#    Every smaller subnormal is tiny. A normal x of 2^-1022 or more has a
+#    result of 3.14 2^-1022 or more.
+#
+# Special values.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  I   I   I   I
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+# Exact results: integers (a zero with the sign of x) and half-integers (+-1).
+one                  0x3ff0000000000000  -   -   -   -
+minus-one            0xbff0000000000000  -   -   -   -
+two                  0x4000000000000000  -   -   -   -
+half                 0x3fe0000000000000  -   -   -   -
+minus-half           0xbfe0000000000000  -   -   -   -
+three-halves         0x3ff8000000000000  -   -   -   -
+five-halves          0x4004000000000000  -   -   -   -
+two-pow-41           0x4280000000000000  -   -   -   -
+two-pow-51-plus-half 0x4320000000000001  -   -   -   -
+two-pow-52           0x4330000000000000  -   -   -   -
+two-pow-52-plus-one  0x4330000000000001  -   -   -   -
+two-pow-53           0x4340000000000000  -   -   -   -
+largest-double       0x7fefffffffffffff  -   -   -   -
+minus-largest-double 0xffefffffffffffff  -   -   -   -
+# Inexact results.
+quarter              0x3fd0000000000000  X   X   X   X
+minus-quarter        0xbfd0000000000000  X   X   X   X
+one-tenth            0x3fb999999999999a  X   X   X   X
+five-quarters        0x3ff4000000000000  X   X   X   X
+above-one            0x3ff0000000000001  X   X   X   X
+below-one            0x3fefffffffffffff  X   X   X   X
+minus-below-one      0xbfefffffffffffff  X   X   X   X
+two-pow-41-plus-ulp  0x4280000000000001  X   X   X   X
+below-two-pow-41     0x427fffffffffffff  X   X   X   X
+small-boundary       0x3fa2000000000000  X   X   X   X
+above-small-boundary 0x3fa2000000000001  X   X   X   X
+two-pow-minus-54     0x3c90000000000000  X   X   X   X
+below-two-pow-minus-54 0x3c8fffffffffffff X  X   X   X
+two-pow-minus-100    0x39b0000000000000  X   X   X   X
+two-pow-minus-960    0x03f0000000000000  X   X   X   X
+below-two-pow-minus-960 0x03efffffffffffff X X   X   X
+minus-below-two-pow-minus-960 0x83efffffffffffff X X X X
+# Underflow: every subnormal up to the integer 1433540284805664 (see above), and no other.
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+quarter-subnormal    0x0004000000000000  UX  UX  UX  UX
+minus-quarter-subnormal 0x8004000000000000 UX UX UX UX
+mid-subnormal        0x0008000000000000  X   X   X   X
+minus-mid-subnormal  0x8008000000000000  X   X   X   X
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+last-tiny            0x000517cc1b727220  UX  UX  UX  UX
+first-not-tiny       0x000517cc1b727221  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   X   X   X
+two-pow-minus-1000   0x0170000000000000  X   X   X   X

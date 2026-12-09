@@ -43,16 +43,16 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 | Format | Ported |
 | --- | --- |
-| binary64 (double precision) | 26 of 41 |
+| binary64 (double precision) | 29 of 41 |
 | binary32 (single precision) | 0 of 42 |
 | binary16 (half precision) | 0 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 26 of 195 |
+| all formats | 29 of 195 |
 
 <details open>
-<summary>binary64 (double precision): 26 of 41 functions ported</summary>
+<summary>binary64 (double precision): 29 of 41 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `cbrt` | ported | yes | yes | yes | - |
 | `cos` | ported | yes | - | - | - |
 | `cosh` | ported | yes | - | - | - |
-| `cospi` | not yet ported |  |  |  |  |
+| `cospi` | ported | yes | yes | yes | - |
 | `erf` | ported | yes | - | - | - |
 | `erfc` | ported | yes | - | - | - |
 | `exp` | ported | yes | yes | yes | - |
@@ -92,10 +92,10 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `sin` | ported | yes | yes | yes | - |
 | `sincos` | not yet ported |  |  |  |  |
 | `sinh` | ported | yes | - | - | - |
-| `sinpi` | not yet ported |  |  |  |  |
+| `sinpi` | ported | yes | yes | yes | - |
 | `tan` | ported | yes | - | - | - |
 | `tanh` | ported | yes | - | - | - |
-| `tanpi` | not yet ported |  |  |  |  |
+| `tanpi` | ported | yes | yes | yes | - |
 | `tgamma` | not yet ported |  |  |  |  |
 
 </details>
@@ -417,6 +417,29 @@ returns -inf and -DBL_MAX the wrong way round), and flags that differ in
 round-to-nearest too (the next section); `docs/plan_context/pow-upstream-report.md`
 describes each, with a reproducer, MPFR's answer and the line of the C that
 causes it.
+
+`sinpi`, `cospi` and `tanpi` (sin, cos and tan of pi x) come with all four modes
+(`sinpi_with::<R>`, `cospi_with::<R>`, `tanpi_with::<R>`) and with their status
+(`sinpi_status::<R>` and so on). Their reduction is exact (x mod 2 needs no
+Payne-Hanek), so many results are exact: `sinpi` of an integer is a zero with
+the sign of the argument and of `n + 1/2` is +-1, `cospi` of an integer is +-1
+and of `n + 1/2` is +0, `tanpi` of an integer is a zero, of `n + 1/2` an
+infinity (division by zero, not overflow) and of `n + 1/4` is +-1; none of those
+raises inexact, and every other finite argument does. The fast paths decide
+with `decide` (`src/sinpi/mod.rs`): the C's own test in round-to-nearest, and in
+a directed mode `round_pair_scaled`, with a split of the sum into its nearest
+double and its error where that declines. The accurate paths are another matter:
+CORE-MATH's `as_sinpi_refine` and its siblings do their double-double arithmetic
+in the caller's mode, and for the few arguments whose result lies within about
+2^-100 of a double (two of the worst cases of `cospi`) the C's answer depends on
+each operation having been rounded in that mode. So the accurate paths of the
+three functions do each operation in the mode, with the helpers (`add`, `sub`,
+`mul`, `fm`, `div`), which are plain operations in round-to-nearest. The tiny
+subnormal arguments of `sinpi` and `tanpi`, whose products are below the helpers'
+2^-969, are rounded onto the subnormal grid with exact comparisons
+(`round_to_grid`). `tests/mpfr/trigpi.c` is a test-only MPFR program (4.2 or
+later) that rounds the three functions in each mode: the reference for any
+difference between the port and the C.
 
 ## Exception status
 

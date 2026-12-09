@@ -18,6 +18,7 @@ mod atanh;
 mod cbrt;
 mod cos;
 mod cosh;
+mod cospi;
 mod erf;
 mod erfc;
 mod exp;
@@ -35,9 +36,11 @@ mod rounding;
 mod rsqrt;
 mod sin;
 mod sinh;
+mod sinpi;
 mod status;
 mod tan;
 mod tanh;
+mod tanpi;
 
 pub use acos::acos;
 pub use acosh::acosh;
@@ -49,6 +52,7 @@ pub use atanh::atanh;
 pub use cbrt::{cbrt, cbrt_status, cbrt_with};
 pub use cos::cos;
 pub use cosh::cosh;
+pub use cospi::{cospi, cospi_status, cospi_with};
 pub use erf::erf;
 pub use erfc::erfc;
 pub use exp::{exp, exp_status, exp_with};
@@ -65,9 +69,11 @@ pub use rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward
 pub use rsqrt::{rsqrt, rsqrt_status, rsqrt_with};
 pub use sin::{sin, sin_status, sin_with};
 pub use sinh::sinh;
+pub use sinpi::{sinpi, sinpi_status, sinpi_with};
 pub use status::Status;
 pub use tan::tan;
 pub use tanh::tanh;
+pub use tanpi::{tanpi, tanpi_status, tanpi_with};
 
 /// The error of [`try_atan2`] and [`try_pow`] for an input whose correct
 /// rounding the accurate path of CORE-MATH cannot establish, where the C

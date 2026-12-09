@@ -93,6 +93,23 @@ M.kinds = {
       return "(" .. verbatim(node.items[1]) .. ", " .. verbatim(node.items[2]) .. ")"
     end,
   },
+  -- A struct {int; double; double; double} written positionally in the C, as
+  -- a tuple in the C's field order (the integer as written, the doubles as bits).
+  i32_f64x3 = {
+    base = "(i32, f64, f64, f64)",
+    uses = { "use crate::b;" },
+    is_element = function(node) return node.kind == "list" and node.items[1].kind == "num" end,
+    leaf = function(node)
+      assert(node.kind == "list" and #node.items == 4, "a struct {int, double, double, double} was expected")
+      local parts = { verbatim(node.items[1]) }
+      for i = 2, 4 do
+        local item = node.items[i]
+        assert(item.kind == "num", "a number was expected")
+        parts[i] = "b(" .. hex64(clex.double_bits(item.text, item.negative)) .. ")"
+      end
+      return "(" .. table.concat(parts, ", ") .. ")"
+    end,
+  },
   -- The multiple-word numbers of CORE-MATH's dint.h, qint.h and tint.h.
   dint = {
     base = "Dint",

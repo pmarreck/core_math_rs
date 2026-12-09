@@ -34,6 +34,9 @@ macro_rules! for_each_function {
             log1p: One(log1p_with), One(log1p_status);
             rsqrt: One(rsqrt_with), One(rsqrt_status);
             sin: One(sin_with), One(sin_status);
+            sinpi: One(sinpi_with), One(sinpi_status);
+            cospi: One(cospi_with), One(cospi_status);
+            tanpi: One(tanpi_with), One(tanpi_status);
         }
     };
 }

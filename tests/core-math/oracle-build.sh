@@ -41,6 +41,9 @@ export CORE_MATH_MPFR_ATAN2=$work/mpfr/atan2
 # (tests/oracle/adjudicate.rs): the result and the exception flags in each rounding mode.
 cc -O2 -Wall -Wextra -Werror -o "$work/mpfr/pow" tests/mpfr/pow.c -lmpfr -lgmp
 export CORE_MATH_ADJUDICATOR_POW=$work/mpfr/pow
+# The test-only MPFR program for sinpi, cospi and tanpi (tests/mpfr/trigpi.c): built here so that it keeps
+# compiling; it is the reference for any difference between those ports and the C.
+cc -O2 -Wall -Wextra -Werror -o "$work/mpfr/trigpi" tests/mpfr/trigpi.c -lmpfr -lgmp
 # A second oracle whose C prints on standard output and error in every way and
 # gives up on one argument (tests/oracle/chatty.c): the results must be the same.
 mkdir "$work/chatty"

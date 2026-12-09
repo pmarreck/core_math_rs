@@ -155,6 +155,7 @@ mod databases;
 mod exp_family;
 mod pow_cases;
 mod trig;
+mod trigpi;
 
 pub use algebraic::{cbrt_extra, log1p_extra};
 pub use databases::{
@@ -164,3 +165,4 @@ pub use databases::{
 pub use exp_family::{exp2_extra, exp10_extra, expm1_extra};
 pub use pow_cases::pow_extra;
 pub use trig::{tan_extra, trig_extra};
+pub use trigpi::trigpi_extra;

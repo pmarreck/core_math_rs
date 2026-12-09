@@ -1,0 +1,119 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I Z U X
+#! never O
+#! min_random 10000000
+#! min_rows 50
+#
+# The exception flags of tanpi that IEEE 754-2019 requires, written by hand
+# from the standard and from tanpi's mathematics, not taken from CORE-MATH's C
+# or from this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - tanPi(x) = tan(pi x), of period 1. It is exact at the multiples of 1/4:
+#    a zero for an integer (IEEE 754-2019, 9.2.1: tanPi(+-0) = +-0 and
+#    tanPi of the other integers is a zero), +-1 for an odd multiple of 1/4
+#    (tan(pi/4) = 1, tan(3 pi/4) = -1). Those raise nothing, in every mode.
+#    Every double of magnitude 2^52 and up is an integer, every one of 2^50
+#    and up a multiple of 1/4.
+#  - At an odd multiple of 1/2 the tangent is infinite, from finite arguments:
+#    the result is an infinity and the exception is division by zero (IEEE
+#    754-2019, 9.2.1 and 7.3), and not overflow, in every mode.
+#  - For every other finite x, pi x is irrational and tan(pi x) is
+#    transcendental (Lindemann-Weierstrass, with Niven's theorem for the
+#    rational multiples of pi), so the result is not a double: inexact, in
+#    every mode.
+#  - tanpi(+-inf) has no value: invalid, and a NaN. A quiet NaN argument gives
+#    a quiet NaN silently; a signaling NaN is invalid. tanpi never overflows:
+#    next to a half-integer the result is at most about 1 / (pi 2^-53).
+#  - For a nonzero x with |x| < 2^-53, tanpi(x) = pi x (1 + (pi x)^2/3 + ...)
+#    is just above pi x, which is never a double, so the result is inexact.
+#  - Underflow is signaled when the result rounded to 53 bits with an
+#    unbounded exponent range is below 2^-1022 and inexact (IEEE 754-2019,
+#    7.5; tininess after rounding, the x86-64 convention). In units of the
+#    least subnormal 2^-1074, 2^-1022 is 2^52 and pi x is pi times the integer
+#    of x. 2^52 / pi = 1433540284805664.66..., so for the integer 1433540284805664
+#    (the bits 0x000517cc1b727220) the result is 2^52 - 2.08 units and so tiny
+#    in every mode, and for the next integer it is 2^52 + 1.06 units, at least
+#    2^-1022 in every mode: no underflow. Every smaller subnormal is tiny; a
+#    subnormal above them, or a normal x, has a result of 2^-1022 or more.
+#
+# Special values.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  I   I   I   I
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+# Integers: a zero.
+one                  0x3ff0000000000000  -   -   -   -
+minus-one            0xbff0000000000000  -   -   -   -
+two                  0x4000000000000000  -   -   -   -
+two-pow-46           0x42d0000000000000  -   -   -   -
+two-pow-52           0x4330000000000000  -   -   -   -
+two-pow-52-plus-one  0x4330000000000001  -   -   -   -
+two-pow-53           0x4340000000000000  -   -   -   -
+largest-double       0x7fefffffffffffff  -   -   -   -
+minus-largest-double 0xffefffffffffffff  -   -   -   -
+# Odd multiples of 1/2: an infinity, division by zero.
+half                 0x3fe0000000000000  Z   Z   Z   Z
+minus-half           0xbfe0000000000000  Z   Z   Z   Z
+three-halves         0x3ff8000000000000  Z   Z   Z   Z
+five-halves          0x4004000000000000  Z   Z   Z   Z
+two-pow-45-plus-half 0x42c0000000000040  Z   Z   Z   Z
+two-pow-49-plus-half 0x4300000000000004  Z   Z   Z   Z
+two-pow-51-plus-half 0x4320000000000001  Z   Z   Z   Z
+# Odd multiples of 1/4: +-1, exact.
+quarter              0x3fd0000000000000  -   -   -   -
+minus-quarter        0xbfd0000000000000  -   -   -   -
+three-quarters       0x3fe8000000000000  -   -   -   -
+five-quarters        0x3ff4000000000000  -   -   -   -
+two-pow-46-plus-quarter 0x42d0000000000010 - -   -   -
+two-pow-49-plus-quarter 0x4300000000000002 - -   -   -
+two-pow-49-plus-three-quarters 0x4300000000000006 - - - -
+# Inexact results.
+one-tenth            0x3fb999999999999a  X   X   X   X
+one-third            0x3fd5555555555555  X   X   X   X
+above-quarter        0x3fd0000000000001  X   X   X   X
+below-quarter        0x3fcfffffffffffff  X   X   X   X
+above-half           0x3fe0000000000001  X   X   X   X
+below-half           0x3fdfffffffffffff  X   X   X   X
+minus-below-half     0xbfdfffffffffffff  X   X   X   X
+above-one            0x3ff0000000000001  X   X   X   X
+below-one            0x3fefffffffffffff  X   X   X   X
+two-pow-49-plus-eighth 0x4300000000000001 X  X   X   X
+two-pow-46-plus-ulp  0x42d0000000000001  X   X   X   X
+two-pow-46-plus-eighth 0x42d0000000000008  X   X   X   X
+below-two-pow-46     0x42cfffffffffffff  X   X   X   X
+two-pow-minus-12     0x3f30000000000000  X   X   X   X
+below-two-pow-minus-12 0x3f2fffffffffffff X X   X   X
+two-pow-minus-53     0x3ca0000000000000  X   X   X   X
+below-two-pow-minus-53 0x3c9fffffffffffff X X   X   X
+two-pow-minus-100    0x39b0000000000000  X   X   X   X
+two-pow-minus-916    0x06b0000000000000  X   X   X   X
+below-two-pow-minus-916 0x06afffffffffffff X X X X
+# Underflow: every subnormal up to the integer 1433540284805664 (see above), and no other.
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+quarter-subnormal    0x0004000000000000  UX  UX  UX  UX
+minus-quarter-subnormal 0x8004000000000000 UX UX UX UX
+last-tiny            0x000517cc1b727220  UX  UX  UX  UX
+first-not-tiny       0x000517cc1b727221  X   X   X   X
+mid-subnormal        0x0008000000000000  X   X   X   X
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   X   X   X

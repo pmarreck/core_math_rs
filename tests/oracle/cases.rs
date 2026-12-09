@@ -5,16 +5,17 @@ use super::extras::{
     acos_extra, acosh_extra, asin_extra, asinh_extra, atan2_extra, atanh_extra, cbrt_extra,
     cosh_extra, erf_extra, erfc_extra, exp_range, exp2_extra, exp10_extra, expm1_extra,
     log1p_extra, log10_extra, near_one, none, pow_extra, sinh_extra, tan_extra, tanh_extra,
-    trig_extra,
+    trig_extra, trigpi_extra,
 };
 use super::{Case, Port};
 use core_math_rs::{
-    acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, erf, erfc, exp, exp2, exp10,
-    expm1, log, log1p, log2, log10, pow, rsqrt, sin, sinh, tan, tanh, try_atan2, try_pow,
+    acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, cospi, erf, erfc, exp, exp2,
+    exp10, expm1, log, log1p, log2, log10, pow, rsqrt, sin, sinh, sinpi, tan, tanh, tanpi,
+    try_atan2, try_pow,
 };
 use std::f64::consts::PI;
 
-pub const CASES: [Case; 26] = [
+pub const CASES: [Case; 29] = [
     Case {
         name: "atan",
         port: Port::One(atan),
@@ -482,6 +483,58 @@ pub const CASES: [Case; 26] = [
         exponents: (0x380, 0x440),
         interval: (-1.0, 8.0),
         extra: log1p_extra,
+    },
+    Case {
+        name: "sinpi",
+        port: Port::One(sinpi),
+        // 2^-54 (the tiny range), 2^-960 (its scaled range), 0x1.2p-5 (the small accurate path), 2^41
+        // (where the reduction leaves no integer part) and 2^52 (where every argument is an integer), sinpi.c.
+        thresholds: &[
+            0x3c90_0000_0000_0000,
+            0x03f0_0000_0000_0000,
+            0x3fa2_0000_0000_0000,
+            0x4280_0000_0000_0000,
+            0x4330_0000_0000_0000,
+        ],
+        positive: false,
+        exponents: (0x3b0, 0x436),
+        interval: (-4.0, 4.0),
+        extra: trigpi_extra,
+    },
+    Case {
+        name: "cospi",
+        port: Port::One(cospi),
+        // 2^-12 (the small range), the cutoff below which cospi rounds to 1 - 2^-55, 2^41 (where the reduction
+        // leaves no integer part), 2^52 (where every argument is an integer) and 2^53, cospi.c.
+        thresholds: &[
+            0x3f30_0000_0000_0000,
+            0x3e2c_cf64_29be_6621,
+            0x4280_0000_0000_0000,
+            0x4330_0000_0000_0000,
+            0x4340_0000_0000_0000,
+        ],
+        positive: false,
+        exponents: (0x3b0, 0x436),
+        interval: (-4.0, 4.0),
+        extra: trigpi_extra,
+    },
+    Case {
+        name: "tanpi",
+        port: Port::One(tanpi),
+        // 2^-916 and 2^-53 (the scaled and the tiny ranges), 2^-12 (the small range), 2^46 (where the reduction
+        // leaves no integer part), 2^50 and 2^53 (where every argument is a multiple of 1/4, and an integer), tanpi.c.
+        thresholds: &[
+            0x06b0_0000_0000_0000,
+            0x3ca0_0000_0000_0000,
+            0x3f30_0000_0000_0000,
+            0x42d0_0000_0000_0000,
+            0x4310_0000_0000_0000,
+            0x4340_0000_0000_0000,
+        ],
+        positive: false,
+        exponents: (0x3b0, 0x436),
+        interval: (-4.0, 4.0),
+        extra: trigpi_extra,
     },
 ];
 
