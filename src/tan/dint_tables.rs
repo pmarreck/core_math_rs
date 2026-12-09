@@ -38,6 +38,7 @@ pub(super) const ONE: Dint = d(0x8000000000000000, 0x0, 1, 0x0);
 pub(super) const MAGIC: Dint = d(0x8000000000000000, 0x0, -10, 0x0);
 
 /// `Tinv[i] = floor(2^127/(2^63+i*2^55+2^55-1))`.
+// BEGIN GENERATED TINV from tan/tan.c Tinv (tools/tables)
 pub(super) const TINV: [u64; 256] = [
     0xff00ff00ff00ff02,
     0xfe03f80fe03f80ff,
@@ -296,3 +297,4 @@ pub(super) const TINV: [u64; 256] = [
     0x8040201008040201,
     0x8000000000000000,
 ];
+// END GENERATED TINV

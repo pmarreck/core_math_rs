@@ -129,12 +129,14 @@ pub fn tanh(x: f64) -> f64 {
     let i0 = ((jt >> 33) & 0x3f) as usize;
     let ie = ((jt << 13) as i64) >> 52;
     let sp = f64::from_bits(((1023 + ie) as u64) << 52);
+    // BEGIN GENERATED CH from tanh/tanh.c ch (tools/tables)
     const CH: [f64; 4] = [
         b(0x4000000000000000),
         b(0x4000000000000000),
         b(0x3ff55555557e54ff),
         b(0x3fe55555553a12f4),
     ];
+    // END GENERATED CH
     let t0h = T0[i0][1];
     let t1h = T1[i1][1];
     let mut th = t0h * t1h;
@@ -152,16 +154,18 @@ pub fn tanh(x: f64) -> f64 {
                 // and rounding towards zero.
                 return fma(x, -b(0x3c80000000000000), x);
             } // endif |x| <= 0x1.d12ed0af1a27fp-27
+            // BEGIN GENERATED C from tanh/tanh.c c (tools/tables)
             const C: [f64; 8] = [
-                -b(0x3fd5555555555555),
+                b(0xbfd5555555555555),
                 b(0x3fc1111111110f33),
-                -b(0x3faba1ba1b9b8ea6),
+                b(0xbfaba1ba1b9b8ea6),
                 b(0x3f9664f4838e0a43),
-                -b(0x3f8226e17d1bc09b),
+                b(0xbf8226e17d1bc09b),
                 b(0x3f6d6c64dfba2565),
-                -b(0x3f57bdd094d327af),
+                b(0xbf57bdd094d327af),
                 b(0x3f41535ad0c31d0e),
             ];
+            // END GENERATED C
             let x2 = x * x;
             let x3 = x2 * x;
             let x4 = x2 * x2;

@@ -411,7 +411,9 @@ pub(super) fn tint_tod(a: &Tint, err: u64) -> Result<f64, f64> {
     } else {
         0.75 // round away
     };
-    const S: [f64; 2] = [1.0, -1.0];
+    // BEGIN GENERATED S from atan2/tint.h S (tools/tables)
+    const S: [f64; 2] = [b(0x3ff0000000000000), b(0xbff0000000000000)];
+    // END GENERATED S
     let s = S[a.sgn as usize];
     h = fma(l, s, s * h);
     h *= b(0x3cb0000000000000);

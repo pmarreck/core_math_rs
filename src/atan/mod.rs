@@ -94,12 +94,14 @@ pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 
 /// The correctly rounded arctangent of `x` (`cr_atan` of CORE-MATH).
 pub fn atan(x: f64) -> f64 {
+    // BEGIN GENERATED CH from atan/atan.c ch (tools/tables)
     const CH: [f64; 4] = [
         b(0x3ff0000000000000),
         b(0xbfd555555555552b),
         b(0x3fc9999999069c20),
         b(0xbfc248d2c8444ac6),
     ];
+    // END GENERATED CH
     let t = x.to_bits();
     // `at` encodes |x|.
     let at = t & (!0u64 >> 1);
@@ -111,12 +113,14 @@ pub fn atan(x: f64) -> f64 {
             // atan(+/-0) = +/-0
             return x;
         }
+        // BEGIN GENERATED CH2 from atan/atan.c ch2 (tools/tables)
         const CH2: [f64; 4] = [
             b(0xbfd5555555555555),
             b(0x3fc99999999998c1),
             b(0xbfc249249176aec0),
             b(0x3fbc711fd121ae80),
         ];
+        // END GENERATED CH2
         if at < 0x3e40000000000000 {
             // |x| < 0x1p-27
             return fma(b(0xbc90000000000000), x, x);

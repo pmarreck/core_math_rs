@@ -32,6 +32,7 @@ use crate::b;
 
 /// The 65 abscissas of the table: 0, 2^-6, 2^-5, and the multiples of 2^-3,
 /// 2^-4 and so on, up to 1.
+// BEGIN GENERATED T2 from atan2/atan2.c T2 (tools/tables)
 pub(super) const T2: [f64; 65] = [
     b(0x0000000000000000),
     b(0x3f90000000000000),
@@ -99,8 +100,10 @@ pub(super) const T2: [f64; 65] = [
     b(0x3fef800000000000),
     b(0x3ff0000000000000),
 ];
+// END GENERATED T2
 
 /// For each abscissa, atan of it as a double-double (low part first).
+// BEGIN GENERATED F2 from atan2/atan2.c f2 (tools/tables)
 pub(super) const F2: [[f64; 2]; 65] = [
     [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0xbca95220c39d4dff), b(0x3f8fff555bbb7300)],
@@ -168,15 +171,18 @@ pub(super) const F2: [[f64; 2]; 65] = [
     [b(0x3cac27cfaa9f7a14), b(0x3fe8e17aa99cc05c)],
     [b(0x3c81a62633145c07), b(0x3fe921fb54442d18)],
 ];
+// END GENERATED F2
 
 /// The multiples of pi/2 and pi (high and low part), by octant.
+// BEGIN GENERATED O from atan2/atan2.c O (tools/tables)
 pub(super) const O: [[f64; 2]; 8] = [
-    [0.0, 0.0],
+    [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0x3ff921fb54442d18), b(0x3c91a62633145c07)],
-    [0.0, 0.0],
+    [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0xbff921fb54442d18), b(0xbc91a62633145c07)],
     [b(0x400921fb54442d18), b(0x3ca1a62633145c07)],
     [b(0x3ff921fb54442d18), b(0x3c91a62633145c07)],
     [b(0xc00921fb54442d18), b(0xbca1a62633145c07)],
     [b(0xbff921fb54442d18), b(0xbc91a62633145c07)],
 ];
+// END GENERATED O

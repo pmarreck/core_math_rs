@@ -71,7 +71,9 @@ const PIH: f64 = b(0xbf2921fb54442d18);
 const PIL: f64 = b(0xbbc1a62633145c07);
 
 /// `Sgn` of the C: the sign of the result for its sign bit.
-const SGN: [f64; 2] = [1.0, -1.0];
+// BEGIN GENERATED SGN from sin/sin.c Sgn (tools/tables)
+const SGN: [f64; 2] = [b(0x3ff0000000000000), b(0xbff0000000000000)];
+// END GENERATED SGN
 
 /// `reduce_large` of CORE-MATH, for x >= 2^31: `k` and `r` such that
 /// x/(2pi) mod 1 = k/2^15 + r + s with 0 <= r < 2^-15 and 0 <= s < 2^-67.988.

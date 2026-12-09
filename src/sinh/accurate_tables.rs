@@ -33,6 +33,7 @@ use crate::b;
 /// The arguments for which the accurate path of `cr_sinh` cannot decide the
 /// rounding, in increasing order, with sinh(x) as a sum of two doubles
 /// (x, high part, low part).
+// BEGIN GENERATED DB from sinh/sinh.c db (tools/tables)
 pub(super) const DB: [[f64; 3]; 51] = [
     [
         b(0x3fd364303e1ad8f6),
@@ -290,3 +291,4 @@ pub(super) const DB: [[f64; 3]; 51] = [
         b(0xf4f2d00000000000),
     ],
 ];
+// END GENERATED DB

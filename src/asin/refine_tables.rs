@@ -32,6 +32,7 @@ use crate::b;
 
 /// sin(pi/64*j) in the double-double format (smallest term first); the same
 /// table as in acos.c.
+// BEGIN GENERATED S from asin/asin.c s (tools/tables)
 pub(super) const S: [[f64; 2]; 33] = [
     [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0xbc2912bd0d569a90), b(0x3fa91f65f10dd814)],
@@ -67,10 +68,12 @@ pub(super) const S: [[f64; 2]; 33] = [
     [b(0xbc6c57bc2e24aa15), b(0x3feff621e3796d7e)],
     [b(0x0000000000000000), b(0x3ff0000000000000)],
 ];
+// END GENERATED S
 
 /// The 64-bit encoding of |x| for the exceptional cases, sorted by increasing
 /// first values (those marked with * in the C are required only without FMA
 /// contraction).
+// BEGIN GENERATED DB from asin/asin.c db (tools/tables)
 pub(super) const DB: [[f64; 3]; 29] = [
     [
         b(0x3e57137449123ef6),
@@ -218,3 +221,4 @@ pub(super) const DB: [[f64; 3]; 29] = [
         b(0x38716376667a73f3),
     ],
 ];
+// END GENERATED DB

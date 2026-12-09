@@ -31,6 +31,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED EXCEPTIONS_NEGATIVE from erfc/erfc.c exceptions (tools/tables)
 pub(super) const EXCEPTIONS_NEGATIVE: [[f64; 3]; 17] = [
     [
         b(0xbc9c5bf891b4ef6b),
@@ -118,3 +119,4 @@ pub(super) const EXCEPTIONS_NEGATIVE: [[f64; 3]; 17] = [
         b(0x3c9ffffffffffffe),
     ],
 ];
+// END GENERATED EXCEPTIONS_NEGATIVE

@@ -35,28 +35,32 @@ use crate::fma::fma;
 
 /// `as_atanh_zero` of CORE-MATH: atanh(x) for |x| < 1/4.
 pub(super) fn as_atanh_zero(x: f64) -> f64 {
+    // BEGIN GENERATED CH from atanh/atanh.c ch (tools/tables)
     const CH: [[f64; 2]; 13] = [
         [b(0x3fd5555555555555), b(0x3c75555555555555)], // degree 3
-        [b(0x3fc999999999999a), -b(0x3c6999999999611c)], // degree 5
+        [b(0x3fc999999999999a), b(0xbc6999999999611c)], // degree 5
         [b(0x3fc2492492492492), b(0x3c62492490f76b25)], // degree 7
         [b(0x3fbc71c71c71c71c), b(0x3c5c71cd5c38a112)], // degree 9
-        [b(0x3fb745d1745d1746), -b(0x3c47556c4165f4ca)], // degree 11
-        [b(0x3fb3b13b13b13b14), -b(0x3c4b893c3b36052e)], // degree 13
+        [b(0x3fb745d1745d1746), b(0xbc47556c4165f4ca)], // degree 11
+        [b(0x3fb3b13b13b13b14), b(0xbc4b893c3b36052e)], // degree 13
         [b(0x3fb1111111111105), b(0x3c44e1afd723ed1f)], // degree 15
-        [b(0x3fae1e1e1e1e2678), -b(0x3c4f86ea96fb1435)], // degree 17
+        [b(0x3fae1e1e1e1e2678), b(0xbc4f86ea96fb1435)], // degree 17
         [b(0x3faaf286bc9f90cc), b(0x3c31e51a6e54fde9)], // degree 19
-        [b(0x3fa8618618c779b6), -b(0x3c2ab913de95c3bf)], // degree 21
+        [b(0x3fa8618618c779b6), b(0xbc2ab913de95c3bf)], // degree 21
         [b(0x3fa642c84aa383eb), b(0x3c4632e747641b12)], // degree 23
-        [b(0x3fa47ae2d205013c), -b(0x3c30c9617e7bcff2)], // degree 25
-        [b(0x3fa2f664d60473f9), b(0x3c23adb3e2b7f35e)], // degree 27
+        [b(0x3fa47ae2d205013c), b(0xbc30c9617e7bcff2)], // degree 25
+        [b(0x3fa2f664d60473f9), b(0x3c23adb3e2b7f35e)],
     ];
+    // END GENERATED CH
+    // BEGIN GENERATED CL from atanh/atanh.c cl (tools/tables)
     const CL: [f64; 5] = [
         b(0x3fa1a9a91fd692af), // degree 29
         b(0x3fa06dfbb35e7f44), // degree 31
         b(0x3fa037bed4d7588f), // degree 33
         b(0x3f95aca6d6d720d6), // degree 35
-        b(0x3fa99ea5700d53a5), // degree 37
+        b(0x3fa99ea5700d53a5),
     ];
+    // END GENERATED CL
 
     let x2 = x * x;
     let x2l = fma(x, x, -x2);
@@ -112,16 +116,20 @@ fn as_atanh_database(x: f64, mut f: f64) -> f64 {
 /// `as_atanh_refine` of CORE-MATH: the accurate path, from the quotient
 /// `zh + zl` of (1+|x|)/(1-|x|) and an approximation `a` of its logarithm.
 pub(super) fn as_atanh_refine(x: f64, zh: f64, zl: f64, a: f64) -> f64 {
+    // BEGIN GENERATED CH#2 from atanh/atanh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0x3fe0000000000000), b(0x39024b67ee516e3b)],
-        [-b(0x3fd0000000000000), -b(0x391932ce43199a8d)],
+        [b(0xbfd0000000000000), b(0xb91932ce43199a8d)],
         [b(0x3fc5555555555555), b(0x3c655540c15cf91f)],
     ];
+    // END GENERATED CH#2
+    // BEGIN GENERATED CL#2 from atanh/atanh.c cl (tools/tables)
     const CL: [f64; 3] = [
-        -b(0x3fc0000000000000),
+        b(0xbfc0000000000000),
         b(0x3fb9999999a0754f),
-        -b(0x3fb55555555c3157),
+        b(0xbfb55555555c3157),
     ];
+    // END GENERATED CL#2
     let zbits = zh.to_bits();
     let ex = (zbits >> 52) as i32;
     let e = ex - 0x3ff;

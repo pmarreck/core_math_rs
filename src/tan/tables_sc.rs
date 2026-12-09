@@ -35,5 +35,7 @@ use super::tables_sc_4::SC_4;
 use crate::join;
 
 /// The table, joined from its parts at compile time (a missing or extra row fails the build).
+// BEGIN GENERATED SC from tan/tan.c SC (tools/tables)
 pub(super) const SC: [[f64; 3]; 256] =
     join(&[&SC_1 as &[_], &SC_2 as &[_], &SC_3 as &[_], &SC_4 as &[_]]);
+// END GENERATED SC

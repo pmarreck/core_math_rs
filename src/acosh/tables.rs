@@ -33,6 +33,7 @@ use crate::b;
 
 /// The coefficients (`c0` and `c1` of the C's struct, in that order) of the
 /// linear approximation of the reciprocal that selects `j`.
+// BEGIN GENERATED B from acosh/acosh.c B (tools/tables)
 pub(super) const B: [(u16, i16); 32] = [
     (301, 27565),
     (7189, 24786),
@@ -67,8 +68,10 @@ pub(super) const B: [(u16, i16); 32] = [
     (9022, -17126),
     (4740, -17889),
 ];
+// END GENERATED B
 
 /// The first reduction factors: multiples of 2^-5 times 0.5 and so on.
+// BEGIN GENERATED R1 from acosh/acosh.c r1 (tools/tables)
 pub(super) const R1: [f64; 33] = [
     b(0x3ff0000000000000),
     b(0x3fef507600000000),
@@ -104,8 +107,10 @@ pub(super) const R1: [f64; 33] = [
     b(0x3fe059b000000000),
     b(0x3fe0000000000000),
 ];
+// END GENERATED R1
 
 /// The second reduction factors.
+// BEGIN GENERATED R2 from acosh/acosh.c r2 (tools/tables)
 pub(super) const R2: [f64; 33] = [
     b(0x3ff0000000000000),
     b(0x3feffa7400000000),
@@ -141,9 +146,11 @@ pub(super) const R2: [f64; 33] = [
     b(0x3fef55e400000000),
     b(0x3fef507600000000),
 ];
+// END GENERATED R2
 
 /// Logarithms of the first reduction factors, as a double-double (low part
 /// first, as in the C).
+// BEGIN GENERATED L1 from acosh/acosh.c l1 (tools/tables)
 pub(super) const L1: [[f64; 2]; 33] = [
     [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0xbd1269e2038315b3), b(0x3f962e4eacd40000)],
@@ -179,9 +186,11 @@ pub(super) const L1: [[f64; 2]; 33] = [
     [b(0x3d315ede4d803b18), b(0x3fe57cd28421a800)],
     [b(0x3d2ef35793c76730), b(0x3fe62e42fefa3800)],
 ];
+// END GENERATED L1
 
 /// Logarithms of the second reduction factors, as a double-double (low part
 /// first, as in the C).
+// BEGIN GENERATED L2 from acosh/acosh.c l2 (tools/tables)
 pub(super) const L2: [[f64; 2]; 33] = [
     [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0x3d35abdac3638e99), b(0x3f4631ec81e00000)],
@@ -217,3 +226,4 @@ pub(super) const L2: [[f64; 2]; 33] = [
     [b(0x3ce2f32b5d18eefb), b(0x3f957cd011870000)],
     [b(0xbd1269e2038315b3), b(0x3f962e4eacd40000)],
 ];
+// END GENERATED L2

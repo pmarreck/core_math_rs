@@ -36,11 +36,13 @@ use crate::fma::fma;
 /// `as_exp_accurate` of CORE-MATH: exp(x) as a double-double, where x = t*log(2)/2^12 + dx
 /// and `th + tl` is the caller's approximation of 2^(t/2^12).
 pub(super) fn as_exp_accurate(x: f64, t: f64, th: f64, tl: f64) -> (f64, f64) {
+    // BEGIN GENERATED CH from cosh/cosh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0x3ff0000000000000), b(0x3a16c16bd194535d)],
-        [b(0x3fe0000000000000), -b(0x3a28259d904fd34f)],
+        [b(0x3fe0000000000000), b(0xba28259d904fd34f)],
         [b(0x3fc5555555555555), b(0x3c653e93e9f26e62)],
     ];
+    // END GENERATED CH
     const L2H: f64 = b(0x3f262e42ff000000);
     const L2L: f64 = b(0x3d0718432a1b0e26);
     const L2LL: f64 = b(0x3999ff0342542fc3);
@@ -66,18 +68,22 @@ pub(super) fn as_exp_accurate(x: f64, t: f64, th: f64, tl: f64) -> (f64, f64) {
 
 /// `as_cosh_zero` of CORE-MATH: cosh(x) for |x| < 1/8.
 pub(super) fn as_cosh_zero(x: f64) -> f64 {
+    // BEGIN GENERATED CH#2 from cosh/cosh.c ch (tools/tables)
     const CH: [[f64; 2]; 4] = [
-        [b(0x3fe0000000000000), -b(0x390c7e8db669f624)], // degree 2
-        [b(0x3fa5555555555555), b(0x3c45555555556135)],  // degree 4
-        [b(0x3f56c16c16c16c17), -b(0x3bef49f4a6e838f2)], // degree 6
-        [b(0x3efa01a01a01a01a), b(0x3b3a4ffbe15316aa)],  // degree 8
+        [b(0x3fe0000000000000), b(0xb90c7e8db669f624)], // degree 2
+        [b(0x3fa5555555555555), b(0x3c45555555556135)], // degree 4
+        [b(0x3f56c16c16c16c17), b(0xbbef49f4a6e838f2)], // degree 6
+        [b(0x3efa01a01a01a01a), b(0x3b3a4ffbe15316aa)],
     ];
+    // END GENERATED CH#2
+    // BEGIN GENERATED CL from cosh/cosh.c cl (tools/tables)
     const CL: [f64; 4] = [
         b(0x3e927e4fb7789f5c), // degree 10
         b(0x3e21eed8eff9089c), // degree 12
         b(0x3da939749ce13dad), // degree 14
-        b(0x3d2ae9891efb6691), // degree 16
+        b(0x3d2ae9891efb6691),
     ];
+    // END GENERATED CL
     let x2 = x * x;
     let x2l = fma(x, x, -x2);
     let mut y2 = x2 * (CL[0] + x2 * (CL[1] + x2 * (CL[2] + x2 * CL[3])));

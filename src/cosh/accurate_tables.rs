@@ -33,6 +33,7 @@ use crate::b;
 /// The arguments for which the accurate path of `cr_cosh` cannot decide the
 /// rounding, in increasing order, with cosh(x) as a sum of two doubles
 /// (x, high part, low part).
+// BEGIN GENERATED DB from cosh/cosh.c db (tools/tables)
 pub(super) const DB: [[f64; 3]; 21] = [
     [
         b(0x3fb9a5e3cbe1985e),
@@ -140,3 +141,4 @@ pub(super) const DB: [[f64; 3]; 21] = [
         b(0xe370000000000000),
     ],
 ];
+// END GENERATED DB

@@ -32,6 +32,7 @@ use crate::b;
 
 /// The logarithms of the four levels of reduction factors, as sums of three
 /// doubles.
+// BEGIN GENERATED LL from asinh/asinh.c LL (tools/tables)
 pub(super) const LL: [[[f64; 3]; 17]; 4] = [
     [
         [
@@ -382,3 +383,4 @@ pub(super) const LL: [[[f64; 3]; 17]; 4] = [
         ],
     ],
 ];
+// END GENERATED LL

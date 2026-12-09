@@ -32,6 +32,7 @@ use super::tint::Tint;
 
 /// The numerator of the rational approximation of atan(z) on [0,1]: the
 /// polynomial P(z) of z*P(z)/Q(z).
+// BEGIN GENERATED P from atan2/atan2.c P (tools/tables)
 pub(super) const P: [Tint; 30] = [
     Tint::new(
         0x82703f8b53112eca,
@@ -244,8 +245,10 @@ pub(super) const P: [Tint; 30] = [
         1,
     ),
 ];
+// END GENERATED P
 
 /// The denominator Q(z) of the rational approximation of atan(z) on [0,1].
+// BEGIN GENERATED Q from atan2/atan2.c Q (tools/tables)
 pub(super) const Q: [Tint; 30] = [
     Tint::new(
         0x82703f8b53112eca,
@@ -452,3 +455,4 @@ pub(super) const Q: [Tint; 30] = [
         0,
     ),
 ];
+// END GENERATED Q

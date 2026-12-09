@@ -33,6 +33,7 @@ use crate::b;
 /// This table contains 129 entries; the last, for j = 128 (pi/2), is {0, 0}.
 /// `A[j][0]` approximates tan(pi/256*j)
 /// `A[j][1]` approximates atan(`A[j][0]`) - pi/256*j
+// BEGIN GENERATED A from atan/atan.c A (tools/tables)
 pub(super) const A: [[f64; 2]; 129] = [
     [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0x3f89224e047e368e), b(0x3c1a3ca6c727c59d)],
@@ -162,11 +163,13 @@ pub(super) const A: [[f64; 2]; 129] = [
     [b(0x403b267195b1ffae), b(0xbbfad44b44b92653)],
     [b(0x40445e2455e4aaa7), b(0xbc3296d577b5e21d)],
     [b(0x40545eed6854ce99), b(0x3c02db53886013ca)],
-    [0.0, 0.0],
+    [b(0x0000000000000000), b(0x0000000000000000)],
 ];
+// END GENERATED A
 
 /// `C` is an array with coefficients of a crude piecewise quadratic
 /// approximation of atan for a range reduction purpose (to determine index j)
+// BEGIN GENERATED C from atan/atan.c c (tools/tables)
 pub(super) const C: [[u16; 3]; 31] = [
     [419, 81, 0],
     [500, 81, 0],
@@ -200,3 +203,4 @@ pub(super) const C: [[u16; 3]; 31] = [
     [65358, 139, 31],
     [65467, 151, 44],
 ];
+// END GENERATED C

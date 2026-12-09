@@ -40,11 +40,13 @@ use crate::fma::fma;
 /// `as_exp_accurate` of CORE-MATH: exp(x) as a double-double, where x = t*log(2)/2^12 + dx
 /// and `th + tl` is the caller's approximation of 2^(t/2^12).
 pub(super) fn as_exp_accurate(x: f64, t: f64, th: f64, tl: f64) -> (f64, f64) {
+    // BEGIN GENERATED CH from tanh/tanh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0x3ff0000000000000), b(0x3a16c16bd194535d)],
-        [b(0x3fe0000000000000), -b(0x3a28259d904fd34f)],
+        [b(0x3fe0000000000000), b(0xba28259d904fd34f)],
         [b(0x3fc5555555555555), b(0x3c653e93e9f26e62)],
     ];
+    // END GENERATED CH
     const L2H: f64 = b(0x3f262e42ff000000);
     const L2L: f64 = b(0x3d0718432a1b0e26);
     const L2LL: f64 = b(0x3999ff0342542fc3);
@@ -70,24 +72,28 @@ pub(super) fn as_exp_accurate(x: f64, t: f64, th: f64, tl: f64) -> (f64, f64) {
 
 /// `as_tanh_zero` of CORE-MATH: tanh(x) for |x| < 1/4.
 pub(super) fn as_tanh_zero(x: f64) -> f64 {
+    // BEGIN GENERATED CH#2 from tanh/tanh.c ch (tools/tables)
     const CH: [[f64; 2]; 9] = [
-        [-b(0x3fd5555555555555), -b(0x3c75555555554cc4)],
+        [b(0xbfd5555555555555), b(0xbc75555555554cc4)],
         [b(0x3fc1111111111111), b(0x3c4111110f8c0178)],
-        [-b(0x3faba1ba1ba1ba1c), b(0x3c47917c1d676ff5)],
-        [b(0x3f9664f4882c10fa), -b(0x3c09d5cb27c0af28)],
-        [-b(0x3f8226e355e6c23c), -b(0x3c2c9674586913f3)],
-        [b(0x3f6d6d3d0e157db3), -b(0x3be71376fa06ce94)],
-        [-b(0x3f57da36452b5e46), -b(0x3beaba8d51bd9c00)],
-        [b(0x3f43558247faa32d), -b(0x3bee0cfb423aedfd)],
-        [-b(0x3f2f57d76ea30928), -b(0x3bcc30601213cae9)],
+        [b(0xbfaba1ba1ba1ba1c), b(0x3c47917c1d676ff5)],
+        [b(0x3f9664f4882c10fa), b(0xbc09d5cb27c0af28)],
+        [b(0xbf8226e355e6c23c), b(0xbc2c9674586913f3)],
+        [b(0x3f6d6d3d0e157db3), b(0xbbe71376fa06ce94)],
+        [b(0xbf57da36452b5e46), b(0xbbeaba8d51bd9c00)],
+        [b(0x3f43558247faa32d), b(0xbbee0cfb423aedfd)],
+        [b(0xbf2f57d76ea30928), b(0xbbcc30601213cae9)],
     ];
+    // END GENERATED CH#2
+    // BEGIN GENERATED CL from tanh/tanh.c cl (tools/tables)
     const CL: [f64; 5] = [
         b(0x3f1967e0a63ca836),
-        -b(0x3f0497b99d2a77d1),
+        b(0xbf0497b99d2a77d1),
         b(0x3ef0ae346258cbde),
-        -b(0x3edaade68fb2f076),
+        b(0xbedaade68fb2f076),
         b(0x3ec22e609bf8671f),
     ];
+    // END GENERATED CL
     let x2 = x * x;
     let x2l = fma(x, x, -x2);
     let mut y2 = x2 * (CL[0] + x2 * (CL[1] + x2 * (CL[2] + x2 * (CL[3] + x2 * CL[4]))));

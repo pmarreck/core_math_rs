@@ -30,24 +30,30 @@
 
 /// The degree-7 polynomial approximating sin(2 pi/8 x) for 0 <= x < 2^-11: coefficients of degree 1, 3, 5 are
 /// `PS[i]/2^128`, that of degree 7 `PS[3]/2^64`; the signs of degrees 3 and 7 are implicit.
+// BEGIN GENERATED PS from cos/cos.c PS (tools/tables)
 pub(super) const PS: [u128; 4] = [
-    0xc90fdaa22168c234_c4c6628b80dbed80,
-    0x14abbce625be52be_abb8e5506ca45b03,
-    0x00a335e33bad570e_044c54995bb97635,
-    0x0000000000000000_000265a5999d06c4,
+    // little-endian format
+    0xc90fdaa22168c234_c4c6628b80dbed80, // degree 1
+    0x14abbce625be52be_abb8e5506ca45b03, // degree 3, implicit - sign
+    0x00a335e33bad570e_044c54995bb97635, // degree 5
+    0x0000000000000000_000265a5999d06c4, // degree 7, implicit - sign
 ];
+// END GENERATED PS
 
 /// The degree-8 polynomial approximating cos(2 pi/8 x) for 0 <= x < 2^-11: coefficients are `PC[i]/2^128`, except
 /// degree 8, `PC[4]/2^64`; the signs of degrees 2 and 6 are implicit.
+// BEGIN GENERATED PC from cos/cos.c PC (tools/tables)
 pub(super) const PC: [u128; 5] = [
-    0xffffffffffffffff_ffffffffffffffff,
-    0x4ef4f326f9177969_2b71366cbcf0b096,
-    0x040f07c206d6b0ec_d4c9076e3db78fed,
-    0x00155d3c7e3cbef9_eec6962368fb7c41,
-    0x0000000000000000_00003c3e845b5510,
+    0xffffffffffffffff_ffffffffffffffff, // degree 0
+    0x4ef4f326f9177969_2b71366cbcf0b096, // degree 2, implicit - sign
+    0x040f07c206d6b0ec_d4c9076e3db78fed, // degree 4
+    0x00155d3c7e3cbef9_eec6962368fb7c41, // degree 6, implicit - sign
+    0x0000000000000000_00003c3e845b5510, // degree 8
 ];
+// END GENERATED PC
 
 /// `S1U[i]/2^128` approximates sin(pi i/2^6) for 0 <= i <= 32 (the last entry is capped to 2^128 - 1).
+// BEGIN GENERATED S1U from cos/cos.c S1u (tools/tables)
 pub(super) const S1U: [u128; 33] = [
     0x0000000000000000_0000000000000000,
     0x0c8fb2f886ec09f3_76a17954b2b7c517,
@@ -83,8 +89,10 @@ pub(super) const S1U: [u128; 33] = [
     0xffb10f1bcb6bef1d_421e8edaaf59453e,
     0xffffffffffffffff_ffffffffffffffff,
 ];
+// END GENERATED S1U
 
 /// `S2U[i]/2^128` approximates sin(pi i/2^12) for 0 <= i < 64.
+// BEGIN GENERATED S2U from cos/cos.c S2u (tools/tables)
 pub(super) const S2U: [u128; 64] = [
     0x0000000000000000_0000000000000000,
     0x003243f655d966c0_c3b0abf2b35a62f8,
@@ -151,8 +159,10 @@ pub(super) const S2U: [u128; 64] = [
     0x0c2b4915da89e0b2_35bfac0f965612e2,
     0x0c5d7e4435cfff45_c6718c1dfd2aa612,
 ];
+// END GENERATED S2U
 
 /// `C2U[i]/2^128` approximates cos(pi i/2^12) for 0 <= i < 64.
+// BEGIN GENERATED C2U from cos/cos.c C2u (tools/tables)
 pub(super) const C2U: [u128; 64] = [
     0xffffffffffffffff_ffffffffffffffff,
     0xfffffb10b0d19f76_491a703231e0a12e,
@@ -219,3 +229,4 @@ pub(super) const C2U: [u128; 64] = [
     0xffb5ea31da2269e5_bfdfce09aea7ac02,
     0xffb38194a87a3097_badfe70a1ef51116,
 ];
+// END GENERATED C2U

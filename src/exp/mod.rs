@@ -243,12 +243,14 @@ fn approximate(x: f64) -> (f64, f64, i64) {
     // 1 + x*(c0 + c1*x + ... + c3*x^3) is a degree-4 approximation of exp(x)
     // on [-log(2)/2^13,log(2)/2^13] with absolute error bounded by 2^-76.173
     // according to Sollya
+    // BEGIN GENERATED CH from exp/exp.c ch (tools/tables)
     const CH: [f64; 4] = [
         b(0x3ff0000000000000),
         b(0x3fe0000000000000),
         b(0x3fc55555557e54ff),
         b(0x3fa55555553a12f4),
     ];
+    // END GENERATED CH
     let p = (CH[0] + dx * CH[1]) + dx2 * (CH[2] + dx * CH[3]);
     let fh = th;
     let tx = th * dx;

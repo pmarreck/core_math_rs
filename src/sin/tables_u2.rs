@@ -33,4 +33,6 @@ use super::tables_u2_2::U2_2;
 use crate::join;
 
 /// The table, joined from its parts at compile time (a missing or extra row fails the build).
+// BEGIN GENERATED U2 from sin/sin.c U2 (tools/tables)
 pub(super) const U2: [[f64; 4]; 128] = join(&[&U2_1 as &[_], &U2_2 as &[_]]);
+// END GENERATED U2

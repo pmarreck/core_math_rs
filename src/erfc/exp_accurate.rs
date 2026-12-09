@@ -37,36 +37,38 @@ use crate::{b, nearest_i64};
 /// with relative error bounded by 2^-104.311 (see file exp_accurate.sollya).
 /// Coefficients of degree 0-7 are double-double and stored first,
 /// coefficients of degree 8-19 are double and follow.
+// BEGIN GENERATED E2 from erfc/erfc.c E2 (tools/tables)
 const E2: [f64; 28] = [
     b(0x3ff0000000000000),
-    b(0xb960000000000000),
+    b(0xb960000000000000), // degree 0
     b(0x3ff0000000000000),
-    b(0xb9be200000000000),
+    b(0xb9be200000000000), // degree 1
     b(0x3fe0000000000000),
-    b(0x3a03c00000000000),
+    b(0x3a03c00000000000), // degree 2
     b(0x3fc5555555555555),
-    b(0x3c655555555c78d9),
+    b(0x3c655555555c78d9), // degree 3
     b(0x3fa5555555555555),
-    b(0x3c455555545616e2),
+    b(0x3c455555545616e2), // degree 4
     b(0x3f81111111111111),
-    b(0x3c011110121fc314),
+    b(0x3c011110121fc314), // degree 5
     b(0x3f56c16c16c16c17),
-    b(0xbbef49e06ee3a56e),
+    b(0xbbef49e06ee3a56e), // degree 6
     b(0x3f2a01a01a01a01a),
-    b(0x3b6b053e1eeab9c0),
-    b(0x3efa01a01a01a01a),
-    b(0x3ec71de3a556c733),
-    b(0x3e927e4fb7789f66),
-    b(0x3e5ae64567f54abe),
-    b(0x3e21eed8eff8958b),
-    b(0x3de6124613837216),
-    b(0x3da93974aaf26a57),
-    b(0x3d6ae7f4fd6d0bd9),
-    b(0x3d2ae7e982620b25),
-    b(0x3ce94e4ca59460d8),
-    b(0x3ca69a2a4b7ef36d),
-    b(0x3c6abfe1602308c9),
+    b(0x3b6b053e1eeab9c0), // degree 7
+    b(0x3efa01a01a01a01a), // degree 8
+    b(0x3ec71de3a556c733), // degree 9
+    b(0x3e927e4fb7789f66), // degree 10
+    b(0x3e5ae64567f54abe), // degree 11
+    b(0x3e21eed8eff8958b), // degree 12
+    b(0x3de6124613837216), // degree 13
+    b(0x3da93974aaf26a57), // degree 14
+    b(0x3d6ae7f4fd6d0bd9), // degree 15
+    b(0x3d2ae7e982620b25), // degree 16
+    b(0x3ce94e4ca59460d8), // degree 17
+    b(0x3ca69a2a4b7ef36d), // degree 18
+    b(0x3c6abfe1602308c9), // degree 19
 ];
+// END GENERATED E2
 
 /// `exp_accurate`: `(h, l, e)` with 2^e*(h+l) an approximation of exp(xh+xl)
 /// for -742 <= xh+xl <= -2.92, with target accuracy 104 bits.

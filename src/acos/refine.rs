@@ -96,6 +96,7 @@ pub(super) fn as_acos_refine(x: f64, phi: f64) -> f64 {
     let jt = 32.0 - (jf as f64) * sgn;
     // pi/2 -/+ jf*pi/64 = jt*pi/64 thus y = jt*pi/64 - delta
     // with 0 <= jt <= 64
+    // BEGIN GENERATED C from acos/acos.c c (tools/tables)
     const C: [[f64; 2]; 5] = [
         [b(0x3ff0000000000000), b(0xb93fc2c76456515b)],
         [b(0x3fc5555555555555), b(0x3c65555555623513)],
@@ -103,11 +104,14 @@ pub(super) fn as_acos_refine(x: f64, phi: f64) -> f64 {
         [b(0x3fa6db6db6db6db7), b(0xbc1cb95ff08658e6)],
         [b(0x3f9f1c71c71c6d5b), b(0x3c3b125bccdcc89e)],
     ];
+    // END GENERATED C
+    // BEGIN GENERATED CT from acos/acos.c ct (tools/tables)
     const CT: [f64; 3] = [
         b(0x3f96e8ba2ec8cb69),
         b(0x3f91c4ea7a15c997),
         b(0x3f8ca8355d39bb67),
     ];
+    // END GENERATED CT
     // c[0]*x+c[1]*x^3+...+c[4]*x^9+ct[0]*x^11+...+ct[2]*x^15 is a
     // polynomial approximation of asin(x) at x=0
     let (v2, dv2) = muldd(v, dv, v, dv);

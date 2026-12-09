@@ -36,5 +36,7 @@ use super::tables_c_4::C_4;
 use crate::join;
 
 /// The table, joined from its parts at compile time (a missing or extra row fails the build).
+// BEGIN GENERATED C from erfc/erfc.c C (tools/tables)
 pub(super) const C: [[f64; 13]; 94] =
     join(&[&C_1 as &[_], &C_2 as &[_], &C_3 as &[_], &C_4 as &[_]]);
+// END GENERATED C

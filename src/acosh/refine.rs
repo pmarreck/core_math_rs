@@ -37,27 +37,31 @@ use crate::fma::fma;
 /// `as_acosh_one` of CORE-MATH: acosh(1 + x) for the x below 0x1.1e83e425aee63p+0 - 1,
 /// given sqrt(2x) as the double-double `sh + sl`.
 pub(super) fn as_acosh_one(x: f64, sh: f64, sl: f64) -> f64 {
+    // BEGIN GENERATED CH from acosh/acosh.c ch (tools/tables)
     const CH: [[f64; 2]; 10] = [
-        [-b(0x3fb5555555555555), -b(0x3c55555555554af1)],
+        [b(0xbfb5555555555555), b(0xbc55555555554af1)],
         [b(0x3f93333333333333), b(0x3c29999998933f0e)],
-        [-b(0x3f76db6db6db6db7), b(0x3c024929b16ec6b7)],
+        [b(0xbf76db6db6db6db7), b(0x3c024929b16ec6b7)],
         [b(0x3f5f1c71c71c71c7), b(0x3bdc56d45e265e2c)],
-        [-b(0x3f46e8ba2e8ba2e9), b(0x3be6d50ce7188d3d)],
+        [b(0xbf46e8ba2e8ba2e9), b(0x3be6d50ce7188d3d)],
         [b(0x3f31c4ec4ec4ec43), b(0x3bdc6791d1cf399a)],
-        [-b(0x3f1c99999999914f), b(0x3bbee0d9408a2e2a)],
-        [b(0x3f07a878787648e2), -b(0x3ba1cea281e08012)],
-        [-b(0x3ef3fde50d0cb4b9), b(0x3b70335101403d9d)],
+        [b(0xbf1c99999999914f), b(0x3bbee0d9408a2e2a)],
+        [b(0x3f07a878787648e2), b(0xbba1cea281e08012)],
+        [b(0xbef3fde50d0cb4b9), b(0x3b70335101403d9d)],
         [b(0x3ee12ef3bf8a0a74), b(0x3aff9c6b51787043)],
     ];
+    // END GENERATED CH
 
+    // BEGIN GENERATED CL from acosh/acosh.c cl (tools/tables)
     const CL: [f64; 6] = [
-        -b(0x3ecdf3b9d1296ea9),
+        b(0xbecdf3b9d1296ea9),
         b(0x3eba681d7d2298eb),
-        -b(0x3ea77ead7b1ca449),
+        b(0xbea77ead7b1ca449),
         b(0x3e94edd2ddb3721f),
-        -b(0x3e81bf173531ee23),
+        b(0xbe81bf173531ee23),
         b(0x3e6613229230e255),
     ];
+    // END GENERATED CL
 
     let mut y2 = x * (CL[0] + x * (CL[1] + x * (CL[2] + x * (CL[3] + x * (CL[4] + x * (CL[5]))))));
     let mut y1;
@@ -96,16 +100,20 @@ fn as_acosh_database(x: f64, mut f: f64) -> f64 {
 /// `as_acosh_refine` of CORE-MATH: the accurate path; `a` is an
 /// approximation of acosh(x)/log(2).
 pub(super) fn as_acosh_refine(x: f64, a: f64) -> f64 {
+    // BEGIN GENERATED CH#2 from acosh/acosh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0x3fe0000000000000), b(0x39024b67ee516e3b)],
-        [-b(0x3fd0000000000000), -b(0x391932ce43199a8d)],
+        [b(0xbfd0000000000000), b(0xb91932ce43199a8d)],
         [b(0x3fc5555555555555), b(0x3c655540c15cf91f)],
     ];
+    // END GENERATED CH#2
+    // BEGIN GENERATED CL#2 from acosh/acosh.c cl (tools/tables)
     const CL: [f64; 3] = [
-        -b(0x3fc0000000000000),
+        b(0xbfc0000000000000),
         b(0x3fb9999999a0754f),
-        -b(0x3fb55555555c3157),
+        b(0xbfb55555555c3157),
     ];
+    // END GENERATED CL#2
     let xbits = x.to_bits();
     let mut zh;
     let mut zl;

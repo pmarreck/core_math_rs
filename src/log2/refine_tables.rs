@@ -29,6 +29,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED T1 from log2/log2.c t1 (tools/tables)
 pub(super) const T1: [f64; 17] = [
     b(0x3ff0000000000000),
     b(0x3feea4afa0000000),
@@ -48,7 +49,9 @@ pub(super) const T1: [f64; 17] = [
     b(0x3fe0b55870000000),
     b(0x3fe0000000000000),
 ];
+// END GENERATED T1
 
+// BEGIN GENERATED T2 from log2/log2.c t2 (tools/tables)
 pub(super) const T2: [f64; 16] = [
     b(0x3ff0000000000000),
     b(0x3fefe9d968000000),
@@ -67,7 +70,9 @@ pub(super) const T2: [f64; 16] = [
     b(0x3feecf4830000000),
     b(0x3feeb9f488000000),
 ];
+// END GENERATED T2
 
+// BEGIN GENERATED T3 from log2/log2.c t3 (tools/tables)
 pub(super) const T3: [f64; 16] = [
     b(0x3ff0000000000000),
     b(0x3feffe9d20000000),
@@ -86,7 +91,9 @@ pub(super) const T3: [f64; 16] = [
     b(0x3fefec9d68000000),
     b(0x3fefeb3b60000000),
 ];
+// END GENERATED T3
 
+// BEGIN GENERATED T4 from log2/log2.c t4 (tools/tables)
 pub(super) const T4: [f64; 16] = [
     b(0x3ff0000000000000),
     b(0x3fefffe9d0000000),
@@ -105,7 +112,9 @@ pub(super) const T4: [f64; 16] = [
     b(0x3feffec980000000),
     b(0x3feffeb350000000),
 ];
+// END GENERATED T4
 
+// BEGIN GENERATED LL from log2/log2.c LL (tools/tables)
 pub(super) const LL: [[[f64; 3]; 17]; 4] = [
     [
         [
@@ -188,7 +197,11 @@ pub(super) const LL: [[[f64; 3]; 17]; 4] = [
             b(0xbd40cbf3e62fa860),
             b(0x3a21cfaf84227211),
         ],
-        [1.0, 0.0, 0.0],
+        [
+            b(0x3ff0000000000000),
+            b(0x0000000000000000),
+            b(0x0000000000000000),
+        ],
     ],
     [
         [
@@ -452,15 +465,20 @@ pub(super) const LL: [[[f64; 3]; 17]; 4] = [
         ],
     ],
 ];
+// END GENERATED LL
 
+// BEGIN GENERATED CY from log2/log2.c cy (tools/tables)
 pub(super) const CY: [[f64; 2]; 3] = [
     [b(0x3ff71547652b82fe), b(0x3c7777d0ffda0d24)],
     [b(0xbfe71547652b82fe), b(0xbc6777d0ffda0d24)],
     [b(0x3fdec709dc3a03fd), b(0x3c7d27e96be541e5)],
 ];
+// END GENERATED CY
 
+// BEGIN GENERATED CL from log2/log2.c cl (tools/tables)
 pub(super) const CL: [f64; 3] = [
     b(0xbfd71547652b82fe),
     b(0x3fd2776c50f1ff14),
     b(0xbfcec709dc3eca5d),
 ];
+// END GENERATED CL

@@ -77,10 +77,12 @@ fn as_atan2_special(y0: f64, x0: f64) -> f64 {
         // Now neither y nor x is NaN, but at least one is +Inf or -Inf
         if aiy == 0x7ff_u64 << 53 && aix == 0x7ff_u64 << 53 {
             // both y and x are +/-Inf
+            // BEGIN GENERATED FINF from atan2/atan2.c finf (tools/tables)
             const FINF: [[f64; 2]; 2] = [
                 [b(0x3c80000000000000), b(0x3fe921fb54442d18)],
                 [b(0x3c90000000000000), b(0x4002d97c7f3321d2)],
             ];
+            // END GENERATED FINF
             // atan2 (+/-Inf,-Inf) = +/-3pi/4
             // atan2 (+/-Inf,+Inf) = +/-pi/4
             return FINF[(ix >> 63) as usize][1].copysign(y0)
@@ -171,7 +173,9 @@ fn accurate_or_known(y0: f64, x0: f64) -> Result<f64, f64> {
 /// gives up. Both public forms inline it, so neither pays for the other.
 #[inline(always)]
 fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
-    const ASGN: [f64; 2] = [0.0, -0.0];
+    // BEGIN GENERATED ASGN from atan2/atan2.c asgn (tools/tables)
+    const ASGN: [f64; 2] = [b(0x0000000000000000), b(0x8000000000000000)];
+    // END GENERATED ASGN
 
     let iy = y0.to_bits();
     let ix = x0.to_bits();
@@ -214,11 +218,13 @@ fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
     let zn = fma(-t0, x, y);
     let zd = fma(t0, y, x);
     let mut z = zn / zd;
+    // BEGIN GENERATED B from atan2/atan2.c b (tools/tables)
     const B: [f64; 3] = [
-        -b(0x3fd55555555554d2),
+        b(0xbfd55555555554d2),
         b(0x3fc999999860e1ca),
-        -b(0x3fc248ad469844a1),
+        b(0xbfc248ad469844a1),
     ];
+    // END GENERATED B
     let mut z2 = z * z;
     z *= 1.0f64.copysign(sgn);
     let dz = (z * z2) * (B[0] + z2 * (B[1] + z2 * B[2]));
@@ -251,12 +257,14 @@ fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
         let mut zh = nh * rdh;
         z2 = zh * zh;
         let mut zl = rdh * (fma(dh, -zh, nh) + (nl - (nh * rdh) * dl));
+        // BEGIN GENERATED B2 from atan2/atan2.c b2 (tools/tables)
         const B2: [f64; 4] = [
-            -b(0x3fd5555555555555),
+            b(0xbfd5555555555555),
             b(0x3fc999999999755e),
-            -b(0x3fc24924883596f8),
+            b(0xbfc24924883596f8),
             b(0x3fbc6f7d73531bc2),
         ];
+        // END GENERATED B2
         zl += zh * z2 * ((B2[0] + z2 * B2[1]) + (z2 * z2) * (B2[2] + z2 * B2[3]));
         zh *= 1.0f64.copysign(sgn);
         zl *= 1.0f64.copysign(sgn);

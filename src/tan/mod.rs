@@ -183,7 +183,9 @@ fn tan_fast(x: f64) -> (f64, f64, f64) {
     };
     // The relative error is < 2^-65.864.
 
-    const SGN: [f64; 2] = [1.0, -1.0];
+    // BEGIN GENERATED SGN from tan/tan.c sgn (tools/tables)
+    const SGN: [f64; 2] = [b(0x3ff0000000000000), b(0xbff0000000000000)];
+    // END GENERATED SGN
     h *= SGN[neg];
     l *= SGN[neg];
     (h, l, h * b(0x3bd1a00000000000)) // 2^-65.864 < 0x1.1ap-66

@@ -33,4 +33,6 @@ use super::tables_u1_2::U1_2;
 use crate::join;
 
 /// The table, joined from its parts at compile time (a missing or extra row fails the build).
+// BEGIN GENERATED U1 from cos/cos.c U1 (tools/tables)
 pub(super) const U1: [[f64; 4]; 128] = join(&[&U1_1 as &[_], &U1_2 as &[_]]);
+// END GENERATED U1

@@ -58,14 +58,16 @@ pub(super) fn erfc_asympt_fast(x: f64) -> (f64, f64, f64) {
     let yl = yh * fma(-x, yh, 1.0);
 
     // look for the right interval for yh
+    // BEGIN GENERATED THRESHOLD from erfc/erfc.c threshold (tools/tables)
     const THRESHOLD: [f64; 6] = [
-        b(0x3fbd500000000000), // 0x1.d5p-4
-        b(0x3fc59da6ca291ba6), // 0x1.59da6ca291ba6p-3
-        b(0x3fcbc00000000000), // 0x1.bcp-3
-        b(0x3fd0c00000000000), // 0x1.0cp-2
-        b(0x3fd3800000000000), // 0x1.38p-2
-        b(0x3fd6300000000000), // 0x1.63p-2
+        b(0x3fbd500000000000),
+        b(0x3fc59da6ca291ba6),
+        b(0x3fcbc00000000000),
+        b(0x3fd0c00000000000),
+        b(0x3fd3800000000000),
+        b(0x3fd6300000000000),
     ];
+    // END GENERATED THRESHOLD
     let mut i = 0;
     while yh > THRESHOLD[i] {
         i += 1;

@@ -31,6 +31,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED U1_1 from cos/cos.c U1 (tools/tables)
 pub(super) const U1_1: [[f64; 4]; 64] = [
     [
         b(0x0000000000000000),
@@ -417,3 +418,4 @@ pub(super) const U1_1: [[f64; 4]; 64] = [
         b(0xbbfb1d63091a0130),
     ],
 ];
+// END GENERATED U1_1

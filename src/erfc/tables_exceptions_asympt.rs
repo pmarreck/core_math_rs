@@ -31,6 +31,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED EXCEPTIONS_ASYMPT from erfc/erfc.c exceptions (tools/tables)
 pub(super) const EXCEPTIONS_ASYMPT: [[f64; 3]; 22] = [
     [
         b(0x3ffb8940788b825d),
@@ -143,3 +144,4 @@ pub(super) const EXCEPTIONS_ASYMPT: [[f64; 3]; 22] = [
         b(0x162fffffffffffff),
     ],
 ];
+// END GENERATED EXCEPTIONS_ASYMPT

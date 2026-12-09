@@ -31,6 +31,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED TACC from erfc/erfc.c Tacc (tools/tables)
 pub(super) const TACC: [[f64; 30]; 10] = [
     [
         b(0x3fe20dd750429b6d),
@@ -63,7 +64,7 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0x0000000000000000),
         b(0x0000000000000000),
         b(0x0000000000000000),
-    ],
+    ], // asympt_acc0.sollya: [0x1.2ce37fb080c7dp-5,0x1.45p-4], degree 29, relerr <= 2^-107.71
     [
         b(0x3fe20dd750429b6d),
         b(0x3c61adaa62435c10),
@@ -95,7 +96,7 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0x0000000000000000),
         b(0x0000000000000000),
         b(0x0000000000000000),
-    ],
+    ], // asympt_acc1.sollya: [0x1.45p-4,0x1.e0p-4], degree 31, relerr <= 2^-106.203
     [
         b(0x3fe20dd750429b6d),
         b(0x3c5d3c35b5d37410),
@@ -127,7 +128,7 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0x0000000000000000),
         b(0x0000000000000000),
         b(0x0000000000000000),
-    ],
+    ], // asympt_acc2.sollya: [0x1.e0p-4,0x1.3fp-3], degree 33, relerr <= 2^-105.859
     [
         b(0x3fe20dd750429b6a),
         b(0x3c8ae622b765e9fd),
@@ -159,7 +160,7 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0x0000000000000000),
         b(0x0000000000000000),
         b(0x0000000000000000),
-    ],
+    ], // asympt_acc3.sollya: [0x1.3fp-3,0x1.95p-3], degree 35, relerr <= 2^-105.557
     [
         b(0x3fe20dd750429a8f),
         b(0xbc766d8dda59bcea),
@@ -191,7 +192,7 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0x0000000000000000),
         b(0x0000000000000000),
         b(0x0000000000000000),
-    ],
+    ], // asympt_acc4.sollya: [0x1.95p-3,0x1.f5p-3], degree 37, relerr <= 2^-105.539
     [
         b(0x3fe20dd75042756b),
         b(0x3c84ad9178b56910),
@@ -223,7 +224,7 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0x0000000000000000),
         b(0x0000000000000000),
         b(0x0000000000000000),
-    ],
+    ], // asympt_acc5.sollya: [0x1.f5p-3,0x1.31p-2], degree 39, relerr <= 2^-105.722
     [
         b(0x3fe20dd7503e730d),
         b(0x3c84e524a098a467),
@@ -255,7 +256,7 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0x0000000000000000),
         b(0x0000000000000000),
         b(0x0000000000000000),
-    ],
+    ], // asympt_acc6.sollya: [0x1.31p-2,0x1.71p-2], degree 41, relerr <= 2^-105.433
     [
         b(0x3fe20dd74ff10852),
         b(0x3c8a32f26deff875),
@@ -287,7 +288,7 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0xc17cffc1747ea3dc),
         b(0x0000000000000000),
         b(0x0000000000000000),
-    ],
+    ], // asympt_acc7.sollya: [0x1.71p-2,0x1.bcp-2], degree 43, relerr <= 2^-105.629
     [
         b(0x3fe20dd74ba8f300),
         b(0xbc59dd256871d210),
@@ -319,7 +320,7 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0xc14a457d9dced257),
         b(0x4123605e980e8b86),
         b(0x0000000000000000),
-    ],
+    ], // asympt_acc8.sollya: [0x1.bcp-2,0x1.0bp-1], degree 45, relerr <= 2^-105.064
     [
         b(0x3fe20dd7319d4d25),
         b(0x3c82b02992c3b7ab),
@@ -351,5 +352,6 @@ pub(super) const TACC: [[f64; 30]; 10] = [
         b(0xc11c2ebc1d39b44a),
         b(0x40ff3327698e0e6b),
         b(0xc0d094febc3dff35),
-    ],
+    ], // asympt_acc9.sollya: [0x1.0bp-1,0x1.2b81f34bfce36p-1], degree 47, relerr <= 2^-117.075
 ];
+// END GENERATED TACC

@@ -42,10 +42,14 @@ fn u128_tod(r: u128, s: usize) -> f64 {
     let sh = u64::from(((r >> 64) as u64).leading_zeros());
     let h = (r >> (75 - sh)) as u64; // upper 53 non-zero bits
     let rbit = ((r >> (74 - sh)) & 1) as usize; // round bit
-    const SGN: [f64; 2] = [b(0x3ca0000000000000), b(0xbca0000000000000)]; // 0x1p-53, -0x1p-53
+    // BEGIN GENERATED SGN from sin/sin.c Sgn (tools/tables)
+    const SGN: [f64; 2] = [b(0x3ca0000000000000), b(0xbca0000000000000)];
+    // END GENERATED SGN
     // Scale by 2^-sh.
     let v = b(SGN[s].to_bits().wrapping_sub(sh << 52));
-    const LOW: [f64; 2] = [b(0x3fd8000000000000), b(0x3fe8000000000000)]; // 0x1.8p-2, 0x1.8p-1
+    // BEGIN GENERATED LOW from sin/sin.c Low (tools/tables)
+    const LOW: [f64; 2] = [b(0x3fd8000000000000), b(0x3fe8000000000000)];
+    // END GENERATED LOW
     let a = h as f64 * v;
     let bb = LOW[rbit] * v;
     a + bb
@@ -195,11 +199,13 @@ pub(super) fn sin_large_accurate(x: f64) -> f64 {
 pub(super) fn sin_small_accurate(x: f64) -> f64 {
     // x + (c3h+c3l) x^3 + c5 x^5 approximates sin(x) on [0, 2^-16] with
     // relative error < 2^-112.743; c3h = c[0], c3l = c[1] and c5 = c[2].
+    // BEGIN GENERATED C from sin/sin.c c (tools/tables)
     const C: [f64; 3] = [
         b(0xbfc5555555555555),
         b(0xbc655554b00de7e8),
         b(0x3f81111111108480),
     ];
+    // END GENERATED C
     let x2h = x * x;
     let x2l = fma(x, x, -x2h);
     let mut h = C[2] * x2h; // relative error less than ulp(c5 x^4)/ulp(x) ~ 2^-123

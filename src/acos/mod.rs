@@ -94,7 +94,12 @@ pub fn acos(x: f64) -> f64 {
     let (f0h, f0l, t, jd, ji, z, zl, eps);
     if ax > 0x7fc0000000000000 {
         // |x|>0.5
-        const OFF: [[f64; 2]; 2] = [[0.0, 0.0], [b(0x400921fb54442d18), b(0x3ca1a62633145c07)]];
+        // BEGIN GENERATED OFF from acos/acos.c off (tools/tables)
+        const OFF: [[f64; 2]; 2] = [
+            [b(0x0000000000000000), b(0x0000000000000000)],
+            [b(0x400921fb54442d18), b(0x3ca1a62633145c07)],
+        ];
+        // END GENERATED OFF
         let k = (ix >> 63) as usize;
         f0h = OFF[k][0];
         f0l = OFF[k][1];

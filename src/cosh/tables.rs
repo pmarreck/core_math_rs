@@ -32,6 +32,7 @@ use crate::b;
 
 /// For 0 <= i < 2^6, `T0[i]` is a double-double approximation of 2^(i/2^6)
 /// (low part first, as in the C).
+// BEGIN GENERATED T0 from cosh/cosh.c t0 (tools/tables)
 pub(super) const T0: [[f64; 2]; 64] = [
     [b(0x0000000000000000), b(0x3ff0000000000000)],
     [b(0xbc719083535b085e), b(0x3ff02c9a3e778061)],
@@ -98,9 +99,11 @@ pub(super) const T0: [[f64; 2]; 64] = [
     [b(0x3c99d3e12dd8a18a), b(0x3fff50765b6e4540)],
     [b(0x3c874853f3a5931e), b(0x3fffa7c1819e90d8)],
 ];
+// END GENERATED T0
 
 /// For 0 <= i < 2^6, `T1[i]` is a double-double approximation of 2^(i/2^12)
 /// (low part first, as in the C).
+// BEGIN GENERATED T1 from cosh/cosh.c t1 (tools/tables)
 pub(super) const T1: [[f64; 2]; 64] = [
     [b(0x0000000000000000), b(0x3ff0000000000000)],
     [b(0x3c9ae8e38c59c72a), b(0x3ff000b175effdc7)],
@@ -167,3 +170,4 @@ pub(super) const T1: [[f64; 2]; 64] = [
     [b(0x3c94a47a505b3a46), b(0x3ff02b338c811703)],
     [b(0x3c9e471202234680), b(0x3ff02be6e199c811)],
 ];
+// END GENERATED T1

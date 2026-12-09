@@ -34,6 +34,7 @@ use crate::b;
 use crate::fma::fma;
 
 /// Pairs of an input and the results that the accurate path gets wrong.
+// BEGIN GENERATED DB from atan/atan.c db (tools/tables)
 const DB: [[f64; 3]; 12] = [
     [
         b(0x3f80dc89a3b55010),
@@ -96,23 +97,28 @@ const DB: [[f64; 3]; 12] = [
         b(0xb8c0000000000000),
     ],
 ];
+// END GENERATED DB
 
 /// This routine might be called for 0x1p-27 <= |x|;
 /// `a` is the approximation of atan(x) from the fast path
 /// thus 0x1p-27 <= |a| <= pi/2
 /// (`as_atan_refine2` of CORE-MATH).
 pub(super) fn as_atan_refine2(x: f64, a: f64) -> f64 {
+    // BEGIN GENERATED CH from atan/atan.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0xbfd5555555555555), b(0xbc75555555555555)],
         [b(0x3fc999999999999a), b(0xbc6999999999bcb8)],
         [b(0xbfc2492492492492), b(0xbc6249242093c016)],
     ];
+    // END GENERATED CH
+    // BEGIN GENERATED CL from atan/atan.c cl (tools/tables)
     const CL: [f64; 4] = [
         b(0x3fbc71c71c71c71c),
         b(0xbfb745d1745d1265),
         b(0x3fb3b13b115bcbc4),
         b(0xbfb1107c41ad3253),
     ];
+    // END GENERATED CL
     let phi = (a.abs() * b(0x40545f306dc9c883) + 256.5).to_bits();
     // 256.5 < phi < 384.5; 0 <= i <= 128
     let i = ((phi >> (52 - 8)) & 0xff) as usize;

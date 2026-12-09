@@ -99,6 +99,7 @@ pub fn cosh(x: f64) -> f64 {
         // This polynomial was generated with the following Sollya command:
         // d = [2^-26,0.125];
         // q=1+x^2*fpminimax((cosh(x)-1)/x^2, [|0,2,4,6,8|], [|53...|], d, absolute);
+        // BEGIN GENERATED C from cosh/cosh.c c (tools/tables)
         const C: [f64; 5] = [
             b(0x3fe0000000000000),
             b(0x3fa5555555555554),
@@ -106,6 +107,7 @@ pub fn cosh(x: f64) -> f64 {
             b(0x3efa01a0075066b4),
             b(0x3e927faff8dcc1c8),
         ];
+        // END GENERATED C
         let x2 = x * x;
         let x4 = x2 * x2;
         let p = x2 * ((C[0] + x2 * C[1]) + x4 * ((C[2] + x2 * C[3]) + x4 * C[4]));
@@ -157,12 +159,14 @@ pub fn cosh(x: f64) -> f64 {
     let dx = (ax - L2H * t) + L2L * t;
     let dx2 = dx * dx;
     let mx = -dx;
+    // BEGIN GENERATED CH from cosh/cosh.c ch (tools/tables)
     const CH: [f64; 4] = [
         b(0x3ff0000000000000),
         b(0x3fe0000000000000),
         b(0x3fc5555555aaaaae),
         b(0x3fa55555551c98c0),
     ];
+    // END GENERATED CH
     let pp = dx * ((CH[0] + dx * CH[1]) + dx2 * (CH[2] + dx * CH[3]));
     let mut rh;
     let mut rl;

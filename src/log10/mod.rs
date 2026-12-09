@@ -131,6 +131,7 @@ pub fn log10(x: f64) -> f64 {
     }
     // The bits of 10^n for 0 <= n <= 22 and zeros. For x = 10^n for
     // 0 <= n <= 22 we should return n without a spurious inexact exception.
+    // BEGIN GENERATED POW10 from log10/log10.c pow10 (tools/tables)
     const POW10: [u64; 32] = [
         0x3ff0000000000000,
         0x4024000000000000,
@@ -155,16 +156,17 @@ pub fn log10(x: f64) -> f64 {
         0x4415af1d78b58c40,
         0x444b1ae4d6e2ef50,
         0x4480f0cf064dd592,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
+        0x0000000000000000,
+        0x0000000000000000,
+        0x0000000000000000,
+        0x0000000000000000,
+        0x0000000000000000,
+        0x0000000000000000,
+        0x0000000000000000,
+        0x0000000000000000,
+        0x0000000000000000,
     ];
+    // END GENERATED POW10
     let n = (0x267cfa2u32.wrapping_mul((e as u32).wrapping_add(1)) >> 27) as usize;
     if v == POW10[n] {
         return n as f64;

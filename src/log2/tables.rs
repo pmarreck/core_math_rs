@@ -30,6 +30,7 @@
 use crate::b;
 
 /// The C's `struct {ushort c0; short c1;}` as (`c0`, `c1`).
+// BEGIN GENERATED B from log2/log2.c B (tools/tables)
 pub(super) const B: [(u16, i16); 32] = [
     (301, 27565),
     (7189, 24786),
@@ -64,7 +65,9 @@ pub(super) const B: [(u16, i16); 32] = [
     (9022, -17126),
     (4740, -17889),
 ];
+// END GENERATED B
 
+// BEGIN GENERATED R1 from log2/log2.c r1 (tools/tables)
 pub(super) const R1: [f64; 33] = [
     b(0x3ff7154800000000),
     b(0x3ff696af49200000),
@@ -100,7 +103,9 @@ pub(super) const R1: [f64; 33] = [
     b(0x3fe796c35fe00000),
     b(0x3fe7154800000000),
 ];
+// END GENERATED R1
 
+// BEGIN GENERATED R2 from log2/log2.c r2 (tools/tables)
 pub(super) const R2: [f64; 33] = [
     b(0x3ff0000000000000),
     b(0x3feffa7000000000),
@@ -136,7 +141,9 @@ pub(super) const R2: [f64; 33] = [
     b(0x3fef55e000000000),
     b(0x3fef507000000000),
 ];
+// END GENERATED R2
 
+// BEGIN GENERATED L1 from log2/log2.c l1 (tools/tables)
 pub(super) const L1: [[f64; 2]; 33] = [
     [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0x3e51435edc775b51), b(0x3f9ffe3800000000)],
@@ -172,7 +179,9 @@ pub(super) const L1: [[f64; 2]; 33] = [
     [b(0x3e4b1ad41f07fc10), b(0x3feeffd520000000)],
     [b(0x0000000000000000), b(0x3ff0000000000000)],
 ];
+// END GENERATED L1
 
+// BEGIN GENERATED L2 from log2/log2.c l2 (tools/tables)
 pub(super) const L2: [[f64; 2]; 33] = [
     [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0xbe4e2b19f9c7b840), b(0x3f500e4000000000)],
@@ -208,3 +217,4 @@ pub(super) const L2: [[f64; 2]; 33] = [
     [b(0xbe43e76203ff54cd), b(0x3f9f00bc00000000)],
     [b(0xbe16560f19fc3f41), b(0x3fa0009600000000)],
 ];
+// END GENERATED L2

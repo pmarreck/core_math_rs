@@ -32,6 +32,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED C2_4 from erfc/erfc.c C2 (tools/tables)
 pub(super) const C2_4: [[f64; 27]; 11] = [
     [
         b(0x3feffffffffb5be5),
@@ -61,7 +62,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0xbe0107d2dac5d83b),
         b(0xbd4e251d1ab1d873),
         b(0x3e58f37005f17b42),
-    ],
+    ], // i=37 111.111
     [
         b(0x3feffffffffe9eb0),
         b(0xbc5ea527e0bef1e8),
@@ -90,7 +91,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0x3e2f5bb67c461296),
         b(0x3da1d7cf04529bf0),
         b(0xbe8acc021ab828c4),
-    ],
+    ], // i=38 108.008
     [
         b(0x3fefffffffff9a1b),
         b(0xbc66a87270d2450c),
@@ -119,7 +120,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0x3e2bad43bc0b622d),
         b(0x3da21a45fa9dcebf),
         b(0xbe8790b3d88f69fe),
-    ],
+    ], // i=39 108.193
     [
         b(0x3fefffffffffe380),
         b(0x3c87ce07114e4fe0),
@@ -148,7 +149,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0x3df7f6a435069067),
         b(0x3d99d14ee557ec62),
         b(0xbe555f4c743ee571),
-    ],
+    ], // i=40 111.334
     [
         b(0x3feffffffffff845),
         b(0x3c7b0edc5a89ab8e),
@@ -177,7 +178,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0xbe212cffcf49a2e8),
         b(0x3d8ee9362bcfec26),
         b(0x3e7cc5b58dd85301),
-    ],
+    ], // i=41 108.905
     [
         b(0x3feffffffffffdf8),
         b(0xbc8dcf8b10ff973b),
@@ -206,7 +207,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0xbe00e9325ed20970),
         b(0x3d80722198ff452c),
         b(0x3e5c2ef85611aa11),
-    ],
+    ], // i=42 110.935
     [
         b(0x3fefffffffffff7b),
         b(0x3c800fa07f7fb612),
@@ -235,7 +236,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0xbe15706c390c113e),
         b(0x3d6ff0d11cf61949),
         b(0x3e72054de347e3f8),
-    ],
+    ], // i=43 109.58
     [
         b(0x3fefffffffffffdf),
         b(0x3c75669e670f914c),
@@ -264,7 +265,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0x3e2e08edb685494a),
         b(0x3d5cb9fcc058465b),
         b(0xbe894cacccfb8964),
-    ],
+    ], // i=44 108.091
     [
         b(0x3feffffffffffff8),
         b(0x3c70160ef15c497e),
@@ -293,7 +294,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0x3e2366538db382e5),
         b(0x3d4826ad7d581503),
         b(0xbe8056e0810b14da),
-    ],
+    ], // i=45 108.721
     [
         b(0x3feffffffffffffe),
         b(0x3c759ab24e589a30),
@@ -322,7 +323,7 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0x3e170093985e2c1b),
         b(0x3d331999a27ace63),
         b(0xbe735f54db0f4dbc),
-    ],
+    ], // i=46 109.476
     [
         b(0x3ff0000000000000),
         b(0xbc8a6d7d18831888),
@@ -351,5 +352,6 @@ pub(super) const C2_4: [[f64; 27]; 11] = [
         b(0xbe0692b2f9b3f445),
         b(0x3d1c8c34f73d3823),
         b(0x3e6301e540260d52),
-    ],
+    ], // i=47 110.503
 ];
+// END GENERATED C2_4

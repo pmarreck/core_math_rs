@@ -37,7 +37,8 @@ use crate::rounding::{Nearest, Rounding, round_product, round_sum};
 /// the correctly-rounded value for at least one rounding mode.
 /// This list is sorted by increasing first values.
 /// Warning: the values will be multiplied by 2^ie afterwards.
-const DB: [[f64; 3]; 21] = [
+// BEGIN GENERATED DB from exp/exp.c db (tools/tables)
+pub(super) const DB: [[f64; 3]; 21] = [
     [
         b(0xc038f80e06f3a04c),
         b(0x3fff80aafa92b498),
@@ -144,6 +145,7 @@ const DB: [[f64; 3]; 21] = [
         b(0xbc9fffffffffffff),
     ],
 ];
+// END GENERATED DB
 
 /// `as_exp_database` of CORE-MATH.
 fn as_exp_database<R: Rounding>(x: f64, f: f64) -> f64 {
@@ -183,15 +185,17 @@ pub(super) fn as_exp_accurate_with<R: Rounding>(x: f64) -> f64 {
 fn accurate_in<R: Rounding>(x: f64) -> f64 {
     // Q = ch[0]*x + ch[1]*x^2 + ... + ch[7]*x^7 approximates exp(x)-1 for |x| < 2^-13.528
     // (degrees 1 to 7)
+    // BEGIN GENERATED CH from exp/exp.c ch (tools/tables)
     const CH: [[f64; 2]; 7] = [
-        [b(0x3ff0000000000000), 0.0],
-        [b(0x3fe0000000000000), b(0x39c712f72ecec2cf)],
-        [b(0x3fc5555555555555), b(0x3c65555555554d07)],
-        [b(0x3fa5555555555555), b(0x3c455194d28275da)],
-        [b(0x3f81111111111111), b(0x3c012faa0e1c0f7b)],
-        [b(0x3f56c16c16da6973), b(0xbbf4ba45ab25d2a3)],
+        [b(0x3ff0000000000000), b(0x0000000000000000)], // degree 1
+        [b(0x3fe0000000000000), b(0x39c712f72ecec2cf)], // degree 2
+        [b(0x3fc5555555555555), b(0x3c65555555554d07)], // degree 3
+        [b(0x3fa5555555555555), b(0x3c455194d28275da)], // degree 4
+        [b(0x3f81111111111111), b(0x3c012faa0e1c0f7b)], // degree 5
+        [b(0x3f56c16c16da6973), b(0xbbf4ba45ab25d2a3)], // degree 6
         [b(0x3f2a01a019eb7f31), b(0xbbc9091d845ecd36)],
     ];
+    // END GENERATED CH
     let mut ix = x.to_bits();
     const S: f64 = b(0x40b71547652b82fe);
     let t = crate::round_ties_even(round_product::<R>(x, S));

@@ -106,6 +106,7 @@ pub fn sinh(x: f64) -> f64 {
         // With p = c[0]*x^3 + c[1]*x^5 + c[2]*x^7 + c[3]*x^9 + c[4]*x^11,
         // q = x + p is a minimax approximation of sinh(x) on [x0,1/4] such that
         // |q - sinh(x)|/x^3 < 2^-56.584
+        // BEGIN GENERATED C from sinh/sinh.c c (tools/tables)
         const C: [f64; 5] = [
             b(0x3fc5555555555555),
             b(0x3f8111111111151e),
@@ -113,6 +114,7 @@ pub fn sinh(x: f64) -> f64 {
             b(0x3ec71de444a96e11),
             b(0x3e5ae84653752420),
         ];
+        // END GENERATED C
         let x2 = x * x;
         let x3 = x2 * x;
         let x4 = x2 * x2;
@@ -162,12 +164,14 @@ pub fn sinh(x: f64) -> f64 {
     let dx = (ax - L2H * t) + L2L * t;
     let dx2 = dx * dx;
     let mx = -dx;
+    // BEGIN GENERATED CH from sinh/sinh.c ch (tools/tables)
     const CH: [f64; 4] = [
         b(0x3ff0000000000000),
         b(0x3fe0000000000000),
         b(0x3fc5555555aaaaae),
         b(0x3fa55555551c98c0),
     ];
+    // END GENERATED CH
     let pp = dx * ((CH[0] + dx * CH[1]) + dx2 * (CH[2] + dx * CH[3]));
     let mut rh;
     let mut rl;

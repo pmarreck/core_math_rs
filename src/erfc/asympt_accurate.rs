@@ -64,18 +64,20 @@ pub(super) fn erfc_asympt_accurate(x: f64) -> f64 {
     // Newton's iteration for 1/x is y -> y + y*(1-x*y)
     let yl = yh * fma(-x, yh, 1.0);
     // yh+yl approximates 1/x
+    // BEGIN GENERATED THRESHOLD from erfc/erfc.c threshold (tools/tables)
     const THRESHOLD: [f64; 10] = [
-        b(0x3fb4500000000000), // 0x1.45p-4
-        b(0x3fbe000000000000), // 0x1.e0p-4
-        b(0x3fc3f00000000000), // 0x1.3fp-3
-        b(0x3fc9500000000000), // 0x1.95p-3
-        b(0x3fcf500000000000), // 0x1.f5p-3
-        b(0x3fd3100000000000), // 0x1.31p-2
-        b(0x3fd7100000000000), // 0x1.71p-2
-        b(0x3fdbc00000000000), // 0x1.bcp-2
-        b(0x3fe0b00000000000), // 0x1.0bp-1
-        b(0x3fe3000000000000), // 0x1.3p-1
+        b(0x3fb4500000000000),
+        b(0x3fbe000000000000),
+        b(0x3fc3f00000000000),
+        b(0x3fc9500000000000),
+        b(0x3fcf500000000000),
+        b(0x3fd3100000000000),
+        b(0x3fd7100000000000),
+        b(0x3fdbc00000000000),
+        b(0x3fe0b00000000000),
+        b(0x3fe3000000000000),
     ];
+    // END GENERATED THRESHOLD
     let mut i = 0;
     while yh > THRESHOLD[i] {
         i += 1;

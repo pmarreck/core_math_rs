@@ -31,6 +31,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED EXCEPTIONS_2 from erf/erf.c exceptions (tools/tables)
 pub(super) const EXCEPTIONS_2: [[f64; 3]; 85] = [
     [
         b(0x3e26945597112bac),
@@ -458,3 +459,4 @@ pub(super) const EXCEPTIONS_2: [[f64; 3]; 85] = [
         b(0x397aa0e12c21f3f6),
     ],
 ];
+// END GENERATED EXCEPTIONS_2

@@ -93,13 +93,15 @@ pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 /// The correctly rounded inverse hyperbolic sine of `x` (`cr_asinh` of
 /// CORE-MATH).
 pub fn asinh(x: f64) -> f64 {
+    // BEGIN GENERATED C from asinh/asinh.c c (tools/tables)
     const C: [f64; 5] = [
-        -b(0x3fe0000000000000),
+        b(0xbfe0000000000000),
         b(0x3fd5555555555530),
-        -b(0x3fcfffffffffffa0),
+        b(0xbfcfffffffffffa0),
         b(0x3fc99999e33a6366),
-        -b(0x3fc555559ef9525f),
+        b(0xbfc555559ef9525f),
     ];
+    // END GENERATED C
     let ax = x.abs();
     let u = ax.to_bits();
     if u < 0x3fbb000000000000 {
@@ -125,19 +127,25 @@ pub fn asinh(x: f64) -> f64 {
                 // |x| < 0x1p-12
                 if u < 0x3e5a000000000000 {
                     // |x| < 0x1.ap-26
-                    const CL: [f64; 1] = [-b(0x3fc5555555555555)];
+                    // BEGIN GENERATED CL from asinh/asinh.c cl (tools/tables)
+                    const CL: [f64; 1] = [b(0xbfc5555555555555)];
+                    // END GENERATED CL
                     sl = x3h * CL[0];
                 } else {
-                    const CL: [f64; 2] = [-b(0x3fc5555555555555), b(0x3fb3333327c57c60)];
+                    // BEGIN GENERATED CL#2 from asinh/asinh.c cl (tools/tables)
+                    const CL: [f64; 2] = [b(0xbfc5555555555555), b(0x3fb3333327c57c60)];
+                    // END GENERATED CL#2
                     sl = x3h * (CL[0] + x2h * CL[1]);
                 }
             } else {
+                // BEGIN GENERATED CL#3 from asinh/asinh.c cl (tools/tables)
                 const CL: [f64; 4] = [
-                    -b(0x3fc5555555555555),
+                    b(0xbfc5555555555555),
                     b(0x3fb333333332f2ff),
-                    -b(0x3fa6db6d9a665159),
+                    b(0xbfa6db6d9a665159),
                     b(0x3f9f186866d775f0),
                 ];
+                // END GENERATED CL#3
                 sl = x3h * (CL[0] + x2h * (CL[1] + x2h * (CL[2] + x2h * CL[3])));
             }
         } else {
@@ -147,15 +155,17 @@ pub fn asinh(x: f64) -> f64 {
             // This branch (0x1.3p-6 <= x < 0x1.bp-4) was tested exhaustively
             // by Vincenzo Innocente (both with/without FMA) with revision 702a447.
             // All found failures were added to asinh.wc.
+            // BEGIN GENERATED CL#4 from asinh/asinh.c cl (tools/tables)
             const CL: [f64; 7] = [
-                -b(0x3fc5555555555555),
+                b(0xbfc5555555555555),
                 b(0x3fb3333333333310),
-                -b(0x3fa6db6db6da466c),
+                b(0xbfa6db6db6da466c),
                 b(0x3f9f1c71c2ea7be4),
-                -b(0x3f96e8b651b09d72),
+                b(0xbf96e8b651b09d72),
                 b(0x3f91c309fc0e69c2),
-                -b(0x3f8bab7833c1e000),
+                b(0xbf8bab7833c1e000),
             ];
+            // END GENERATED CL#4
             let c1 = CL[1] + x2h * CL[2];
             let c3 = CL[3] + x2h * CL[4];
             let c5 = CL[5] + x2h * CL[6];

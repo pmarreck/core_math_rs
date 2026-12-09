@@ -32,6 +32,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED C_2 from erfc/erfc.c C (tools/tables)
 pub(super) const C_2: [[f64; 13]; 24] = [
     [
         b(0x3fef39bc242e43e6),
@@ -47,7 +48,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0xbf50313bb85e86e1),
         b(0x3f58ced9ddf3d834),
         b(0xbf32d520499bd799),
-    ],
+    ], // i=25 73.472
     [
         b(0x3fef62fe80272419),
         b(0xbc8b7c2d17fc31d3),
@@ -62,7 +63,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0xbf29b530b472cadf),
         b(0x3f552f54de527458),
         b(0xbf36844d43c7d693),
-    ],
+    ], // i=26 72.129
     [
         b(0x3fef848acb544e95),
         b(0xbc8b27aa2c376c3c),
@@ -77,7 +78,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f3e16520532bde9),
         b(0x3f50e742b323f434),
         b(0xbf3ac319bfed91d4),
-    ],
+    ], // i=27 72.979
     [
         b(0x3fef9f9ba8d3c733),
         b(0x3c8cd5790ff03ab3),
@@ -92,7 +93,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f4f87060e6f6460),
         b(0x3f48c6056bea9223),
         b(0xbf3e3499a90b84f5),
-    ],
+    ], // i=28 73.403
     [
         b(0x3fefb54641aebbc9),
         b(0xbc879975513f67e7),
@@ -107,7 +108,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f557b0870a7b4cf),
         b(0x3f3ffc0efb0ac024),
         b(0xbf39e3ea349ab39e),
-    ],
+    ], // i=29 73.624
     [
         b(0x3fefc67bcf2d7b8f),
         b(0xbc80d2748f976e8c),
@@ -122,7 +123,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f58d4e8140dc518),
         b(0x3f300a33f7e93047),
         b(0xbf372b7adfeee575),
-    ],
+    ], // i=30 74.601
     [
         b(0x3fefd40bd6d7a785),
         b(0x3c860d45e630998f),
@@ -137,7 +138,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f5a1a04ce289b4b),
         b(0x3f03d14f37840954),
         b(0xbf350b861df174ee),
-    ],
+    ], // i=31 73.251
     [
         b(0x3fefdea6e062d0c9),
         b(0xbc764c70f379f670),
@@ -152,7 +153,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f59a7b0da775387),
         b(0xbf2090258ede6532),
         b(0xbf2b3980b454d442),
-    ],
+    ], // i=32 73.521
     [
         b(0x3fefe6e1742f7cf6),
         b(0xbc8cebced8a49e04),
@@ -167,7 +168,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f57e761274bf059),
         b(0xbf301e715d70d49f),
         b(0xbf24d89f3d9c30d5),
-    ],
+    ], // i=33 76.244
     [
         b(0x3fefed37386190fb),
         b(0x3c872b1549ea44ee),
@@ -182,7 +183,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f553f95c7b01615),
         b(0xbf3529b07d094e1d),
         b(0xbf15b533d0382e20),
-    ],
+    ], // i=34 74.706
     [
         b(0x3feff20e0a7ba8c2),
         b(0xbc603f86c5a13f78),
@@ -197,7 +198,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f5210781b57b089),
         b(0xbf37b88f8c82fbff),
         b(0xbf068df27e9a1688),
-    ],
+    ], // i=35 74.851
     [
         b(0x3feff5b8fb26f5f6),
         b(0xbc87e917ec20b615),
@@ -212,7 +213,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f4d577412afc2e2),
         b(0xbf3836a0c0e10a99),
         b(0x3eca8f39f410252a),
-    ],
+    ], // i=36 75.151
     [
         b(0x3feff87b1913e853),
         b(0xbc73ca98afc58454),
@@ -227,7 +228,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f46a6ed488a1f54),
         b(0xbf371cf0c5789c7d),
         b(0x3f043cb84231ab1c),
-    ],
+    ], // i=37 75.856
     [
         b(0x3feffa89fe5b3625),
         b(0x3c8934b2bcb7f9a3),
@@ -242,7 +243,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f4070f7e89ec1e2),
         b(0xbf34e4b3dcf4f08d),
         b(0x3f0f0d43b9869b19),
-    ],
+    ], // i=38 75.476
     [
         b(0x3feffc10194fcb64),
         b(0x3c8ea14750ac9b59),
@@ -257,7 +258,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f35ebc1e53214a9),
         b(0xbf31fd7c1cd5d63e),
         b(0x3f149559a04c8568),
-    ],
+    ], // i=39 76.483
     [
         b(0x3feffd2eae369a07),
         b(0xbc683b09df7f7db4),
@@ -272,7 +273,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f2965b2e78a4544),
         b(0xbf2d8db42b193729),
         b(0x3f1449172919598e),
-    ],
+    ], // i=40 76.603
     [
         b(0x3feffdff92db56e5),
         b(0xbc78aeef4ee0690a),
@@ -287,7 +288,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0x3f15326883e7dfeb),
         b(0xbf27199782285958),
         b(0x3f147181c8911603),
-    ],
+    ], // i=41 77.827
     [
         b(0x3feffe96a78a04a9),
         b(0xbc82816fe4528f9b),
@@ -302,7 +303,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0xbed54f70e4bde32b),
         b(0xbf210e125571fe1e),
         b(0x3f12842d46eb9f29),
-    ],
+    ], // i=42 78.426
     [
         b(0x3fefff0312b010b5),
         b(0x3c8155dec9cdc96b),
@@ -317,7 +318,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0xbf116d8f4b5119c7),
         b(0xbf1768557564f5f5),
         b(0x3f0f4fc9dde73f24),
-    ],
+    ], // i=43 78.437
     [
         b(0x3fefff50456dab8c),
         b(0xbc5a197a986f0de0),
@@ -332,7 +333,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0xbf1bf8ece4afedd2),
         b(0xbf0ccd677aaa82f7),
         b(0x3f09e5241d5b6b15),
-    ],
+    ], // i=44 80.203
     [
         b(0x3fefff86cfd3e657),
         b(0xbc72e06adb26f84e),
@@ -347,7 +348,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0xbf20fa2692fd7da2),
         b(0xbefcc13d1a82f742),
         b(0x3f04153e6537aae5),
-    ],
+    ], // i=45 79.393
     [
         b(0x3fefffad0b901755),
         b(0x3c670d5c9a92b65c),
@@ -362,7 +363,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0xbf222fc41430a37d),
         b(0xbedb5cc9546afcec),
         b(0x3efd7ea1c7b8fdb6),
-    ],
+    ], // i=46 79.358
     [
         b(0x3fefffc7a37857d2),
         b(0xbc797b30fd4b6b48),
@@ -377,7 +378,7 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0xbf2214afb8835b23),
         b(0x3ee19ae9d16650a0),
         b(0x3ef42d933ee154fd),
-    ],
+    ], // i=47 79.5
     [
         b(0x3fefffd9fdeabcce),
         b(0x3c80c43c3bc59762),
@@ -392,5 +393,6 @@ pub(super) const C_2: [[f64; 13]; 24] = [
         b(0xbf2111de112b1a2e),
         b(0x3ef315fc34053fbd),
         b(0x3ee939439a75a553),
-    ],
+    ], // i=48 80.809
 ];
+// END GENERATED C_2

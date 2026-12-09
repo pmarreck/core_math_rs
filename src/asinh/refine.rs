@@ -37,27 +37,31 @@ use crate::fma::fma;
 /// `as_asinh_zero` of CORE-MATH: asinh(x) for |x| < 0x1.bp-4, from x and
 /// x*x as a double-double.
 pub(super) fn as_asinh_zero(x: f64, x2h: f64, x2l: f64) -> f64 {
+    // BEGIN GENERATED CH from asinh/asinh.c ch (tools/tables)
     const CH: [[f64; 2]; 12] = [
-        [-b(0x3fc5555555555555), -b(0x3c65555555555555)],
+        [b(0xbfc5555555555555), b(0xbc65555555555555)],
         [b(0x3fb3333333333333), b(0x3c499999999949df)],
-        [-b(0x3fa6db6db6db6db7), b(0x3c32492496091b0c)],
+        [b(0xbfa6db6db6db6db7), b(0x3c32492496091b0c)],
         [b(0x3f9f1c71c71c71c7), b(0x3c1c71a35cfa0671)],
-        [-b(0x3f96e8ba2e8ba2e9), b(0x3c317f937248cf81)],
-        [b(0x3f91c4ec4ec4ec4f), -b(0x3c374e3c1dfd4c3d)],
-        [-b(0x3f8c999999999977), -b(0x3c238e7a467ecc55)],
+        [b(0xbf96e8ba2e8ba2e9), b(0x3c317f937248cf81)],
+        [b(0x3f91c4ec4ec4ec4f), b(0xbc374e3c1dfd4c3d)],
+        [b(0xbf8c999999999977), b(0xbc238e7a467ecc55)],
         [b(0x3f87a87878786c7e), b(0x3c2a83c7bace55eb)],
-        [-b(0x3f83fde50d764083), -b(0x3c2d024df7fa0542)],
-        [b(0x3f812ef3ceae4d12), -b(0x3c2ba9c13deb261f)],
-        [-b(0x3f7df3bd104aa267), -b(0x3c1546da9bc5b32a)],
+        [b(0xbf83fde50d764083), b(0xbc2d024df7fa0542)],
+        [b(0x3f812ef3ceae4d12), b(0xbc2ba9c13deb261f)],
+        [b(0xbf7df3bd104aa267), b(0xbc1546da9bc5b32a)],
         [b(0x3f7a685fc5de7a04), b(0x3c140d284a1d67f9)],
     ];
+    // END GENERATED CH
+    // BEGIN GENERATED CL from asinh/asinh.c cl (tools/tables)
     const CL: [f64; 5] = [
-        -b(0x3f77828d553ec800),
+        b(0xbf77828d553ec800),
         b(0x3f751712f7bee368),
-        -b(0x3f72e6d98527bcc6),
+        b(0xbf72e6d98527bcc6),
         b(0x3f70095da47b392c),
-        -b(0x3f63b92d6368192c),
+        b(0xbf63b92d6368192c),
     ];
+    // END GENERATED CL
     let mut y2 = x2h * (CL[0] + x2h * (CL[1] + x2h * (CL[2] + x2h * (CL[3] + x2h * (CL[4])))));
     let mut y1;
     (y1, y2) = polydd(x2h, x2l, &CH, y2);
@@ -109,16 +113,20 @@ fn as_asinh_database(x: f64, mut f: f64) -> f64 {
 /// (|x| + sqrt(x^2 + 1), or an approximation of it for large |x|) and an
 /// approximation `a` of its logarithm.
 pub(super) fn as_asinh_refine(x: f64, zh: f64, zl: f64, a: f64) -> f64 {
+    // BEGIN GENERATED CH#2 from asinh/asinh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0x3fe0000000000000), b(0x39024b67ee516e3b)],
-        [-b(0x3fd0000000000000), -b(0x391932ce43199a8d)],
+        [b(0xbfd0000000000000), b(0xb91932ce43199a8d)],
         [b(0x3fc5555555555555), b(0x3c655540c15cf91f)],
     ];
+    // END GENERATED CH#2
+    // BEGIN GENERATED CL#2 from asinh/asinh.c cl (tools/tables)
     const CL: [f64; 3] = [
-        -b(0x3fc0000000000000),
+        b(0xbfc0000000000000),
         b(0x3fb9999999a0754f),
-        -b(0x3fb55555555c3157),
+        b(0xbfb55555555c3157),
     ];
+    // END GENERATED CL#2
     let zbits = zh.to_bits();
     let ex = (zbits >> 52) as i32;
     let e = ex - 0x3ff + i32::from(zl == 0.0);

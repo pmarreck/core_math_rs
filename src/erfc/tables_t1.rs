@@ -31,6 +31,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED T1 from erfc/erfc.c T1 (tools/tables)
 pub(super) const T1: [[f64; 2]; 64] = [
     [b(0x3ff0000000000000), b(0x0000000000000000)],
     [b(0x3ff02c9a3e778061), b(0xbc719083535b085d)],
@@ -97,3 +98,4 @@ pub(super) const T1: [[f64; 2]; 64] = [
     [b(0x3fff50765b6e4540), b(0x3c99d3e12dd8a18b)],
     [b(0x3fffa7c1819e90d8), b(0x3c874853f3a5931e)],
 ];
+// END GENERATED T1

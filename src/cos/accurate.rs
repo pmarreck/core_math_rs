@@ -117,10 +117,14 @@ fn u128_tod(r: u128, s: usize) -> f64 {
     let sh = u64::from(((r >> 64) as u64).leading_zeros());
     let h = (r >> (75 - sh)) as u64; // upper 53 non-zero bits
     let rbit = ((r >> (74 - sh)) & 1) as usize; // round bit
-    const SGN: [f64; 2] = [b(0x3ca0000000000000), b(0xbca0000000000000)]; // 0x1p-53, -0x1p-53
+    // BEGIN GENERATED SGN from cos/cos.c Sgn (tools/tables)
+    const SGN: [f64; 2] = [b(0x3ca0000000000000), b(0xbca0000000000000)];
+    // END GENERATED SGN
     // Scale by 2^-sh.
     let v = b(SGN[s].to_bits().wrapping_sub(sh << 52));
-    const LOW: [f64; 2] = [b(0x3fd8000000000000), b(0x3fe8000000000000)]; // 0x1.8p-2, 0x1.8p-1
+    // BEGIN GENERATED LOW from cos/cos.c Low (tools/tables)
+    const LOW: [f64; 2] = [b(0x3fd8000000000000), b(0x3fe8000000000000)];
+    // END GENERATED LOW
     let a = h as f64 * v;
     let bb = LOW[rbit] * v;
     a + bb

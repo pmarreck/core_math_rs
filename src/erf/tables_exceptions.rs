@@ -33,5 +33,7 @@ use super::tables_exceptions_2::EXCEPTIONS_2;
 use crate::join;
 
 /// The table, joined from its parts at compile time (a missing or extra row fails the build).
+// BEGIN GENERATED EXCEPTIONS from erf/erf.c exceptions (tools/tables)
 pub(super) const EXCEPTIONS: [[f64; 3]; 171] =
     join(&[&EXCEPTIONS_1 as &[_], &EXCEPTIONS_2 as &[_]]);
+// END GENERATED EXCEPTIONS

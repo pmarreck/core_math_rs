@@ -82,12 +82,14 @@ pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 /// The C returns the platform's NaN for a negative `x`; this returns the
 /// canonical positive quiet NaN (a NaN argument returns `x + x`, as in C).
 pub fn log2(x: f64) -> f64 {
+    // BEGIN GENERATED C4 from log2/log2.c c (tools/tables)
     const C4: [f64; 4] = [
         b(0xbfd62e41d56c6400),
         b(0x3fc47fd2632d2d32),
         b(0xbfb5504497831ba7),
         b(0x3fa7a3314c5bef3c),
     ];
+    // END GENERATED C4
     let mut t = x.to_bits();
     // The C's `int ex = t.u>>52` keeps the sign bit: ex >= 0x800 is negative.
     let ex = (t >> 52) as i32;

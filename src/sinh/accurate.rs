@@ -36,11 +36,13 @@ use crate::fma::fma;
 /// `as_exp_accurate` of CORE-MATH: exp(x) as a double-double, where x = t*log(2)/2^12 + dx
 /// and `th + tl` is the caller's approximation of 2^(t/2^12).
 pub(super) fn as_exp_accurate(x: f64, t: f64, th: f64, tl: f64) -> (f64, f64) {
+    // BEGIN GENERATED CH from sinh/sinh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0x3ff0000000000000), b(0x3a16c16bd194535d)],
-        [b(0x3fe0000000000000), -b(0x3a28259d904fd34f)],
+        [b(0x3fe0000000000000), b(0xba28259d904fd34f)],
         [b(0x3fc5555555555555), b(0x3c653e93e9f26e62)],
     ];
+    // END GENERATED CH
     const L2H: f64 = b(0x3f262e42ff000000);
     const L2L: f64 = b(0x3d0718432a1b0e26);
     const L2LL: f64 = b(0x3999ff0342542fc3);
@@ -66,13 +68,15 @@ pub(super) fn as_exp_accurate(x: f64, t: f64, th: f64, tl: f64) -> (f64, f64) {
 
 /// `as_sinh_zero` of CORE-MATH: sinh(x) for |x| < 1/4.
 pub(super) fn as_sinh_zero(x: f64) -> f64 {
+    // BEGIN GENERATED CH#2 from sinh/sinh.c ch (tools/tables)
     const CH: [[f64; 2]; 5] = [
         [b(0x3fc5555555555555), b(0x3c6555555555552f)],
         [b(0x3f81111111111111), b(0x3c011111115cf00d)],
         [b(0x3f2a01a01a01a01a), b(0x3b6a0011c925b85c)],
-        [b(0x3ec71de3a556c734), -b(0x3b6b4e2835532bcd)],
-        [b(0x3e5ae64567f54482), -b(0x3aedefcf17a6ab79)],
+        [b(0x3ec71de3a556c734), b(0xbb6b4e2835532bcd)],
+        [b(0x3e5ae64567f54482), b(0xbaedefcf17a6ab79)],
     ];
+    // END GENERATED CH#2
     let x2 = x * x;
     let x2l = fma(x, x, -x2);
     let mut y2 =

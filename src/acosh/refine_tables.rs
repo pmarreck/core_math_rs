@@ -34,6 +34,7 @@ use crate::b;
 /// The arguments for which the accurate path of `cr_acosh` cannot decide the
 /// rounding, in increasing order, with acosh(x) as a sum of two doubles
 /// (x, high part, low part).
+// BEGIN GENERATED DB from acosh/acosh.c db (tools/tables)
 pub(super) const DB: [[f64; 3]; 7] = [
     [
         b(0x3ff5bff041b260fe),
@@ -71,8 +72,10 @@ pub(super) const DB: [[f64; 3]; 7] = [
         b(0xbca0000000000000),
     ],
 ];
+// END GENERATED DB
 
 /// Reduction factors of as_acosh_refine, the first of four levels.
+// BEGIN GENERATED T1 from acosh/acosh.c t1 (tools/tables)
 pub(super) const T1: [f64; 17] = [
     b(0x3ff0000000000000),
     b(0x3feea4afa0000000),
@@ -92,8 +95,10 @@ pub(super) const T1: [f64; 17] = [
     b(0x3fe0b55870000000),
     b(0x3fe0000000000000),
 ];
+// END GENERATED T1
 
 /// The second level.
+// BEGIN GENERATED T2 from acosh/acosh.c t2 (tools/tables)
 pub(super) const T2: [f64; 16] = [
     b(0x3ff0000000000000),
     b(0x3fefe9d968000000),
@@ -112,8 +117,10 @@ pub(super) const T2: [f64; 16] = [
     b(0x3feecf4830000000),
     b(0x3feeb9f488000000),
 ];
+// END GENERATED T2
 
 /// The third level.
+// BEGIN GENERATED T3 from acosh/acosh.c t3 (tools/tables)
 pub(super) const T3: [f64; 16] = [
     b(0x3ff0000000000000),
     b(0x3feffe9d20000000),
@@ -132,8 +139,10 @@ pub(super) const T3: [f64; 16] = [
     b(0x3fefec9d68000000),
     b(0x3fefeb3b60000000),
 ];
+// END GENERATED T3
 
 /// The fourth level.
+// BEGIN GENERATED T4 from acosh/acosh.c t4 (tools/tables)
 pub(super) const T4: [f64; 16] = [
     b(0x3ff0000000000000),
     b(0x3fefffe9d0000000),
@@ -152,14 +161,15 @@ pub(super) const T4: [f64; 16] = [
     b(0x3feffec980000000),
     b(0x3feffeb350000000),
 ];
+// END GENERATED T4
 
 /// The logarithms of the four levels of reduction factors, as sums of three
 /// doubles.
+// BEGIN GENERATED LL from acosh/acosh.c LL (tools/tables)
 pub(super) const LL: [[[f64; 3]; 17]; 4] = [
-    /* for 0 <= i <= 16, LL[0][i] is a triple-double approximation
-       (h,m,l) of -log(t1[i])/2, where h is a multiple of 2^-40 and |h|<0.347,
-       m is a multiple of 2^-91 and |m| < 2^-41, and |l| < 2^-92
-    */
+    // for 0 <= i <= 16, LL[0][i] is a triple-double approximation
+    // (h,m,l) of -log(t1[i])/2, where h is a multiple of 2^-40 and |h|<0.347,
+    // m is a multiple of 2^-91 and |m| < 2^-41, and |l| < 2^-92
     [
         [
             b(0x0000000000000000),
@@ -247,10 +257,10 @@ pub(super) const LL: [[[f64; 3]; 17]; 4] = [
             b(0x3a2803f2f6af40f3),
         ],
     ],
-    /* for 0 <= i < 16, LL[1][i] is a triple-double approximation
-    (h,m,l) of -log(t2[i])/2 (LL[1][16] is not used), where h is a
-    multiple of 2^-40 and |h| < 0.021, m is a multiple of 2^-91 and
-    |m| < 2^-41, and |l| < 2^-92 */
+    // for 0 <= i < 16, LL[1][i] is a triple-double approximation
+    // (h,m,l) of -log(t2[i])/2 (LL[1][16] is not used), where h is a
+    // multiple of 2^-40 and |h| < 0.021, m is a multiple of 2^-91 and
+    // |m| < 2^-41, and |l| < 2^-92
     [
         [
             b(0x0000000000000000),
@@ -332,12 +342,16 @@ pub(super) const LL: [[[f64; 3]; 17]; 4] = [
             b(0xbd58f106f00f13b8),
             b(0xba28f793f5fce148),
         ],
-        [0.0, 0.0, 0.0],
+        [
+            b(0x0000000000000000),
+            b(0x0000000000000000),
+            b(0x0000000000000000),
+        ],
     ],
-    /* for 0 <= i < 16, LL[2][i] is a triple-double approximation
-    (h,m,l) of -log(t3[i])/2 (LL[2][16] is not used), where h is a
-    multiple of 2^-40 and |h| < 0.002, m is a multiple of 2^-91 and
-    |m| < 2^-41, and |l| < 2^-92 */
+    // for 0 <= i < 16, LL[2][i] is a triple-double approximation
+    // (h,m,l) of -log(t3[i])/2 (LL[2][16] is not used), where h is a
+    // multiple of 2^-40 and |h| < 0.002, m is a multiple of 2^-91 and
+    // |m| < 2^-41, and |l| < 2^-92
     [
         [
             b(0x0000000000000000),
@@ -419,12 +433,16 @@ pub(super) const LL: [[[f64; 3]; 17]; 4] = [
             b(0xbd40d709a5ec0b50),
             b(0x3a1253dfd44635d2),
         ],
-        [0.0, 0.0, 0.0],
+        [
+            b(0x0000000000000000),
+            b(0x0000000000000000),
+            b(0x0000000000000000),
+        ],
     ],
-    /* for 0 <= i < 16, LL[3][i] is a triple-double approximation
-    (h,m,l) of -log(t4[i])/2 (LL[3][16] is not used), where h is a
-    multiple of 2^-40 and |h| < 0.001, m is a multiple of 2^-91 and
-    |m| < 2^-41, and |l| < 2^-92 */
+    // for 0 <= i < 16, LL[3][i] is a triple-double approximation
+    // (h,m,l) of -log(t4[i])/2 (LL[3][16] is not used), where h is a
+    // multiple of 2^-40 and |h| < 0.001, m is a multiple of 2^-91 and
+    // |m| < 2^-41, and |l| < 2^-92
     [
         [
             b(0x0000000000000000),
@@ -506,6 +524,11 @@ pub(super) const LL: [[[f64; 3]; 17]; 4] = [
             b(0x3d52b7cfcea9e0d8),
             b(0xba25095048a6b824),
         ],
-        [0.0, 0.0, 0.0],
+        [
+            b(0x0000000000000000),
+            b(0x0000000000000000),
+            b(0x0000000000000000),
+        ],
     ],
 ];
+// END GENERATED LL

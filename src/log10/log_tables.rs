@@ -33,6 +33,7 @@ use crate::b;
 
 /// `_LOG_INV` of the C: `LOG_INV[i - 362]` is a double-double approximation of
 /// `-log(INVERSE[i - 362])`.
+// BEGIN GENERATED LOG_INV from log10/log10.c _LOG_INV (tools/tables)
 pub(super) const LOG_INV: [[f64; 2]; 363] = [
     [b(0xbfd615ddb4bec000), b(0xbd13c7ca90bc04b2)],
     [b(0xbfd5e87b20c29000), b(0xbd3527d18f7738fa)],
@@ -398,3 +399,4 @@ pub(super) const LOG_INV: [[f64; 2]; 363] = [
     [b(0x3fd61965cdb03000), b(0xbd2f08ad603c488e)],
     [b(0x3fd630030b3ab000), b(0xbd2db623e731ae00)],
 ];
+// END GENERATED LOG_INV

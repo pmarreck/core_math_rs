@@ -32,10 +32,11 @@ use crate::b;
 
 /// Coefficients of a polynomial approximation of asin(x):
 /// asin(x) = x*(cc[j][0] + cc[j][1] + t*P(t, cc[j] + 2)) where t = x^2 - j/128
+// BEGIN GENERATED CC from acos/acos.c cc (tools/tables)
 pub(super) const CC: [[f64; 8]; 33] = [
     [
-        1.0,
-        0.0,
+        b(0x3ff0000000000000),
+        b(0x0000000000000000),
         b(0x3fc5555555555555),
         b(0x3fb33333333333e4),
         b(0x3fa6db6db6d31f82),
@@ -364,8 +365,10 @@ pub(super) const CC: [[f64; 8]; 33] = [
         b(0x3fb662225a1b4f77),
     ],
 ];
+// END GENERATED CC
 
 /// sin(pi/64*j) in the double-double format (smallest term first)
+// BEGIN GENERATED S from acos/acos.c s (tools/tables)
 pub(super) const S: [[f64; 2]; 33] = [
     [b(0x0000000000000000), b(0x0000000000000000)],
     [b(0xbc2912bd0d569a90), b(0x3fa91f65f10dd814)],
@@ -401,3 +404,4 @@ pub(super) const S: [[f64; 2]; 33] = [
     [b(0xbc6c57bc2e24aa15), b(0x3feff621e3796d7e)],
     [b(0x0000000000000000), b(0x3ff0000000000000)],
 ];
+// END GENERATED S

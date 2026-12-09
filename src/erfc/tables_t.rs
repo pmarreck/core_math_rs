@@ -31,6 +31,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED T from erfc/erfc.c T (tools/tables)
 pub(super) const T: [[f64; 13]; 6] = [
     [
         b(0x3fe20dd750429b6d),
@@ -46,7 +47,7 @@ pub(super) const T: [[f64; 13]; 6] = [
         b(0xc0e1cfdcfbcaf22a),
         b(0x4111986cc7a7e8fe),
         b(0xc1371f7540590a91),
-    ],
+    ], // asympt0.sollya, [0x1.2ce37fb080c7dp-5,0x1.d5p-4], 2^-74.788, |p'/p| < 27.2
     [
         b(0x3fe20dd750429ae7),
         b(0x3c863da89e801fd4),
@@ -61,7 +62,7 @@ pub(super) const T: [[f64; 13]; 6] = [
         b(0xc0d9ae55e9554450),
         b(0x410052901e10d139),
         b(0xc1166465df1385f0),
-    ],
+    ], // asympt1.sollya, [0x1.d5p-4,0x1.59da6ca291ba6p-3], 2^-72.938, |p'/p| < 8.63
     [
         b(0x3fe20dd75041e3fc),
         b(0xbc7c9b491c4920fc),
@@ -76,7 +77,7 @@ pub(super) const T: [[f64; 13]; 6] = [
         b(0xc0cce5a4b1afab75),
         b(0x40e8b5c6ae6f773c),
         b(0xc0f5475860326f86),
-    ],
+    ], // asympt2.sollya, [0x1.59da6ca291ba6p-3,0x1.bcp-3], 2^-72.15, |p'/p| < 5.77
     [
         b(0x3fe20dd75025cfe9),
         b(0x3c55a92eef32fb20),
@@ -91,7 +92,7 @@ pub(super) const T: [[f64; 13]; 6] = [
         b(0xc0bcba372de71349),
         b(0x40d1a4a19f550ca4),
         b(0xc0d52a580455ed79),
-    ],
+    ], // asympt3.sollya, [0x1.bcp-3,0x1.0cp-2], 2^-71.804, |p'/p| < 4.42
     [
         b(0x3fe20dd74eb31d84),
         b(0xbc439c4054b7c090),
@@ -106,7 +107,7 @@ pub(super) const T: [[f64; 13]; 6] = [
         b(0xc0ab020a4313cf3b),
         b(0x40b90f07e92da7ee),
         b(0xc0b6565e1d7665c3),
-    ],
+    ], // asympt4.sollya, [0x1.0cp-2,0x1.38p-2], 2^-71.811, |p'/p| < 3.60
     [
         b(0x3fe20dd744b3517b),
         b(0xbc6f77ab25e01ab4),
@@ -121,5 +122,6 @@ pub(super) const T: [[f64; 13]; 6] = [
         b(0xc098d74be13d3d30),
         b(0x40a211b1b2b5ac83),
         b(0xc09900be759fc663),
-    ],
+    ], // asympt5.sollya, [0x1.38p-2,0x1.63p-2], 2^-71.841, |p'/p| < 3.04
 ];
+// END GENERATED T

@@ -35,5 +35,7 @@ use super::tables_c2_4::C2_4;
 use crate::join;
 
 /// The table, joined from its parts at compile time (a missing or extra row fails the build).
+// BEGIN GENERATED C2 from erf/erf.c C2 (tools/tables)
 pub(super) const C2: [[f64; 27]; 47] =
     join(&[&C2_1 as &[_], &C2_2 as &[_], &C2_3 as &[_], &C2_4 as &[_]]);
+// END GENERATED C2

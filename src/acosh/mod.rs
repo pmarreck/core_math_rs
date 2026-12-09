@@ -119,13 +119,15 @@ pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 pub fn acosh(x: f64) -> f64 {
     // x+c[0]*x^2+c[1]*x^3+...+c[4]*x^6 is a degree-6 approximation of log(1+x),
     // with absolute error bounded by 2^-85.878 for |x| < 2^-11.296
+    // BEGIN GENERATED C from acosh/acosh.c c (tools/tables)
     const C: [f64; 5] = [
-        -b(0x3fe0000000000000),
+        b(0xbfe0000000000000),
         b(0x3fd5555555555530),
-        -b(0x3fcfffffffffffa0),
+        b(0xbfcfffffffffffa0),
         b(0x3fc99999e33a6366),
-        -b(0x3fc555559ef9525f),
+        b(0xbfc555559ef9525f),
     ];
+    // END GENERATED C
     let ix = x.to_bits();
     if ix >= 0x7ff0000000000000 {
         // x<0 or NaN/Inf
@@ -157,17 +159,19 @@ pub fn acosh(x: f64) -> f64 {
         let zt = 2.0 * z;
         let sh = zt.sqrt();
         let sl = fma(sh, sh, -zt) * (sh * iz);
+        // BEGIN GENERATED CL from acosh/acosh.c cl (tools/tables)
         const CL: [f64; 9] = [
-            -b(0x3fb5555555555555),
+            b(0xbfb5555555555555),
             b(0x3f93333333332f95),
-            -b(0x3f76db6db6d5534c),
+            b(0xbf76db6db6d5534c),
             b(0x3f5f1c71c1e04356),
-            -b(0x3f46e8b8e3e40d58),
+            b(0xbf46e8b8e3e40d58),
             b(0x3f31c4ba825ac4fe),
-            -b(0x3f1c9045534e6d9e),
+            b(0xbf1c9045534e6d9e),
             b(0x3f071fedae26a76b),
-            -b(0x3eef1f4f8cc65342),
+            b(0xbeef1f4f8cc65342),
         ];
+        // END GENERATED CL
         let z2 = z * z;
         let z4 = z2 * z2;
         let ds = fma(
@@ -204,23 +208,27 @@ pub fn acosh(x: f64) -> f64 {
     } else if ix < 0x4087100000000000 {
         // 111.75 <= x < 738: this branch was tested exhaustively
         // with/without FMA contraction
+        // BEGIN GENERATED CL#2 from acosh/acosh.c cl (tools/tables)
         const CL: [f64; 4] = [
             b(0x3bd5c4b6148816e2),
-            -b(0x3fd000000000005c),
-            -b(0x3fb7fffffebf3e6c),
-            -b(0x3faaab6691f2bae7),
+            b(0xbfd000000000005c),
+            b(0xbfb7fffffebf3e6c),
+            b(0xbfaaab6691f2bae7),
         ];
+        // END GENERATED CL#2
         let z = 1.0 / (x * x);
         g = CL[0] + z * (CL[1] + z * (CL[2] + z * CL[3]));
         eps = b(0x3c0c300000000000);
     } else if ix < 0x40e0100000000000 {
         // 738 <= x < 32896: this branch was tested exhaustively
         // with/without FMA contraction
+        // BEGIN GENERATED CL#3 from acosh/acosh.c cl (tools/tables)
         const CL: [f64; 3] = [
-            -b(0x3bc7f77c8429c6c6),
-            -b(0x3fcffffffffff214),
-            -b(0x3fb8000268641bfe),
+            b(0xbbc7f77c8429c6c6),
+            b(0xbfcffffffffff214),
+            b(0xbfb8000268641bfe),
         ];
+        // END GENERATED CL#3
         let z = 1.0 / (x * x);
         g = CL[0] + z * (CL[1] + z * CL[2]);
         eps = b(0x3c09a00000000000);
@@ -228,7 +236,9 @@ pub fn acosh(x: f64) -> f64 {
         // 32896 <= x < 0x1.ap+31
         // this branch was tested exhaustively with/without FMA contraction
         // only for 32896 <= x < 2^16.
-        const CL: [f64; 2] = [b(0x3bc7a0ed2effdd10), -b(0x3fd000000017d048)];
+        // BEGIN GENERATED CL#4 from acosh/acosh.c cl (tools/tables)
+        const CL: [f64; 2] = [b(0x3bc7a0ed2effdd10), b(0xbfd000000017d048)];
+        // END GENERATED CL#4
         let z = 1.0 / (x * x);
         g = CL[0] + z * CL[1];
         eps = b(0x3c09900000000000);

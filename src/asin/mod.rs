@@ -80,10 +80,12 @@ pub fn asin(x: f64) -> f64 {
     // exhaustive search done for 2^-4 <= x < 1 with and without FMA contraction
     if ax > 0x7fc0000000000000 {
         // |x|>0.5
+        // BEGIN GENERATED OFF from asin/asin.c off (tools/tables)
         const OFF: [[f64; 2]; 2] = [
             [b(0x3ff921fb54442d18), b(0x3c91a62633145c07)],
             [b(0xbff921fb54442d18), b(0xbc91a62633145c07)],
         ];
+        // END GENERATED OFF
         let k = (ix >> 63) as usize;
         f0h = OFF[k][0];
         f0l = OFF[k][1];

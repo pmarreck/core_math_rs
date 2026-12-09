@@ -33,6 +33,7 @@ use crate::b;
 /// The arguments for which the accurate path of `cr_atanh` cannot decide the
 /// rounding, in increasing order, with atanh(x) as a sum of two doubles
 /// (x, high part, low part).
+// BEGIN GENERATED DB from atanh/atanh.c db (tools/tables)
 pub(super) const DB: [[f64; 3]; 2] = [
     [
         b(0x3fd2dbb7b1c91363),
@@ -45,8 +46,10 @@ pub(super) const DB: [[f64; 3]; 2] = [
         b(0xbc70000000000000),
     ],
 ];
+// END GENERATED DB
 
 /// Reduction factors of as_atanh_refine, the first of four levels.
+// BEGIN GENERATED T1 from atanh/atanh.c t1 (tools/tables)
 pub(super) const T1: [f64; 17] = [
     b(0x3ff0000000000000),
     b(0x3feea4afa0000000),
@@ -66,8 +69,10 @@ pub(super) const T1: [f64; 17] = [
     b(0x3fe0b55870000000),
     b(0x3fe0000000000000),
 ];
+// END GENERATED T1
 
 /// The second level.
+// BEGIN GENERATED T2 from atanh/atanh.c t2 (tools/tables)
 pub(super) const T2: [f64; 16] = [
     b(0x3ff0000000000000),
     b(0x3fefe9d968000000),
@@ -86,8 +91,10 @@ pub(super) const T2: [f64; 16] = [
     b(0x3feecf4830000000),
     b(0x3feeb9f488000000),
 ];
+// END GENERATED T2
 
 /// The third level.
+// BEGIN GENERATED T3 from atanh/atanh.c t3 (tools/tables)
 pub(super) const T3: [f64; 16] = [
     b(0x3ff0000000000000),
     b(0x3feffe9d20000000),
@@ -106,8 +113,10 @@ pub(super) const T3: [f64; 16] = [
     b(0x3fefec9d68000000),
     b(0x3fefeb3b60000000),
 ];
+// END GENERATED T3
 
 /// The fourth level.
+// BEGIN GENERATED T4 from atanh/atanh.c t4 (tools/tables)
 pub(super) const T4: [f64; 16] = [
     b(0x3ff0000000000000),
     b(0x3fefffe9d0000000),
@@ -126,9 +135,11 @@ pub(super) const T4: [f64; 16] = [
     b(0x3feffec980000000),
     b(0x3feffeb350000000),
 ];
+// END GENERATED T4
 
 /// The logarithms of the four levels of reduction factors, as sums of three
 /// doubles.
+// BEGIN GENERATED LL from atanh/atanh.c LL (tools/tables)
 pub(super) const LL: [[[f64; 3]; 17]; 4] = [
     [
         [
@@ -479,3 +490,4 @@ pub(super) const LL: [[[f64; 3]; 17]; 4] = [
         ],
     ],
 ];
+// END GENERATED LL

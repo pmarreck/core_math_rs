@@ -160,6 +160,7 @@ pub fn atanh(x: f64) -> f64 {
         // p(x) = x + (0x1.5555555555555p-2 + 0x1.5555555555555p-56) x^3 + x^5 c(x)
         // an approximation of atanh(x) with relative error <= 2^-64.377
         // on [0x1.d12ed0af1a27fp-27,1/4], cf atanh.sollya
+        // BEGIN GENERATED C from atanh/atanh.c c (tools/tables)
         const C: [f64; 9] = [
             b(0x3fc999999999999a),
             b(0x3fc2492492492244),
@@ -171,6 +172,7 @@ pub fn atanh(x: f64) -> f64 {
             b(0x3faa0b56308cba0b),
             b(0x3fafb6341208ad2e),
         ];
+        // END GENERATED C
         let dx2 = fma(x, x, -x2);
         let x4 = x2 * x2;
         let x3 = x2 * x;
@@ -207,13 +209,15 @@ pub fn atanh(x: f64) -> f64 {
     let mut th = ph * iqh;
     let mut tl = fma(ph, iqh, -th) + (pl + ph * (fma(-qh, iqh, 1.0) - ql * iqh)) * iqh;
 
+    // BEGIN GENERATED C#2 from atanh/atanh.c c (tools/tables)
     const C: [f64; 5] = [
-        -b(0x3ff0000000000000),
+        b(0xbff0000000000000),
         b(0x3ff5555555555530),
-        -b(0x3fffffffffffffa0),
+        b(0xbfffffffffffffa0),
         b(0x40099999e33a6366),
-        -b(0x401555559ef9525f),
+        b(0xc01555559ef9525f),
     ];
+    // END GENERATED C#2
 
     let mut t = th.to_bits();
     let ex = (t >> 52) as i32;

@@ -31,6 +31,7 @@
 
 use crate::b;
 
+// BEGIN GENERATED U2_1 from sin/sin.c U2 (tools/tables)
 pub(super) const U2_1: [[f64; 4]; 64] = [
     [
         b(0x0000000000000000),
@@ -417,3 +418,4 @@ pub(super) const U2_1: [[f64; 4]; 64] = [
         b(0x3c877f5704f2756c),
     ],
 ];
+// END GENERATED U2_1
