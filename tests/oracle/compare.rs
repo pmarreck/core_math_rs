@@ -7,11 +7,10 @@ use super::adjudicate::{
 use super::cases::case_named;
 use super::giveup::{continues, mpfr_nearest, mpfr_reference};
 use super::inputs::Inputs;
-use super::run::{BAILED, environment, hex_float, is_nan, run_oracle, same};
+use super::run::{BAILED, environment, hex_float, is_nan, oracle_slot, run_oracle_words, same};
 use super::{Case, Port};
 use core_math_rs::HARDWARE_FMA;
 use std::collections::HashMap;
-use std::fs;
 
 pub fn compare(case: &Case) {
     compare_in(case, None);
@@ -34,27 +33,18 @@ pub fn run_mode(name: &str, mode: &str, port: Port) {
 /// `mode` (`nearest`, `upward`, `downward` or `towardzero`) when there is one,
 /// and otherwise as it starts (to nearest).
 pub fn compare_in(case: &Case, mode: Option<&str>) {
+    let _slot = oracle_slot();
     let oracle = environment("CORE_MATH_ORACLE");
-    let work = std::env::temp_dir().join(format!(
-        "core-math-rs-{}-{}-{}",
-        case.name,
-        mode.unwrap_or("default"),
-        std::process::id()
-    ));
-    fs::create_dir_all(&work).unwrap();
     let stride = case.port.arity();
-
-    let results = work.join("results");
     let Inputs {
         all: inputs,
         worst,
         special,
         random,
-        file: input_file,
-    } = Inputs::build(case, &oracle, &work);
+    } = Inputs::build(case, &oracle);
     let expected = match mode {
-        None => run_oracle(&oracle, &["eval", case.name], &input_file, &results),
-        Some(mode) => run_oracle(&oracle, &["evalm", mode, case.name], &input_file, &results),
+        None => run_oracle_words(&oracle, &["eval", case.name], &inputs),
+        Some(mode) => run_oracle_words(&oracle, &["evalm", mode, case.name], &inputs),
     };
     // MPFR's result for the inputs the C gave up on.
     let reference = if mpfr_reference(case.name) {
@@ -65,9 +55,8 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
     // The C finishing the conversion it gave up on, where it can (`continues`).
     let continued = (mode.is_none() && continues(case.name)).then(|| {
         let oracle = environment("CORE_MATH_CONTINUE_ORACLE");
-        run_oracle(&oracle, &["eval", case.name], &input_file, &results)
+        run_oracle_words(&oracle, &["eval", case.name], &inputs)
     });
-    fs::remove_dir_all(&work).unwrap();
     assert_eq!(
         expected.len() * stride,
         inputs.len(),

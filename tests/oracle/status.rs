@@ -28,9 +28,8 @@ use super::adjudicate::{
 use super::cases::case_named;
 use super::giveup::{mpfr_nearest, mpfr_reference};
 use super::inputs::Inputs;
-use super::run::{BAILED, environment, hex_float, run_oracle, same, write_words};
+use super::run::{BAILED, environment, hex_float, oracle_slot, run_oracle_words, same};
 use core_math_rs::{HARDWARE_FMA, Status};
-use std::fs;
 
 #[path = "../support/status_table.rs"]
 mod status_table;
@@ -100,6 +99,7 @@ fn word_of_letters(letters: &str) -> u64 {
 /// NaN) and the flags, on every input of the case, printing an
 /// `oracle-compare-status` line.
 pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
+    let _slot = oracle_slot();
     let case = case_named(name);
     let stride = case.port.arity();
     assert_eq!(
@@ -108,21 +108,13 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
         "the registered function {name} and its case take different numbers of arguments"
     );
     let oracle = environment("CORE_MATH_ORACLE");
-    let work = std::env::temp_dir().join(format!(
-        "core-math-rs-{name}-status-{mode}-{}",
-        std::process::id()
-    ));
-    fs::create_dir_all(&work).unwrap();
-    let results = work.join("results");
     let Inputs {
         all: inputs,
         worst,
         special,
         random,
-        file,
-    } = Inputs::build(case, &oracle, &work);
-    let answers = run_oracle(&oracle, &["evalf", mode, name], &file, &results);
-    fs::remove_dir_all(&work).unwrap();
+    } = Inputs::build(case, &oracle);
+    let answers = run_oracle_words(&oracle, &["evalf", mode, name], &inputs);
     assert_eq!(
         answers.len() * stride,
         2 * inputs.len(),
@@ -304,22 +296,12 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
 pub fn check_c_against_table(name: &str) {
     let arity = case_named(name).port.arity();
     let oracle = environment("CORE_MATH_ORACLE");
-    let work =
-        std::env::temp_dir().join(format!("core-math-rs-{name}-table-{}", std::process::id()));
-    fs::create_dir_all(&work).unwrap();
     let rows = status_table::rows(name, arity);
     let inputs: Vec<u64> = rows.iter().flat_map(|row| row.bits.clone()).collect();
-    let file = work.join("inputs");
-    write_words(&file, &inputs);
     let mut wrong = Vec::new();
     let mut differing = 0usize;
     for (column, mode) in status_table::MODES.iter().enumerate() {
-        let answers = run_oracle(
-            &oracle,
-            &["evalf", mode, name],
-            &file,
-            &work.join("results"),
-        );
+        let answers = run_oracle_words(&oracle, &["evalf", mode, name], &inputs);
         assert_eq!(answers.len(), 2 * rows.len());
         for (k, row) in rows.iter().enumerate() {
             let want = word_of_letters(row.flags[column]);
@@ -354,7 +336,6 @@ pub fn check_c_against_table(name: &str) {
             }
         }
     }
-    fs::remove_dir_all(&work).unwrap();
     println!(
         "oracle-table {name} rows={} modes={} mismatches={} c_differs={differing}",
         rows.len(),
@@ -377,9 +358,6 @@ pub fn check_c_against_table(name: &str) {
 #[test]
 fn the_oracle_serves_functions_of_two_arguments_in_each_mode_with_flags() {
     let oracle = environment("CORE_MATH_ORACLE");
-    let work = std::env::temp_dir().join(format!("core-math-rs-two-args-{}", std::process::id()));
-    fs::create_dir_all(&work).unwrap();
-    let file = work.join("inputs");
     // 10^400 overflows; (-8)^(1/3) is not a real number; 2^3 is exact.
     let pairs = [
         (10.0f64, 400.0f64),
@@ -391,8 +369,6 @@ fn the_oracle_serves_functions_of_two_arguments_in_each_mode_with_flags() {
         .iter()
         .flat_map(|&(x, y)| [x.to_bits(), y.to_bits()])
         .collect();
-    write_words(&file, &words);
-    let results = work.join("results");
     // (mode, the result of 10^400)
     for (mode, overflow) in [
         ("nearest", f64::INFINITY),
@@ -400,8 +376,8 @@ fn the_oracle_serves_functions_of_two_arguments_in_each_mode_with_flags() {
         ("downward", f64::MAX),
         ("towardzero", f64::MAX),
     ] {
-        let plain = run_oracle(&oracle, &["evalm", mode, "pow"], &file, &results);
-        let flagged = run_oracle(&oracle, &["evalf", mode, "pow"], &file, &results);
+        let plain = run_oracle_words(&oracle, &["evalm", mode, "pow"], &words);
+        let flagged = run_oracle_words(&oracle, &["evalf", mode, "pow"], &words);
         assert_eq!(plain.len(), pairs.len(), "{mode}: one result per pair");
         assert_eq!(
             flagged.len(),
@@ -427,5 +403,4 @@ fn the_oracle_serves_functions_of_two_arguments_in_each_mode_with_flags() {
             "{mode}: flags are cleared before each call"
         );
     }
-    fs::remove_dir_all(&work).unwrap();
 }

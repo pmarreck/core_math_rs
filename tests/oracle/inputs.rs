@@ -2,9 +2,9 @@
 //! special values, and random values from a fixed seed.
 
 use super::Case;
-use super::run::{environment, run_oracle, write_words};
+use super::run::{environment, run_oracle};
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Inputs of each random kind per function: three kinds, 12 million inputs.
 const RANDOM_PER_KIND: usize = 4_000_000;
@@ -160,20 +160,17 @@ fn random_inputs(case: &Case) -> Vec<u64> {
 
 /// All the inputs of a function, as bit patterns (one per argument), in the
 /// order of CORE-MATH's worst cases, the special values and the random ones,
-/// with the number of words of each kind and the file the oracle reads them
-/// from.
+/// with the number of words of each kind.
 pub struct Inputs {
     pub all: Vec<u64>,
     pub worst: usize,
     pub special: usize,
     pub random: usize,
-    pub file: PathBuf,
 }
 
 impl Inputs {
-    /// Builds the inputs of `case` (the worst cases are parsed by `oracle`)
-    /// and writes them to a file in the directory `work`.
-    pub fn build(case: &Case, oracle: &Path, work: &Path) -> Inputs {
+    /// Builds the inputs of `case`. The worst cases are parsed by `oracle`.
+    pub fn build(case: &Case, oracle: &Path) -> Inputs {
         let worst_cases = environment("CORE_MATH_WORST_CASES")
             .join(case.name)
             .join(format!("{}.wc", case.name));
@@ -182,7 +179,6 @@ impl Inputs {
             oracle,
             &[if stride == 1 { "parse" } else { "parse2" }],
             &worst_cases,
-            &work.join("results"),
         );
         let special = special_inputs(case);
         let random = random_inputs(case);
@@ -194,14 +190,11 @@ impl Inputs {
         let mut all = wc.clone();
         all.extend(&special);
         all.extend(&random);
-        let file = work.join("inputs");
-        write_words(&file, &all);
         Inputs {
             all,
             worst: wc.len(),
             special: special.len(),
             random: random.len(),
-            file,
         }
     }
 }

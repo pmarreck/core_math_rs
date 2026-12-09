@@ -296,12 +296,15 @@ pub(super) fn correctly_rounded(y: f64, x: f64, mode: RoundingMode) -> Option<f6
 
 #[cfg(test)]
 mod tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/support/unnamed_file.rs"
+    ));
+
     use super::{KNOWN, correctly_rounded};
     use crate::RoundingMode::{self, Downward, Nearest, TowardZero, Upward};
     use crate::atan2::refine::atan2_accurate;
-    use std::fs;
     use std::io::Write;
-    use std::path::PathBuf;
     use std::process::{Command, Stdio};
 
     const SIGN: u64 = 1 << 63;
@@ -363,26 +366,26 @@ mod tests {
     /// oracle of tests/core-math/check.sh): the closest result of its
     /// conversion, as bits.
     fn continuing(pairs: &[(u64, u64)]) -> Vec<u64> {
-        let directory =
-            std::env::temp_dir().join(format!("core-math-rs-known-{}", std::process::id()));
-        fs::create_dir_all(&directory).unwrap();
-        let (input, results) = (directory.join("inputs"), directory.join("results"));
-        let bytes: Vec<u8> = pairs
-            .iter()
-            .flat_map(|&(y, x)| [y.to_ne_bytes(), x.to_ne_bytes()].concat())
-            .collect();
-        fs::write(&input, bytes).unwrap();
-        let status = Command::new(environment("CORE_MATH_CONTINUE_ORACLE"))
+        let (keep, results) = open();
+        let mut child = Command::new(environment("CORE_MATH_CONTINUE_ORACLE"))
             .args(["eval", "atan2"])
             .arg(&results)
-            .stdin(fs::File::open(&input).unwrap())
+            .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .status()
+            .spawn()
             .unwrap();
+        {
+            let mut input = child.stdin.take().unwrap();
+            for &(y, x) in pairs {
+                input.write_all(&y.to_ne_bytes()).unwrap();
+                input.write_all(&x.to_ne_bytes()).unwrap();
+            }
+        }
+        let status = child.wait().unwrap();
         assert!(status.success(), "the continuing oracle failed");
         let answers = fs::read(&results).unwrap();
-        fs::remove_dir_all(&directory).unwrap();
+        drop(keep);
         let (words, rest) = answers.as_chunks::<8>();
         assert!(rest.is_empty());
         words.iter().map(|word| u64::from_ne_bytes(*word)).collect()

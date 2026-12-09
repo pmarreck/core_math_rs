@@ -71,8 +71,7 @@ use cases::CASES;
 use compare::compare;
 pub use inputs::{MANTISSA, Rng, SIGN, around};
 pub use ports::{Port, StatusPort};
-use run::{BAILED, environment, run_oracle, same, write_words};
-use std::fs;
+use run::{BAILED, environment, run_oracle_words, same};
 
 /// One function under test and what is particular to it.
 #[derive(Clone, Copy)]
@@ -98,16 +97,10 @@ pub struct Case {
 #[test]
 fn chatty_c_does_not_disturb_the_results() {
     let oracle = environment("CORE_MATH_CHATTY_ORACLE");
-    let work = std::env::temp_dir().join(format!("core-math-rs-chatty-{}", std::process::id()));
-    fs::create_dir_all(&work).unwrap();
     let mut rng = Rng(0x4348_4154_5459);
     let mut inputs: Vec<u64> = (0..100_000).map(|_| rng.next_u64()).collect();
     inputs.push(13.0f64.to_bits());
-    let input_file = work.join("inputs");
-    write_words(&input_file, &inputs);
-    let results = work.join("results");
-    let got = run_oracle(&oracle, &["eval", "chatty"], &input_file, &results);
-    fs::remove_dir_all(&work).unwrap();
+    let got = run_oracle_words(&oracle, &["eval", "chatty"], &inputs);
     assert_eq!(got.len(), inputs.len());
     for (&input, &answer) in inputs.iter().zip(&got) {
         let expected = if f64::from_bits(input) == 13.0 {
