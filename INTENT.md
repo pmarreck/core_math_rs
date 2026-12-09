@@ -28,5 +28,10 @@ Select the rounding mode explicitly and compute the final rounding on the
 bits: Rust assumes round-to-nearest, so a function never depends on a
 hardware mode the caller set. Report the exception status explicitly for the
 same reason. Return a typed error if the accurate path cannot establish
-correct rounding. Follow [PLAN.md](PLAN.md) and
+correct rounding.
+
+Where a significant trade-off between two dimensions remains after measuring
+(for example speed against correct rounding), the library's users make it
+themselves by selecting a mode, rather than the library choosing for them
+(owner, 2026-12-08). Correctly rounded results stay the default. Follow [PLAN.md](PLAN.md) and
 [docs/plan_context/full-port.md](docs/plan_context/full-port.md).
