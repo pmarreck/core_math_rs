@@ -1,0 +1,82 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I O U X
+#! never Z
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of expm1 that IEEE 754-2019 requires, written by hand from the
+# standard and from expm1's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - e^x - 1 is transcendental for every nonzero algebraic x, so no finite
+#    nonzero argument has a representable result: those calls are inexact, in
+#    every mode. That includes the tiny arguments, whose result is the
+#    argument or its neighbor toward zero, and the very negative ones, whose
+#    result is -1 or the double after it.
+#  - expm1(+-0) = +-0, expm1(-inf) = -1 and expm1(+inf) = +inf are exact. A
+#    quiet NaN argument gives a quiet NaN silently; a signaling NaN is
+#    invalid.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest double, in every mode. Underflow is signaled
+#    when that rounded result is below 2^-1022 (tininess after rounding, the
+#    x86-64 convention) and the result is inexact (IEEE 754-2019, 7.5).
+#  - For 0 < |x| < 2^-53 the exact value is x plus a positive amount (x^2/2
+#    and more), less than half the distance to the neighbors of x: x to
+#    nearest and downward, the next double above x upward, and toward zero x
+#    for a positive x and the next double above it (toward zero) for a
+#    negative one. The subnormal x (and the least normal, 2^-1022, toward zero
+#    and upward when negative) have a result below 2^-1022 in magnitude:
+#    underflow. The largest subnormal upward gives 2^-1022 exactly, but the
+#    exact value rounded to 53 bits with an unbounded exponent is still below
+#    2^-1022 (it is the number after x on the grid of [2^-1023, 2^-1022)),
+#    so that call is tiny after rounding: underflow.
+#  - 1024 ln 2 = 0x1.62e42fefa39ef357...p+9, so 0x1.62e42fefa39fp+9 is the
+#    least double whose e^x exceeds 2^1024, and the double before it has an
+#    e^x below 2^1024 by a relative 2.4e-14, which no mode rounds up.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
+one                  0x3ff0000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+quarter              0x3fd0000000000000  X   X   X   X
+minus-quarter        0xbfd0000000000000  X   X   X   X
+two-pow-minus-53     0x3ca0000000000000  X   X   X   X
+minus-two-pow-minus-53 0xbca0000000000000 X  X   X   X
+two-pow-minus-54     0x3c90000000000000  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   UX  X   UX
+largest-subnormal    0x000fffffffffffff  UX  UX  UX  UX
+minus-largest-subnormal 0x800fffffffffffff UX UX UX UX
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  -   -   -   -
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+below-overflow       0x40862e42fefa39ef  X   X   X   X
+overflow-threshold   0x40862e42fefa39f0  OX  OX  OX  OX
+above-overflow       0x40862e42fefa39f1  OX  OX  OX  OX
+one-thousand         0x408f400000000000  OX  OX  OX  OX
+largest-double       0x7fefffffffffffff  OX  OX  OX  OX
+minus-thirty-seven-and-a-bit 0xc0425e4f7b2737f9 X X X X
+saturation-start     0xc0425e4f7b2737fa  X   X   X   X
+saturation-end       0xc042b708872320e2  X   X   X   X
+minus-forty          0xc044000000000000  X   X   X   X
+minus-one-thousand   0xc08f400000000000  X   X   X   X
+minus-largest-double 0xffefffffffffffff  X   X   X   X

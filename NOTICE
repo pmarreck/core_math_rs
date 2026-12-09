@@ -50,6 +50,8 @@ Alexei Sibidanov designed the original algorithm, while Cyprien Peignier and
 Paul Zimmermann extended the fma formula for |x0| <= 0x1.d12ed0af1a27fp-27,
 and improved the minimax polynomial for x0 <= |x| < 0.25.
 
+Copyright (c) 2024 Alexei Sibidanov.
+
 Copyright (c) 2024-2025 Alexei Sibidanov.
 
 Copyright (c) 2024-2025 Paul Zimmermann and Alexei Sibidanov

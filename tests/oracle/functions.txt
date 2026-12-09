@@ -20,3 +20,4 @@ tan 1
 pow 2
 exp2 1
 exp10 1
+expm1 1

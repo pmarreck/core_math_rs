@@ -30,3 +30,17 @@ pub fn exp10_extra(inputs: &mut Vec<u64>) {
         around(inputs, (f64::from(j) * step * 0.25).to_bits(), 2);
     }
 }
+
+/// The subnormal and tiny arguments of expm1, whose result is the argument
+/// or its neighbor (the C's `fma(0x1p-54, |x|, x)`): the neighborhoods of the
+/// powers of two from 2^-1074 to 2^-53 and of the largest subnormal, and
+/// the ends of the range where the C saturates toward -1.
+pub fn expm1_extra(inputs: &mut Vec<u64>) {
+    for exponent in 0..=0x3ca {
+        around(inputs, exponent << 52, 3);
+        around(inputs, exponent << 52 | 0x000f_ffff_ffff_ffff, 3);
+    }
+    around(inputs, 0x0010_0000_0000_0000, 8);
+    around(inputs, 0x000f_ffff_ffff_ffff, 8);
+    around(inputs, 0x0000_0000_0000_0001, 8);
+}

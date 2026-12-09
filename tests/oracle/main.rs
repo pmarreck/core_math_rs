@@ -158,6 +158,7 @@ oracle_tests!(
     exp_matches_core_math,
     exp2_matches_core_math,
     exp10_matches_core_math,
+    expm1_matches_core_math,
     acos_matches_core_math,
     asin_matches_core_math,
     atan2_matches_core_math,

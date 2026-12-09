@@ -43,16 +43,16 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 | Format | Ported |
 | --- | --- |
-| binary64 (double precision) | 22 of 41 |
+| binary64 (double precision) | 23 of 41 |
 | binary32 (single precision) | 0 of 42 |
 | binary16 (half precision) | 0 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 22 of 195 |
+| all formats | 23 of 195 |
 
 <details open>
-<summary>binary64 (double precision): 22 of 41 functions ported</summary>
+<summary>binary64 (double precision): 23 of 41 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `exp10m1` | not yet ported |  |  |  |  |
 | `exp2` | ported | yes | yes | yes | - |
 | `exp2m1` | not yet ported |  |  |  |  |
-| `expm1` | not yet ported |  |  |  |  |
+| `expm1` | ported | yes | yes | yes | - |
 | `hypot` | not yet ported |  |  |  |  |
 | `lgamma` | not yet ported |  |  |  |  |
 | `log` | ported | yes | yes | yes | - |
@@ -430,7 +430,9 @@ overflow from the threshold above which exp(x) exceeds 2^1024, underflow from
 the rounded result, invalid for a signaling NaN, and none for the exact cases
 (`exp(+-0)`, `exp(+-inf)`, a quiet NaN). `exp2_status` and `exp10_status` also have exact
 results, and raise no flag for them: 2^n for an integer n from -1074 to 1023 (a subnormal result
-that is exact is not an underflow) and 10^n for the integers 0 to 22. `sin_status` raises inexact for every nonzero finite
+that is exact is not an underflow) and 10^n for the integers 0 to 22. `expm1_status` is
+exact only for the zeros and the infinities; for a tiny argument the result is the argument or its
+neighbor toward zero, decided exactly in each mode (`src/expm1/mod.rs`, `tiny`). `sin_status` raises inexact for every nonzero finite
 argument (a sine of one is never exact), invalid for an infinity or a
 signaling NaN, underflow for a subnormal result, and never overflow or
 division by zero. The result is the same on every
@@ -467,6 +469,10 @@ platform. (No argument of `exp` has such a result: the doubles on either side of
 2^-1022 itself is the case: its sine is just below it, so it rounds to 2^-1022,
 without underflow, to nearest and away from zero, and to the double below it,
 with underflow, toward zero; `tests/support/sin_status.txt` has those rows.)
+The converse happens in `expm1`: for the largest subnormal, 0x0.fffffffffffffp-1022, rounding upward
+returns 2^-1022 exactly (the exact value is a hair above the argument), but the exact value
+rounded to 53 bits with an unbounded exponent is still below 2^-1022, so the call is tiny after
+rounding and signals underflow, as the C's hardware does (`tests/support/expm1_status.txt`).
 No argument of `exp2` or `exp10` has a result that rounds up to 2^-1022 from below either (the
 doubles around -1022 give 2^-1022 (1 - 8e-14) for `exp2`, and around -307.65 the relative
 distances are 6.3e-15 and 1.2e-13 for `exp10`).
@@ -478,11 +484,11 @@ rounding-mode comparison (about 13.7 million per mode: the worst cases, the
 special values, random inputs), in the run with the FMA instruction and in the
 run with `libm::fma` (`oracle-compare-status` lines, with a digest that includes
 the flags). Neither side is taken on trust: a table of the flags IEEE 754
-requires (`tests/support/exp_status.txt`, `exp2_status.txt`, `exp10_status.txt`, and `sin_status.txt`: zeros, infinities, quiet and
+requires (`tests/support/exp_status.txt`, `exp2_status.txt`, `exp10_status.txt`, `expm1_status.txt` and `sin_status.txt`: zeros, infinities, quiet and
 signaling NaNs, the overflow and underflow thresholds and their neighbors,
 for all four modes), written by hand and independent of both, holds the C
 (in the oracle) and the port (`tests/status_tables.rs`). The check has controls
-that change one flag decision in `src/exp/status.rs`, `src/exp2/status.rs`, `src/exp10/status.rs`, and `src/sin/status.rs`, one row of the table,
+that change one flag decision in `src/exp/status.rs`, `src/exp2/status.rs`, `src/exp10/status.rs`, `src/expm1/status.rs` and `src/sin/status.rs`, one row of the table,
 and the oracle's reading of the flags, and requires each to fail.
 
 ## Translation conventions

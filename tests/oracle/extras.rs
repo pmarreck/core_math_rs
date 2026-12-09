@@ -159,6 +159,6 @@ pub use databases::{
     acosh_extra, asinh_extra, atanh_extra, cosh_extra, erf_extra, erfc_extra, log10_extra,
     sinh_extra, tanh_extra,
 };
-pub use exp_family::{exp2_extra, exp10_extra};
+pub use exp_family::{exp2_extra, exp10_extra, expm1_extra};
 pub use pow_cases::pow_extra;
 pub use trig::{tan_extra, trig_extra};

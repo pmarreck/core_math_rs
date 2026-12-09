@@ -3,17 +3,17 @@
 
 use super::extras::{
     acos_extra, acosh_extra, asin_extra, asinh_extra, atan2_extra, atanh_extra, cosh_extra,
-    erf_extra, erfc_extra, exp_range, exp2_extra, exp10_extra, log10_extra, near_one, none,
-    pow_extra, sinh_extra, tan_extra, tanh_extra, trig_extra,
+    erf_extra, erfc_extra, exp_range, exp2_extra, exp10_extra, expm1_extra, log10_extra, near_one,
+    none, pow_extra, sinh_extra, tan_extra, tanh_extra, trig_extra,
 };
 use super::{Case, Port};
 use core_math_rs::{
-    acos, acosh, asin, asinh, atan, atan2, atanh, cos, cosh, erf, erfc, exp, exp2, exp10, log,
-    log2, log10, pow, sin, sinh, tan, tanh, try_atan2, try_pow,
+    acos, acosh, asin, asinh, atan, atan2, atanh, cos, cosh, erf, erfc, exp, exp2, exp10, expm1,
+    log, log2, log10, pow, sin, sinh, tan, tanh, try_atan2, try_pow,
 };
 use std::f64::consts::PI;
 
-pub const CASES: [Case; 22] = [
+pub const CASES: [Case; 23] = [
     Case {
         name: "atan",
         port: Port::One(atan),
@@ -398,6 +398,22 @@ pub const CASES: [Case; 22] = [
         exponents: (0x3b0, 0x408),
         interval: (-324.0, 309.0),
         extra: exp10_extra,
+    },
+    Case {
+        name: "expm1",
+        port: Port::One(expm1),
+        // 2^-53 (the C's tiny cutoff), 0.25 (the other fast path), the overflow limit 0x1.62e42fefa39fp+9, and the two limits of the saturation toward -1: -0x1.25e4f7b2737fap+5 and -0x1.2b708872320e2p+5 (expm1.c). The exceptional cases of the accurate path are in the worst cases.
+        thresholds: &[
+            0x3ca0_0000_0000_0000,
+            0x3fd0_0000_0000_0000,
+            0x4086_2e42_fefa_39f0,
+            0xc042_5e4f_7b27_37fa,
+            0xc042_b708_8723_20e2,
+        ],
+        positive: false,
+        exponents: (0x000, 0x409),
+        interval: (-40.0, 710.0),
+        extra: expm1_extra,
     },
 ];
 

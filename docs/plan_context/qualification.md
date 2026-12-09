@@ -821,3 +821,55 @@ No bar applies.
 Raw samples are kept locally, not in the repository
 (`.evidence/pow-modes/bm-1.json` to `bm-3.json` and `bm-5.json` to `bm-7.json`,
 and the tables `bm-N.txt`).
+
+## exp2, exp10 and expm1 in all four rounding modes (2026-12-09)
+
+Ported from the pinned C with the structure of `exp`: a fast path in
+round-to-nearest whose rounding test is made in the mode (`round_pair` for
+exp2 and exp10, whose fast results lie in [1, 2) before scaling;
+`round_pair_scaled` for expm1, whose results have any binade and sign), then
+the C's own test with `round_sum`, then an accurate path that is staged
+(round-to-nearest double-double rounded by the sign of its tail, relative
+bound 2^-84) and falls back to the C's arithmetic emulated operation by
+operation. The helpers shared by the three C files live in
+`src/exp_family.rs` (copies of exp's, `#[inline(always)]`) so that exp's
+machine code is untouched: disassembly at x86-64-v3 before and after, all 18
+functions of exp's module identical.
+
+Oracle (C under `fesetround`, results and flags, FMA run): exp2 12,441,938
+inputs per mode, exp10 12,272,426, expm1 12,291,251, 0 mismatches; tables of
+IEEE 754 flags hold the C and the port. The staged paths equal the emulation
+on 60 million (argument, mode) pairs each. As a check independent of the
+oracle, the C itself equals MPFR (correctly rounded, subnormalized) in all four
+modes on 4.5 million random and edge inputs per function: no C deviation found.
+
+Points specific to each function:
+
+- exp2: an integer argument is exact (2^n for -1074 <= n <= 1023, no flag, the
+  subnormal ones included); the fast path hands integers to `cr_exp2`. The
+  C's `eps` (0x1.fdp-63) is below the 2^-62 `round_pair` requires, so the
+  directed test uses 2^-62 and the C's own test follows. No result rounds up
+  to exactly 2^-1022 from below.
+- exp10: 10^n is exact for n = 0..22. Where `jt` is a multiple of 4096 (|x|
+  below 3.7e-5) the C ends with a sum that drops a term, so that branch is
+  emulated, never staged.
+- expm1: for |x| < 2^-53 the C computes `fma(2^-54, |x|, x)`, a product that can
+  fall below the helpers' 2^-969 limit; the result (x, or its neighbor toward
+  zero) is decided exactly per mode instead. The largest subnormal rounds
+  upward to 2^-1022 yet is tiny after rounding, and the C raises underflow
+  there, as IEEE 754 requires (a table row). The saturation toward -1 uses
+  `round_sum` and `round_product` on the C's expression.
+
+### Speed (./bm, 3 runs, load 25 to 100, medians of 11 samples; ratio to the C)
+
+exp2 and exp10 meet the 10% bar: latency 0.94 to 1.05 in every mode, one and
+12 cores; throughput 0.83 to 0.98 in nearest and 1.04 to 1.12 in the directed
+modes (a few single samples at 1.2, with spread above 30%). expm1 does not:
+latency 0.98 to 1.04, but throughput 1.02 to 1.13 in nearest and 1.15 to 1.32
+in the directed modes. perf stat (instructions per call, benchmark domain):
+expm1 75 nearest, 100 upward; exp2 70 and 77. The extra 25 instructions of
+expm1 are the directed rounding test (`round_pair_scaled`, as in log, where the
+same effect gives 1.18) and its fallback test; the C's own `ub != lb` test is
+what the nearest path runs. A cheaper test for the two halves of expm1 (its
+|x| < 0.25 result lies in [-0.22, 0.28], any binade) was not found in this
+chunk; this is the open question of log's throughput again.
