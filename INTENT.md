@@ -39,7 +39,14 @@ theory, by two independent solvers, Bitwuzla and cvc5, in ./test), with its
 preconditions checked at run time where they are not proven, and anything not
 yet proven is labeled so. What the project states as fact, in its documents,
 commits and reports to others, is what it has shown; reasoning not yet shown
-is labeled as such.
+is labeled as such. The default, correctly rounded path rests only on proofs
+and on exact emulation of the C: a shortcut that cannot be proven is replaced
+there by exact emulation, and is offered, where its speed matters, only as an
+opt-in mode labeled tested, not proven (owner, 2026-12-09). Claims come in
+three tiers, each named as such: proven (both solvers, every input covered),
+exhaustively checked (every input of a format), and tested (no mismatch in N
+inputs drawn from a stated distribution, so a failure rate below 3/N at 95%
+confidence for that distribution, and nothing about any one input).
 
 Where a significant trade-off between two dimensions remains after measuring
 (for example speed against correct rounding), the library's users make it
