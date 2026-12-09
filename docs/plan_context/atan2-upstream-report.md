@@ -1,6 +1,6 @@
 # Report to CORE-MATH: atan2 give-ups
 
-Status: sent to core-math@inria.fr on 2026-12-08 at 12:45 EST, with no
+Status: sent to core-math@inria.fr on 2026-12-08 at 12:45 EST; every claim rechecked against the C on 2026-12-09 (all 25 inputs exit at -O0, -O2 and -O2 -mfma; the class of each, printed by an instrumented tint_tod, is the one given; the typo is in exactly the five files named), no correction needed, with no
 rejection this time. The first report of the 25 inputs (2026-12-07) had been
 rejected by the list, which takes posts only from subscribers; the owner
 subscribed his address and approved reports to the list (standing approval,

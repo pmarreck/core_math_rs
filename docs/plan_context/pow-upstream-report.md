@@ -1,6 +1,6 @@
 # Report to CORE-MATH: cr_pow, one wrong result and four wrong flags
 
-Status: sent to core-math@inria.fr on 2026-12-09 03:56 EST from the owner's address (standing approval), as below, with two wording fixes made before sending: the upward result is "the least double that is not below the value", and the -O0 remark no longer points at the -O2 output.
+Status: sent to core-math@inria.fr on 2026-12-09 03:56 EST from the owner's address (standing approval), as below, with two wording fixes made before sending: the upward result is "the least double that is not below the value", and the -O0 remark no longer points at the -O2 output. Corrections and proofs of its reasoned statements followed at 08:30 EST (last section): sections 4 and 5 had imprecise causes, section 4 counted rows rather than distinct inputs, and the two "argued" remarks of section 1 are withdrawn.
 
 To: core-math@inria.fr
 Subject: pow: (-2^-1024)^-1 is wrong in two rounding modes; the exception flags differ from IEEE 754 in four ways
@@ -296,4 +296,95 @@ int main(void) {
   run("pow(0x1.0000000000001p+945, -1)", 0x1.0000000000001p+945, -1.0, FE_TONEAREST, "nearest", "normal, inexact");
   return 0;
 }
+```
+
+## Follow-up: corrections and proofs (sent 2026-12-09 08:30 EST)
+
+Sent to the same thread after the owner asked that every claim in a public report be proven, not argued. Each statement below was checked against the C at 2a0cf1c8 (GCC 16.2.0; -O2 and -O0, with and without -mfma) with a tracer that unmasks one exception in MXCSR, records each faulting instruction, single-steps it and maps it to its source line, and with instrumented copies of pow.c built in a Nix derivation from the pinned source. The body as sent:
+
+```text
+Hello,
+
+A follow-up to this morning's pow report. A few of its statements were
+reasoned rather than shown. We have now checked each of them against the C at
+2a0cf1c8 (GCC 16.2.0, x86_64 Linux, the flags of the report, at -O2 and -O0,
+with and without -mfma). Three need correcting and two remarks are withdrawn.
+The deviations, the reproducer and the patch are unchanged.
+
+To find which instruction raises a flag, we unmasked that one exception in
+MXCSR (the x87 stays masked), recorded the address of each instruction that
+faulted, let it complete by masking the exception and single-stepping it, and
+mapped the addresses to source lines with addr2line.
+
+Corrections
+
+1. Section 4, the cause. We wrote that the first phase is exact for these
+inputs and that GCC removes the operations the deferred exponential does not
+use. In fact the logarithm and the high part of y * log(x) are exact, but the
+low part is not: at -O0 the inexact flag comes from the fma that computes it in
+s_mul (pow.h line 158; without -mfma, from inside the C library's fma). At
+-O2, GCC moves that fma (and, without -mfma, a_mul's at line 149) after the
+range tests of exp_1 (pow.c lines 969 and 996). On the path where exp_1 returns
+NaN and defers to the second phase (rh < RHO1) it is therefore never executed,
+and no instruction of the call raises inexact. On every input of this class,
+in the four modes, the C raises underflow alone at -O2 and underflow and
+inexact at -O0, with and without -mfma.
+
+2. Section 4 and the table, the counts. Section 4 has 106 distinct inputs per
+mode, not 110: four of them occur twice in our input set. In the table,
+"inexact missing (2 and 4)" is 122 distinct inputs per mode (the 126 we gave
+counts rows of our set), and "inputs with a wrong flag" is 1870, 1878, 1884
+and 1917 (nearest, upward, downward, toward zero).
+
+3. Section 5, the cause. Of the two causes we offered, only the first occurs.
+In all 69 inputs (8 upward, 14 downward, 47 toward zero), at -O2 and -O0, with
+and without -mfma, the one instruction that raises underflow is the scaling of
+the low part at the end of exp_1, `*el *= _d.f` (pow.c line 1056). The fma of
+the rounding test never does. The results lie between 2^-946 and 2^-935, all
+normal.
+
+Withdrawn
+
+4. The two remarks of section 1 marked "argued, not demonstrated":
+
+- Line 1944 never returns for a negative result. A negative result needs y an
+  odd integer, so 1 <= |y| < 2^53 and the first phase computes rh (the test at
+  line 1744 does not replace it with NaN). For |y log|x|| >= 1024, rh is above
+  RHO3 or below RHO0, so exp_1 (lines 971 and 997) settles the overflow or the
+  underflow and the first phase returns at line 1793, before the last phase.
+  With the branch at line 1938 instrumented, 2,813,776 calls (x negative, for
+  every exponent and 8 significands; y an integer of either parity with
+  |y log2|x|| from 1400 to 1600; the four modes) never reach it.
+
+- The branch of qint_tod for a->ex < -1074 (pow.h line 499): called directly
+  with -2^-1076, which is outside the range stated in subnormalize_qint
+  (12 <= ex < 64), it returned correctly signed results in all four modes, and
+  we know of no input of cr_pow that reaches it. We have no evidence of a
+  defect there.
+
+Shown since
+
+5. Section 1: pow(-2^-1024, -1) is the only input that takes the overflow
+branch of exact_pow (line 1253) with a negative sign. For x = -2^E that branch
+needs G = E*y >= 1024, and a negative result needs y odd. For G >= 1025,
+y log|x| >= 1025 log 2 > RHO3, so the first phase returns at line 1793, before
+exact_pow (line 1909). For G = 1024 with y odd, y = 1 would need E = 1024, so
+y = -1 and E = -1024. With line 1253 instrumented, every x = -2^E (E from -1074
+to 1023) with every odd y within 6 of 1024/E, in the four modes (58,636 calls),
+reaches it for that input only.
+
+6. Section 3, why the first is_exact hunk is safe for every input: is_exact
+returns before the m == 1 test when |x| = 1 (line 1377), and that test is
+inside `if (y >= 0 && is_int (y))` (line 1385). There |e| >= 1 and y >= 0, so
+y >= 1075 gives |y*e| >= 1075, which is never exact.
+
+7. The descriptions of sections 2, 3 and 5 hold for every input of our set.
+Section 2: x = m*2^e with y an integer in 2..33 and m^y < 2^53, and the C's
+result is MPFR's (only the flags differ). Section 3: x = +-2^e and y an
+integer >= 2^1000 with |y*e| > DBL_MAX, and the result is +-0 or +-2^-1074.
+Section 5: the C's result is MPFR's.
+
+We can send the tracing harness and the instrumented builds if they are useful.
+
+Thank you, and sorry for the imprecision.
 ```
