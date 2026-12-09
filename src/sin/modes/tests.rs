@@ -1,0 +1,137 @@
+//! The fast rounding test of the directed modes against exact arithmetic.
+
+use super::*;
+use crate::rounding::round_sum;
+
+/// A splitmix64 generator, for fixed pseudo-random inputs.
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
+}
+
+/// An `fh` as the fast paths have it: a double of magnitude between 2^-13 and
+/// 1, of either sign, with its fraction at random (sometimes near either end
+/// of its binade).
+fn any_fh(rng: &mut Rng) -> f64 {
+    let exponent = 1023 - 1 - rng.next() % 13;
+    let fraction = match rng.next() % 4 {
+        0 => rng.next() % 64,
+        1 => FRACTION - rng.next() % 64,
+        _ => rng.next() & FRACTION,
+    };
+    let sign = (rng.next() & 1) << 63;
+    f64::from_bits(sign | exponent << 52 | fraction)
+}
+
+/// The directed rounding of fh + fl + delta, exactly, for `fl + delta` a
+/// double (the helper is exact for a sum of two doubles).
+fn exact<R: Rounding>(fh: f64, fl_plus_delta: f64) -> f64 {
+    round_sum::<R>(fh, fl_plus_delta)
+}
+
+/// Where `decide_fast` answers, the answer is the rounding in the mode of every value
+/// of `fh + fl +- eps` that we can sum exactly: `fl` and `delta` are multiples of
+/// 2^-66 below 2^-14, so `fl + delta` is a double. `fl` is placed near a
+/// double of the result's grid half of the time, so that the test is
+/// exercised where it must decline.
+fn fast_test_is_exact<R: Rounding>(seed: u64, trials: usize) -> (usize, usize) {
+    let eps = EPS_MODERATE;
+    let unit = f64::from_bits(0x3bd0_0000_0000_0000); // 2^-66
+    let mut rng = Rng(seed);
+    let (mut answered, mut declined) = (0, 0);
+    for _ in 0..trials {
+        let fh = any_fh(&mut rng);
+        let ulp = f64::from_bits((fh.to_bits() & EXPONENT) - (52 << 52));
+        let units = match rng.next() % 3 {
+            // Anywhere below 2^-14.
+            0 => (rng.next() % (1 << 53)) as i64 - (1 << 52),
+            // Within 2 eps of a double above or below fh: k ulps of fh plus
+            // an offset of at most 2 eps, 15 units.
+            1 => {
+                let k = (rng.next() % (1 << 30)) as i64 - (1 << 29);
+                let offset = (rng.next() % 31) as i64 - 15;
+                ((k as f64 * ulp / unit) as i64) + offset
+            }
+            // The same within a few ulps of fh, so that with an `fh` near the
+            // end of its binade the sum is near that end, or across it.
+            _ => {
+                let k = (rng.next() % 17) as i64 - 8;
+                let offset = (rng.next() % 31) as i64 - 15;
+                ((k as f64 * ulp / unit) as i64) + offset
+            }
+        };
+        let fl = units as f64 * unit;
+        if fl.abs() >= f64::from_bits(0x3f10_0000_0000_0000) {
+            continue; // below 2^-14 only
+        }
+        match decide_fast::<R>(fh, fl, eps) {
+            None => declined += 1,
+            Some(r) => {
+                answered += 1;
+                // The ends of the interval, and points inside it, in units of 2^-66 (eps is 7.4 units).
+                for delta_units in [-7i64, -5, -1, 0, 1, 5, 7] {
+                    let delta = delta_units as f64 * unit;
+                    assert!(delta.abs() <= eps, "the test's delta is within eps");
+                    let v = exact::<R>(fh, fl + delta);
+                    assert_eq!(
+                        v.to_bits(),
+                        r.to_bits(),
+                        "fh {:e} fl {:e} delta {:e}: the exact result differs from the fast one",
+                        fh,
+                        fl,
+                        delta
+                    );
+                }
+                // The exact test agrees (it answers wherever the fast one does).
+                assert_eq!(decide_exact::<R>(fh, fl, eps), Some(r));
+            }
+        }
+    }
+    (answered, declined)
+}
+
+#[test]
+fn the_fast_test_is_the_exact_rounding_upward() {
+    let (answered, declined) = fast_test_is_exact::<Upward>(1, 400_000);
+    assert!(
+        answered > 100_000 && declined > 1_000,
+        "{answered} {declined}"
+    );
+}
+
+#[test]
+fn the_fast_test_is_the_exact_rounding_downward() {
+    let (answered, declined) = fast_test_is_exact::<Downward>(2, 400_000);
+    assert!(
+        answered > 100_000 && declined > 1_000,
+        "{answered} {declined}"
+    );
+}
+
+#[test]
+fn the_fast_test_is_the_exact_rounding_toward_zero() {
+    let (answered, declined) = fast_test_is_exact::<TowardZero>(3, 400_000);
+    assert!(
+        answered > 100_000 && declined > 1_000,
+        "{answered} {declined}"
+    );
+}
+
+/// A zero `fh` (the table's sine of zero) is never answered by the fast test.
+#[test]
+fn a_zero_fh_is_declined() {
+    for fh in [0.0, -0.0] {
+        for fl in [0.0, 1e-5, -1e-5, 1e-9] {
+            assert_eq!(decide_fast::<Upward>(fh, fl, EPS_MODERATE), None);
+            assert_eq!(decide_fast::<Downward>(fh, fl, EPS_MODERATE), None);
+            assert_eq!(decide_fast::<TowardZero>(fh, fl, EPS_MODERATE), None);
+        }
+    }
+}

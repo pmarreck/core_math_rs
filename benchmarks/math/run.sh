@@ -12,15 +12,15 @@
 #   --jobs N           copies of the many-core case (default 12)
 #   --rounding A,B     rounding modes to measure, among nearest, upward,
 #                      downward and towardzero (default: nearest; the others
-#                      for exp only). The C runs under fesetround of the mode,
+#                      for exp and sin only). The C runs under fesetround of the mode,
 #                      built with -frounding-math (as the oracle builds it:
 #                      without the flag GCC folds constants for round-to-nearest
 #                      and the C's results are wrong in another mode), and the
-#                      Rust calls exp_with::<mode>. With this option the C is
+#                      Rust calls exp_with::<mode> (sin_with). With this option the C is
 #                      also built without that flag ("c") and the table shows
 #                      both ("c-rm" is the one with it); the reference of a
 #                      ratio is c-rm in a directed mode and c at nearest.
-#   --status           also time exp_status::<mode> (exp only, with --rounding)
+#   --status           also time exp_status::<mode> (exp and sin only, with --rounding)
 #
 # The method is CORE-MATH's perf.sh: fixed-seed random inputs of a function's
 # usual domain generated before timing (src/generic/NAME/random_under_test.h),
@@ -100,7 +100,7 @@ IFS=, read -ra rounds <<<"$roundings"
 for r in "${rounds[@]}"; do
     case $r in
         nearest) ;;
-        upward | downward | towardzero) [[ $functions == exp ]] || die "rounding mode $r: only exp takes one (use --functions exp)" ;;
+        upward | downward | towardzero) [[ $functions == exp || $functions == sin ]] || die "rounding mode $r: only exp and sin take one (use --functions exp or --functions sin)" ;;
         *) die "unknown rounding mode $r" ;;
     esac
 done

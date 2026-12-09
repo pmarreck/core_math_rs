@@ -24,12 +24,16 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/sin/sin.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `T`, `U1` and `U2` are in tables.rs. `fasttwosum` is sin.c lines 264-268, `fastsum` lines 270-274, `muldd` lines 276-288, `PIH` and `PIL` are `pih` and `pil` (lines 563-564), `reduce_large` is lines 225-262, `sin_moderate` is cr_sin_moderate (lines 879-919), `sin_large` is cr_sin_large (lines 921-952) and `sin` is cr_sin (lines 954-991, without `feraiseexcept` and `errno`). The accurate paths are in accurate.rs.
+// Source map: `T`, `U1` and `U2` are in tables.rs. `fasttwosum` is sin.c lines 264-268, `fastsum` lines 270-274, `muldd` lines 276-288, `PIH` and `PIL` are `pih` and `pil` (lines 563-564), `reduce_large` is lines 225-262, `sin_moderate` is cr_sin_moderate (lines 879-919), `sin_large` is cr_sin_large (lines 921-952) and `sin` is cr_sin (lines 954-991, without `feraiseexcept` and `errno`). The accurate paths are in accurate.rs. Rounding modes (`sin_with`): `sin` and the fast paths above are round-to-nearest and stay as they are, so that `sin` keeps its machine code; the directed modes' functions, with their own copies of the fast paths' approximations, are in modes.rs, the double-double helpers of the accurate paths in each mode in arith.rs, and the tiny-argument branch of `sin` (lines 957-974) is `modes::tiny`. In accurate.rs the last addition of `u128_tod` and every floating-point operation of `sin_small_accurate` are the helpers of src/rounding.rs that round as the C does under `fesetround`.
 
 //! Correctly rounded sine of a binary64 value: the fast paths.
 
 mod accurate;
 mod accurate_tables;
+mod approx;
+mod arith;
+mod modes;
+mod status;
 mod tables;
 mod tables_u1;
 mod tables_u1_1;
@@ -41,6 +45,8 @@ mod tables_u2_2;
 use crate::fma::fma;
 use crate::{b, nearest_i64};
 use accurate::{sin_large_accurate, sin_small_accurate};
+pub use modes::sin_with;
+pub use status::sin_status;
 use tables::T;
 use tables_u1::U1;
 use tables_u2::U2;
@@ -77,6 +83,7 @@ const SGN: [f64; 2] = [b(0x3ff0000000000000), b(0xbff0000000000000)];
 
 /// `reduce_large` of CORE-MATH, for x >= 2^31: `k` and `r` such that
 /// x/(2pi) mod 1 = k/2^15 + r + s with 0 <= r < 2^-15 and 0 <= s < 2^-67.988.
+#[inline(always)]
 fn reduce_large(x: f64) -> (u64, f64) {
     let t = x.to_bits();
     let e = ((t >> 52) & 0x7ff) as i32; // 1054 <= e <= 2046

@@ -89,7 +89,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `log2p1` | not yet ported |  |  |  |  |
 | `pow` | ported | yes | - | - | yes |
 | `rsqrt` | not yet ported |  |  |  |  |
-| `sin` | ported | yes | - | - | - |
+| `sin` | ported | yes | yes | yes | - |
 | `sincos` | not yet ported |  |  |  |  |
 | `sinh` | ported | yes | - | - | - |
 | `sinpi` | not yet ported |  |  |  |  |
@@ -338,24 +338,37 @@ this field rather than one competitor among many.
 
 ## Rounding modes
 
-Every function rounds to nearest. `exp` also comes in all four IEEE 754
-modes: `exp_with::<R>(x)` with `R` one of `Nearest`, `Upward`, `Downward` and
-`TowardZero`. It gives the bits of CORE-MATH's `cr_exp` run under
+Every function rounds to nearest. `exp` and `sin` also come in all four IEEE 754
+modes: `exp_with::<R>(x)` and `sin_with::<R>(x)` with `R` one of `Nearest`, `Upward`, `Downward` and
+`TowardZero`. They give the bits of CORE-MATH's `cr_exp` and `cr_sin` run under
 `fesetround` of that mode, with the mode chosen by the type and never by the
 hardware (changing the hardware mode under Rust code is undefined behavior,
 and WebAssembly has none). `exp(x)` is `exp_with::<Nearest>(x)` and compiles to
-the same code as before there were modes. The helpers in `src/rounding.rs`
+the same code as before there were modes (as does `sin`). The helpers in `src/rounding.rs`
 (`round_sum`, `round_product`, `round_fma`, `overflow`, `underflow`) are exact,
 built from round-to-nearest arithmetic and one fused multiply-add; the
 mode-dependent operations of the C go through them, and the fast path's
 intermediates stay in round-to-nearest. The oracle runs the C in each mode
 (`oracle evalm`, built with `-frounding-math`) and compares on the same inputs.
 
+`sin` in a directed mode keeps the approximation of its fast paths in
+round-to-nearest and replaces CORE-MATH's rounding test: the sum `fh + fl` is
+split exactly into its nearest double and the error, and when the error is
+larger than the approximation's error bound the mode's result is that double
+or its neighbor on the error's side, chosen without a branch; within the bound
+the accurate path decides (a few arguments in a thousand, as in the C). The
+accurate paths are integer arithmetic up to their last addition, so only that
+addition, and the double-double operations of the small-argument path, go
+through the helpers. For |x| < 2^-26 the C computes `fma(x, -0x1p-54, x)`, whose
+products fall below the 2^-969 the helpers handle, so that range is decided
+exactly instead: the result is `x` or its neighbor toward zero, as the mode
+says (the least subnormal gives zero toward zero).
+
 ## Exception status
 
-`exp_status::<R>(x)` returns `(f64, Status)`: the bits of `exp_with::<R>(x)`
+`exp_status::<R>(x)` and `sin_status::<R>(x)` return `(f64, Status)`: the bits of `exp_with::<R>(x)` (`sin_with::<R>(x)`)
 and the IEEE 754 exception flags (invalid, division by zero, overflow,
-underflow, inexact) that CORE-MATH's `cr_exp` raises under `fesetround` of the
+underflow, inexact) that CORE-MATH's `cr_exp` (`cr_sin`) raises under `fesetround` of the
 mode. A `Status` is a set of the five flags (`Status::NONE`, `INVALID`,
 `DIVIDE_BY_ZERO`, `OVERFLOW`, `UNDERFLOW`, `INEXACT`; `contains`, `is_empty`,
 and `|` to accumulate across calls the way the sticky hardware flags do). It
@@ -369,9 +382,12 @@ none). `exp_status` decides each flag where the C raises it: inexact because
 exp(x) is transcendental for a nonzero finite x (so never exact, in any mode),
 overflow from the threshold above which exp(x) exceeds 2^1024, underflow from
 the rounded result, invalid for a signaling NaN, and none for the exact cases
-(`exp(+-0)`, `exp(+-inf)`, a quiet NaN). The result is the same on every
-platform. `exp` and `exp_with` are untouched: they compile to the same machine
-code as before `exp_status` existed (the status has a function of its own), and
+(`exp(+-0)`, `exp(+-inf)`, a quiet NaN). `sin_status` raises inexact for every nonzero finite
+argument (a sine of one is never exact), invalid for an infinity or a
+signaling NaN, underflow for a subnormal result, and never overflow or
+division by zero. The result is the same on every
+platform. `exp`, `exp_with`, `sin` and `sin_with` are untouched: they compile to the same machine
+code as before the status existed (the status has a function of its own), and
 a caller that ignores the flags pays nothing.
 
 Underflow follows CORE-MATH and the x86-64 convention, "tininess after
@@ -382,7 +398,10 @@ result that rounds up to exactly 2^-1022 from below signals no underflow
 either, although aarch64 hardware, which detects tininess before rounding,
 would raise it; the status here is computed, so it does not depend on the
 platform. (No argument of `exp` has such a result: the doubles on either side of
--1022 ln 2 give 0x1.00000000007cp-1022 and 0x0.ffffffffffe7cp-1022.)
+-1022 ln 2 give 0x1.00000000007cp-1022 and 0x0.ffffffffffe7cp-1022. For `sin`,
+2^-1022 itself is the case: its sine is just below it, so it rounds to 2^-1022,
+without underflow, to nearest and away from zero, and to the double below it,
+with underflow, toward zero; `tests/support/sin_status.txt` has those rows.)
 
 The oracle proves the flags equal to the C's. `oracle evalf` runs the C in each
 rounding mode with `feclearexcept` before each call and `fetestexcept` after
@@ -391,11 +410,11 @@ rounding-mode comparison (about 13.7 million per mode: the worst cases, the
 special values, random inputs), in the run with the FMA instruction and in the
 run with `libm::fma` (`oracle-compare-status` lines, with a digest that includes
 the flags). Neither side is taken on trust: a table of the flags IEEE 754
-requires (`tests/support/exp_status.txt`: zeros, infinities, quiet and
+requires (`tests/support/exp_status.txt` and `sin_status.txt`: zeros, infinities, quiet and
 signaling NaNs, the overflow and underflow thresholds and their neighbors,
 for all four modes), written by hand and independent of both, holds the C
 (in the oracle) and the port (`tests/status_tables.rs`). The check has controls
-that change one flag decision in `src/exp/status.rs`, one row of the table,
+that change one flag decision in `src/exp/status.rs` and `src/sin/status.rs`, one row of the table,
 and the oracle's reading of the flags, and requires each to fail.
 
 ## Translation conventions
@@ -568,10 +587,10 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
   back, an integer-domain mask) before anything else. It runs on this host, not in the Nix sandbox, so rerun single
   functions with a higher `--repeat`, interleaving C and Rust, when the machine
   is busy.
-  With `--rounding` (with `--functions exp`, the function that takes a mode)
+  With `--rounding` (with `--functions exp` or `--functions sin`, the functions that take a mode)
   each listed mode is timed as well: the C runs under `fesetround` of the mode
   (checked with `fegetround`), built with `-frounding-math` as the oracle
-  builds it, against `exp_with::<mode>` of the crate, with the digests of both
+  builds it, against `exp_with::<mode>` (`sin_with`) of the crate, with the digests of both
   compared per mode. The C is also timed at round-to-nearest with and without
   `-frounding-math` (columns `C_ns` and `C_rm_ns`), and `--status` adds the
   cost of `exp_status::<mode>` against `exp_with::<mode>`.

@@ -464,3 +464,37 @@ Whether that is a significant trade-off for users to choose by a mode is for
 the owner to decide; this data says the gain is small and the cost, for
 anyone who wants correct rounding in directed modes (interval arithmetic,
 reproducibility), is the reason the mode exists.
+
+## sin in the directed modes (2026-12-08, night)
+
+`sin_with::<mode>` and `sin_status::<mode>` against the C under `fesetround`
+(`./bm --functions sin --rounding nearest,upward,downward,towardzero --status`,
+inputs in [-pi, pi], 11 samples of 10^7 calls, one core and 12 physical cores,
+x86-64-v3, load average 23 to 48, three runs, each run's medians). A first form
+of the rounding test (TwoSum of `fh + fl`, then a step on the sign of its
+error: exact for any `fh`, `fl`) was 28 to 30% over the C's latency, since its
+dependent chain is five operations longer than the C's two additions. The form
+kept is the biased interval of exp's `round_pair`, with the half gap taken from
+the exponent of `fh` (computed early) and the binade of the result checked
+afterwards on the integer side, off the data path; it declines (and the exact
+form runs) where the sum leaves the binade of `fh`, about 1 in 20 arguments here.
+
+| case (ratio to the C in `fesetround`) | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| latency, directed, 1 and 12 cores | 0.98 to 1.00 | 0.91 to 1.00 | 0.93 to 1.01 |
+| throughput, directed, 1 core | 1.04 to 1.05 | 1.04 | 1.00 to 1.04 |
+| throughput, directed, 12 cores | 1.04 to 1.09 | 1.02 to 1.13 | 1.01 to 1.10 |
+
+The 1.09 to 1.13 are the cases where the C's own medians moved by 5 to 10% between
+the modes within a run (load from other jobs); the same mode in other runs reads
+1.02 to 1.05. Round-to-nearest `sin` is 1.00 to 1.04 of the C's. `sin_status` costs
+0 to 3% over `sin_with` in latency and 3 to 15% in throughput. Raw samples are
+kept locally, not in the repository.
+
+Correctness: the accurate paths are integer arithmetic up to their last addition
+(`u128_tod`), which is `round_sum::<R>`, and the double-double operations of the
+small-argument path (2^-26 < |x| < 2^-16), all through the helpers (every product is
+at least 2^-52, far above the 2^-969 limit). |x| < 2^-26 (products far below the limit) is decided exactly: the result is
+`x` or its neighbor toward zero. `sin` and `sin_large` have the same instructions
+as before (x86-64-v3 disassembly, label names aside); `sin_large_accurate` has the same
+instructions with four of them in another order.

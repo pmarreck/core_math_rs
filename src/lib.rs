@@ -50,7 +50,7 @@ pub use log2::log2;
 pub use log10::log10;
 pub use pow::{pow, try_pow};
 pub use rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward};
-pub use sin::sin;
+pub use sin::{sin, sin_status, sin_with};
 pub use sinh::sinh;
 pub use status::Status;
 pub use tan::tan;

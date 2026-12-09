@@ -1,0 +1,82 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of sin that IEEE 754-2019 requires, written by hand from
+# the standard and from sin's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - sin(x) is transcendental for every nonzero algebraic x (Lindemann), so no
+#    finite nonzero argument has a representable result: those calls are
+#    inexact, in every mode.
+#  - sin(+-0) = +-0 is exact. sin(+-inf) has no value: invalid, and a NaN. A
+#    quiet NaN argument gives a quiet NaN silently; a signaling NaN is
+#    invalid. sin never overflows (|sin x| <= 1) and never divides by zero.
+#  - For a nonzero x with |x| < 2^-26, sin(x) = x (1 - x^2/6 + ...) lies just
+#    below |x| (by less than 2^-53 |x|), so every mode rounds it to x or to
+#    the double next to x toward zero. Round to nearest gives x. Upward gives
+#    x for a positive x and the neighbor toward zero for a negative one;
+#    downward the other way round; toward zero the neighbor toward zero.
+#  - Underflow is signaled when the result rounded to 53 bits with an
+#    unbounded exponent range is below 2^-1022 (tininess after rounding, the
+#    x86-64 convention) and inexact (IEEE 754-2019, 7.5). For a subnormal x
+#    the result is in the subnormal range, in every mode: underflow. For
+#    |x| = 2^-1022 the exact value is just below 2^-1022 (by about 2^-3068,
+#    sin x = x - x^3/6 + ...), much nearer to 2^-1022 than to the double below
+#    it on the 53-bit grid, so round to nearest and the directed mode that
+#    rounds away from zero give 2^-1022: not tiny. The directed modes that
+#    round toward zero give the double below 2^-1022: tiny, so underflow.
+#  - For the least normal's neighbors above 2^-1022 the result is at least
+#    2^-1022 in every mode (the double next to x toward zero is 2^-1022 or
+#    more), so there is no underflow.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  I   I   I   I
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+one                  0x3ff0000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+half-pi              0x3ff921fb54442d18  X   X   X   X
+pi                   0x400921fb54442d18  X   X   X   X
+minus-pi             0xc00921fb54442d18  X   X   X   X
+two-pow-31           0x41e0000000000000  X   X   X   X
+below-two-pow-31     0x41dfffffffffffff  X   X   X   X
+two-pow-minus-26     0x3e50000000000000  X   X   X   X
+below-two-pow-minus-26 0x3e4fffffffffffff X  X   X   X
+minus-below-two-pow-minus-26 0xbe4fffffffffffff X X X X
+tiny-one-ulp         0x3e50000000000001  X   X   X   X
+two-pow-minus-100    0x39b0000000000000  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+minus-largest-double 0xffefffffffffffff  X   X   X   X
+one-e300             0x7e37e43c8800759c  X   X   X   X
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+mid-subnormal        0x0008000000000000  UX  UX  UX  UX
+minus-mid-subnormal  0x8008000000000000  UX  UX  UX  UX
+largest-subnormal    0x000fffffffffffff  UX  UX  UX  UX
+minus-largest-subnormal 0x800fffffffffffff UX UX UX UX
+least-normal         0x0010000000000000  X   X   UX  UX
+minus-least-normal   0x8010000000000000  X   UX  X   UX
+above-least-normal   0x0010000000000001  X   X   X   X
+minus-above-least-normal 0x8010000000000001 X X X X
+two-pow-minus-1021   0x0020000000000000  X   X   X   X
+two-pow-minus-1000   0x0170000000000000  X   X   X   X

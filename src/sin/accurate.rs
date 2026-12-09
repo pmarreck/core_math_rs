@@ -24,19 +24,25 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/sin/sin.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `u128_tod` is sin.c lines 96-122, `mhuu` is `mhUU` (lines 179-186), `eval_ps` is `evalPS` (lines 188-209), `eval_pc` is `evalPC` (lines 211-223), `reduce_large_acc` is lines 566-612, `sin_large_accurate` is lines 798-857 and `sin_small_accurate` is lines 859-877.
+// Source map: `u128_tod` is sin.c lines 96-122, `mhuu` is `mhUU` (lines 179-186), `eval_ps` is `evalPS` (lines 188-209), `eval_pc` is `evalPC` (lines 211-223), `reduce_large_acc` is lines 566-612, `sin_large_accurate` is lines 798-857 and `sin_small_accurate` is lines 859-877. Rounding modes (`sin_with`): the integer arithmetic of the accurate paths does not depend on the mode; the C's last addition of `u128_tod` (`a + b`) and every floating-point operation of `sin_small_accurate` are the helpers of src/rounding.rs, so that they round as the C does under `fesetround`, and the functions are generic over the mode.
 
 //! Correctly rounded sine of a binary64 value: the accurate paths.
 
 use super::accurate_tables::{C2U, PC, PS, S1U, S2U};
+use super::arith::{fasttwosum, muldd};
 use super::tables::T;
-use super::{fasttwosum, muldd};
 use crate::b;
 use crate::fma::fma;
+use crate::rounding::{Nearest, Rounding, round_product, round_sum};
 
 /// `u128_tod` of CORE-MATH: rounds (-1)^s r/2^128 to a double, for r non-zero
 /// and not in the subnormal range.
-fn u128_tod(r: u128, s: usize) -> f64 {
+///
+/// The final addition `a + b` rounds in the mode `R`: `a` is the upper 53 bits
+/// and `b` a quarter or half of the next place and more, so the sum is the
+/// double below or above the exact value, as the mode chooses.
+#[inline(always)]
+fn u128_tod<R: Rounding>(r: u128, s: usize) -> f64 {
     // Since the smallest distance from a binary64 number to a multiple of pi/2
     // is 2^-60.888, sh <= 60: r >> 64 cannot be 0.
     let sh = u64::from(((r >> 64) as u64).leading_zeros());
@@ -52,7 +58,7 @@ fn u128_tod(r: u128, s: usize) -> f64 {
     // END GENERATED LOW
     let a = h as f64 * v;
     let bb = LOW[rbit] * v;
-    a + bb
+    round_sum::<R>(a, bb)
 }
 
 /// `mhUU` of CORE-MATH: the high 128 bits of the product of two 128-bit
@@ -96,6 +102,7 @@ fn eval_pc(u2: u128, u2h: u128, u4: u128) -> u128 {
 /// path. Returns `(r, neg, k)` such that x/(2pi) mod 1 = k/2^13 + r/2^128 + eps
 /// with |r/2^128| <= 2^-14 and 0 <= eps < 2^-127.999; `neg` is whether the
 /// reduced argument is negative.
+#[inline(always)]
 fn reduce_large_acc(x: f64) -> (u128, bool, u64) {
     let t = x.to_bits();
     let e = ((t >> 52) & 0x7ff) as i32; // 1054 <= e <= 2046
@@ -135,6 +142,19 @@ fn reduce_large_acc(x: f64) -> (u128, bool, u64) {
 /// `sin_large_accurate` of CORE-MATH: the accurate path for |x| >= 2^-16.
 #[inline(never)]
 pub(super) fn sin_large_accurate(x: f64) -> f64 {
+    sin_large_accurate_in::<Nearest>(x)
+}
+
+/// `sin_large_accurate` in the other rounding modes: a function of its own,
+/// so that the round-to-nearest one stays as it was.
+#[inline(never)]
+pub(super) fn sin_large_accurate_with<R: Rounding>(x: f64) -> f64 {
+    sin_large_accurate_in::<R>(x)
+}
+
+/// The body of `sin_large_accurate` and `sin_large_accurate_with`.
+#[inline(always)]
+fn sin_large_accurate_in<R: Rounding>(x: f64) -> f64 {
     let (r, neg, k) = reduce_large_acc(x);
     let r = r << 3; // replace r by 8r
     let u2 = mhuu(r, r);
@@ -191,12 +211,29 @@ pub(super) fn sin_large_accurate(x: f64) -> f64 {
     } else {
         s1u = s1u.wrapping_sub(c1u);
     }
-    u128_tod(s1u, sbit)
+    u128_tod::<R>(s1u, sbit)
 }
 
 /// `sin_small_accurate` of CORE-MATH: the accurate path for |x| < 2^-16.
 #[inline(always)]
 pub(super) fn sin_small_accurate(x: f64) -> f64 {
+    sin_small_accurate_in::<Nearest>(x)
+}
+
+/// `sin_small_accurate` in the other rounding modes.
+///
+/// It is reached for 2^-26 < |x| < 2^-16 only, so that every product is far
+/// above the 2^-969 that the helpers need (the least is x*x, at 2^-52).
+#[inline(never)]
+pub(super) fn sin_small_accurate_with<R: Rounding>(x: f64) -> f64 {
+    sin_small_accurate_in::<R>(x)
+}
+
+/// The body of `sin_small_accurate` and `sin_small_accurate_with`: every
+/// operation rounds in the mode, as the C's do under `fesetround`. The fused
+/// multiply-add of the product's error is exact in every mode.
+#[inline(always)]
+fn sin_small_accurate_in<R: Rounding>(x: f64) -> f64 {
     // x + (c3h+c3l) x^3 + c5 x^5 approximates sin(x) on [0, 2^-16] with
     // relative error < 2^-112.743; c3h = c[0], c3l = c[1] and c5 = c[2].
     // BEGIN GENERATED C from sin/sin.c c (tools/tables)
@@ -206,14 +243,14 @@ pub(super) fn sin_small_accurate(x: f64) -> f64 {
         b(0x3f81111111108480),
     ];
     // END GENERATED C
-    let x2h = x * x;
+    let x2h = round_product::<R>(x, x);
     let x2l = fma(x, x, -x2h);
-    let mut h = C[2] * x2h; // relative error less than ulp(c5 x^4)/ulp(x) ~ 2^-123
-    h += C[1]; // relative error less than ulp(c3l x^2)/ulp(x) ~ 2^-141
-    let (h, l) = fasttwosum(C[0], h);
-    let (h, l) = muldd(h, l, x2h, x2l);
-    let (h, l) = muldd(h, l, x, 0.0);
-    let (h, t) = fasttwosum(x, h);
-    let l = l + t;
-    h + l
+    let mut h = round_product::<R>(C[2], x2h); // relative error less than ulp(c5 x^4)/ulp(x) ~ 2^-123
+    h = round_sum::<R>(h, C[1]); // relative error less than ulp(c3l x^2)/ulp(x) ~ 2^-141
+    let (h, l) = fasttwosum::<R>(C[0], h);
+    let (h, l) = muldd::<R>(h, l, x2h, x2l);
+    let (h, l) = muldd::<R>(h, l, x, 0.0);
+    let (h, t) = fasttwosum::<R>(x, h);
+    let l = round_sum::<R>(l, t);
+    round_sum::<R>(h, l)
 }

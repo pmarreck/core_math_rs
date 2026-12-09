@@ -30,7 +30,7 @@ notice() {
 # lib.rs, fma.rs, the rounding helpers, the exception status type (status.rs) and each
 # function's flags (NAME/status.rs), the tests of an accurate path (NAME/accurate/tests.rs) and atan2's table of known inputs, which are ours),
 # one per line, sorted.
-translations() { find src -name '*.rs' -type f ! -path src/lib.rs ! -path src/fma.rs ! -path src/rounding.rs ! -path 'src/rounding/*' ! -path src/status.rs ! -path 'src/*/status.rs' ! -path 'src/*/accurate/tests.rs' ! -path src/atan2/known.rs | LC_ALL=C sort; }
+translations() { find src -name '*.rs' -type f ! -path src/lib.rs ! -path src/fma.rs ! -path src/rounding.rs ! -path 'src/rounding/*' ! -path src/status.rs ! -path 'src/*/status.rs' ! -path src/sin/modes.rs ! -path src/sin/modes/tests.rs ! -path 'src/*/accurate/tests.rs' ! -path src/atan2/known.rs | LC_ALL=C sort; }
 
 # notice_file: the NOTICE of the crate in the current directory. Each distinct
 # copyright notice of the translations' headers appears once, as its first
