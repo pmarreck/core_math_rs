@@ -37,7 +37,7 @@ pub use status::exp_status;
 use crate::b;
 use crate::fma::fma;
 use crate::rounding::{
-    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, overflow, round_fma,
+    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, overflow, round_fma, round_pair,
     round_product, round_sum, underflow,
 };
 use accurate::{as_exp_accurate, as_exp_accurate_with};
@@ -193,6 +193,17 @@ fn exp_in<R: Rounding>(x: f64) -> f64 {
         return (Paths::<R>::CR_EXP)(x);
     }
     let (fh, fl, ie) = approximate(x);
+    // In a directed mode: the rounding test without the error terms of
+    // `round_sum`, which settles all but a few inputs in a thousand; the C's
+    // own test, which it implies, settles the rest. `fh` is 2^(i/4096) for an
+    // integer i in [0, 4096) here (up to the table's last bits), so in [1, 2),
+    // where `round_pair` works.
+    if R::MODE != RoundingMode::Nearest {
+        debug_assert!((1.0..2.0).contains(&fh));
+        if let Some(r) = round_pair::<R>(fh, fl, EPS) {
+            return scale(r, ie);
+        }
+    }
     let ub = round_sum::<R>(fh, fl + EPS);
     let lb = round_sum::<R>(fh, fl - EPS);
     if ub != lb {

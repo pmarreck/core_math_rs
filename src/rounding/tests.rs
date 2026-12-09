@@ -4,10 +4,10 @@
 use super::*;
 
 /// splitmix64.
-struct Rng(u64);
+pub(crate) struct Rng(pub(crate) u64);
 
 impl Rng {
-    fn next(&mut self) -> u64 {
+    pub(crate) fn next(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -17,7 +17,7 @@ impl Rng {
 }
 
 /// A finite double as `(m, q)` with `x = m * 2^q`, `m` odd (or zero), signed.
-fn split(x: f64) -> (i128, i32) {
+pub(crate) fn split(x: f64) -> (i128, i32) {
     let bits = x.to_bits();
     let exponent = ((bits >> 52) & 0x7ff) as i32;
     assert!(exponent != 0x7ff, "not finite");
@@ -33,7 +33,7 @@ fn split(x: f64) -> (i128, i32) {
 }
 
 /// `m * 2^q` rounded in the mode (nonzero `m`; the result a normal double).
-fn reference(m: i128, q: i32, mode: RoundingMode) -> f64 {
+pub(crate) fn reference(m: i128, q: i32, mode: RoundingMode) -> f64 {
     assert!(m != 0);
     let negative = m < 0;
     let magnitude = m.unsigned_abs();
@@ -63,7 +63,7 @@ fn bits_of(x: f64) -> String {
 
 /// Whether the terms `m * 2^q`, aligned to the exponent `q0`, and their sum
 /// fit in an `i128`.
-fn fits(terms: &[(i128, i32)], q0: i32) -> bool {
+pub(crate) fn fits(terms: &[(i128, i32)], q0: i32) -> bool {
     terms
         .iter()
         .all(|&(m, q)| 128 - m.unsigned_abs().leading_zeros() as i32 + (q - q0) < 125)

@@ -10,6 +10,17 @@
 #   --count N --repeat M   inputs and passes per sample (default 100000, 100;
 #                      CORE-MATH's perf.sh uses 100000 and 500)
 #   --jobs N           copies of the many-core case (default 12)
+#   --rounding A,B     rounding modes to measure, among nearest, upward,
+#                      downward and towardzero (default: nearest; the others
+#                      for exp only). The C runs under fesetround of the mode,
+#                      built with -frounding-math (as the oracle builds it:
+#                      without the flag GCC folds constants for round-to-nearest
+#                      and the C's results are wrong in another mode), and the
+#                      Rust calls exp_with::<mode>. With this option the C is
+#                      also built without that flag ("c") and the table shows
+#                      both ("c-rm" is the one with it); the reference of a
+#                      ratio is c-rm in a directed mode and c at nearest.
+#   --status           also time exp_status::<mode> (exp only, with --rounding)
 #
 # The method is CORE-MATH's perf.sh: fixed-seed random inputs of a function's
 # usual domain generated before timing (src/generic/NAME/random_under_test.h),
@@ -28,6 +39,7 @@ set -euo pipefail
 crate=$1 core_math=$2 perf_c=$3 vendor=$4
 shift 4
 json=core_math_rs-bench.json functions=acos,asin,atan,atan2,exp,log2,sinh,cosh,tanh,atanh,asinh,acosh,log,log10,erf,erfc,sin,cos,tan,pow samples=11 count=100000 repeat=100 jobs=12 cpu=x86-64-v3
+roundings=nearest rounding_given=0 status=0
 while (($#)); do
     case $1 in
         --json) json=$2; shift 2 ;;
@@ -37,6 +49,8 @@ while (($#)); do
         --repeat) repeat=$2; shift 2 ;;
         --jobs) jobs=$2; shift 2 ;;
         --cpu) cpu=$2; shift 2 ;;
+        --rounding) roundings=$2; rounding_given=1; shift 2 ;;
+        --status) status=1; shift ;;
         *) echo "bm: unknown option $1" >&2; exit 2 ;;
     esac
 done
@@ -82,6 +96,15 @@ TOML
 
 IFS=, read -ra names <<<"$functions"
 for f in "${names[@]}"; do [[ -n ${domain[$f]-} ]] || die "no benchmark domain for $f"; done
+IFS=, read -ra rounds <<<"$roundings"
+for r in "${rounds[@]}"; do
+    case $r in
+        nearest) ;;
+        upward | downward | towardzero) [[ $functions == exp ]] || die "rounding mode $r: only exp takes one (use --functions exp)" ;;
+        *) die "unknown rounding mode $r" ;;
+    esac
+done
+((status == 0 || rounding_given == 1)) || die '--status needs --rounding'
 
 # CPUs: one per physical core among those this process may use.
 allowed=$(taskset -pc $$ | sed 's/.*: //' | tr -d ' ')
@@ -100,6 +123,15 @@ for f in "${names[@]}"; do
     cc "${cflags[@]}" -I"$core_math/src/binary64/$f" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -DARITY=$((${#lohi[@]} / 2)) \
         -o "$work/c/$f" "$perf_c" "$core_math/src/binary64/$f/$f.c" -lm
 done
+# With -frounding-math, for the C under fesetround.
+if ((rounding_given)); then
+    mkdir "$work/c-rm"
+    for f in "${names[@]}"; do
+        read -ra lohi <<<"${domain[$f]}"
+        cc "${cflags[@]}" -frounding-math -I"$core_math/src/binary64/$f" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -DARITY=$((${#lohi[@]} / 2)) \
+            -o "$work/c-rm/$f" "$perf_c" "$core_math/src/binary64/$f/$f.c" -lm
+    done
+fi
 
 # Rust, in the two profiles.
 build_rust() {
@@ -112,17 +144,19 @@ build_rust() {
 build_rust fast 3
 build_rust default s
 
-# measure FUNCTION IMPL MODE CPUS: one timing program per CPU, run together;
+# measure FUNCTION IMPL MODE CPUS ROUNDING: one timing program per CPU, run together;
 # prints {cpus, copies: [their JSON lines]}.
 measure() {
-    local f=$1 impl=$2 mode=$3 set=$4 cpu out n=0
+    local f=$1 impl=$2 mode=$3 set=$4 rounding=$5 cpu out n=0
     local -a pids=() prog args lohi
     case $impl in
         c) prog=("$work/c/$f") ;;
+        c-rm) prog=("$work/c-rm/$f") ;;
+        rust-fast-status) prog=("$work/rust-fast" "$f"); rounding+=+status ;;
         *) prog=("$work/$impl" "$f") ;;
     esac
     read -ra lohi <<<"${domain[$f]}"
-    args=("$mode" "${lohi[@]}" "$count" "$repeat" "$samples")
+    args=("$mode" "${lohi[@]}" "$count" "$repeat" "$samples" "$rounding")
     out=$(mktemp -d -p "$work")
     for cpu in ${set//,/ }; do
         taskset -c "$cpu" "${prog[@]}" "${args[@]}" >"$out/$n.json" &
@@ -134,15 +168,22 @@ measure() {
 }
 
 : >"$work/cases.jsonl"
+impls=(c rust-fast rust-default)
+((rounding_given)) && impls+=(c-rm)
+((status)) && impls+=(rust-fast-status)
 for f in "${names[@]}"; do
-    for config in one many; do
-        [[ $config == one ]] && set=$one || set=$many
-        for mode in throughput latency; do
-            for impl in c rust-fast rust-default; do
-                printf 'measuring %s %s %s %s\n' "$f" "$config" "$mode" "$impl" >&2
-                measure "$f" "$impl" "$mode" "$set" |
-                    jq -c --arg f "$f" --arg config "$config" --arg mode "$mode" --arg impl "$impl" \
-                        '{function: $f, config: $config, mode: $mode, impl: $impl} + .' >>"$work/cases.jsonl"
+    for rounding in "${rounds[@]}"; do
+        for config in one many; do
+            [[ $config == one ]] && set=$one || set=$many
+            for mode in throughput latency; do
+                for impl in "${impls[@]}"; do
+                    # Outside round-to-nearest the C is only meaningful built with -frounding-math.
+                    [[ $rounding != nearest && $impl == c ]] && continue
+                    printf 'measuring %s %s %s %s %s (uptime:%s)\n' "$f" "$rounding" "$config" "$mode" "$impl" "$(uptime | sed 's/.*load average//')" >&2
+                    measure "$f" "$impl" "$mode" "$set" "$rounding" |
+                        jq -c --arg f "$f" --arg config "$config" --arg mode "$mode" --arg impl "$impl" --arg rounding "$rounding" \
+                            '{function: $f, rounding: $rounding, config: $config, mode: $mode, impl: $impl} + .' >>"$work/cases.jsonl"
+                done
             done
         done
     done
@@ -150,19 +191,20 @@ done
 
 # The digests of C and Rust must be identical, in every copy and every case.
 jq -s -e '
-    group_by([.function, .config, .mode]) | all(
+    group_by([.function, .rounding, .config, .mode]) | all(
         ([.[].copies[].digest] | unique | length) == 1)' "$work/cases.jsonl" >/dev/null ||
     die 'the results of C and Rust differ on the timed inputs'
 
 model=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p')
 flags=$(grep -m1 '^flags' /proc/cpuinfo | sed 's/^flags[[:space:]]*:[[:space:]]*//')
-jq -s --arg model "$model" --arg flags "$flags" --arg one "$one" --arg many "$many" \
+load=$(cat /proc/loadavg)
+jq -s --arg load "$load" --arg uptime "$(uptime)" --arg model "$model" --arg flags "$flags" --arg one "$one" --arg many "$many" \
     --arg count "$count" --arg repeat "$repeat" --arg kernel "$(uname -sr)" --arg cpu "$cpu" '
     def med: sort | if length % 2 == 1 then .[length / 2 | floor] else (.[length / 2 - 1] + .[length / 2]) / 2 end;
-    {host: {cpu_model: $model, cpu_flags: $flags, kernel: $kernel},
+    {host: {cpu_model: $model, cpu_flags: $flags, kernel: $kernel, loadavg_at_end: $load, uptime_at_end: $uptime},
      cpu_sets: {one: $one, many: $many},
      inputs: {count: ($count | tonumber), repeat: ($repeat | tonumber), seed: "0x434f52454d415448 (splitmix64)"},
-     build: {c: "-O3 -march=\($cpu) -ffp-contract=off -fno-fast-math",
+     build: {c: "-O3 -march=\($cpu) -ffp-contract=off -fno-fast-math (c-rm: and -frounding-math)",
              rust_fast: "opt-level=3 codegen-units=1 lto=fat -C target-cpu=\($cpu)",
              rust_default: "opt-level=s codegen-units=1 lto=fat -C target-cpu=\($cpu)"},
      cases: map(. + {
@@ -175,13 +217,18 @@ echo
 echo "CPU: $model"
 echo "1 core: cpu $one; $jobs cores: cpus $many (per-call ns, median of $samples samples; spread = (max-min)/median)"
 jq -r '
-    [.cases[] | {function, config, mode, impl, median_ns, spread: ((.max_ns - .min_ns) / .median_ns * 100)}] |
-    group_by([.config, .mode, .function]) |
-    (["config", "mode", "function", "C_ns", "Rust_fast_ns", "ratio", "Rust_default_ns", "ratio", "spread_%_C/fast/default"] | @tsv),
+    [.cases[] | {function, rounding, config, mode, impl, median_ns, spread: ((.max_ns - .min_ns) / .median_ns * 100)}] |
+    group_by([.config, .mode, .rounding, .function]) |
+    (["config", "mode", "rounding", "function", "C_ns", "C_rm_ns", "Rust_fast_ns", "ratio", "Rust_default_ns", "ratio", "status_ns", "status/fast", "spread_%_C/fast/default"] | @tsv),
     (.[] | . as $g | ($g | map({(.impl): .}) | add) as $m |
-     [$g[0].config, $g[0].mode, $g[0].function,
-      ($m.c.median_ns * 100 | round / 100),
-      ($m["rust-fast"].median_ns * 100 | round / 100), ($m["rust-fast"].median_ns / $m.c.median_ns * 100 | round / 100),
-      ($m["rust-default"].median_ns * 100 | round / 100), ($m["rust-default"].median_ns / $m.c.median_ns * 100 | round / 100),
-      "\($m.c.spread | round)/\($m["rust-fast"].spread | round)/\($m["rust-default"].spread | round)"] | @tsv)' "$json" | column -t -s $'\t'
+     ($m["c-rm"] // null) as $rm | ($m.c // $rm) as $ref |
+     def r: . * 100 | round / 100;
+     [$g[0].config, $g[0].mode, $g[0].rounding, $g[0].function,
+      ($m.c.median_ns // "-" | if type == "number" then r else . end),
+      ($rm.median_ns // "-" | if type == "number" then r else . end),
+      ($m["rust-fast"].median_ns | r), ($m["rust-fast"].median_ns / $ref.median_ns | r),
+      ($m["rust-default"].median_ns | r), ($m["rust-default"].median_ns / $ref.median_ns | r),
+      ($m["rust-fast-status"].median_ns // "-" | if type == "number" then r else . end),
+      (if $m["rust-fast-status"] then ($m["rust-fast-status"].median_ns / $m["rust-fast"].median_ns | r) else "-" end),
+      "\($ref.spread | round)/\($m["rust-fast"].spread | round)/\($m["rust-default"].spread | round)"] | @tsv)' "$json" | column -t -s $'\t'
 echo "raw samples, CPU sets, flags and digests: $json"

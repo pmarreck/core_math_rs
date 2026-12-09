@@ -4,7 +4,12 @@
 //! (CORE-MATH's src/generic/NAME/random_under_test.h), generated before the
 //! timing, and the same loops as CORE-MATH's support/perf_common.h.
 //!
-//! perf FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES
+//! perf FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES [ROUNDING]
+//!
+//! ROUNDING (exp only) is nearest (the default), upward, downward or
+//! towardzero, the mode of `exp_with`, or one of those followed by `+status`
+//! (`upward+status`), which calls `exp_status` and keeps its status. The
+//! hardware mode stays round-to-nearest: the crate takes the mode as a type.
 //!
 //! A function of two arguments takes pairs, the first value drawn from the
 //! first domain and then the second from the second (as CORE-MATH's
@@ -17,9 +22,10 @@
 //! for each sample, after a warm-up sample.
 
 use core_math_rs::{
-    acos, acosh, asin, asinh, atan, atan2, atanh, cos, cosh, erf, erfc, exp, log, log2, log10, pow,
-    sin, sinh, tan, tanh,
+    Downward, Nearest, Status, TowardZero, Upward, acos, acosh, asin, asinh, atan, atan2, atanh,
+    cos, cosh, erf, erfc, exp, exp_status, exp_with, log, log2, log10, pow, sin, sinh, tan, tanh,
 };
+use std::cell::Cell;
 use std::hint::black_box;
 use std::time::Instant;
 
@@ -100,6 +106,19 @@ fn run<const S: usize>(
     (result_digest, times, sink)
 }
 
+/// The result of a function that also returns a status, with the status
+/// folded into `seen` the way a caller that tests the flags would (the
+/// optimizer would otherwise drop its computation): one OR per flag.
+#[inline(always)]
+fn with_status(seen: &Cell<u8>, (result, status): (f64, Status)) -> f64 {
+    let flags = u8::from(status.contains(Status::INEXACT))
+        | u8::from(status.contains(Status::UNDERFLOW)) << 1
+        | u8::from(status.contains(Status::OVERFLOW)) << 2
+        | u8::from(status.contains(Status::INVALID)) << 3;
+    seen.set(seen.get() | flags);
+    result
+}
+
 /// The number of arguments of a function.
 fn arity(name: &str) -> usize {
     match name {
@@ -115,10 +134,14 @@ fn main() {
         "usage: perf FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES",
     );
     let arity = arity(name);
-    assert_eq!(
-        args.len(),
-        6 + 2 * arity,
-        "usage: perf FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES"
+    assert!(
+        args.len() == 6 + 2 * arity || args.len() == 7 + 2 * arity,
+        "usage: perf FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES [ROUNDING]"
+    );
+    let rounding = args.get(6 + 2 * arity).map_or("nearest", |s| s.as_str());
+    assert!(
+        rounding == "nearest" || name == "exp",
+        "only exp takes a rounding mode here"
     );
     let mode = &args[2];
     let domain = |k: usize| {
@@ -138,12 +161,59 @@ fn main() {
             inputs.push(lo + (hi - lo) * ((rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64));
         }
     }
+    let seen = Cell::new(0u8);
     let (digest, times, sink) = match name.as_str() {
         "acos" => run::<1>(|x, _| acos(x), mode, &inputs, repeat, samples),
         "asin" => run::<1>(|x, _| asin(x), mode, &inputs, repeat, samples),
         "atan" => run::<1>(|x, _| atan(x), mode, &inputs, repeat, samples),
         "atan2" => run::<2>(atan2, mode, &inputs, repeat, samples),
-        "exp" => run::<1>(|x, _| exp(x), mode, &inputs, repeat, samples),
+        "exp" => match rounding {
+            "nearest" => run::<1>(|x, _| exp(x), mode, &inputs, repeat, samples),
+            "upward" => run::<1>(|x, _| exp_with::<Upward>(x), mode, &inputs, repeat, samples),
+            "downward" => run::<1>(
+                |x, _| exp_with::<Downward>(x),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "towardzero" => run::<1>(
+                |x, _| exp_with::<TowardZero>(x),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "nearest+status" => run::<1>(
+                |x, _| with_status(&seen, exp_status::<Nearest>(x)),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "upward+status" => run::<1>(
+                |x, _| with_status(&seen, exp_status::<Upward>(x)),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "downward+status" => run::<1>(
+                |x, _| with_status(&seen, exp_status::<Downward>(x)),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            "towardzero+status" => run::<1>(
+                |x, _| with_status(&seen, exp_status::<TowardZero>(x)),
+                mode,
+                &inputs,
+                repeat,
+                samples,
+            ),
+            other => panic!("unknown rounding {other}"),
+        },
         "log2" => run::<1>(|x, _| log2(x), mode, &inputs, repeat, samples),
         "sinh" => run::<1>(|x, _| sinh(x), mode, &inputs, repeat, samples),
         "cosh" => run::<1>(|x, _| cosh(x), mode, &inputs, repeat, samples),
@@ -161,9 +231,10 @@ fn main() {
         "pow" => run::<2>(pow, mode, &inputs, repeat, samples),
         _ => panic!("unknown function {name}"),
     };
+    black_box(seen.get());
     let times: Vec<String> = times.iter().map(|t| format!("{t:.4}")).collect();
     println!(
-        "{{\"impl\":\"rust\",\"function\":\"{name}\",\"mode\":\"{mode}\",\"count\":{count},\"repeat\":{repeat},\"digest\":\"{digest:016x}\",\"sink\":\"{sink:016x}\",\"samples_ns\":[{}]}}",
+        "{{\"impl\":\"rust\",\"function\":\"{name}\",\"mode\":\"{mode}\",\"rounding\":\"{rounding}\",\"count\":{count},\"repeat\":{repeat},\"digest\":\"{digest:016x}\",\"sink\":\"{sink:016x}\",\"samples_ns\":[{}]}}",
         times.join(",")
     );
 }

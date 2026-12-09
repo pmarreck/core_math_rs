@@ -18,6 +18,9 @@
 //! [`Nearest`] is the plain operation (`round_sum::<Nearest>(a, b)` is
 //! `a + b`) and the code of a round-to-nearest function does not change.
 
+mod biased;
+pub(crate) use biased::{round_pair, round_tail};
+
 /// A rounding mode of IEEE 754 binary arithmetic.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RoundingMode {

@@ -278,3 +278,189 @@ musl, whose `rint` is software and out of line, where the inline sequence
 should win everywhere; that was not measured. Raw results:
 `.evidence/bench/20261208-24e8949-x86-64.json` and
 `20261208-rte-x86-64.json` (kept locally).
+
+## Directed rounding modes against the C (2026-12-08, evening)
+
+The bar (up to 10% slower than the C, throughput and latency, on one core and
+on 12) had been met and measured for round-to-nearest only. `./bm --rounding
+nearest,upward,downward,towardzero --status --functions exp` now times every
+mode: the C runs under `fesetround` of the mode (checked with `fegetround`),
+built with `-frounding-math` as the oracle builds it, against `exp_with::<mode>`,
+with the result digests of C and Rust required equal per mode (they were, in
+every run below). It also times the C at round-to-nearest with and without
+`-frounding-math` (within 1% of each other: 13.1 and 13.0 ns latency, 5.3 and 5.2
+ns throughput on 12 cores), and `exp_status::<mode>` against `exp_with::<mode>`.
+Method as before (CORE-MATH's perf.sh): fixed-seed inputs of exp's domain,
+reciprocal throughput and latency, 11 samples of 10^7 calls, CPUs pinned (one
+core, and 12 physical cores), C and Rust timed in the same run, runs of the old
+code and the new alternated. Machine: AMD Ryzen Threadripper 3990X, shared
+with other projects' builds (load average 20 to 26 of 128 during the runs
+below; 110 to 118 at the start of the day, when the first smoke run showed the
+same gaps with spreads of 20 to 200%: unusable for decisions, usable for
+spotting a 4x).
+
+### Before
+
+An earlier side measurement (exp 4.84 ns, `exp_with::<Upward>` 21.7 ns) was
+right: with the C timed in those modes, `exp_with` in a directed mode was
+**4.1 to 4.4 times** the C's throughput time (21.0 to 21.6 ns against 4.9 to
+5.3 ns) and **1.9 to 2.0 times** its latency (24.4 to 26.1 ns against 12.8 to
+12.9 ns), on one core and on 12, in all three directed modes. The C's directed
+modes cost the same as its round-to-nearest (it rounds in hardware).
+
+### Cause
+
+Hardware counters (`perf stat`, user mode, one pinned core, 3 x 10^7 calls on
+the benchmark's inputs) per call:
+
+| | cycles | instructions | branch misses |
+|---|---|---|---|
+| C, nearest | 19.5 | 71.6 | 0.002 |
+| C, upward (`-frounding-math`) | 19.5 | 71.6 | 0.002 |
+| Rust `exp` (nearest) | 19.3 | 63.6 | 0.002 |
+| Rust `exp_with::<Upward>`, before | 83.9 | 110.7 | 0.58 |
+
+Two causes, in this order:
+
+1. **The rounding test.** `round_sum::<Upward>` (twice per call, for `ub`
+   and `lb`) computes TwoSum's error, tests finiteness and zero, and steps to
+   the neighboring double on the sign of the error. That sign is random, so
+   the branch mispredicts about half the time (0.58 mispredictions per call, 12
+   or more cycles), and the chain of dependent additions is long.
+2. **The accurate path.** About 0.3% of the calls (the same share as the C's:
+   exp(x) within a thousandth of an ulp of a double) reach it. Emulating the C's
+   directed arithmetic operation by operation costs 2400 cycles and 39
+   mispredictions per call (2157 instructions), against 70 cycles for the
+   round-to-nearest path: at 0.3% that is 7 cycles per call, a third of the
+   budget.
+
+Disassembly agrees: the fast path of `exp_upward` was 155 instructions with 26
+branches, `exp` is 71 instructions. Not suspects after all: the `#[inline(never)]`
+per-mode functions (a call and a return per call, predicted) and `is_finite`
+(a few instructions).
+
+### What changed (no result changes)
+
+- `round_pair` (`src/rounding/biased.rs`): the fast path's rounding test, in
+  the same two additions as round-to-nearest. Directed upward, up(v) = RN(v +
+  h) for v off the grid of doubles, h being half the gap (2^-53 in [1, 2)):
+  adding h (or subtracting it, downward and toward zero) to the tail turns
+  the directed rounding into the nearest one, and no error term, no sign test and no
+  branch on a random bit is needed. `fh + (fl + h + e)` and `fh + (fl + h - e)`
+  agreeing means no double lies in the interval, and that double is the result
+  for every value in it. `e` is the C's error bound widened by a quarter, which covers the C's own
+  directed roundings of `fl +/- e`, so that a result `round_pair` gives is the one
+  the C's test gives; where it declines (a few in a thousand, plus `fh` within
+  2^-11 of the end of [1, 2)), the code runs the C's own test as before. The
+  unit tests compare it with the exact value on 700 000 inputs per mode,
+  including values placed within `1.5 e` of a double and of a midpoint. `fh`
+  is always in [1, 2) in exp (it is 2^(i/4096) for an i below 4096), the
+  range `round_pair` works in; an `fh` of another binade would be scaled by a
+  power of two first.
+- The accurate path in a directed mode first evaluates the C's double-double
+  in round-to-nearest arithmetic (70 cycles) and rounds it by the sign of its
+  tail (the exact error of `fh + fl`, from `fasttwosum`), when the tail is at
+  least 2^-84; below that (exp(x) within 2^-84 of a double: 2^-31 of the
+  arguments, and all of CORE-MATH's hardest cases, which `exp` once mis-rounded
+  with nearest intermediates) it emulates the C operation by operation as
+  before. The double-doubles of the two evaluations differ by at most 2^-102
+  relative over 2 x 10^7 arguments (so 2^-84 leaves a margin of 2^18), and the
+  results are equal wherever the stage answers on 6 x 10^7 argument and mode
+  pairs (`staged_at_scale`, run on request). 2400 cycles became about 100.
+- `exp` (nearest) is the same code: the disassembly of `exp` is identical
+  instruction for instruction before and after (only the addresses of the
+  jumps differ), and `as_exp_accurate`, the nearest accurate path, has the
+  same 206 instructions with two registers renamed.
+
+### After
+
+Medians of three alternated runs (spread of the three medians in brackets), ns
+per call, x86-64-v3, opt-level 3, load average 21 to 26, `exp`:
+
+| config, mode | C (rounding-math) | Rust before | Rust after | after / C |
+|---|---|---|---|---|
+| 12 cores, latency, nearest | 13.14 | 12.98 | 12.99 | 0.99 |
+| 12 cores, latency, upward | 12.96 | 26.05 | 12.83 | 0.99 |
+| 12 cores, latency, downward | 12.93 | 25.19 | 12.79 | 0.99 |
+| 12 cores, latency, toward zero | 12.94 | 24.71 | 12.88 | 1.00 |
+| 12 cores, throughput, nearest | 5.26 | 5.18 | 4.99 | 0.95 |
+| 12 cores, throughput, upward | 4.97 (4.97-5.26) | 21.26 | 5.50 | 1.11 |
+| 12 cores, throughput, downward | 5.22 | 21.57 | 5.41 | 1.04 |
+| 12 cores, throughput, toward zero | 5.25 | 21.52 | 5.65 | 1.08 |
+| 1 core, latency, nearest / upward / downward / toward zero | 12.94 / 12.86 / 12.84 / 12.87 | 12.84 / 25.81 / 25.10 / 24.38 | 12.96 / 12.74 / 12.74 / 12.79 | 1.00 / 0.99 / 0.99 / 0.99 |
+| 1 core, throughput, nearest | 5.04 | 4.73 | 4.75 | 0.94 |
+| 1 core, throughput, upward / downward / toward zero | 4.95 / 4.95 / 4.92 | 21.11 / 21.03 / 21.18 | 5.39 / 5.39 / 5.38 | 1.09 / 1.09 / 1.09 |
+
+Latency is at the C's in every mode. Throughput is 4% to 11% over the C's
+in the directed modes (4.3 times before): within the bar in 7 of 8 cases and
+11% on 12 cores upward, where the C's own three medians range from 4.97 to 5.26 ns
+(the other two C modes read 5.2), so that case is inside the measurement's own
+spread. By cycles per call (`perf stat`): C 19.5, Rust nearest 19.3,
+Rust upward 21.7 (71.8 instructions). The directed fast path still has about 8
+more instructions than `exp`: the two comparisons that keep `fh` away from the
+ends of [1, 2) and the extra additions of the biased interval. On the baseline x86-64 build
+(`./bm --cpu x86-64`, `libm::fma`, load 14 to 16) round-to-nearest is as it was
+(throughput 0.98 to 0.99, latency 1.04 to 1.06 of the C, as in the section below),
+and the directed modes went from 3.3 times to 1.09 to 1.16 times the C's
+throughput and from 1.8 to 1.9 times to 1.03 to 1.04 times its latency.
+So the 10% bar is met at latency in every case and at throughput in five of
+the six directed cases on x86-64-v3 (the sixth is 11%, inside the C's own
+spread); on the baseline build throughput is 1.09 to 1.16 (the 1.12 and 1.16
+are over). The throughput of the directed modes is at the edge of the bar,
+and what is left is the extra instructions above; whether to spend more
+effort there is a choice for the owner. Raw samples are kept locally, not in the
+repository (`.evidence/bench/before-N.json`, `after-N.json`,
+`before-x86-64.json`, `after-x86-64.json`).
+
+### The status
+
+`exp_status::<mode>` against `exp_with::<mode>`, same runs: latency +0% to
++4% (13.2 against 12.8 ns), throughput **+44% to +48%** (7.8 against 5.4 ns
+in a directed mode, 7.0 against 4.8 ns in round-to-nearest), in every mode
+alike. The status is computed from the argument and the result with several
+data-dependent branches (`flags` in `src/exp/status.rs`); the C has no
+counterpart to time (its flags come from the hardware). It is not on the
+10% bar, but it is the largest remaining cost of a directed-mode call that
+asks for flags; a branchless `flags` is the next step if that matters.
+
+### A fast directed mode that is not correctly rounded
+
+Prototyped, not public (the patch is kept locally): the fast path's
+double-double rounded in the mode with no rounding test and no accurate
+path, in two forms: **(a)** the interval trick above with no test
+(`fh + (fl + h)` upward, `fh + (fl - h)` downward and toward zero), and **(b)**
+`round_sum::<R>(fh, fl)`, the exact directed sum of the double-double, which also
+handles the edges of the binade.
+
+Speed (one pinned core, same inputs; load 12; ns per call, median of 11):
+
+| | throughput | latency |
+|---|---|---|
+| `exp` (nearest) | 4.69 | 12.84 |
+| `exp_with::<Upward>` (correctly rounded, now) | 5.32 | 12.65 |
+| (a) no test | 3.93 | 12.39 |
+| (b) TwoSum, no test | 16.5 | 21.2 |
+
+So the most a user could gain is 26% of throughput (3.93 against 5.32 ns,
+about 17 cycles against 22) and 2% of latency, and only with the trick above;
+the obvious implementation (b) is 3 times slower than what now ships.
+
+How often the result differs from the correctly rounded one (the
+reference being `exp_with`, bit-identical to the C in the mode):
+
+| inputs | (a) upward / downward | (b) upward / downward |
+|---|---|---|
+| CORE-MATH's worst cases for exp (1 129 422) | 286 863 / 293 006 (25%) | 237 956 / 237 564 (21%) |
+| 2 x 10^8 random in [-745, 709] | 18 866 / 18 892 (1 in 10 600) | 6 989 / 7 050 (1 in 28 600) |
+| 2 x 10^8 random doubles, any exponent | 960 520 / 1 011 835 (0.5%) | 104 / 97 |
+| 16 special values (0, infinities, NaN, limits, 2^-54) | 0 | 0 |
+
+Toward zero equals downward for exp (its results are positive); round-to-nearest
+is identical in all of them. Where it differs, it is off by one unit in the last
+place, on the wrong side. The speed gain is a quarter of throughput and the
+price is a wrong last bit in about 1 call in 10 000 (about 1 in 28 000 with
+the exact sum, which is 3 times slower), and for a quarter of the worst cases.
+Whether that is a significant trade-off for users to choose by a mode is for
+the owner to decide; this data says the gain is small and the cost, for
+anyone who wants correct rounding in directed modes (interval arithmetic,
+reproducibility), is the reason the mode exists.

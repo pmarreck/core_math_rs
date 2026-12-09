@@ -556,7 +556,8 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
 - Locally, with the toolchain and the vendored `libm` available:
   `tests/core-math/check.sh CRATE_DIR CORE_MATH_SOURCE OUT_DIR`.
 - Benchmark: `./bm [--json FILE] [--functions a,b] [--samples N]
-  [--count N] [--repeat M] [--jobs 12] [--cpu x86-64-v3]`. It follows CORE-MATH's `perf.sh`:
+  [--count N] [--repeat M] [--jobs 12] [--cpu x86-64-v3]
+  [--rounding nearest,upward,downward,towardzero] [--status]`. It follows CORE-MATH's `perf.sh`:
   fixed-seed inputs of each function's usual domain, throughput and latency,
   C against Rust at opt-level 3 and at opt-level s, on one
   core and on 12, with identical result digests required. The target is Rust
@@ -567,6 +568,13 @@ fixed-seed random inputs, bit for bit, with the FMA instruction and with
   back, an integer-domain mask) before anything else. It runs on this host, not in the Nix sandbox, so rerun single
   functions with a higher `--repeat`, interleaving C and Rust, when the machine
   is busy.
+  With `--rounding` (with `--functions exp`, the function that takes a mode)
+  each listed mode is timed as well: the C runs under `fesetround` of the mode
+  (checked with `fegetround`), built with `-frounding-math` as the oracle
+  builds it, against `exp_with::<mode>` of the crate, with the digests of both
+  compared per mode. The C is also timed at round-to-nearest with and without
+  `-frounding-math` (columns `C_ns` and `C_rm_ns`), and `--status` adds the
+  cost of `exp_status::<mode>` against `exp_with::<mode>`.
 
 ## Tables
 

@@ -5,7 +5,12 @@
    timing, and the same loops as CORE-MATH's support/perf_common.h
    (throughput: independent calls; latency: accu = f(x + 0 * accu)).
 
-   perf MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES
+   perf MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES [ROUNDING]
+
+   ROUNDING is nearest (the default), upward, downward or towardzero: the
+   hardware mode the function runs under (fesetround, checked with fegetround),
+   set after the inputs are generated and before anything is timed. A directed
+   mode needs the program built with -frounding-math (run.sh does).
 
    Built with -DFUNCTION=cr_NAME -DNAME=\"NAME\" and, for a function of two
    arguments, -DARITY=2 (the second domain is then required). The inputs of a
@@ -14,6 +19,7 @@
    CORE-MATH draws them; the latency loop feeds the previous result into the
    first argument. Prints one JSON line. */
 #define _POSIX_C_SOURCE 200809L
+#include <fenv.h>
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -70,8 +76,18 @@ static uint64_t kernel_latency(const double *x, size_t n, size_t repeat) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 5 + 2 * ARITY) {
-    fprintf(stderr, "usage: perf MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES\n");
+  if (argc != 5 + 2 * ARITY && argc != 6 + 2 * ARITY) {
+    fprintf(stderr, "usage: perf MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES [ROUNDING]\n");
+    return 2;
+  }
+  const char *rounding = argc == 6 + 2 * ARITY ? argv[5 + 2 * ARITY] : "nearest";
+  int fe_mode;
+  if (strcmp(rounding, "nearest") == 0) fe_mode = FE_TONEAREST;
+  else if (strcmp(rounding, "upward") == 0) fe_mode = FE_UPWARD;
+  else if (strcmp(rounding, "downward") == 0) fe_mode = FE_DOWNWARD;
+  else if (strcmp(rounding, "towardzero") == 0) fe_mode = FE_TOWARDZERO;
+  else {
+    fprintf(stderr, "perf: unknown rounding %s\n", rounding);
     return 2;
   }
   const char *mode = argv[1];
@@ -88,6 +104,10 @@ int main(int argc, char **argv) {
   for (size_t i = 0; i < count; i++)
     for (int a = 0; a < ARITY; a++)
       x[STRIDE * i + a] = lo[a].f + (hi[a].f - lo[a].f) * ((double)(next_u64() >> 11) / 9007199254740992.0);
+  if (fesetround(fe_mode) != 0 || fegetround() != fe_mode) {
+    fprintf(stderr, "perf: cannot set the rounding mode %s\n", rounding);
+    return 1;
+  }
   uint64_t digest = UINT64_C(0xcbf29ce484222325);
   for (size_t i = 0; i < count; i++) digest = (digest ^ bits(CALL(i, x[STRIDE * i]))) * UINT64_C(0x100000001b3);
   volatile uint64_t sink = kernel(x, count, repeat); /* warm-up */
@@ -97,8 +117,8 @@ int main(int argc, char **argv) {
     sink ^= kernel(x, count, repeat);
     times[s] = (now_ns() - t0) / ((double)count * (double)repeat);
   }
-  printf("{\"impl\":\"c\",\"function\":\"" NAME "\",\"mode\":\"%s\",\"count\":%zu,\"repeat\":%zu,"
-         "\"digest\":\"%016" PRIx64 "\",\"sink\":\"%016" PRIx64 "\",\"samples_ns\":[", mode, count, repeat, digest, (uint64_t)sink);
+  printf("{\"impl\":\"c\",\"function\":\"" NAME "\",\"mode\":\"%s\",\"rounding\":\"%s\",\"count\":%zu,\"repeat\":%zu,"
+         "\"digest\":\"%016" PRIx64 "\",\"sink\":\"%016" PRIx64 "\",\"samples_ns\":[", mode, rounding, count, repeat, digest, (uint64_t)sink);
   for (size_t s = 0; s < samples; s++) printf("%s%.4f", s ? "," : "", times[s]);
   printf("]}\n");
   return 0;
