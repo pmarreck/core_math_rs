@@ -556,3 +556,56 @@ part dominates. Latency stays at parity because the sums with the half gap
 run beside the evaluation of `fl`, not after it. An idea not tried: take the
 half gap from floating-point operations on `fh` (`fh * (1 + 0.75 * 2^-52) - fh`
 is its gap for every `fh`), which avoids the moves.
+
+### Closing the throughput gap of log (2026-12-09)
+
+Hardware counters (`perf stat`, one core, 1.2 x 10^8 calls of `perf log
+throughput`, instructions and cycles per call; the instruction counts are exact,
+and IPC is the same, about 3.2, in every mode, so the cost is the instruction
+count):
+
+| | instructions | cycles |
+|---|---|---|
+| `log` (nearest) | 71.8 | 22.5 |
+| `log_with::<Upward>`, `#[inline(never)]` (before) | 90.9 | 28.8 |
+| the same with the rounding test replaced by the plain one (the structure alone) | 75.6 | 24.1 |
+| `log_with::<Upward>`, `#[inline]` (now) | 83.0 | 27.1 |
+| `log_with::<Downward>` / `TowardZero`, now | 85.0 / 86.0 | 27.3 / 26.9 |
+
+Branch mispredictions are the same, 0.002 per call, in all of them: the test
+does not mispredict, it is about 11 instructions (the half gap from the
+exponent of `fh`, two more sums, the check of the answer). The call of the
+separate function, which `log` does not pay because the compiler inlines it
+into a caller's loop, was 7 of the 28.8 cycles; the directed functions are
+now `#[inline]` and a caller using one mode gets the body in its loop (the C
+is in another translation unit and pays the call).
+
+Tried and not kept: the half gap from floating-point operations (`fh +
+fh * 0.75 * 2^-52` rounds to the next double above `fh`, so the difference is
+the gap, for every `fh` including the last double of a binade), which
+avoids the move to the integer registers. It needs a fused multiply-add to be
+exact in one rounding (or a multiplication, an addition and a subtraction), a
+sign for each mode and a second probe for the check of the answer (one probe
+cannot tell a power of two at the bottom of the binade from one at the top), so
+it costs as many instructions as the integer version. A check of the answer by
+margin on `fh` alone (refuse when its mantissa is within 2^43 units of an end)
+is about as many instructions and refuses 1 call in 128.
+
+Speed, medians of the three runs of `./bm` under the shared lock, ns per call;
+the runs were at load 43 to 48, 22 to 26 and 88 (the second is the one that is
+not dominated by other jobs; the others spread by 30% to 60%):
+
+| | C (rounding-math) | Rust `log_with` | ratio | `log_status` |
+|---|---|---|---|---|
+| 12 cores, throughput, upward (run at load 22) | 5.72 | 6.85 | 1.20 | 7.55 |
+| 12 cores, throughput, downward | 5.72 | 6.84 | 1.20 | 7.62 |
+| 12 cores, throughput, toward zero | 5.72 | 6.74 | 1.18 | 7.82 |
+| 12 cores, latency, any directed mode | 17.5 to 17.6 | 16.5 | 0.94 | |
+
+Before: 1.31 to 1.36. After: 1.18 to 1.20, which is still above the bar of
+1.10. What remains is about 11 instructions in 83 (13%) that the C does not
+have: the C's test is four additions in the mode, and ours also needs the
+binade of `fh` and a check that the answer stays in it, which are integer
+operations and moves between the register files. That is the floor of this
+design; a design with a fixed binade (exp's [1, 2)) has no such work, but log's
+result is any double.

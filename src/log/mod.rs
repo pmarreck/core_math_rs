@@ -233,9 +233,11 @@ pub fn log(x: f64) -> f64 {
 /// -inf is NaN, and `log(+inf)` is +inf, in every mode.
 pub fn log_with<R: Rounding>(x: f64) -> f64 {
     // One function for each mode, each a copy of the body with the mode
-    // folded in. `log_with` must not hold the body itself: a function it
-    // reaches would be exported, called through the symbol table, and no
-    // longer the code of `log`.
+    // folded in; they are `#[inline]`, so that a caller that uses one mode
+    // gets the body in its own loop (a call costs a twentieth of the function,
+    // and the constants stay in registers across calls), as it gets `log`
+    // there. `log_with` must not hold the body itself: the nearest mode calls
+    // `log`, which stays the code it was.
     match R::MODE {
         RoundingMode::Nearest => log(x),
         RoundingMode::Upward => log_upward(x),
@@ -244,17 +246,17 @@ pub fn log_with<R: Rounding>(x: f64) -> f64 {
     }
 }
 
-#[inline(never)]
+#[inline]
 fn log_upward(x: f64) -> f64 {
     directed::log_in::<Upward>(x)
 }
 
-#[inline(never)]
+#[inline]
 fn log_downward(x: f64) -> f64 {
     directed::log_in::<Downward>(x)
 }
 
-#[inline(never)]
+#[inline]
 fn log_toward_zero(x: f64) -> f64 {
     directed::log_in::<TowardZero>(x)
 }
