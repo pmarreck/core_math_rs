@@ -2,6 +2,7 @@
 # `unit_control`): the rounding helpers, the oracle program itself and the log keeping.
 controls_general() {
     local flags_dir chatty_dir log
+    check_output_reading
     # The C's table test, of the first function of the registry (any function's would do).
     local table_test=exception_status::${registered[0]}::core_math_c_raises_the_flags_of_ieee_754_on_the_table
     # A C whose flags are not read (oracle.c's evalf writes none): the table shows it.
@@ -49,4 +50,41 @@ controls_general() {
     # The inline round_ties_even of builds without SSE4.1 (FMA implies SSE4.1, so
     # this control builds for baseline x86-64): without its sign, -0.3 rounds to +0.
     unit_control round-ties-even-sign tests::round_ties_even_is_the_standard_librarys src/lib.rs '- b(0x4330000000000000)).copysign(y)' '- b(0x4330000000000000))' baseline
+}
+
+# check_output_reading: the check reads what tests print and libtest's `test NAME ... ok|FAILED`
+# lines from the log of run_tests, and that must not depend on how libtest and the tests interleave
+# their writes (see run_tests). Two controls:
+# (1) What the old way of running (--nocapture) could produce, as a synthetic log: a test's line
+#     after `test NAME ... `, and `ok` or `FAILED` on a line of their own. The greps that read lines
+#     at their start miss both (the old greps must fail here: the log is the case they were wrong on).
+# (2) A binary of 600 tiny tests that each print a line, run 20 times with the flags run_tests gives:
+#     every line must be at the start of its line and every `test NAME ... ok` whole (about 1 line in
+#     1,200 was lost under --nocapture on a loaded machine), and the failing test, when asked to fail,
+#     must make the binary exit with a failure and have its `FAILED` line whole.
+check_output_reading() {
+    local dir=$work/output-reading run lines oks
+    mkdir "$dir"
+    printf '%s\n' 'test a ... oracle-compare f hardware_fma=true mismatches=0 digest=0' ok \
+        'test b ... ' FAILED >"$dir/old-interleaved.txt"
+    if grep -qE '^oracle-compare ' "$dir/old-interleaved.txt" || grep -qE '^test a \.\.\. ok$' "$dir/old-interleaved.txt" ||
+        grep -qE '^test b \.\.\. FAILED$' "$dir/old-interleaved.txt"; then
+        die 'control output-reading: the greps of the check found a line in a log where tests interleaved with libtest'
+    fi
+    rustc --edition 2024 -O --test tests/core-math/interleave/tiny.rs -o "$dir/tiny" ||
+        die 'control output-reading: the binary of tiny tests did not build'
+    for run in $(seq 1 20); do
+        "$dir/tiny" --show-output --test-threads=3 >"$dir/run.out" 2>"$dir/run.err" ||
+            die "control output-reading: the tiny tests failed in run $run"
+        lines=$(grep -c '^interleave-line ' "$dir/run.out") || true
+        oks=$(grep -cE '^test [a-z0-9_]+ \.\.\. ok$' "$dir/run.out") || true
+        [[ $lines == 601 && $oks == 601 ]] ||
+            die "control output-reading: run $run of the tiny tests has $lines of 601 lines printed and $oks of 601 passes at the start of a line"
+    done
+    if INTERLEAVE_FAIL=1 "$dir/tiny" --show-output --test-threads=3 >"$dir/fail.out" 2>"$dir/fail.err"; then
+        die 'control output-reading: the tiny tests passed although one was asked to fail'
+    fi
+    grep -qxF 'test fails_when_asked ... FAILED' "$dir/fail.out" ||
+        die 'control output-reading: the failing tiny test has no whole FAILED line'
+    printf 'control output-reading: the old reading misses interleaved lines; 20 runs of 601 tiny tests lost none\n'
 }

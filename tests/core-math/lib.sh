@@ -4,14 +4,30 @@
 # runs the crate's tests in DIR with RUSTFLAGS FLAGS and target directory
 # TARGET, passing the arguments before a `--` to cargo and the rest to the
 # tests; the output goes to LOG; the exit status is cargo's.
+#
+# How the output is read does not depend on how threads interleave. The tests
+# run WITHOUT --nocapture: libtest captures what each test prints (also from
+# threads the test starts) and prints it after the run, with --show-output,
+# from its main thread, which is the only writer of the standard output.
+# With --nocapture a test's println lands among libtest's own writes: libtest
+# writes `test NAME ... ` and then `ok` separately, so a line a test prints can
+# split them (`test a ... oracle-compare ...`, `ok` on the next line), and
+# every grep for a line at its start, or for `test NAME ... ok`, misses
+# spuriously (see check_output_reading in controls-general.sh).
+# Standard output and error go to separate files, and LOG is the error output
+# (cargo's lines) followed by the standard output (libtest's), so nothing a
+# process writes to standard error can land inside a line of libtest's.
 run_tests() {
-    local dir=$1 flags=$2 target=$3 log=$4
+    local dir=$1 flags=$2 target=$3 log=$4 status=0
     shift 4
     local cargo_arguments=()
     while (($#)) && [[ $1 != -- ]]; do cargo_arguments+=("$1"); shift; done
     if (($#)); then shift; fi
     (cd "$dir" && RUSTFLAGS="-C overflow-checks=on $flags" CARGO_TARGET_DIR="$target" \
-        cargo test --offline --frozen --release "${cargo_arguments[@]}" -- --nocapture --test-threads=3 "$@") >"$log" 2>&1
+        cargo test --offline --frozen --release "${cargo_arguments[@]}" -- --show-output --test-threads=3 "$@") \
+        >"$log.stdout" 2>"$log.stderr" || status=$?
+    cat "$log.stderr" "$log.stdout" >"$log"
+    return "$status"
 }
 mkdir "$work/logs"
 

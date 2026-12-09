@@ -204,6 +204,35 @@ reference, which `status.rs` holds to MPFR's nearest result only in
 round-to-nearest; a function whose table answers in directed modes extends
 `compare_status`).
 
+#### How the check reads test output
+
+A test reports its results by printing a line (`oracle-compare ...`,
+`oracle-table ...`, `mpfr-compare ...`) with `println!`, and the check greps
+the log of the run for it. Write new lines the same way: a whole line starting
+with its own first word, and grep for it with `^`. Nothing else is needed, and
+a test must not write to a file or the standard output by any other path than
+`println!`/`eprintln!` (a child process that inherits the standard output
+bypasses the capture below; give it a pipe, as the oracle runner does).
+
+The check runs the tests without `--nocapture`, with `--show-output` and
+standard output and error in separate files (`run_tests`, `tests/core-math/lib.sh`).
+libtest then captures each test's output, also from threads the test starts,
+and prints it after the run from its main thread, which is the only writer of
+its standard output. With `--nocapture`, libtest writes `test NAME ... ` and
+then `ok` as two writes on its own thread while tests print whole lines from
+theirs, so a line can land between them (`test x ... oracle-compare ...`,
+then `ok` on a line of its own). Every `^oracle-compare` and every
+`^test NAME \.\.\. ok$` or `... FAILED$` grep then missed it, at a rate that
+varied with load (about 1 line in 1,200 on tiny tests, 3 failures in 360 runs
+of the unit tests), and `./test` failed on a correct crate. Pass and fail are
+read from the same whole `test NAME ... ok|FAILED` lines (and a control must
+make the run exit with a failure as well).
+
+`check_output_reading` (`tests/core-math/controls-general.sh`) holds this: a
+synthetic log of the old interleaving, on which the greps must fail, and 20
+runs of 601 tiny tests (`tests/core-math/interleave/tiny.rs`) with the flags of
+`run_tests`, in which every printed line and every `ok` must be whole.
+
 Lessons from exp, which each function must answer for itself:
 
 - The rounding test of a fast path ends a double-double `fh + fl` with error

@@ -25,22 +25,12 @@ controls_atan2() {
 # negated, in all four rounding modes, without a mismatch; and the give-up path reached directly.
 verify_atan2() {
     local mpfr_line giveup_line
-    # The two lines are printed by unit tests that run beside others (libtest, with several threads and
-    # --nocapture, writes "test NAME ... " in pieces on its own thread), so a line a test prints can land
-    # inside the line of another test that finishes at that moment: "test a::b ... atan2 give-up: ...".
-    # The line is whole (a println is one write) but not at the start of the log's line, so it is taken
-    # from its first word to the end of the line, not from the start (found as 3 failures in 360 runs of
-    # the unit tests under load, where the anchored match failed).
-    local interleaved
-    interleaved=$(printf '%s\n' "test a::b ... atan2 give-up: 50 pairs report the continuing C's approximation" ok |
-        grep -oE 'atan2 give-up: .*')
-    [[ $interleaved == "atan2 give-up: 50 pairs report the continuing C's approximation" ]] ||
-        die "control interleaved-lines: the line of a test was not found after another test's prefix: $interleaved"
-    mpfr_line=$(grep -oE 'mpfr-compare atan2 .*' "$log") || die "no comparison of the atan2 table with MPFR ran with fma=$mode"
+    # The lines are read from the start of the log's lines: run_tests captures each test's output, so they are whole (see run_tests).
+    mpfr_line=$(grep -E '^mpfr-compare atan2 ' "$log") || die "no comparison of the atan2 table with MPFR ran with fma=$mode"
     printf '  %s\n' "$mpfr_line"
     [[ $mpfr_line == 'mpfr-compare atan2 inputs=25 negated_inputs=25 modes=4 results=200 mismatches=0' ]] ||
         die "the atan2 table and MPFR disagree, or the comparison is short: $mpfr_line"
-    giveup_line=$(grep -oE 'atan2 give-up: .*' "$log") || die "the atan2 give-up test did not run with fma=$mode"
+    giveup_line=$(grep -E '^atan2 give-up: ' "$log") || die "the atan2 give-up test did not run with fma=$mode"
     printf '  %s\n' "$giveup_line"
     [[ $giveup_line == 'atan2 give-up: 50 pairs report the continuing C'*"'s approximation" ]] ||
         die "the atan2 give-up test is short: $giveup_line"

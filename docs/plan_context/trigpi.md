@@ -82,6 +82,10 @@ lines of the integration tests are printed by tests that run for seconds and
 are still matched at the start of a line: the same race is possible there, at a
 much lower rate.
 
+Superseded: the check no longer runs the tests with `--nocapture`, so no line
+depends on the interleaving (see "How the check reads test output" in
+`full-port.md`); the atan2 workaround is gone.
+
 ## Underflow
 
 `sinpi` and `tanpi` of the subnormal integer 1433540284805664 (bits
