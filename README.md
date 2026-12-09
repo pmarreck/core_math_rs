@@ -363,10 +363,20 @@ is instruction for instruction the code it was before the modes.
 
 `cbrt` and `rsqrt` read the hardware mode in the C (`get_rounding_mode`) and
 otherwise rely on it: both end with a correction `y - dy` whose hardware
-rounding is the mode's. Here that one subtraction is `round_sum_ordered`
-(`src/rounding/ordered.rs`: Fast2Sum and a step to the neighbor on the side of
-the error, for |a| >= |b|), and the rest stays in round-to-nearest (the C's own
-tests, against 2^-75 and 2^-98, absorb the difference). `cbrt` rounds a perfect
+rounding is the mode's. Here that subtraction is `round_sum_ordered` (Fast2Sum
+and a step to the neighbor on the side of the error), except on a fast path
+taken only where the conditions of a lemma hold, which the code checks: there
+it is `round_sum_biased` (`src/rounding/ordered.rs`: the correction moved
+toward the mode by just under half the gap between doubles, then one addition
+to nearest). The lemmas (`tests/proofs/cbrt_biased_*.smt2` and
+`rsqrt_biased_*.smt2`, see Proofs) state that under those conditions, and
+where the C's own test after the sum does not fire (cbrt's residual against
+2^-75, rsqrt's `d <= 23 || de > 100`), the biased sum is the IEEE 754 sum
+rounded in the mode; Bitwuzla and cvc5 prove them for every pair of doubles.
+Where cbrt's test fires on the biased sum, the sum and the test are redone
+exactly. The other operations stay in round-to-nearest, on the argument that
+the C's own tests, against 2^-75 and 2^-98, absorb the difference (argued, not
+proven; the oracle's comparison with the C finds no difference in any mode). `cbrt` rounds a perfect
 cube to its exact root in every mode, and keeps its list of hard cases for the
 directed modes; `rsqrt`'s refinement is integer arithmetic and takes the mode
 only in its last step (nearest rounds, upward adds one unit, downward and
@@ -544,6 +554,38 @@ for all four modes), written by hand and independent of both, holds the C
 (in the oracle) and the port (`tests/status_tables.rs`). The check has controls
 that change one flag decision in `src/exp/status.rs`, `src/exp2/status.rs`, `src/exp10/status.rs`, `src/expm1/status.rs` and `src/sin/status.rs`, one row of the table,
 and the oracle's reading of the flags, and requires each to fail.
+
+## Proofs
+
+Where the port's correctness rests on reasoning of its own, a rounding
+decision that is not the C's operation emulated exactly, that reasoning is a
+lemma in `tests/proofs`, proven for every input it covers. A lemma is an
+SMT-LIB file in the floating-point theory (`QF_BVFP`, which models binary64
+bit for bit, the four rounding modes and the reinterpretation of a double's
+bits): it states the conditions and the negation of the claim, and two
+independent solvers, Bitwuzla and cvc5, must both answer `unsat`.
+`tests/proofs/run.sh` (the flake's `checks.proofs`, part of `./test`) also
+requires:
+
+- each control (`tests/proofs/controls.sh`: a lemma with one condition dropped
+  or one value changed) to be refuted (`sat`) by both solvers, so that no
+  lemma holds for a reason it does not mean;
+- each line of `tests/proofs/vectors/` to agree with the lemma's definitions:
+  the lines are what the Rust code computes on concrete arguments, which
+  `src/proof_vectors.rs` holds to the code, so the lemma says what the code
+  computes.
+
+Each lemma names the source lines it restates (`; anchor FILE: TEXT`); the
+check fails when one of them changes, until the lemma is reviewed
+(`tests/proofs/anchors.sh`, run by `check.sh`). A fast path whose conditions
+are not themselves proven checks them at run time and otherwise takes the
+exact path.
+
+Proven so far: the biased sums of `cbrt` and `rsqrt` (above, under Rounding
+modes). Not yet proven, and argued only: the rounding helpers the other
+functions use in the directed modes (`round_pair`, `round_pair_scaled`,
+`round_tail`, `round_sum_ordered`, `round_sum`, `round_product`, `round_fma`
+and the scaling helpers); their proofs are under way.
 
 ## Translation conventions
 

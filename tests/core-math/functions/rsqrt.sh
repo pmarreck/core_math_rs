@@ -5,12 +5,20 @@ controls_rsqrt() {
     control rsqrt-split-fma rsqrt_matches_core_math src/rsqrt/mod.rs 'let drx = fma(r, x, -rx);' 'let drx = r * x - rx;'
     # The refinement test (the C's `d <= 23 || de > 100`) made too narrow: arguments whose
     # approximation is within the integer refinement's reach are no longer sent to it.
-    control rsqrt-refine-test-narrow rsqrt_matches_core_math src/rsqrt/mod.rs 'if d <= 23 || de > 100 {' 'if d <= 2 || de > 100 {'
+    control rsqrt-refine-test-narrow rsqrt_matches_core_math src/rsqrt/mod.rs 'let refine = d <= 23 || de > 100;' 'let refine = d <= 2 || de > 100;'
     # The rounding modes of rsqrt: each decision made wrong in one mode must be caught by
     # rsqrt_with in that mode against the C run under fesetround.
     control rsqrt-sum-plain-in-directed-mode modes::rsqrt::upward_matches_core_math src/rounding/ordered.rs 'f64::from_bits(bits.wrapping_add(u64::from(step).wrapping_mul(direction)))' 's'
     control rsqrt-sum-error-wrong-sign modes::rsqrt::downward_matches_core_math src/rounding/ordered.rs 'let e = b - (s - a);' 'let e = (s - a) - b;'
-    control rsqrt-fast-sum-plain modes::rsqrt::toward_zero_matches_core_math src/rsqrt/mod.rs 'let mut rf = round_sum_ordered::<R>(r, -dr);' 'let mut rf = r - dr;'
+    control rsqrt-fast-sum-plain modes::rsqrt::toward_zero_matches_core_math src/rsqrt/mod.rs 'round_sum_biased::<R>(r, -dr, below_half_gap(r))' 'r - dr'
+    # The exact sum of the arguments fast_sum refuses (r within 8 places of a power of two: the
+    # neighborhoods of the powers of 4 in the oracle's inputs) made plain. The conditions of
+    # fast_sum have no control here: the oracle's inputs pass without each of them (checked
+    # 2026-12-09 for the margin: no argument of rsqrt meets the pairs (r, dr) where it matters),
+    # so the lemma's controls show that each is needed (tests/proofs/controls.sh).
+    control rsqrt-edge-sum-plain modes::rsqrt::upward_matches_core_math src/rsqrt/mod.rs 'round_sum_ordered::<R>(r, -dr)' 'r - dr'
+    # The bias of the biased sum toward zero on the wrong side.
+    control rsqrt-biased-toward-zero-side modes::rsqrt::toward_zero_matches_core_math src/rounding/ordered.rs 'RoundingMode::TowardZero => -below_half_gap.copysign(a),' 'RoundingMode::TowardZero => below_half_gap.copysign(a),'
     control rsqrt-refine-upward-step modes::rsqrt::upward_matches_core_math src/rsqrt/refine.rs 'ir = ir.wrapping_add(u64::from(R::MODE == RoundingMode::Upward));' 'ir = ir.wrapping_add(0);'
     control rsqrt-refine-downward-step modes::rsqrt::downward_matches_core_math src/rsqrt/refine.rs 'ir = ir.wrapping_add(u64::from(R::MODE == RoundingMode::Upward));' 'ir = ir.wrapping_add(1);'
     control rsqrt-refine-nearest-increment rsqrt_matches_core_math src/rsqrt/refine.rs 'let inc = (rrt >> 127) as u64;' 'let inc = 0;'

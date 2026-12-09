@@ -34,8 +34,41 @@ mod status;
 pub use status::rsqrt_status;
 
 use crate::fma::fma;
-use crate::rounding::{Rounding, round_sum_ordered};
+use crate::rounding::{
+    Rounding, RoundingMode, below_half_gap, round_sum_biased, round_sum_ordered,
+};
 use refine::as_rsqrt_refine;
+
+/// The C's last sum `r - dr` in a directed mode, by `round_sum_biased` (one
+/// addition after a bias computed from r's exponent while dr is computed),
+/// where the lemmas of tests/proofs/rsqrt_biased_*.smt2 prove it equal to
+/// `r - dr` rounded in the mode for every pair of doubles that meets the
+/// conditions checked here: r's fraction at least 8 places from either end of
+/// its binade, 2^-513 <= r < 2^538, 50 < de (|dr| below 4 units of r's last
+/// place), and the C's test (`refine`, returned too) not sending the argument
+/// to the refinement. `None` elsewhere, and always to nearest: the caller then
+/// rounds the sum exactly, as the C's path does.
+#[inline(always)]
+pub(crate) fn fast_sum<R: Rounding>(r: f64, dr: f64) -> (Option<f64>, bool) {
+    let ir = r.to_bits();
+    let idr = dr.to_bits();
+    let de = (ir >> 52) as i32 - ((idr >> 52) & 0x7ff) as i32;
+    let d = idr.wrapping_add(18) & (!0u64 >> 13);
+    let refine = d <= 23 || de > 100;
+    let fast = R::MODE != RoundingMode::Nearest
+        && !refine
+        && de > 50
+        && (ir & (!0u64 >> 12)).wrapping_sub(8) < (1u64 << 52) - 16
+        && (ir >> 52).wrapping_sub(0x1fe) < 0x619 - 0x1fe;
+    if fast {
+        (
+            Some(round_sum_biased::<R>(r, -dr, below_half_gap(r))),
+            refine,
+        )
+    } else {
+        (None, refine)
+    }
+}
 
 /// The correctly rounded reciprocal square root of `x` (`cr_rsqrt` of
 /// CORE-MATH, in round-to-nearest).
@@ -102,12 +135,12 @@ pub fn rsqrt_with<R: Rounding>(x: f64) -> f64 {
     let dr = (r * 0.5) * h;
     // h approximates r^2*x-1
     // dr approximates the correction term r/2*(r^2*x-1)
+    let (fast, refine) = fast_sum::<R>(r, dr);
+    if let Some(rf) = fast {
+        return rf;
+    }
     let mut rf = round_sum_ordered::<R>(r, -dr);
-    let idr = dr.to_bits();
-    let ir = r.to_bits();
-    let de = (ir >> 52) as i32 - ((idr >> 52) & 0x7ff) as i32;
-    let d = idr.wrapping_add(18) & (!0u64 >> 13);
-    if d <= 23 || de > 100 {
+    if refine {
         rf = as_rsqrt_refine::<R>(rf, x);
     }
     rf

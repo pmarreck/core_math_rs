@@ -157,7 +157,7 @@ mod pow_cases;
 mod trig;
 mod trigpi;
 
-pub use algebraic::{cbrt_extra, log1p_extra};
+pub use algebraic::{cbrt_extra, log1p_extra, rsqrt_extra};
 pub use databases::{
     acosh_extra, asinh_extra, atanh_extra, cosh_extra, erf_extra, erfc_extra, log10_extra,
     sinh_extra, tanh_extra,

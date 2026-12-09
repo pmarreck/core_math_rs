@@ -36,6 +36,11 @@
         root = ./.;
         fileset = pkgs.lib.fileset.unions [ ./src ./tools ];
       };
+      # What the proof check reads: the lemmas, their controls and vectors.
+      proofsSource = pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = ./tests/proofs;
+      };
       # What the coverage check reads: the exports, the README and the generator.
       coverageSource = pkgs.lib.fileset.toSource {
         root = ./.;
@@ -138,6 +143,19 @@
           bash ${./tests/core-math/coverage.sh} ${coverageSource} ${coreMathSource} "$out"
         '';
 
+        # The lemmas of tests/proofs (the port's own rounding reasoning, such as
+        # the biased sums of cbrt and rsqrt) proven by two independent SMT
+        # solvers, their controls refuted and their vectors confirmed
+        # (tests/proofs/run.sh). It reads tests/proofs only, so it reruns when
+        # a lemma changes; check.sh holds the lemmas' anchors to the source.
+        proofs = pkgs.runCommand "core_math_rs-proofs" {
+          nativeBuildInputs = [ pkgs.bitwuzla pkgs.cvc5 pkgs.findutils pkgs.gawk ];
+        } ''
+          set -o pipefail
+          mkdir -p "$out"
+          bash ${./tests/proofs/run.sh} ${proofsSource}/tests/proofs "$out"
+        '';
+
         test = pkgs.runCommand "core_math_rs-test" {
           nativeBuildInputs = tools;
           # The test-only MPFR program (tests/mpfr/atan2.c) is built in the check.
@@ -152,6 +170,8 @@
           cp ${self.checks.${system}.tables}/tables.txt "$out/tables.txt"
           # The README coverage table is the C functions and exports (checks.coverage).
           cp ${self.checks.${system}.coverage}/coverage.txt "$out/coverage.txt"
+          # The lemmas of tests/proofs hold (checks.proofs).
+          cp ${self.checks.${system}.proofs}/summary.txt "$out/proofs.txt"
           packaged=${self.packages.${system}.default}/lib
           rustc --edition 2024 --target x86_64-unknown-linux-musl -C target-cpu=x86-64-v3 \
             --extern core_math_rs="$packaged/libcore_math_rs.rlib" -L dependency="$packaged" \

@@ -53,3 +53,24 @@ pub fn log1p_extra(inputs: &mut Vec<u64>) {
         crate::around(inputs, bits, 100_000);
     }
 }
+
+/// The neighborhoods of the powers of 4, 16 places either side, normal and subnormal: their
+/// reciprocal square roots are near a power of two, where the binade of the C's `r` ends, and
+/// there the port rounds the C's last sum `r - dr` with `round_sum_ordered` in place of
+/// `round_sum_biased` (rsqrt/mod.rs), so the arguments of that branch are inputs of every mode.
+pub fn rsqrt_extra(inputs: &mut Vec<u64>) {
+    // A normal power of 4 has an even exponent, so an odd exponent field (1023 + 2k).
+    let normal = (1u64..0x7ff)
+        .filter(|field| field % 2 == 1)
+        .map(|field| field << 52);
+    // A subnormal power of 4 is 2^(2k) * 2^-1074 for 2k + 1 < 52 (the field bits 1 << 2k).
+    let subnormal = (0..26u64).map(|k| 1u64 << (2 * k));
+    for bits in normal.chain(subnormal) {
+        for delta in 0..=16 {
+            inputs.push(bits + delta);
+            if bits > delta {
+                inputs.push(bits - delta);
+            }
+        }
+    }
+}

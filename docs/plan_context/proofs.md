@@ -52,3 +52,13 @@ code such as rsqrt's refinement).
   restricted to [2^-513, 2^538), the binade margin and |dr| <= 3.5 units of
   r's last place, both solvers prove the statement for upward and downward
   (Bitwuzla 3 to 4 s, cvc5 10 to 15 s per mode).
+- 2026-12-09, the guarded design of cbrt and rsqrt (directed-speed.md): six
+  lemmas, one per function and directed mode, each proven by both solvers
+  (rsqrt 1.4 to 4.4 s, cbrt 23 to 185 s per lemma and solver; the whole check
+  about 3 minutes on 24 cores). Every condition the code checks is needed: a
+  control drops each one and both solvers find a counterexample.
+- A control can be vacuous too: the first cbrt control set the bias to the
+  full half gap, expecting a counterexample at sums on the grid, but
+  Bitwuzla proved the lemma anyway (a sum on the grid has residual 0, which the
+  C's test catches). Every control is therefore run, never assumed: the check
+  fails on a control that comes back unsat.

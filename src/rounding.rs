@@ -23,7 +23,7 @@ mod ordered;
 mod scale;
 mod scaled;
 pub(crate) use biased::{round_pair, round_tail};
-pub(crate) use ordered::round_sum_ordered;
+pub(crate) use ordered::{below_half_gap, round_sum_biased, round_sum_ordered};
 pub(crate) use scale::{int_to_f64, scale_pow2, sqrt, square};
 pub(crate) use scaled::round_pair_scaled;
 

@@ -4,8 +4,8 @@
 use super::extras::{
     acos_extra, acosh_extra, asin_extra, asinh_extra, atan2_extra, atanh_extra, cbrt_extra,
     cosh_extra, erf_extra, erfc_extra, exp_range, exp2_extra, exp10_extra, expm1_extra,
-    log1p_extra, log10_extra, near_one, none, pow_extra, sinh_extra, tan_extra, tanh_extra,
-    trig_extra, trigpi_extra,
+    log1p_extra, log10_extra, near_one, none, pow_extra, rsqrt_extra, sinh_extra, tan_extra,
+    tanh_extra, trig_extra, trigpi_extra,
 };
 use super::{Case, Port};
 use core_math_rs::{
@@ -459,7 +459,7 @@ pub const CASES: [Case; 29] = [
         positive: true,
         exponents: (0, 0x7fe),
         interval: (0.0, 16.0),
-        extra: none,
+        extra: rsqrt_extra,
     },
     Case {
         name: "log1p",

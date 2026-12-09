@@ -34,7 +34,7 @@ pub use status::cbrt_status;
 
 use crate::b;
 use crate::fma::fma;
-use crate::rounding::{Rounding, RoundingMode, round_sum_ordered};
+use crate::rounding::{Rounding, RoundingMode, round_sum_biased, round_sum_ordered};
 
 /// The correctly rounded cube root of `x` (`cr_cbrt` of CORE-MATH, in
 /// round-to-nearest).
@@ -155,17 +155,21 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
     h = ((y3 - zz) + y3l) * rr;
     let mut dy = h * (y * U0);
     // the approximation of zz^(1/3) is y - dy
-    let mut y1 = round_sum_ordered::<R>(y, -dy);
-    dy = (y - y1) - dy;
+    // In a directed mode the sum is `fast_sum`'s where its conditions hold
+    // and the C's test does not send the argument to the second iteration,
+    // and the mode's sum otherwise (the sum and the test redone exactly), so
+    // every argument takes the C's path with the mode's sum, as before.
+    let fast = fast_sum::<R>(y, dy);
+    let mut y1 = fast.unwrap_or_else(|| round_sum_ordered::<R>(y, -dy));
+    let (mut residual, mut second) = first_test(y, y1, dy, OFF[rm]);
+    if fast.is_some() && second {
+        y1 = round_sum_ordered::<R>(y, -dy);
+        (residual, second) = first_test(y, y1, dy, OFF[rm]);
+    }
     // the approximation of zz^(1/3) is now y1 + dy, where |dy| < 1/2 ulp(y)
     // (for rounding to nearest)
-    let mut ady = dy.abs();
-    // For directed roundings, ady0 is tiny when dy is tiny, or ady0 is near
-    // from ulp(1); for rounding to nearest, ady0 is tiny when dy is near
-    // from 1/2 ulp(1), or from 3/2 ulp(1).
-    let mut ady0 = (ady - OFF[rm]).abs();
-    let mut ady1 = (ady - (b(0x3cb0000000000000) + OFF[rm])).abs(); // 0x1p-52
-    if ady0 < b(0x3b40000000000000) || ady1 < b(0x3b40000000000000) {
+    dy = residual;
+    if second {
         // 0x1p-75
         y2 = y1 * y1;
         y2l = fma(y1, y1, -y2);
@@ -176,9 +180,9 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
         y = round_sum_ordered::<R>(y1, -dy);
         dy = (y1 - y) - dy;
         y1 = y;
-        ady = dy.abs();
-        ady0 = (ady - OFF[rm]).abs();
-        ady1 = (ady - (b(0x3cb0000000000000) + OFF[rm])).abs();
+        let ady = dy.abs();
+        let ady0 = (ady - OFF[rm]).abs();
+        let ady1 = (ady - (b(0x3cb0000000000000) + OFF[rm])).abs();
         if ady0 < b(0x39d0000000000000) || ady1 < b(0x39d0000000000000) {
             // 0x1p-98
             y1 = hard_cases(rm, sign, zz, y1);
@@ -198,6 +202,42 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
         }
     }
     b(cvt3)
+}
+
+/// `y - dy` in a directed mode by `round_sum_biased` (one addition after a
+/// constant bias), where the lemmas of tests/proofs/cbrt_biased_*.smt2 prove
+/// it equal to `y - dy` rounded in the mode for every pair of doubles with
+/// 1 + 2^-20 < |y| < 2 - 2^-20 and |dy| < 2^-24 (checked here) on which
+/// `first_test` of the result does not fire. `None` elsewhere, and always to
+/// nearest.
+#[inline(always)]
+pub(crate) fn fast_sum<R: Rounding>(y: f64, dy: f64) -> Option<f64> {
+    let ay = y.abs();
+    let fast = R::MODE != RoundingMode::Nearest
+        && ay > b(0x3ff0_0001_0000_0000) // 1 + 2^-20
+        && ay < b(0x3fff_ffff_0000_0000) // 2 - 2^-20
+        && dy.to_bits() & (!0u64 >> 1) < 0x3e70_0000_0000_0000; // |dy| < 2^-24
+    if fast {
+        // 2^-53 (1 - 2^-53), the double below half the gap of doubles in [1, 2)
+        Some(round_sum_biased::<R>(y, -dy, b(0x3c9f_ffff_ffff_ffff)))
+    } else {
+        None
+    }
+}
+
+/// The C's test after the first iteration (lines 199-209): the residual
+/// `(y - y1) - dy` of the sum `y1`, and whether it is within 2^-75 of `off` or
+/// of 2^-52 + `off` (`off` is OFF[rm]), which sends the argument to the second
+/// iteration. For directed roundings ady0 is tiny when dy is tiny, or near
+/// ulp(1); for rounding to nearest, when dy is near 1/2 ulp(1) or 3/2 ulp(1).
+#[inline(always)]
+pub(crate) fn first_test(y: f64, y1: f64, dy: f64, off: f64) -> (f64, bool) {
+    let residual = (y - y1) - dy;
+    let ady = residual.abs();
+    let ady0 = (ady - off).abs();
+    let ady1 = (ady - (b(0x3cb0000000000000) + off)).abs(); // 0x1p-52
+    let second = ady0 < b(0x3b40000000000000) || ady1 < b(0x3b40000000000000); // 0x1p-75
+    (residual, second)
 }
 
 /// The arguments the approximation cannot decide: the C's two exceptional

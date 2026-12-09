@@ -46,17 +46,64 @@ version, with branches on the sign of the error, was 2.3 to 3.8 times the C's
 throughput; the branchless `round_sum_ordered` (src/rounding/ordered.rs) fixed
 that.
 
-## Ideas not yet tried
+## Ideas
 
 - cbrt and rsqrt: the biased sum, `RN(a + b + half gap)` in the right
-  direction, which removes the error computation; it is wrong when the exact
-  sum lies on the grid (exact cases such as perfect cubes and powers of 4,
-  where the error is zero), which then need their own test. Or keep the step
-  to the neighbor in the floating-point domain (a fused multiply-add with the
-  half ulp) instead of the round trip through an integer register.
+  direction, which removes the error computation. Done (see the last section):
+  with the bias just under half the gap, a sum on the grid stays itself, and
+  the few sums it can get wrong are the ones the C's own tests already send on.
 - The fast-path test: a single form shared by every function whose result lies
   in a known binade (the exp family uses `round_pair` on [1, 2) and meets the
   bar), by scaling the result into [1, 2) where the C's arithmetic allows it.
 - Whatever cannot be closed: record the measured cost and, where it is a
   significant trade-off against correct rounding, it becomes a mode the
   library's users choose (INTENT.md, owner 2026-12-08), as asked of exp.
+
+## cbrt and rsqrt: the biased sum (2026-12-09)
+
+The final subtraction of each (`y - dy`, `r - dr`) is `round_sum_biased`
+(src/rounding/ordered.rs) on a fast path: `a + (b + bias)` in round-to-nearest,
+with `bias` just under half the gap between doubles toward the mode. The bias
+is a constant for cbrt (|y| in [1, 2)) and comes from r's exponent bits for
+rsqrt, off the critical path either way, so the mode costs one addition where
+the C's hardware rounding costs none.
+
+The first design rested on a hand argument: the biased sum is the mode's
+except for a sum within 2^-53 (|b| + the gap) of a double, and the C's own test
+after the sum sends every such argument on. Under the owner's rule of
+2026-12-09 (prove, do not argue) the argument was checked by SMT
+(docs/plan_context/proofs.md), and it was incomplete: Bitwuzla found that
+rsqrt's `de > 100` misses a tiny dr when r is below about 2^-922 (exponent
+fields compared, a subnormal's is 0). rsqrt's r never lies there, but the
+argument had not said so. The design that was committed instead takes the fast
+path only where a lemma's conditions hold, checked at run time, and the exact
+`round_sum_ordered` everywhere else:
+
+- rsqrt (`fast_sum` in src/rsqrt/mod.rs): r's fraction at least 8 places from
+  either end of its binade; 2^-513 <= r < 2^538; 50 < de (|dr| below 4 units of
+  r's last place); and the C's test not firing. Lemma: then the biased sum is
+  r - dr rounded in the mode, for every pair of doubles.
+- cbrt (`fast_sum` and `first_test` in src/cbrt/mod.rs): 1 + 2^-20 < |y| <
+  2 - 2^-20 and |dy| < 2^-24. Lemma: then, where the C's test on the biased
+  sum's residual does not fire, the biased sum is y - dy rounded in the mode.
+  Where it fires, the sum and the test are redone exactly, so the second
+  iteration starts as the C's does.
+
+Each condition is needed: dropping any one of them makes the solvers find a
+counterexample (the controls of tests/proofs/controls.sh). Bitwuzla and cvc5
+both prove the six lemmas (three modes each): rsqrt in 1.4 to 4.4 s, cbrt in 23
+to 185 s per lemma and solver.
+
+Speed of the first design (before the run-time conditions), `./bm --functions cbrt,rsqrt --rounding upward,downward,towardzero`
+under the shared lock, before (at load 16 to 74) and after (load
+46 to 94), ratio to the C under `fesetround`:
+
+| Function | Latency before | Latency after | Throughput after |
+| --- | --- | --- | --- |
+| cbrt | 1.16-1.27 | 1.01-1.08 | 0.82-1.29 (spreads 12-74%) |
+| rsqrt | 1.23-1.41 | 1.00-1.07 | 0.86-1.35 (spreads 5-107%) |
+
+Latency, which the C's hardware rounding made the hard case, now meets the
+bar in every mode, on one core and on 12. Throughput at this load is too noisy
+to decide (single samples from 0.82 to 1.35 with spreads up to 107%); it needs
+a run on a quieter machine.

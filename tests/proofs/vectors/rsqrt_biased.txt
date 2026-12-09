@@ -1,0 +1,901 @@
+# rsqrt fast path (src/rsqrt/mod.rs): MODE A_BITS B_BITS VALUES, from proof_vectors::write_vectors; see src/proof_vectors.rs
+upward 52782cbe191b3288 cf40002000000000 fast=true biased=52782cbe191b328b
+downward 52782cbe191b3288 cf40002000000000 fast=true biased=52782cbe191b328a
+towardzero 52782cbe191b3288 cf40002000000000 fast=true biased=52782cbe191b328a
+upward 49affffffffffffa c67090e02e152157 fast=false
+downward 49affffffffffffa c67090e02e152157 fast=false
+towardzero 49affffffffffffa c67090e02e152157 fast=false
+upward 5b6ffffffffffff7 583ad52b781110de fast=true biased=5b6ffffffffffff4
+downward 5b6ffffffffffff7 583ad52b781110de fast=true biased=5b6ffffffffffff3
+towardzero 5b6ffffffffffff7 583ad52b781110de fast=true biased=5b6ffffffffffff3
+upward 46cffffffffffff4 c280000000000000 fast=false
+downward 46cffffffffffff4 c280000000000000 fast=false
+towardzero 46cffffffffffff4 c280000000000000 fast=false
+upward 40dd91b97ba7f4bd 3b60000000000000 fast=false
+downward 40dd91b97ba7f4bd 3b60000000000000 fast=false
+towardzero 40dd91b97ba7f4bd 3b60000000000000 fast=false
+upward 338b81d531a54537 b026141399ddd490 fast=true biased=338b81d531a54538
+downward 338b81d531a54537 b026141399ddd490 fast=true biased=338b81d531a54537
+towardzero 338b81d531a54537 b026141399ddd490 fast=true biased=338b81d531a54537
+upward 36533dcecf5dbc52 b020000000000000 fast=false
+downward 36533dcecf5dbc52 b020000000000000 fast=false
+towardzero 36533dcecf5dbc52 b020000000000000 fast=false
+upward 39c2919700295900 b6971e3189f64168 fast=true biased=39c2919700295903
+downward 39c2919700295900 b6971e3189f64168 fast=true biased=39c2919700295902
+towardzero 39c2919700295900 b6971e3189f64168 fast=true biased=39c2919700295902
+upward 431000000000000f bfe0000000000000 fast=false
+downward 431000000000000f bfe0000000000000 fast=false
+towardzero 431000000000000f bfe0000000000000 fast=false
+upward 3da60bf65f935742 39c0000000000000 fast=false
+downward 3da60bf65f935742 39c0000000000000 fast=false
+towardzero 3da60bf65f935742 39c0000000000000 fast=false
+upward 4ab577b13dc0b7d5 c789c15da4aa0634 fast=true biased=4ab577b13dc0b7d9
+downward 4ab577b13dc0b7d5 c789c15da4aa0634 fast=true biased=4ab577b13dc0b7d8
+towardzero 4ab577b13dc0b7d5 c789c15da4aa0634 fast=true biased=4ab577b13dc0b7d8
+upward 526e01758ecfaa00 cf20000000000000 fast=false
+downward 526e01758ecfaa00 cf20000000000000 fast=false
+towardzero 526e01758ecfaa00 cf20000000000000 fast=false
+upward 46a1453fabcd5b48 c370000000000000 fast=false
+downward 46a1453fabcd5b48 c370000000000000 fast=false
+towardzero 46a1453fabcd5b48 c370000000000000 fast=false
+upward 550ffffffffffff1 d1c0000000000020 fast=true biased=550ffffffffffff3
+downward 550ffffffffffff1 d1c0000000000020 fast=true biased=550ffffffffffff2
+towardzero 550ffffffffffff1 d1c0000000000020 fast=true biased=550ffffffffffff2
+upward 58ea6f38c6cd35f2 d2d0000000000000 fast=false
+downward 58ea6f38c6cd35f2 d2d0000000000000 fast=false
+towardzero 58ea6f38c6cd35f2 d2d0000000000000 fast=false
+upward 61e0000000000002 deb2b3d5cf866e7d fast=false
+downward 61e0000000000002 deb2b3d5cf866e7d fast=false
+towardzero 61e0000000000002 deb2b3d5cf866e7d fast=false
+upward 5df832df3039927f d730000000000000 fast=false
+downward 5df832df3039927f d730000000000000 fast=false
+towardzero 5df832df3039927f d730000000000000 fast=false
+upward 39c000000000000c b690000000000000 fast=false
+downward 39c000000000000c b690000000000000 fast=false
+towardzero 39c000000000000c b690000000000000 fast=false
+upward 2c1a109427b59e67 28effffffffffffc fast=false
+downward 2c1a109427b59e67 28effffffffffffc fast=false
+towardzero 2c1a109427b59e67 28effffffffffffc fast=false
+upward 55f0000000000001 d220000000000000 fast=false
+downward 55f0000000000001 d220000000000000 fast=false
+towardzero 55f0000000000001 d220000000000000 fast=false
+upward 1f194c7acc01bbe1 1be7ffffff800000 fast=false
+downward 1f194c7acc01bbe1 1be7ffffff800000 fast=false
+towardzero 1f194c7acc01bbe1 1be7ffffff800000 fast=false
+upward 2cac9e04dfe8b3c6 a975aa98c13a229f fast=true biased=2cac9e04dfe8b3c9
+downward 2cac9e04dfe8b3c6 a975aa98c13a229f fast=true biased=2cac9e04dfe8b3c8
+towardzero 2cac9e04dfe8b3c6 a975aa98c13a229f fast=true biased=2cac9e04dfe8b3c8
+upward 446336d9c510f829 c1314ab2ae3e073b fast=true biased=446336d9c510f82c
+downward 446336d9c510f829 c1314ab2ae3e073b fast=true biased=446336d9c510f82b
+towardzero 446336d9c510f829 c1314ab2ae3e073b fast=true biased=446336d9c510f82b
+upward 3dc35408ed7914d8 ba41079257d8f380 fast=true biased=3dc35408ed7914d9
+downward 3dc35408ed7914d8 ba41079257d8f380 fast=true biased=3dc35408ed7914d8
+towardzero 3dc35408ed7914d8 ba41079257d8f380 fast=true biased=3dc35408ed7914d8
+upward 37b0000000000009 34711933fa14871c fast=true biased=37b0000000000008
+downward 37b0000000000009 34711933fa14871c fast=true biased=37b0000000000007
+towardzero 37b0000000000009 34711933fa14871c fast=true biased=37b0000000000007
+upward 4ea000000000000f 4b777223bd49b458 fast=true biased=4ea000000000000d
+downward 4ea000000000000f 4b777223bd49b458 fast=true biased=4ea000000000000c
+towardzero 4ea000000000000f 4b777223bd49b458 fast=true biased=4ea000000000000c
+upward 1f93c7330c241050 1b90000000000000 fast=false
+downward 1f93c7330c241050 1b90000000000000 fast=false
+towardzero 1f93c7330c241050 1b90000000000000 fast=false
+upward 47f775dd4a0f1d6c c4b0002000000000 fast=true biased=47f775dd4a0f1d6e
+downward 47f775dd4a0f1d6c c4b0002000000000 fast=true biased=47f775dd4a0f1d6d
+towardzero 47f775dd4a0f1d6c c4b0002000000000 fast=true biased=47f775dd4a0f1d6d
+upward 324302736f8323e2 2f18000000000000 fast=false
+downward 324302736f8323e2 2f18000000000000 fast=false
+towardzero 324302736f8323e2 2f18000000000000 fast=false
+upward 4ce3bcb049dea396 c948e2e2f2519e00 fast=true biased=4ce3bcb049dea397
+downward 4ce3bcb049dea396 c948e2e2f2519e00 fast=true biased=4ce3bcb049dea396
+towardzero 4ce3bcb049dea396 c948e2e2f2519e00 fast=true biased=4ce3bcb049dea396
+upward 2de0000000000008 a8f0000000000000 fast=false
+downward 2de0000000000008 a8f0000000000000 fast=false
+towardzero 2de0000000000008 a8f0000000000000 fast=false
+upward 2f76a559b331b89c 2c48000000000000 fast=false
+downward 2f76a559b331b89c 2c48000000000000 fast=false
+towardzero 2f76a559b331b89c 2c48000000000000 fast=false
+upward 455000000000000e c21aab8228fde7ef fast=true biased=4550000000000010
+downward 455000000000000e c21aab8228fde7ef fast=true biased=455000000000000f
+towardzero 455000000000000e c21aab8228fde7ef fast=true biased=455000000000000f
+upward 2d7ffffffffffffd a8f0000000000000 fast=false
+downward 2d7ffffffffffffd a8f0000000000000 fast=false
+towardzero 2d7ffffffffffffd a8f0000000000000 fast=false
+upward 377f8d1052eb98b2 b3b3f450b5218200 fast=true biased=377f8d1052eb98b3
+downward 377f8d1052eb98b2 b3b3f450b5218200 fast=true biased=377f8d1052eb98b2
+towardzero 377f8d1052eb98b2 b3b3f450b5218200 fast=true biased=377f8d1052eb98b2
+upward 483000000000000b 44f4a6b260f167c0 fast=true biased=483000000000000a
+downward 483000000000000b 44f4a6b260f167c0 fast=true biased=4830000000000009
+towardzero 483000000000000b 44f4a6b260f167c0 fast=true biased=4830000000000009
+upward 4960000000000008 4638000000000000 fast=false
+downward 4960000000000008 4638000000000000 fast=false
+towardzero 4960000000000008 4638000000000000 fast=false
+upward 5e10000000000004 dad0000000000000 fast=false
+downward 5e10000000000004 dad0000000000000 fast=false
+towardzero 5e10000000000004 dad0000000000000 fast=false
+upward 444e96e4e58e616c 0000000000000000 fast=false
+downward 444e96e4e58e616c 0000000000000000 fast=false
+towardzero 444e96e4e58e616c 0000000000000000 fast=false
+upward 3d422e9e4962d798 b8b0000000000000 fast=false
+downward 3d422e9e4962d798 b8b0000000000000 fast=false
+towardzero 3d422e9e4962d798 b8b0000000000000 fast=false
+upward 28471a19de32d075 a518000000000000 fast=false
+downward 28471a19de32d075 a518000000000000 fast=false
+towardzero 28471a19de32d075 a518000000000000 fast=false
+upward 47fbff22362280a4 44c860f63456bc48 fast=true biased=47fbff22362280a1
+downward 47fbff22362280a4 44c860f63456bc48 fast=true biased=47fbff22362280a0
+towardzero 47fbff22362280a4 44c860f63456bc48 fast=true biased=47fbff22362280a0
+upward 4b9b162b6abbf1b0 4867fffffc000000 fast=true biased=4b9b162b6abbf1ae
+downward 4b9b162b6abbf1b0 4867fffffc000000 fast=true biased=4b9b162b6abbf1ad
+towardzero 4b9b162b6abbf1b0 4867fffffc000000 fast=true biased=4b9b162b6abbf1ad
+upward 3a5ce3e5c9c17ba9 b430000000000000 fast=false
+downward 3a5ce3e5c9c17ba9 b430000000000000 fast=false
+towardzero 3a5ce3e5c9c17ba9 b430000000000000 fast=false
+upward 22a000000000000e 1f51e766e48d0230 fast=true biased=22a000000000000e
+downward 22a000000000000e 1f51e766e48d0230 fast=true biased=22a000000000000d
+towardzero 22a000000000000e 1f51e766e48d0230 fast=true biased=22a000000000000d
+upward 5fbffffffffffff6 5c80000000000000 fast=false
+downward 5fbffffffffffff6 5c80000000000000 fast=false
+towardzero 5fbffffffffffff6 5c80000000000000 fast=false
+upward 3414b86b0efd2861 ae80000000000000 fast=false
+downward 3414b86b0efd2861 ae80000000000000 fast=false
+towardzero 3414b86b0efd2861 ae80000000000000 fast=false
+upward 41f000000000000f 3eb8b8bbbf548928 fast=true biased=41f000000000000e
+downward 41f000000000000f 3eb8b8bbbf548928 fast=true biased=41f000000000000d
+towardzero 41f000000000000f 3eb8b8bbbf548928 fast=true biased=41f000000000000d
+upward 3a10000000000005 b320000000000000 fast=false
+downward 3a10000000000005 b320000000000000 fast=false
+towardzero 3a10000000000005 b320000000000000 fast=false
+upward 2d5ffffffffffff7 a9fd2ffb85ae24c0 fast=true biased=2d5ffffffffffff8
+downward 2d5ffffffffffff7 a9fd2ffb85ae24c0 fast=true biased=2d5ffffffffffff7
+towardzero 2d5ffffffffffff7 a9fd2ffb85ae24c0 fast=true biased=2d5ffffffffffff7
+upward 299000000000000f 26621bf5fea207e0 fast=true biased=299000000000000d
+downward 299000000000000f 26621bf5fea207e0 fast=true biased=299000000000000c
+towardzero 299000000000000f 26621bf5fea207e0 fast=true biased=299000000000000c
+upward 55cffffffffffffd d291b6397633825b fast=false
+downward 55cffffffffffffd d291b6397633825b fast=false
+towardzero 55cffffffffffffd d291b6397633825b fast=false
+upward 251000000000000f 20f0000000000000 fast=false
+downward 251000000000000f 20f0000000000000 fast=false
+towardzero 251000000000000f 20f0000000000000 fast=false
+upward 39e000000000000d b6b75a789e6e7a1e fast=true biased=39e0000000000010
+downward 39e000000000000d b6b75a789e6e7a1e fast=true biased=39e000000000000f
+towardzero 39e000000000000d b6b75a789e6e7a1e fast=true biased=39e000000000000f
+upward 48affffffffffff3 c57b7c31b11b77e7 fast=true biased=48affffffffffff7
+downward 48affffffffffff3 c57b7c31b11b77e7 fast=true biased=48affffffffffff6
+towardzero 48affffffffffff3 c57b7c31b11b77e7 fast=true biased=48affffffffffff6
+upward 3ff0000000000005 bb50000000000000 fast=false
+downward 3ff0000000000005 bb50000000000000 fast=false
+towardzero 3ff0000000000005 bb50000000000000 fast=false
+upward 4570000000000001 4241f93282d00f0c fast=false
+downward 4570000000000001 4241f93282d00f0c fast=false
+towardzero 4570000000000001 4241f93282d00f0c fast=false
+upward 4ecffffffffffff4 cb8ffffffff00000 fast=true biased=4ecffffffffffff6
+downward 4ecffffffffffff4 cb8ffffffff00000 fast=true biased=4ecffffffffffff5
+towardzero 4ecffffffffffff4 cb8ffffffff00000 fast=true biased=4ecffffffffffff5
+upward 3523f17eed7d2dcd b1f8000000000000 fast=false
+downward 3523f17eed7d2dcd b1f8000000000000 fast=false
+towardzero 3523f17eed7d2dcd b1f8000000000000 fast=false
+upward 339ffffffffffff2 b073f00000000000 fast=false
+downward 339ffffffffffff2 b073f00000000000 fast=false
+towardzero 339ffffffffffff2 b073f00000000000 fast=false
+upward 2f5b1f8c369dff4d 2ab0000000000000 fast=false
+downward 2f5b1f8c369dff4d 2ab0000000000000 fast=false
+towardzero 2f5b1f8c369dff4d 2ab0000000000000 fast=false
+upward 5b0bf32ab3aa2d5a 57cc0570dd802c88 fast=true biased=5b0bf32ab3aa2d59
+downward 5b0bf32ab3aa2d5a 57cc0570dd802c88 fast=true biased=5b0bf32ab3aa2d58
+towardzero 5b0bf32ab3aa2d5a 57cc0570dd802c88 fast=true biased=5b0bf32ab3aa2d58
+upward 5094006ce11eef8d 4d50000000000000 fast=false
+downward 5094006ce11eef8d 4d50000000000000 fast=false
+towardzero 5094006ce11eef8d 4d50000000000000 fast=false
+upward 3249442add5ce361 af0fffe000000000 fast=true biased=3249442add5ce363
+downward 3249442add5ce361 af0fffe000000000 fast=true biased=3249442add5ce362
+towardzero 3249442add5ce361 af0fffe000000000 fast=true biased=3249442add5ce362
+upward 4f923299fd95cc33 4c651a7bf5e74354 fast=true biased=4f923299fd95cc31
+downward 4f923299fd95cc33 4c651a7bf5e74354 fast=true biased=4f923299fd95cc30
+towardzero 4f923299fd95cc33 4c651a7bf5e74354 fast=true biased=4f923299fd95cc30
+upward 47a644ca39983263 447139d3ef101e70 fast=true biased=47a644ca39983261
+downward 47a644ca39983263 447139d3ef101e70 fast=true biased=47a644ca39983260
+towardzero 47a644ca39983263 447139d3ef101e70 fast=true biased=47a644ca39983260
+upward 608000000000000a dd58000000020000 fast=true biased=608000000000000e
+downward 608000000000000a dd58000000020000 fast=true biased=608000000000000d
+towardzero 608000000000000a dd58000000020000 fast=true biased=608000000000000d
+upward 55dffffffffffffd 4f00000000000000 fast=false
+downward 55dffffffffffffd 4f00000000000000 fast=false
+towardzero 55dffffffffffffd 4f00000000000000 fast=false
+upward 520ffffffffffffa 4ed8000010000000 fast=false
+downward 520ffffffffffffa 4ed8000010000000 fast=false
+towardzero 520ffffffffffffa 4ed8000010000000 fast=false
+upward 2b3ffffffffffffc 2800000000000800 fast=false
+downward 2b3ffffffffffffc 2800000000000800 fast=false
+towardzero 2b3ffffffffffffc 2800000000000800 fast=false
+upward 596000000000000f d637ffffe0000000 fast=true biased=5960000000000012
+downward 596000000000000f d637ffffe0000000 fast=true biased=5960000000000011
+towardzero 596000000000000f d637ffffe0000000 fast=true biased=5960000000000011
+upward 4e1c535573472be4 4ae319bfba6b4858 fast=true biased=4e1c535573472be2
+downward 4e1c535573472be4 4ae319bfba6b4858 fast=true biased=4e1c535573472be1
+towardzero 4e1c535573472be4 4ae319bfba6b4858 fast=true biased=4e1c535573472be1
+upward 51a000000000000a ce78000000000000 fast=false
+downward 51a000000000000a ce78000000000000 fast=false
+towardzero 51a000000000000a ce78000000000000 fast=false
+upward 471f24af1fcaf112 43f0000000000000 fast=false
+downward 471f24af1fcaf112 43f0000000000000 fast=false
+towardzero 471f24af1fcaf112 43f0000000000000 fast=false
+upward 266677f1b0ba3633 2335c8bcb48c4460 fast=true biased=266677f1b0ba3631
+downward 266677f1b0ba3633 2335c8bcb48c4460 fast=true biased=266677f1b0ba3630
+towardzero 266677f1b0ba3633 2335c8bcb48c4460 fast=true biased=266677f1b0ba3630
+upward 42a9185204d42a6c bf6d3b8d5f136f3c fast=true biased=42a9185204d42a6e
+downward 42a9185204d42a6c bf6d3b8d5f136f3c fast=true biased=42a9185204d42a6d
+towardzero 42a9185204d42a6c bf6d3b8d5f136f3c fast=true biased=42a9185204d42a6d
+upward 48325727fc924fe4 c3f0000000000000 fast=false
+downward 48325727fc924fe4 c3f0000000000000 fast=false
+towardzero 48325727fc924fe4 c3f0000000000000 fast=false
+upward 2f51924777a5b741 ac20000000000000 fast=false
+downward 2f51924777a5b741 ac20000000000000 fast=false
+towardzero 2f51924777a5b741 ac20000000000000 fast=false
+upward 4e5e9c86988c6e40 cb0b07d63d1bbe00 fast=true biased=4e5e9c86988c6e41
+downward 4e5e9c86988c6e40 cb0b07d63d1bbe00 fast=true biased=4e5e9c86988c6e40
+towardzero 4e5e9c86988c6e40 cb0b07d63d1bbe00 fast=true biased=4e5e9c86988c6e40
+upward 2980000000000001 a640800000000000 fast=false
+downward 2980000000000001 a640800000000000 fast=false
+towardzero 2980000000000001 a640800000000000 fast=false
+upward 28effffffffffff9 257cc3324d8d6350 fast=false
+downward 28effffffffffff9 257cc3324d8d6350 fast=false
+towardzero 28effffffffffff9 257cc3324d8d6350 fast=false
+upward 426054b5a2548bf7 bf20000000004000 fast=true biased=426054b5a2548bf9
+downward 426054b5a2548bf7 bf20000000004000 fast=true biased=426054b5a2548bf8
+towardzero 426054b5a2548bf7 bf20000000004000 fast=true biased=426054b5a2548bf8
+upward 55be62b0efac436e 50f0000000000000 fast=false
+downward 55be62b0efac436e 50f0000000000000 fast=false
+towardzero 55be62b0efac436e 50f0000000000000 fast=false
+upward 610dd56ec4dd4026 5cd0000000000000 fast=false
+downward 610dd56ec4dd4026 5cd0000000000000 fast=false
+towardzero 610dd56ec4dd4026 5cd0000000000000 fast=false
+upward 392000000000000c b510000000000000 fast=false
+downward 392000000000000c b510000000000000 fast=false
+towardzero 392000000000000c b510000000000000 fast=false
+upward 32effffffffffffa af46b67281611f80 fast=false
+downward 32effffffffffffa af46b67281611f80 fast=false
+towardzero 32effffffffffffa af46b67281611f80 fast=false
+upward 49d75a3e054096a5 c6a84e8a91ed9b13 fast=true biased=49d75a3e054096a9
+downward 49d75a3e054096a5 c6a84e8a91ed9b13 fast=true biased=49d75a3e054096a8
+towardzero 49d75a3e054096a5 c6a84e8a91ed9b13 fast=true biased=49d75a3e054096a8
+upward 1f37a4c2a2294f0a 1a30000000000000 fast=false
+downward 1f37a4c2a2294f0a 1a30000000000000 fast=false
+towardzero 1f37a4c2a2294f0a 1a30000000000000 fast=false
+upward 33a4be91c2d89b19 b02516d7f9801980 fast=true biased=33a4be91c2d89b1a
+downward 33a4be91c2d89b19 b02516d7f9801980 fast=true biased=33a4be91c2d89b19
+towardzero 33a4be91c2d89b19 b02516d7f9801980 fast=true biased=33a4be91c2d89b19
+upward 397e59126a1b16c7 363ffffffff00000 fast=true biased=397e59126a1b16c6
+downward 397e59126a1b16c7 363ffffffff00000 fast=true biased=397e59126a1b16c5
+towardzero 397e59126a1b16c7 363ffffffff00000 fast=true biased=397e59126a1b16c5
+upward 263a34a3f73f2eae a308000000000000 fast=false
+downward 263a34a3f73f2eae a308000000000000 fast=false
+towardzero 263a34a3f73f2eae a308000000000000 fast=false
+upward 51c87f366b40c8c9 cea0000000000000 fast=false
+downward 51c87f366b40c8c9 cea0000000000000 fast=false
+towardzero 51c87f366b40c8c9 cea0000000000000 fast=false
+upward 21cffffffffffffd 9e859790b69832da fast=false
+downward 21cffffffffffffd 9e859790b69832da fast=false
+towardzero 21cffffffffffffd 9e859790b69832da fast=false
+upward 59b000000000000d 5330000000000000 fast=false
+downward 59b000000000000d 5330000000000000 fast=false
+towardzero 59b000000000000d 5330000000000000 fast=false
+upward 4c00c11c650fea3f 0000000000000000 fast=false
+downward 4c00c11c650fea3f 0000000000000000 fast=false
+towardzero 4c00c11c650fea3f 0000000000000000 fast=false
+upward 3e997c53c0a9e72e 3b74400000000000 fast=false
+downward 3e997c53c0a9e72e 3b74400000000000 fast=false
+towardzero 3e997c53c0a9e72e 3b74400000000000 fast=false
+upward 533c0a5c9d2af5c4 4fe9b67210c997a0 fast=true biased=533c0a5c9d2af5c4
+downward 533c0a5c9d2af5c4 4fe9b67210c997a0 fast=true biased=533c0a5c9d2af5c3
+towardzero 533c0a5c9d2af5c4 4fe9b67210c997a0 fast=true biased=533c0a5c9d2af5c3
+upward 5fc000000000000a dc981f6dd3d3ce33 fast=true biased=5fc000000000000e
+downward 5fc000000000000a dc981f6dd3d3ce33 fast=true biased=5fc000000000000d
+towardzero 5fc000000000000a dc981f6dd3d3ce33 fast=true biased=5fc000000000000d
+upward 4a84b9a5a6dd0ef0 c73ffffffffffff0 fast=false
+downward 4a84b9a5a6dd0ef0 c73ffffffffffff0 fast=false
+towardzero 4a84b9a5a6dd0ef0 c73ffffffffffff0 fast=false
+upward 4dcffffffffffff9 c900000000000000 fast=false
+downward 4dcffffffffffff9 c900000000000000 fast=false
+towardzero 4dcffffffffffff9 c900000000000000 fast=false
+upward 3bdb8330d671e4f4 38a3ce9f43e6a190 fast=true biased=3bdb8330d671e4f2
+downward 3bdb8330d671e4f4 38a3ce9f43e6a190 fast=true biased=3bdb8330d671e4f1
+towardzero 3bdb8330d671e4f4 38a3ce9f43e6a190 fast=true biased=3bdb8330d671e4f1
+upward 3e0ffffffffffff8 39d0000000000000 fast=false
+downward 3e0ffffffffffff8 39d0000000000000 fast=false
+towardzero 3e0ffffffffffff8 39d0000000000000 fast=false
+upward 2db55534ab88d83d 2a8575f0de780d8e fast=true biased=2db55534ab88d83b
+downward 2db55534ab88d83d 2a8575f0de780d8e fast=true biased=2db55534ab88d83a
+towardzero 2db55534ab88d83d 2a8575f0de780d8e fast=true biased=2db55534ab88d83a
+upward 3174e83505b71028 2b50000000000000 fast=false
+downward 3174e83505b71028 2b50000000000000 fast=false
+towardzero 3174e83505b71028 2b50000000000000 fast=false
+upward 61f28793a50774aa 5ec0000000000000 fast=false
+downward 61f28793a50774aa 5ec0000000000000 fast=false
+towardzero 61f28793a50774aa 5ec0000000000000 fast=false
+upward 313b390a490222ae ae10000000000000 fast=false
+downward 313b390a490222ae ae10000000000000 fast=false
+towardzero 313b390a490222ae ae10000000000000 fast=false
+upward 23d000000000000a 20a3fd2b2647b362 fast=true biased=23d0000000000008
+downward 23d000000000000a 20a3fd2b2647b362 fast=true biased=23d0000000000007
+towardzero 23d000000000000a 20a3fd2b2647b362 fast=true biased=23d0000000000007
+upward 51c0770cb24b117a 4e90000000000000 fast=false
+downward 51c0770cb24b117a 4e90000000000000 fast=false
+towardzero 51c0770cb24b117a 4e90000000000000 fast=false
+upward 566ffffffffffffe 53364abb81b37484 fast=false
+downward 566ffffffffffffe 53364abb81b37484 fast=false
+towardzero 566ffffffffffffe 53364abb81b37484 fast=false
+upward 486ffffffffffff2 4530000000000000 fast=false
+downward 486ffffffffffff2 4530000000000000 fast=false
+towardzero 486ffffffffffff2 4530000000000000 fast=false
+upward 448ffffffffffff1 c15adf87f5224577 fast=true biased=448ffffffffffff5
+downward 448ffffffffffff1 c15adf87f5224577 fast=true biased=448ffffffffffff4
+towardzero 448ffffffffffff1 c15adf87f5224577 fast=true biased=448ffffffffffff4
+upward 4430000000000007 c10fc00000000000 fast=false
+downward 4430000000000007 c10fc00000000000 fast=false
+towardzero 4430000000000007 c10fc00000000000 fast=false
+upward 246000000000000c 213a046718e7bede fast=true biased=2460000000000009
+downward 246000000000000c 213a046718e7bede fast=true biased=2460000000000008
+towardzero 246000000000000c 213a046718e7bede fast=true biased=2460000000000008
+upward 5018f4fa36a7e21a cce79e6fde658b66 fast=true biased=5018f4fa36a7e21d
+downward 5018f4fa36a7e21a cce79e6fde658b66 fast=true biased=5018f4fa36a7e21c
+towardzero 5018f4fa36a7e21a cce79e6fde658b66 fast=true biased=5018f4fa36a7e21c
+upward 25bffffffffffff4 20e0000000000000 fast=false
+downward 25bffffffffffff4 20e0000000000000 fast=false
+towardzero 25bffffffffffff4 20e0000000000000 fast=false
+upward 576678cf964cf055 d438000004000000 fast=true biased=576678cf964cf059
+downward 576678cf964cf055 d438000004000000 fast=true biased=576678cf964cf058
+towardzero 576678cf964cf055 d438000004000000 fast=true biased=576678cf964cf058
+upward 54bffffffffffff7 0000000000000000 fast=false
+downward 54bffffffffffff7 0000000000000000 fast=false
+towardzero 54bffffffffffff7 0000000000000000 fast=false
+upward 6180000000000004 5e53450dee390960 fast=false
+downward 6180000000000004 5e53450dee390960 fast=false
+towardzero 6180000000000004 5e53450dee390960 fast=false
+upward 3905176b53548d3c 33e0000000000000 fast=false
+downward 3905176b53548d3c 33e0000000000000 fast=false
+towardzero 3905176b53548d3c 33e0000000000000 fast=false
+upward 3f2fbd384b4863c2 0000000000000000 fast=false
+downward 3f2fbd384b4863c2 0000000000000000 fast=false
+towardzero 3f2fbd384b4863c2 0000000000000000 fast=false
+upward 33e000000000000f 30bffffffff80000 fast=true biased=33e000000000000c
+downward 33e000000000000f 30bffffffff80000 fast=true biased=33e000000000000b
+towardzero 33e000000000000f 30bffffffff80000 fast=true biased=33e000000000000b
+upward 4a40000000000005 46efe76877366880 fast=false
+downward 4a40000000000005 46efe76877366880 fast=false
+towardzero 4a40000000000005 46efe76877366880 fast=false
+upward 2f5000000000000b ac0c401399f59f80 fast=true biased=2f5000000000000c
+downward 2f5000000000000b ac0c401399f59f80 fast=true biased=2f5000000000000b
+towardzero 2f5000000000000b ac0c401399f59f80 fast=true biased=2f5000000000000b
+upward 3dc420fddb176404 ba99415c63705650 fast=true biased=3dc420fddb176408
+downward 3dc420fddb176404 ba99415c63705650 fast=true biased=3dc420fddb176407
+towardzero 3dc420fddb176404 ba99415c63705650 fast=true biased=3dc420fddb176407
+upward 47dac992ac30b9f0 44a424ccc5e6f0f0 fast=true biased=47dac992ac30b9ee
+downward 47dac992ac30b9f0 44a424ccc5e6f0f0 fast=true biased=47dac992ac30b9ed
+towardzero 47dac992ac30b9f0 44a424ccc5e6f0f0 fast=true biased=47dac992ac30b9ed
+upward 6050000000000000 5ce68471fcc297f0 fast=false
+downward 6050000000000000 5ce68471fcc297f0 fast=false
+towardzero 6050000000000000 5ce68471fcc297f0 fast=false
+upward 3baffffffffffff1 3878000000000000 fast=false
+downward 3baffffffffffff1 3878000000000000 fast=false
+towardzero 3baffffffffffff1 3878000000000000 fast=false
+upward 3c744db1e311c5fb 393064e5acf39d48 fast=true biased=3c744db1e311c5fa
+downward 3c744db1e311c5fb 393064e5acf39d48 fast=true biased=3c744db1e311c5f9
+towardzero 3c744db1e311c5fb 393064e5acf39d48 fast=true biased=3c744db1e311c5f9
+upward 5f6ffffffffffffd dc375ae292eeeb2f fast=false
+downward 5f6ffffffffffffd dc375ae292eeeb2f fast=false
+towardzero 5f6ffffffffffffd dc375ae292eeeb2f fast=false
+upward 31dffffffffffff0 2e99613ccffcf0d0 fast=true biased=31dfffffffffffef
+downward 31dffffffffffff0 2e99613ccffcf0d0 fast=true biased=31dfffffffffffee
+towardzero 31dffffffffffff0 2e99613ccffcf0d0 fast=true biased=31dfffffffffffee
+upward 613cc703353dcabb 5df0000000000000 fast=false
+downward 613cc703353dcabb 5df0000000000000 fast=false
+towardzero 613cc703353dcabb 5df0000000000000 fast=false
+upward 1fec716d59e7d243 1cac5d1326c694fc fast=true biased=1fec716d59e7d242
+downward 1fec716d59e7d243 1cac5d1326c694fc fast=true biased=1fec716d59e7d241
+towardzero 1fec716d59e7d243 1cac5d1326c694fc fast=true biased=1fec716d59e7d241
+upward 2d3fe50082408f9f 2a00000000000000 fast=false
+downward 2d3fe50082408f9f 2a00000000000000 fast=false
+towardzero 2d3fe50082408f9f 2a00000000000000 fast=false
+upward 4a2b36e68d713ecd 46ddb66e49587758 fast=true biased=4a2b36e68d713ecd
+downward 4a2b36e68d713ecd 46ddb66e49587758 fast=true biased=4a2b36e68d713ecc
+towardzero 4a2b36e68d713ecd 46ddb66e49587758 fast=true biased=4a2b36e68d713ecc
+upward 3ad000000000000f b795f63daf0a087e fast=true biased=3ad0000000000011
+downward 3ad000000000000f b795f63daf0a087e fast=true biased=3ad0000000000010
+towardzero 3ad000000000000f b795f63daf0a087e fast=true biased=3ad0000000000010
+upward 58b0da8234912deb d57e5e271d9bf234 fast=true biased=58b0da8234912ded
+downward 58b0da8234912deb d57e5e271d9bf234 fast=true biased=58b0da8234912dec
+towardzero 58b0da8234912deb d57e5e271d9bf234 fast=true biased=58b0da8234912dec
+upward 5ea0c4584d670346 db80000000000000 fast=false
+downward 5ea0c4584d670346 db80000000000000 fast=false
+towardzero 5ea0c4584d670346 db80000000000000 fast=false
+upward 3febbada47d426cc bcaebb0e6435b3f2 fast=true biased=3febbada47d426ce
+downward 3febbada47d426cc bcaebb0e6435b3f2 fast=true biased=3febbada47d426cd
+towardzero 3febbada47d426cc bcaebb0e6435b3f2 fast=true biased=3febbada47d426cd
+upward 371ecb816bf0ffd4 b3ebe3f03de7dbc6 fast=true biased=371ecb816bf0ffd8
+downward 371ecb816bf0ffd4 b3ebe3f03de7dbc6 fast=true biased=371ecb816bf0ffd7
+towardzero 371ecb816bf0ffd4 b3ebe3f03de7dbc6 fast=true biased=371ecb816bf0ffd7
+upward 2a4ffffffffffff9 24d0000000000000 fast=false
+downward 2a4ffffffffffff9 24d0000000000000 fast=false
+towardzero 2a4ffffffffffff9 24d0000000000000 fast=false
+upward 268000000000000d 231cc462fb55a2c0 fast=true biased=268000000000000d
+downward 268000000000000d 231cc462fb55a2c0 fast=true biased=268000000000000c
+towardzero 268000000000000d 231cc462fb55a2c0 fast=true biased=268000000000000c
+upward 28fffffffffffffb 25c7ffffffffc000 fast=false
+downward 28fffffffffffffb 25c7ffffffffc000 fast=false
+towardzero 28fffffffffffffb 25c7ffffffffc000 fast=false
+upward 3cfff7ef6997670c b9b0000000000000 fast=false
+downward 3cfff7ef6997670c b9b0000000000000 fast=false
+towardzero 3cfff7ef6997670c b9b0000000000000 fast=false
+upward 22bffffffffffff2 1f80000000000000 fast=false
+downward 22bffffffffffff2 1f80000000000000 fast=false
+towardzero 22bffffffffffff2 1f80000000000000 fast=false
+upward 44a0000000000004 c14429a84b9928f8 fast=false
+downward 44a0000000000004 c14429a84b9928f8 fast=false
+towardzero 44a0000000000004 c14429a84b9928f8 fast=false
+upward 2bbffffffffffff6 a7a0000000000000 fast=false
+downward 2bbffffffffffff6 a7a0000000000000 fast=false
+towardzero 2bbffffffffffff6 a7a0000000000000 fast=false
+upward 53e000000000000c d0bffffffffc0000 fast=true biased=53e0000000000010
+downward 53e000000000000c d0bffffffffc0000 fast=true biased=53e000000000000f
+towardzero 53e000000000000c d0bffffffffc0000 fast=true biased=53e000000000000f
+upward 2c26d22411ca679a 28f8000000000000 fast=false
+downward 2c26d22411ca679a 28f8000000000000 fast=false
+towardzero 2c26d22411ca679a 28f8000000000000 fast=false
+upward 3d6430069f461971 ba3fff8000000000 fast=true biased=3d6430069f461975
+downward 3d6430069f461971 ba3fff8000000000 fast=true biased=3d6430069f461974
+towardzero 3d6430069f461971 ba3fff8000000000 fast=true biased=3d6430069f461974
+upward 552ffffffffffff8 51f9d056ec58ca00 fast=false
+downward 552ffffffffffff8 51f9d056ec58ca00 fast=false
+towardzero 552ffffffffffff8 51f9d056ec58ca00 fast=false
+upward 5e816838ceee2fc1 5b50000000000000 fast=false
+downward 5e816838ceee2fc1 5b50000000000000 fast=false
+towardzero 5e816838ceee2fc1 5b50000000000000 fast=false
+upward 379acc66c93f5505 3468077df5a7d00a fast=true biased=379acc66c93f5502
+downward 379acc66c93f5505 3468077df5a7d00a fast=true biased=379acc66c93f5501
+towardzero 379acc66c93f5505 3468077df5a7d00a fast=true biased=379acc66c93f5501
+upward 20dffffffffffff5 1db0000000000000 fast=false
+downward 20dffffffffffff5 1db0000000000000 fast=false
+towardzero 20dffffffffffff5 1db0000000000000 fast=false
+upward 27a822a6f0a4d13d a130000000000000 fast=false
+downward 27a822a6f0a4d13d a130000000000000 fast=false
+towardzero 27a822a6f0a4d13d a130000000000000 fast=false
+upward 5c20000000000004 d8f0000000000000 fast=false
+downward 5c20000000000004 d8f0000000000000 fast=false
+towardzero 5c20000000000004 d8f0000000000000 fast=false
+upward 43a88e08972ba8ec c05ffffffffffe00 fast=true biased=43a88e08972ba8ed
+downward 43a88e08972ba8ec c05ffffffffffe00 fast=true biased=43a88e08972ba8ec
+towardzero 43a88e08972ba8ec c05ffffffffffe00 fast=true biased=43a88e08972ba8ec
+upward 5481c74f459e5d09 d160000000000000 fast=false
+downward 5481c74f459e5d09 d160000000000000 fast=false
+towardzero 5481c74f459e5d09 d160000000000000 fast=false
+upward 55affffffffffff4 d27aa99fb577b4cc fast=true biased=55affffffffffff8
+downward 55affffffffffff4 d27aa99fb577b4cc fast=true biased=55affffffffffff7
+towardzero 55affffffffffff4 d27aa99fb577b4cc fast=true biased=55affffffffffff7
+upward 4e7000000000000c 4b3e287188aab30c fast=true biased=4e7000000000000b
+downward 4e7000000000000c 4b3e287188aab30c fast=true biased=4e7000000000000a
+towardzero 4e7000000000000c 4b3e287188aab30c fast=true biased=4e7000000000000a
+upward 3f1417cbaf4990c2 bba4984df3f79b50 fast=true biased=3f1417cbaf4990c3
+downward 3f1417cbaf4990c2 bba4984df3f79b50 fast=true biased=3f1417cbaf4990c2
+towardzero 3f1417cbaf4990c2 bba4984df3f79b50 fast=true biased=3f1417cbaf4990c2
+upward 4a10000000000000 46ddc94c7ff341ac fast=false
+downward 4a10000000000000 46ddc94c7ff341ac fast=false
+towardzero 4a10000000000000 46ddc94c7ff341ac fast=false
+upward 51ed83787d646d34 4c00000000000000 fast=false
+downward 51ed83787d646d34 4c00000000000000 fast=false
+towardzero 51ed83787d646d34 4c00000000000000 fast=false
+upward 4adffffffffffff6 4785e2befea778c0 fast=true biased=4adffffffffffff6
+downward 4adffffffffffff6 4785e2befea778c0 fast=true biased=4adffffffffffff5
+towardzero 4adffffffffffff6 4785e2befea778c0 fast=true biased=4adffffffffffff5
+upward 38b9ceecf9ff35a8 3580000000000000 fast=false
+downward 38b9ceecf9ff35a8 3580000000000000 fast=false
+towardzero 38b9ceecf9ff35a8 3580000000000000 fast=false
+upward 4ca0000000000005 4980000000000000 fast=false
+downward 4ca0000000000005 4980000000000000 fast=false
+towardzero 4ca0000000000005 4980000000000000 fast=false
+upward 31f7f8a42d473385 ae40000000000000 fast=false
+downward 31f7f8a42d473385 ae40000000000000 fast=false
+towardzero 31f7f8a42d473385 ae40000000000000 fast=false
+upward 2477a92d8ec207fa a13ffffff8000000 fast=true biased=2477a92d8ec207fc
+downward 2477a92d8ec207fa a13ffffff8000000 fast=true biased=2477a92d8ec207fb
+towardzero 2477a92d8ec207fa a13ffffff8000000 fast=true biased=2477a92d8ec207fb
+upward 5fb6bc848d1829be dc89dcf319120f54 fast=true biased=5fb6bc848d1829c2
+downward 5fb6bc848d1829be dc89dcf319120f54 fast=true biased=5fb6bc848d1829c1
+towardzero 5fb6bc848d1829be dc89dcf319120f54 fast=true biased=5fb6bc848d1829c1
+upward 2fe0000000000007 2cc0000000000000 fast=false
+downward 2fe0000000000007 2cc0000000000000 fast=false
+towardzero 2fe0000000000007 2cc0000000000000 fast=false
+upward 502da1b22d85ebd4 4d00000000000000 fast=false
+downward 502da1b22d85ebd4 4d00000000000000 fast=false
+towardzero 502da1b22d85ebd4 4d00000000000000 fast=false
+upward 356f2b31276ec61e b2237a1ee447cbb6 fast=true biased=356f2b31276ec620
+downward 356f2b31276ec61e b2237a1ee447cbb6 fast=true biased=356f2b31276ec61f
+towardzero 356f2b31276ec61e b2237a1ee447cbb6 fast=true biased=356f2b31276ec61f
+upward 326f55d629c1228b 2f3ffffff8000000 fast=true biased=326f55d629c12288
+downward 326f55d629c1228b 2f3ffffff8000000 fast=true biased=326f55d629c12287
+towardzero 326f55d629c1228b 2f3ffffff8000000 fast=true biased=326f55d629c12287
+upward 566fffffffffffff d330000000000000 fast=false
+downward 566fffffffffffff d330000000000000 fast=false
+towardzero 566fffffffffffff d330000000000000 fast=false
+upward 23e1a9ca631fd0ee a0b624acb407f553 fast=true biased=23e1a9ca631fd0f1
+downward 23e1a9ca631fd0ee a0b624acb407f553 fast=true biased=23e1a9ca631fd0f0
+towardzero 23e1a9ca631fd0ee a0b624acb407f553 fast=true biased=23e1a9ca631fd0f0
+upward 4ea4d2591e166eef 0000000000000000 fast=false
+downward 4ea4d2591e166eef 0000000000000000 fast=false
+towardzero 4ea4d2591e166eef 0000000000000000 fast=false
+upward 583ffffffffffff9 d4ec6c61e53554ec fast=false
+downward 583ffffffffffff9 d4ec6c61e53554ec fast=false
+towardzero 583ffffffffffff9 d4ec6c61e53554ec fast=false
+upward 58983ceb1f7f919c d500000000000000 fast=false
+downward 58983ceb1f7f919c d500000000000000 fast=false
+towardzero 58983ceb1f7f919c d500000000000000 fast=false
+upward 3fbffffffffffffe 3b30000000000000 fast=false
+downward 3fbffffffffffffe 3b30000000000000 fast=false
+towardzero 3fbffffffffffffe 3b30000000000000 fast=false
+upward 600d0d5a1c1f924f 5cb0000000000000 fast=false
+downward 600d0d5a1c1f924f 5cb0000000000000 fast=false
+towardzero 600d0d5a1c1f924f 5cb0000000000000 fast=false
+upward 5effffffffffffff dbd0000000000000 fast=false
+downward 5effffffffffffff dbd0000000000000 fast=false
+towardzero 5effffffffffffff dbd0000000000000 fast=false
+upward 5c0cce8d7533ac37 58d0000000000000 fast=false
+downward 5c0cce8d7533ac37 58d0000000000000 fast=false
+towardzero 5c0cce8d7533ac37 58d0000000000000 fast=false
+upward 43c63ae6e345798f c080000000400000 fast=true biased=43c63ae6e3457991
+downward 43c63ae6e345798f c080000000400000 fast=true biased=43c63ae6e3457990
+towardzero 43c63ae6e345798f c080000000400000 fast=true biased=43c63ae6e3457990
+upward 3adae2e9e2d477ec 36c0000000000000 fast=false
+downward 3adae2e9e2d477ec 36c0000000000000 fast=false
+towardzero 3adae2e9e2d477ec 36c0000000000000 fast=false
+upward 49d0000000000007 46a0000000000000 fast=false
+downward 49d0000000000007 46a0000000000000 fast=false
+towardzero 49d0000000000007 46a0000000000000 fast=false
+upward 2e30a9003ba0ae48 2af98271999f27a4 fast=true biased=2e30a9003ba0ae47
+downward 2e30a9003ba0ae48 2af98271999f27a4 fast=true biased=2e30a9003ba0ae46
+towardzero 2e30a9003ba0ae48 2af98271999f27a4 fast=true biased=2e30a9003ba0ae46
+upward 2a8fffffffffffff 274fffffffffff00 fast=false
+downward 2a8fffffffffffff 274fffffffffff00 fast=false
+towardzero 2a8fffffffffffff 274fffffffffff00 fast=false
+upward 30d38106a3f0f095 ac20000000000000 fast=false
+downward 30d38106a3f0f095 ac20000000000000 fast=false
+towardzero 30d38106a3f0f095 ac20000000000000 fast=false
+upward 3498383331fc49e8 b12be6317b7b4fe0 fast=true biased=3498383331fc49e9
+downward 3498383331fc49e8 b12be6317b7b4fe0 fast=true biased=3498383331fc49e8
+towardzero 3498383331fc49e8 b12be6317b7b4fe0 fast=true biased=3498383331fc49e8
+upward 20e000000000000a 9d9d2ef80f664358 fast=true biased=20e000000000000b
+downward 20e000000000000a 9d9d2ef80f664358 fast=true biased=20e000000000000a
+towardzero 20e000000000000a 9d9d2ef80f664358 fast=true biased=20e000000000000a
+upward 39f000000000000f 0000000000000000 fast=false
+downward 39f000000000000f 0000000000000000 fast=false
+towardzero 39f000000000000f 0000000000000000 fast=false
+upward 574ffffffffffff7 53e0cfec42c6c8e8 fast=true biased=574ffffffffffff7
+downward 574ffffffffffff7 53e0cfec42c6c8e8 fast=true biased=574ffffffffffff6
+towardzero 574ffffffffffff7 53e0cfec42c6c8e8 fast=true biased=574ffffffffffff6
+upward 34b000000000000a 30d0000000000000 fast=false
+downward 34b000000000000a 30d0000000000000 fast=false
+towardzero 34b000000000000a 30d0000000000000 fast=false
+upward 4e1e90bc2da1327f cad2e9523dedf8ec fast=true biased=4e1e90bc2da13281
+downward 4e1e90bc2da1327f cad2e9523dedf8ec fast=true biased=4e1e90bc2da13280
+towardzero 4e1e90bc2da1327f cad2e9523dedf8ec fast=true biased=4e1e90bc2da13280
+upward 1f05b7a63bb1312e 1b10000000000000 fast=false
+downward 1f05b7a63bb1312e 1b10000000000000 fast=false
+towardzero 1f05b7a63bb1312e 1b10000000000000 fast=false
+upward 6040000000000004 dd1bcd987b26ff25 fast=false
+downward 6040000000000004 dd1bcd987b26ff25 fast=false
+towardzero 6040000000000004 dd1bcd987b26ff25 fast=false
+upward 2c36b4f0ce3ff04d 2560000000000000 fast=false
+downward 2c36b4f0ce3ff04d 2560000000000000 fast=false
+towardzero 2c36b4f0ce3ff04d 2560000000000000 fast=false
+upward 42f000000000000d 3c30000000000000 fast=false
+downward 42f000000000000d 3c30000000000000 fast=false
+towardzero 42f000000000000d 3c30000000000000 fast=false
+upward 37b000000000000a b484b7bb4fe4981e fast=true biased=37b000000000000d
+downward 37b000000000000a b484b7bb4fe4981e fast=true biased=37b000000000000c
+towardzero 37b000000000000a b484b7bb4fe4981e fast=true biased=37b000000000000c
+upward 485ea1f376ae73c8 c1e0000000000000 fast=false
+downward 485ea1f376ae73c8 c1e0000000000000 fast=false
+towardzero 485ea1f376ae73c8 c1e0000000000000 fast=false
+upward 296000000000000f 263465e11414c218 fast=true biased=296000000000000d
+downward 296000000000000f 263465e11414c218 fast=true biased=296000000000000c
+towardzero 296000000000000f 263465e11414c218 fast=true biased=296000000000000c
+upward 385000000000000c b350000000000000 fast=false
+downward 385000000000000c b350000000000000 fast=false
+towardzero 385000000000000c b350000000000000 fast=false
+upward 29554601b1d93f1c 260d3a0c2a1c95b8 fast=true biased=29554601b1d93f1c
+downward 29554601b1d93f1c 260d3a0c2a1c95b8 fast=true biased=29554601b1d93f1b
+towardzero 29554601b1d93f1c 260d3a0c2a1c95b8 fast=true biased=29554601b1d93f1b
+upward 42f000000000000b bf91a1d6ab5fdd98 fast=true biased=42f000000000000c
+downward 42f000000000000b bf91a1d6ab5fdd98 fast=true biased=42f000000000000b
+towardzero 42f000000000000b bf91a1d6ab5fdd98 fast=true biased=42f000000000000b
+upward 58c0000000000000 d5424bad568786a0 fast=false
+downward 58c0000000000000 d5424bad568786a0 fast=false
+towardzero 58c0000000000000 d5424bad568786a0 fast=false
+upward 254201c7e123f669 2213fcf8df03e39e fast=true biased=254201c7e123f667
+downward 254201c7e123f669 2213fcf8df03e39e fast=true biased=254201c7e123f666
+towardzero 254201c7e123f669 2213fcf8df03e39e fast=true biased=254201c7e123f666
+upward 57895f5ba8653eae d280000000000000 fast=false
+downward 57895f5ba8653eae d280000000000000 fast=false
+towardzero 57895f5ba8653eae d280000000000000 fast=false
+upward 4529a334f3fa508a c18dc237e425e780 fast=true biased=4529a334f3fa508b
+downward 4529a334f3fa508a c18dc237e425e780 fast=true biased=4529a334f3fa508a
+towardzero 4529a334f3fa508a c18dc237e425e780 fast=true biased=4529a334f3fa508a
+upward 4c5e967fd6974434 4929d551027f69bc fast=true biased=4c5e967fd6974431
+downward 4c5e967fd6974434 4929d551027f69bc fast=true biased=4c5e967fd6974430
+towardzero 4c5e967fd6974434 4929d551027f69bc fast=true biased=4c5e967fd6974430
+upward 26ce622015897e3e 23814156e0afa4c0 fast=true biased=26ce622015897e3d
+downward 26ce622015897e3e 23814156e0afa4c0 fast=true biased=26ce622015897e3c
+towardzero 26ce622015897e3e 23814156e0afa4c0 fast=true biased=26ce622015897e3c
+upward 31d66dd374126059 2d30000000000000 fast=false
+downward 31d66dd374126059 2d30000000000000 fast=false
+towardzero 31d66dd374126059 2d30000000000000 fast=false
+upward 5aa0000000000001 577bbaa0930f9278 fast=false
+downward 5aa0000000000001 577bbaa0930f9278 fast=false
+towardzero 5aa0000000000001 577bbaa0930f9278 fast=false
+upward 456000000000000f 421a4ee22736f3c8 fast=true biased=456000000000000f
+downward 456000000000000f 421a4ee22736f3c8 fast=true biased=456000000000000e
+towardzero 456000000000000f 421a4ee22736f3c8 fast=true biased=456000000000000e
+upward 451dfa08e24a65ce 41f0000000000000 fast=false
+downward 451dfa08e24a65ce 41f0000000000000 fast=false
+towardzero 451dfa08e24a65ce 41f0000000000000 fast=false
+upward 32bb2f01c0b39801 af70000000000000 fast=false
+downward 32bb2f01c0b39801 af70000000000000 fast=false
+towardzero 32bb2f01c0b39801 af70000000000000 fast=false
+upward 2a60000000000007 a738eb7ba2901726 fast=false
+downward 2a60000000000007 a738eb7ba2901726 fast=false
+towardzero 2a60000000000007 a738eb7ba2901726 fast=false
+upward 34f306999013c393 31cffc0000000000 fast=true biased=34f306999013c390
+downward 34f306999013c393 31cffc0000000000 fast=true biased=34f306999013c38f
+towardzero 34f306999013c393 31cffc0000000000 fast=true biased=34f306999013c38f
+upward 2630000000000005 22eada12186dbb20 fast=false
+downward 2630000000000005 22eada12186dbb20 fast=false
+towardzero 2630000000000005 22eada12186dbb20 fast=false
+upward 507ffffffffffff9 cd264a30df8883b4 fast=false
+downward 507ffffffffffff9 cd264a30df8883b4 fast=false
+towardzero 507ffffffffffff9 cd264a30df8883b4 fast=false
+upward 4daffffffffffff2 ca80000400000000 fast=false
+downward 4daffffffffffff2 ca80000400000000 fast=false
+towardzero 4daffffffffffff2 ca80000400000000 fast=false
+upward 3a32c8c89a2898bc b710080000000000 fast=false
+downward 3a32c8c89a2898bc b710080000000000 fast=false
+towardzero 3a32c8c89a2898bc b710080000000000 fast=false
+upward 203000000000000f 1d07e97259c61334 fast=true biased=203000000000000d
+downward 203000000000000f 1d07e97259c61334 fast=true biased=203000000000000c
+towardzero 203000000000000f 1d07e97259c61334 fast=true biased=203000000000000c
+upward 2d4000000000000b a700000000000000 fast=false
+downward 2d4000000000000b a700000000000000 fast=false
+towardzero 2d4000000000000b a700000000000000 fast=false
+upward 5d3ffffffffffff2 da10000000000000 fast=false
+downward 5d3ffffffffffff2 da10000000000000 fast=false
+towardzero 5d3ffffffffffff2 da10000000000000 fast=false
+upward 3620000000000008 32b883a4d76dc140 fast=true biased=3620000000000008
+downward 3620000000000008 32b883a4d76dc140 fast=true biased=3620000000000007
+towardzero 3620000000000008 32b883a4d76dc140 fast=true biased=3620000000000007
+upward 608ffffffffffffe dd2700f5b1e54440 fast=false
+downward 608ffffffffffffe dd2700f5b1e54440 fast=false
+towardzero 608ffffffffffffe dd2700f5b1e54440 fast=false
+upward 3ac1f22d6200427c b7a0000000000000 fast=false
+downward 3ac1f22d6200427c b7a0000000000000 fast=false
+towardzero 3ac1f22d6200427c b7a0000000000000 fast=false
+upward 2cb2beef4c4ad694 28b0000000000000 fast=false
+downward 2cb2beef4c4ad694 28b0000000000000 fast=false
+towardzero 2cb2beef4c4ad694 28b0000000000000 fast=false
+upward 4a00000000000005 c410000000000000 fast=false
+downward 4a00000000000005 c410000000000000 fast=false
+towardzero 4a00000000000005 c410000000000000 fast=false
+upward 1f2ffffffffffffd 1be42713ad97f180 fast=false
+downward 1f2ffffffffffffd 1be42713ad97f180 fast=false
+towardzero 1f2ffffffffffffd 1be42713ad97f180 fast=false
+upward 54d0000000000002 d1b4001000000000 fast=false
+downward 54d0000000000002 d1b4001000000000 fast=false
+towardzero 54d0000000000002 d1b4001000000000 fast=false
+upward 58ca6686b31c2202 d59fffffffffc000 fast=true biased=58ca6686b31c2206
+downward 58ca6686b31c2202 d59fffffffffc000 fast=true biased=58ca6686b31c2205
+towardzero 58ca6686b31c2202 d59fffffffffc000 fast=true biased=58ca6686b31c2205
+upward 27e000000000000d 24c4000000000000 fast=false
+downward 27e000000000000d 24c4000000000000 fast=false
+towardzero 27e000000000000d 24c4000000000000 fast=false
+upward 4dfffffffffffffa 4a80000000000000 fast=false
+downward 4dfffffffffffffa 4a80000000000000 fast=false
+towardzero 4dfffffffffffffa 4a80000000000000 fast=false
+upward 27d578d8003ff7e4 2200000000000000 fast=false
+downward 27d578d8003ff7e4 2200000000000000 fast=false
+towardzero 27d578d8003ff7e4 2200000000000000 fast=false
+upward 4003352959fc8c1f 3cb6fff62e3e68d8 fast=true biased=4003352959fc8c1f
+downward 4003352959fc8c1f 3cb6fff62e3e68d8 fast=true biased=4003352959fc8c1e
+towardzero 4003352959fc8c1f 3cb6fff62e3e68d8 fast=true biased=4003352959fc8c1e
+upward 4ef0000000000000 ca40000000000000 fast=false
+downward 4ef0000000000000 ca40000000000000 fast=false
+towardzero 4ef0000000000000 ca40000000000000 fast=false
+upward 471c6feed91b9805 0000000000000000 fast=false
+downward 471c6feed91b9805 0000000000000000 fast=false
+towardzero 471c6feed91b9805 0000000000000000 fast=false
+upward 58c9cceded866878 d2c0000000000000 fast=false
+downward 58c9cceded866878 d2c0000000000000 fast=false
+towardzero 58c9cceded866878 d2c0000000000000 fast=false
+upward 2210e764ba79475f 9ef1000000000000 fast=false
+downward 2210e764ba79475f 9ef1000000000000 fast=false
+towardzero 2210e764ba79475f 9ef1000000000000 fast=false
+upward 2a17ee49c55dd682 26e8008000000000 fast=true biased=2a17ee49c55dd67f
+downward 2a17ee49c55dd682 26e8008000000000 fast=true biased=2a17ee49c55dd67e
+towardzero 2a17ee49c55dd682 26e8008000000000 fast=true biased=2a17ee49c55dd67e
+upward 35d0000000000008 0000000000000000 fast=false
+downward 35d0000000000008 0000000000000000 fast=false
+towardzero 35d0000000000008 0000000000000000 fast=false
+upward 2f0000000000000a 2920000000000000 fast=false
+downward 2f0000000000000a 2920000000000000 fast=false
+towardzero 2f0000000000000a 2920000000000000 fast=false
+upward 5730000000000001 d320000000000000 fast=false
+downward 5730000000000001 d320000000000000 fast=false
+towardzero 5730000000000001 d320000000000000 fast=false
+upward 24c83fcfc79477c8 a180004000000000 fast=true biased=24c83fcfc79477ca
+downward 24c83fcfc79477c8 a180004000000000 fast=true biased=24c83fcfc79477c9
+towardzero 24c83fcfc79477c8 a180004000000000 fast=true biased=24c83fcfc79477c9
+upward 453152c6bbcddb01 4140000000000000 fast=false
+downward 453152c6bbcddb01 4140000000000000 fast=false
+towardzero 453152c6bbcddb01 4140000000000000 fast=false
+upward 24e0000000000004 21a0000000000000 fast=false
+downward 24e0000000000004 21a0000000000000 fast=false
+towardzero 24e0000000000004 21a0000000000000 fast=false
+upward 3bfe8f1d52ff71fd 38a72e5ddcc31de0 fast=true biased=3bfe8f1d52ff71fd
+downward 3bfe8f1d52ff71fd 38a72e5ddcc31de0 fast=true biased=3bfe8f1d52ff71fc
+towardzero 3bfe8f1d52ff71fd 38a72e5ddcc31de0 fast=true biased=3bfe8f1d52ff71fc
+upward 2918df8613636c27 a5cce3bd47ab1a18 fast=true biased=2918df8613636c28
+downward 2918df8613636c27 a5cce3bd47ab1a18 fast=true biased=2918df8613636c27
+towardzero 2918df8613636c27 a5cce3bd47ab1a18 fast=true biased=2918df8613636c27
+upward 45d251472f293124 426263b133621a80 fast=true biased=45d251472f293124
+downward 45d251472f293124 426263b133621a80 fast=true biased=45d251472f293123
+towardzero 45d251472f293124 426263b133621a80 fast=true biased=45d251472f293123
+upward 4c89caad0e344d0a c963ffe000000000 fast=false
+downward 4c89caad0e344d0a c963ffe000000000 fast=false
+towardzero 4c89caad0e344d0a c963ffe000000000 fast=false
+upward 24882b1e1b1c993a a140000000000000 fast=false
+downward 24882b1e1b1c993a a140000000000000 fast=false
+towardzero 24882b1e1b1c993a a140000000000000 fast=false
+upward 366709f688dbb8db b340400000000000 fast=false
+downward 366709f688dbb8db b340400000000000 fast=false
+towardzero 366709f688dbb8db b340400000000000 fast=false
+upward 331ffffffffffffc ace0000000000000 fast=false
+downward 331ffffffffffffc ace0000000000000 fast=false
+towardzero 331ffffffffffffc ace0000000000000 fast=false
+upward 326ffffffffffffc af31ff034b458316 fast=false
+downward 326ffffffffffffc af31ff034b458316 fast=false
+towardzero 326ffffffffffffc af31ff034b458316 fast=false
+upward 585c95c816b66747 5460000000000000 fast=false
+downward 585c95c816b66747 5460000000000000 fast=false
+towardzero 585c95c816b66747 5460000000000000 fast=false
+upward 399fffffffffffff 3650000000000000 fast=false
+downward 399fffffffffffff 3650000000000000 fast=false
+towardzero 399fffffffffffff 3650000000000000 fast=false
+upward 60effffffffffff5 5db0000008000000 fast=true biased=60effffffffffff3
+downward 60effffffffffff5 5db0000008000000 fast=true biased=60effffffffffff2
+towardzero 60effffffffffff5 5db0000008000000 fast=true biased=60effffffffffff2
+upward 5c70000000000003 d94187cd8a2bb0c8 fast=false
+downward 5c70000000000003 d94187cd8a2bb0c8 fast=false
+towardzero 5c70000000000003 d94187cd8a2bb0c8 fast=false
+upward 60c946cfc4b4f327 dd97438f53bccf41 fast=true biased=60c946cfc4b4f32a
+downward 60c946cfc4b4f327 dd97438f53bccf41 fast=true biased=60c946cfc4b4f329
+towardzero 60c946cfc4b4f327 dd97438f53bccf41 fast=true biased=60c946cfc4b4f329
+upward 244ffffffffffffc a120000000000004 fast=false
+downward 244ffffffffffffc a120000000000004 fast=false
+towardzero 244ffffffffffffc a120000000000004 fast=false
+upward 5eef20984288022f 5af0000000000000 fast=false
+downward 5eef20984288022f 5af0000000000000 fast=false
+towardzero 5eef20984288022f 5af0000000000000 fast=false
+upward 471be8aee1933b34 c3f3ffffffffe000 fast=false
+downward 471be8aee1933b34 c3f3ffffffffe000 fast=false
+towardzero 471be8aee1933b34 c3f3ffffffffe000 fast=false
+upward 3edc4f9e19ee343e 3ba31c5d0514bd00 fast=true biased=3edc4f9e19ee343c
+downward 3edc4f9e19ee343e 3ba31c5d0514bd00 fast=true biased=3edc4f9e19ee343b
+towardzero 3edc4f9e19ee343e 3ba31c5d0514bd00 fast=true biased=3edc4f9e19ee343b
+upward 404dd98480617be0 3ccb500c7cb562e0 fast=true biased=404dd98480617be0
+downward 404dd98480617be0 3ccb500c7cb562e0 fast=true biased=404dd98480617bdf
+towardzero 404dd98480617be0 3ccb500c7cb562e0 fast=true biased=404dd98480617bdf
+upward 44cffffffffffff4 417d042f6acd0000 fast=true biased=44cffffffffffff4
+downward 44cffffffffffff4 417d042f6acd0000 fast=true biased=44cffffffffffff3
+towardzero 44cffffffffffff4 417d042f6acd0000 fast=true biased=44cffffffffffff3
+upward 58ece7155c9f8675 d3f0000000000000 fast=false
+downward 58ece7155c9f8675 d3f0000000000000 fast=false
+towardzero 58ece7155c9f8675 d3f0000000000000 fast=false
+upward 5b7ffffffffffff8 5840000000000000 fast=false
+downward 5b7ffffffffffff8 5840000000000000 fast=false
+towardzero 5b7ffffffffffff8 5840000000000000 fast=false
+upward 3a0977ea370d1b60 b6d8000000000000 fast=false
+downward 3a0977ea370d1b60 b6d8000000000000 fast=false
+towardzero 3a0977ea370d1b60 b6d8000000000000 fast=false
+upward 57d0000000000009 52f0000000000000 fast=false
+downward 57d0000000000009 52f0000000000000 fast=false
+towardzero 57d0000000000009 52f0000000000000 fast=false
+upward 24536607b48af892 a125da41bc5190e0 fast=true biased=24536607b48af895
+downward 24536607b48af892 a125da41bc5190e0 fast=true biased=24536607b48af894
+towardzero 24536607b48af892 a125da41bc5190e0 fast=true biased=24536607b48af894
+upward 3c10000000000004 37a0000000000000 fast=false
+downward 3c10000000000004 37a0000000000000 fast=false
+towardzero 3c10000000000004 37a0000000000000 fast=false
+upward 468da3ce6deb6774 40a0000000000000 fast=false
+downward 468da3ce6deb6774 40a0000000000000 fast=false
+towardzero 468da3ce6deb6774 40a0000000000000 fast=false
+upward 4e0374cb4459dc06 c840000000000000 fast=false
+downward 4e0374cb4459dc06 c840000000000000 fast=false
+towardzero 4e0374cb4459dc06 c840000000000000 fast=false
+upward 5e5000000000000a db34000100000000 fast=false
+downward 5e5000000000000a db34000100000000 fast=false
+towardzero 5e5000000000000a db34000100000000 fast=false
+upward 23cbea0d7123a587 2098c2f06aab8554 fast=true biased=23cbea0d7123a584
+downward 23cbea0d7123a587 2098c2f06aab8554 fast=true biased=23cbea0d7123a583
+towardzero 23cbea0d7123a587 2098c2f06aab8554 fast=true biased=23cbea0d7123a583
+upward 301ffffffffffffa ab70000000000000 fast=false
+downward 301ffffffffffffa ab70000000000000 fast=false
+towardzero 301ffffffffffffa ab70000000000000 fast=false
+upward 552ffffffffffff9 cfb0000000000000 fast=false
+downward 552ffffffffffff9 cfb0000000000000 fast=false
+towardzero 552ffffffffffff9 cfb0000000000000 fast=false
+upward 3c12a7a500a4414e b8e4000000000000 fast=true biased=3c12a7a500a44151
+downward 3c12a7a500a4414e b8e4000000000000 fast=true biased=3c12a7a500a44150
+towardzero 3c12a7a500a4414e b8e4000000000000 fast=true biased=3c12a7a500a44150
+upward 2c9ffffffffffff9 2960000000000002 fast=false
+downward 2c9ffffffffffff9 2960000000000002 fast=false
+towardzero 2c9ffffffffffff9 2960000000000002 fast=false
+upward 5698c9e42a725318 d350000000000000 fast=false
+downward 5698c9e42a725318 d350000000000000 fast=false
+towardzero 5698c9e42a725318 d350000000000000 fast=false
+upward 306ffffffffffffe 2d2ff80000000000 fast=false
+downward 306ffffffffffffe 2d2ff80000000000 fast=false
+towardzero 306ffffffffffffe 2d2ff80000000000 fast=false
+upward 528b84b2e0a390e3 cf5b983d4a7f47b6 fast=true biased=528b84b2e0a390e7
+downward 528b84b2e0a390e3 cf5b983d4a7f47b6 fast=true biased=528b84b2e0a390e6
+towardzero 528b84b2e0a390e3 cf5b983d4a7f47b6 fast=true biased=528b84b2e0a390e6
+upward 3d01845eda3f694f b9c0000000000000 fast=false
+downward 3d01845eda3f694f b9c0000000000000 fast=false
+towardzero 3d01845eda3f694f b9c0000000000000 fast=false
+upward 3015998b679b1ad5 ac70000000000000 fast=false
+downward 3015998b679b1ad5 ac70000000000000 fast=false
+towardzero 3015998b679b1ad5 ac70000000000000 fast=false
+upward 26710ba75d178e6c a3489259361cb636 fast=true biased=26710ba75d178e70
+downward 26710ba75d178e6c a3489259361cb636 fast=true biased=26710ba75d178e6f
+towardzero 26710ba75d178e6c a3489259361cb636 fast=true biased=26710ba75d178e6f
+upward 5523a9b4a994f7fe 50d0000000000000 fast=false
+downward 5523a9b4a994f7fe 50d0000000000000 fast=false
+towardzero 5523a9b4a994f7fe 50d0000000000000 fast=false
+upward 2a27de3dcd8d8a00 2400000000000000 fast=false
+downward 2a27de3dcd8d8a00 2400000000000000 fast=false
+towardzero 2a27de3dcd8d8a00 2400000000000000 fast=false
+upward 498615b3aeed8d0c c580000000000000 fast=false
+downward 498615b3aeed8d0c c580000000000000 fast=false
+towardzero 498615b3aeed8d0c c580000000000000 fast=false
+upward 42a000000000000b 3f70040000000000 fast=true biased=42a0000000000009
+downward 42a000000000000b 3f70040000000000 fast=true biased=42a0000000000008
+towardzero 42a000000000000b 3f70040000000000 fast=true biased=42a0000000000008
+upward 3dd2b9ff9db8be78 ba917f7bd44db744 fast=true biased=3dd2b9ff9db8be7a
+downward 3dd2b9ff9db8be78 ba917f7bd44db744 fast=true biased=3dd2b9ff9db8be79
+towardzero 3dd2b9ff9db8be78 ba917f7bd44db744 fast=true biased=3dd2b9ff9db8be79
+upward 3cd26476c9ed1b69 b9a1b307af66f4f8 fast=true biased=3cd26476c9ed1b6c
+downward 3cd26476c9ed1b69 b9a1b307af66f4f8 fast=true biased=3cd26476c9ed1b6b
+towardzero 3cd26476c9ed1b69 b9a1b307af66f4f8 fast=true biased=3cd26476c9ed1b6b
+upward 5b4ffffffffffff1 5760000000000000 fast=false
+downward 5b4ffffffffffff1 5760000000000000 fast=false
+towardzero 5b4ffffffffffff1 5760000000000000 fast=false
+upward 3c20000000000008 b8e7821bcf83692e fast=true biased=3c2000000000000a
+downward 3c20000000000008 b8e7821bcf83692e fast=true biased=3c20000000000009
+towardzero 3c20000000000008 b8e7821bcf83692e fast=true biased=3c20000000000009
+upward 52d0000000000008 cf90000000000000 fast=false
+downward 52d0000000000008 cf90000000000000 fast=false
+towardzero 52d0000000000008 cf90000000000000 fast=false
+upward 248379a61063510b a140000000000000 fast=false
+downward 248379a61063510b a140000000000000 fast=false
+towardzero 248379a61063510b a140000000000000 fast=false
+upward 552d9b50119cd598 d1f1c8889d4731ad fast=true biased=552d9b50119cd59b
+downward 552d9b50119cd598 d1f1c8889d4731ad fast=true biased=552d9b50119cd59a
+towardzero 552d9b50119cd598 d1f1c8889d4731ad fast=true biased=552d9b50119cd59a
+upward 23a0c9cbfd32f1c6 a06f0638326483f0 fast=true biased=23a0c9cbfd32f1c8
+downward 23a0c9cbfd32f1c6 a06f0638326483f0 fast=true biased=23a0c9cbfd32f1c7
+towardzero 23a0c9cbfd32f1c6 a06f0638326483f0 fast=true biased=23a0c9cbfd32f1c7
+upward 3ae64e1cd9991343 37c4000000000000 fast=false
+downward 3ae64e1cd9991343 37c4000000000000 fast=false
+towardzero 3ae64e1cd9991343 37c4000000000000 fast=false
+upward 591ffffffffffff7 d553e78207184000 fast=true biased=591ffffffffffff8
+downward 591ffffffffffff7 d553e78207184000 fast=true biased=591ffffffffffff7
+towardzero 591ffffffffffff7 d553e78207184000 fast=true biased=591ffffffffffff7
+upward 2ee000000000000d 2bae9882cf85d15c fast=true biased=2ee000000000000c
+downward 2ee000000000000d 2bae9882cf85d15c fast=true biased=2ee000000000000b
+towardzero 2ee000000000000d 2bae9882cf85d15c fast=true biased=2ee000000000000b

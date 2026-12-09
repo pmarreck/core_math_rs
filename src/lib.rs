@@ -32,6 +32,8 @@ mod log10;
 mod log1p;
 mod log2;
 mod pow;
+#[cfg(test)]
+mod proof_vectors;
 mod rounding;
 mod rsqrt;
 mod sin;

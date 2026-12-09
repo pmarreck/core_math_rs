@@ -1,0 +1,601 @@
+# cbrt fast path (src/cbrt/mod.rs): MODE A_BITS B_BITS VALUES, from proof_vectors::write_vectors; see src/proof_vectors.rs
+upward bff0000030a6bd32 3cb0000000000000 fast=false
+downward bff0000030a6bd32 3cb0000000000000 fast=false
+towardzero bff0000030a6bd32 3cb0000000000000 fast=false
+upward 3ff000014a020d31 3cd0000000000000 fast=true y1=3ff000014a020d2e second=true
+downward 3ff000014a020d31 3cd0000000000000 fast=true y1=3ff000014a020d2c second=true
+towardzero 3ff000014a020d31 3cd0000000000000 fast=true y1=3ff000014a020d2c second=true
+upward 3ffffffee9f77c32 3cc0000000000010 fast=true y1=3ffffffee9f77c30 second=true
+downward 3ffffffee9f77c32 3cc0000000000010 fast=true y1=3ffffffee9f77c2f second=true
+towardzero 3ffffffee9f77c32 3cc0000000000010 fast=true y1=3ffffffee9f77c2f second=true
+upward 3ff000004fea7d32 3cc0000000000000 fast=false
+downward 3ff000004fea7d32 3cc0000000000000 fast=false
+towardzero 3ff000004fea7d32 3cc0000000000000 fast=false
+upward 3ffad9bd0c921fd7 bcc8000000000000 fast=true y1=3ffad9bd0c921fda second=true
+downward 3ffad9bd0c921fd7 bcc8000000000000 fast=true y1=3ffad9bd0c921fda second=true
+towardzero 3ffad9bd0c921fd7 bcc8000000000000 fast=true y1=3ffad9bd0c921fda second=true
+upward bff000017c7b0646 bcc0000000000000 fast=true y1=bff000017c7b0644 second=true
+downward bff000017c7b0646 bcc0000000000000 fast=true y1=bff000017c7b0644 second=true
+towardzero bff000017c7b0646 bcc0000000000000 fast=true y1=bff000017c7b0644 second=true
+upward bff5097b1f895d7d bdf0000000000000 fast=true y1=bff5097b1f795d7c second=true
+downward bff5097b1f895d7d bdf0000000000000 fast=true y1=bff5097b1f795d7e second=true
+towardzero bff5097b1f895d7d bdf0000000000000 fast=true y1=bff5097b1f795d7c second=true
+upward 3ffffffff1a250e6 3cc0000000020000 fast=false
+downward 3ffffffff1a250e6 3cc0000000020000 fast=false
+towardzero 3ffffffff1a250e6 3cc0000000020000 fast=false
+upward bfffffffd40f32a9 3b00000000000000 fast=false
+downward bfffffffd40f32a9 3b00000000000000 fast=false
+towardzero bfffffffd40f32a9 3b00000000000000 fast=false
+upward bff606096b71b2f2 bd80000000000000 fast=true y1=bff606096b7192f2 second=true
+downward bff606096b71b2f2 bd80000000000000 fast=true y1=bff606096b7192f2 second=true
+towardzero bff606096b71b2f2 bd80000000000000 fast=true y1=bff606096b7192f2 second=true
+upward bfffffff89fa8e39 bcc7ffe000000000 fast=false
+downward bfffffff89fa8e39 bcc7ffe000000000 fast=false
+towardzero bfffffff89fa8e39 bcc7ffe000000000 fast=false
+upward 3ff2f3077a17a70d 3c00000000000000 fast=true y1=3ff2f3077a17a70d second=false
+downward 3ff2f3077a17a70d 3c00000000000000 fast=true y1=3ff2f3077a17a70c second=false
+towardzero 3ff2f3077a17a70d 3c00000000000000 fast=true y1=3ff2f3077a17a70c second=false
+upward bfffffffe5a074e8 3cb0000000000000 fast=false
+downward bfffffffe5a074e8 3cb0000000000000 fast=false
+towardzero bfffffffe5a074e8 3cb0000000000000 fast=false
+upward bff74ba2c01102af bcc0010000000000 fast=true y1=bff74ba2c01102ac second=false
+downward bff74ba2c01102af bcc0010000000000 fast=true y1=bff74ba2c01102ad second=false
+towardzero bff74ba2c01102af bcc0010000000000 fast=true y1=bff74ba2c01102ac second=false
+upward bff06f5e95b2ca18 3cc8000000000000 fast=true y1=bff06f5e95b2ca1a second=true
+downward bff06f5e95b2ca18 3cc8000000000000 fast=true y1=bff06f5e95b2ca1c second=true
+towardzero bff06f5e95b2ca18 3cc8000000000000 fast=true y1=bff06f5e95b2ca1a second=true
+upward bff98ae18b892590 bcd0000000000000 fast=true y1=bff98ae18b89258c second=true
+downward bff98ae18b892590 bcd0000000000000 fast=true y1=bff98ae18b89258c second=true
+towardzero bff98ae18b892590 bcd0000000000000 fast=true y1=bff98ae18b89258c second=true
+upward 3ff5333ddc3e6434 bcc7fffffff00000 fast=true y1=3ff5333ddc3e6437 second=true
+downward 3ff5333ddc3e6434 bcc7fffffff00000 fast=true y1=3ff5333ddc3e6436 second=true
+towardzero 3ff5333ddc3e6434 bcc7fffffff00000 fast=true y1=3ff5333ddc3e6436 second=true
+upward bff000014745aefc bcd0000000000000 fast=true y1=bff000014745aef8 second=true
+downward bff000014745aefc bcd0000000000000 fast=true y1=bff000014745aef8 second=true
+towardzero bff000014745aefc bcd0000000000000 fast=true y1=bff000014745aef8 second=true
+upward 3ff00000c767f6ca 3cb0000000000000 fast=false
+downward 3ff00000c767f6ca 3cb0000000000000 fast=false
+towardzero 3ff00000c767f6ca 3cb0000000000000 fast=false
+upward 3ff4f0bf9e04f016 bc00000000000000 fast=true y1=3ff4f0bf9e04f017 second=false
+downward 3ff4f0bf9e04f016 bc00000000000000 fast=true y1=3ff4f0bf9e04f016 second=false
+towardzero 3ff4f0bf9e04f016 bc00000000000000 fast=true y1=3ff4f0bf9e04f016 second=false
+upward bff66a80df7c0666 bcd0000000000000 fast=true y1=bff66a80df7c0662 second=true
+downward bff66a80df7c0666 bcd0000000000000 fast=true y1=bff66a80df7c0662 second=true
+towardzero bff66a80df7c0666 bcd0000000000000 fast=true y1=bff66a80df7c0662 second=true
+upward bff2741c3b32d480 3de0000000000000 fast=true y1=bff2741c3b3ad480 second=true
+downward bff2741c3b32d480 3de0000000000000 fast=true y1=bff2741c3b3ad480 second=true
+towardzero bff2741c3b32d480 3de0000000000000 fast=true y1=bff2741c3b3ad480 second=true
+upward 3ffffffeb86a6bcf 3b10000000000000 fast=true y1=3ffffffeb86a6bcf second=true
+downward 3ffffffeb86a6bcf 3b10000000000000 fast=true y1=3ffffffeb86a6bce second=true
+towardzero 3ffffffeb86a6bcf 3b10000000000000 fast=true y1=3ffffffeb86a6bce second=true
+upward 3ffc9e28ad448357 bdf0000000000000 fast=true y1=3ffc9e28ad548358 second=true
+downward 3ffc9e28ad448357 bdf0000000000000 fast=true y1=3ffc9e28ad548356 second=true
+towardzero 3ffc9e28ad448357 bdf0000000000000 fast=true y1=3ffc9e28ad548356 second=true
+upward bffffffe5c5e7720 bccffffff8000000 fast=true y1=bffffffe5c5e771c second=true
+downward bffffffe5c5e7720 bccffffff8000000 fast=true y1=bffffffe5c5e771d second=true
+towardzero bffffffe5c5e7720 bccffffff8000000 fast=true y1=bffffffe5c5e771c second=true
+upward 3ff9135954276ff4 3caffffff8000000 fast=true y1=3ff9135954276ff4 second=true
+downward 3ff9135954276ff4 3caffffff8000000 fast=true y1=3ff9135954276ff3 second=true
+towardzero 3ff9135954276ff4 3caffffff8000000 fast=true y1=3ff9135954276ff3 second=true
+upward 3ffffffe28100dd9 0000000000000000 fast=true y1=3ffffffe28100dd9 second=true
+downward 3ffffffe28100dd9 0000000000000000 fast=true y1=3ffffffe28100dd9 second=true
+towardzero 3ffffffe28100dd9 0000000000000000 fast=true y1=3ffffffe28100dd9 second=true
+upward bff8e685b643138d 3cc0000800000000 fast=true y1=bff8e685b643138f second=false
+downward bff8e685b643138d 3cc0000800000000 fast=true y1=bff8e685b6431390 second=false
+towardzero bff8e685b643138d 3cc0000800000000 fast=true y1=bff8e685b643138f second=false
+upward 3ff27664659894f6 3cd0000000000000 fast=true y1=3ff27664659894f2 second=true
+downward 3ff27664659894f6 3cd0000000000000 fast=true y1=3ff27664659894f2 second=true
+towardzero 3ff27664659894f6 3cd0000000000000 fast=true y1=3ff27664659894f2 second=true
+upward bffffffe883801c6 3cd0020000000000 fast=true y1=bffffffe883801ca second=false
+downward bffffffe883801c6 3cd0020000000000 fast=true y1=bffffffe883801cb second=false
+towardzero bffffffe883801c6 3cd0020000000000 fast=true y1=bffffffe883801ca second=false
+upward 3ff3aca53485c94f be50000000000000 fast=true y1=3ff3aca53885c950 second=true
+downward 3ff3aca53485c94f be50000000000000 fast=true y1=3ff3aca53885c94e second=true
+towardzero 3ff3aca53485c94f be50000000000000 fast=true y1=3ff3aca53885c94e second=true
+upward bffca15162f17025 bcc0000000000000 fast=true y1=bffca15162f17022 second=true
+downward bffca15162f17025 bcc0000000000000 fast=true y1=bffca15162f17024 second=true
+towardzero bffca15162f17025 bcc0000000000000 fast=true y1=bffca15162f17022 second=true
+upward bff7f662537fdd73 bbb0000000000000 fast=true y1=bff7f662537fdd72 second=false
+downward bff7f662537fdd73 bbb0000000000000 fast=true y1=bff7f662537fdd73 second=false
+towardzero bff7f662537fdd73 bbb0000000000000 fast=true y1=bff7f662537fdd72 second=false
+upward 3fffffffc412f150 bb30000000000000 fast=false
+downward 3fffffffc412f150 bb30000000000000 fast=false
+towardzero 3fffffffc412f150 bb30000000000000 fast=false
+upward bff000004c530480 3c60000000000000 fast=false
+downward bff000004c530480 3c60000000000000 fast=false
+towardzero bff000004c530480 3c60000000000000 fast=false
+upward bffce272781364dd 3cc0000000000000 fast=true y1=bffce272781364de second=true
+downward bffce272781364dd 3cc0000000000000 fast=true y1=bffce272781364e0 second=true
+towardzero bffce272781364dd 3cc0000000000000 fast=true y1=bffce272781364de second=true
+upward 3fff4cbaacafbb66 3cc0000000400000 fast=true y1=3fff4cbaacafbb64 second=true
+downward 3fff4cbaacafbb66 3cc0000000400000 fast=true y1=3fff4cbaacafbb63 second=true
+towardzero 3fff4cbaacafbb66 3cc0000000400000 fast=true y1=3fff4cbaacafbb63 second=true
+upward 3ff00001356d3cb2 bcd0000000000000 fast=true y1=3ff00001356d3cb6 second=true
+downward 3ff00001356d3cb2 bcd0000000000000 fast=true y1=3ff00001356d3cb6 second=true
+towardzero 3ff00001356d3cb2 bcd0000000000000 fast=true y1=3ff00001356d3cb6 second=true
+upward 3ff0a9471920cd80 3cc8000000000000 fast=true y1=3ff0a9471920cd7e second=true
+downward 3ff0a9471920cd80 3cc8000000000000 fast=true y1=3ff0a9471920cd7c second=true
+towardzero 3ff0a9471920cd80 3cc8000000000000 fast=true y1=3ff0a9471920cd7c second=true
+upward bffa57753a5c6ef3 3cb0000000000000 fast=true y1=bffa57753a5c6ef4 second=true
+downward bffa57753a5c6ef3 3cb0000000000000 fast=true y1=bffa57753a5c6ef4 second=true
+towardzero bffa57753a5c6ef3 3cb0000000000000 fast=true y1=bffa57753a5c6ef4 second=true
+upward 3ff9de7855fbc8ba 3cb0000000000000 fast=true y1=3ff9de7855fbc8ba second=true
+downward 3ff9de7855fbc8ba 3cb0000000000000 fast=true y1=3ff9de7855fbc8b8 second=true
+towardzero 3ff9de7855fbc8ba 3cb0000000000000 fast=true y1=3ff9de7855fbc8b8 second=true
+upward bfffffff54e939c4 3cd0000040000000 fast=false
+downward bfffffff54e939c4 3cd0000040000000 fast=false
+towardzero bfffffff54e939c4 3cd0000040000000 fast=false
+upward bff6c9b06d4eb300 bcc8000000000000 fast=true y1=bff6c9b06d4eb2fc second=true
+downward bff6c9b06d4eb300 bcc8000000000000 fast=true y1=bff6c9b06d4eb2fe second=true
+towardzero bff6c9b06d4eb300 bcc8000000000000 fast=true y1=bff6c9b06d4eb2fc second=true
+upward 3ffffffec62314f6 3b20000000000000 fast=true y1=3ffffffec62314f6 second=true
+downward 3ffffffec62314f6 3b20000000000000 fast=true y1=3ffffffec62314f5 second=true
+towardzero 3ffffffec62314f6 3b20000000000000 fast=true y1=3ffffffec62314f5 second=true
+upward 3ff00001d8aa3516 3ccfffffffffff00 fast=true y1=3ff00001d8aa3513 second=true
+downward 3ff00001d8aa3516 3ccfffffffffff00 fast=true y1=3ff00001d8aa3512 second=true
+towardzero 3ff00001d8aa3516 3ccfffffffffff00 fast=true y1=3ff00001d8aa3512 second=true
+upward bffd368391ea9a3d bbc0000000000000 fast=true y1=bffd368391ea9a3c second=false
+downward bffd368391ea9a3d bbc0000000000000 fast=true y1=bffd368391ea9a3d second=false
+towardzero bffd368391ea9a3d bbc0000000000000 fast=true y1=bffd368391ea9a3c second=false
+upward bff7fbd351898c1d bb90000000000000 fast=true y1=bff7fbd351898c1c second=false
+downward bff7fbd351898c1d bb90000000000000 fast=true y1=bff7fbd351898c1d second=false
+towardzero bff7fbd351898c1d bb90000000000000 fast=true y1=bff7fbd351898c1c second=false
+upward 3ffd0e0eb5f45a89 3b40000000000000 fast=true y1=3ffd0e0eb5f45a89 second=false
+downward 3ffd0e0eb5f45a89 3b40000000000000 fast=true y1=3ffd0e0eb5f45a88 second=false
+towardzero 3ffd0e0eb5f45a89 3b40000000000000 fast=true y1=3ffd0e0eb5f45a88 second=false
+upward bff000015e576e55 3ccff80000000000 fast=true y1=bff000015e576e58 second=false
+downward bff000015e576e55 3ccff80000000000 fast=true y1=bff000015e576e59 second=false
+towardzero bff000015e576e55 3ccff80000000000 fast=true y1=bff000015e576e58 second=false
+upward bff40667c454cf8b bb90000000000000 fast=true y1=bff40667c454cf8a second=false
+downward bff40667c454cf8b bb90000000000000 fast=true y1=bff40667c454cf8b second=false
+towardzero bff40667c454cf8b bb90000000000000 fast=true y1=bff40667c454cf8a second=false
+upward 3ff5011267aa1a28 3cc7ff8000000000 fast=true y1=3ff5011267aa1a26 second=false
+downward 3ff5011267aa1a28 3cc7ff8000000000 fast=true y1=3ff5011267aa1a25 second=false
+towardzero 3ff5011267aa1a28 3cc7ff8000000000 fast=true y1=3ff5011267aa1a25 second=false
+upward 3ff000002940c56a 3cafffff00000000 fast=false
+downward 3ff000002940c56a 3cafffff00000000 fast=false
+towardzero 3ff000002940c56a 3cafffff00000000 fast=false
+upward bff4278960162f6f bcd0000000000000 fast=true y1=bff4278960162f6a second=true
+downward bff4278960162f6f bcd0000000000000 fast=true y1=bff4278960162f6c second=true
+towardzero bff4278960162f6f bcd0000000000000 fast=true y1=bff4278960162f6a second=true
+upward 3ff00001189bf0df 3cac000000000000 fast=true y1=3ff00001189bf0df second=false
+downward 3ff00001189bf0df 3cac000000000000 fast=true y1=3ff00001189bf0de second=false
+towardzero 3ff00001189bf0df 3cac000000000000 fast=true y1=3ff00001189bf0de second=false
+upward 3ffb165a97a508c0 3cc8000000000010 fast=true y1=3ffb165a97a508bd second=true
+downward 3ffb165a97a508c0 3cc8000000000010 fast=true y1=3ffb165a97a508bc second=true
+towardzero 3ffb165a97a508c0 3cc8000000000010 fast=true y1=3ffb165a97a508bc second=true
+upward 3ff00001c117f9e0 bcc7fffffffffffc fast=true y1=3ff00001c117f9e3 second=true
+downward 3ff00001c117f9e0 bcc7fffffffffffc fast=true y1=3ff00001c117f9e2 second=true
+towardzero 3ff00001c117f9e0 bcc7fffffffffffc fast=true y1=3ff00001c117f9e2 second=true
+upward bff0c66b03c06646 0000000000000000 fast=true y1=bff0c66b03c06646 second=true
+downward bff0c66b03c06646 0000000000000000 fast=true y1=bff0c66b03c06646 second=true
+towardzero bff0c66b03c06646 0000000000000000 fast=true y1=bff0c66b03c06646 second=true
+upward bffd43a42b289eed bcae000000000000 fast=true y1=bffd43a42b289eec second=false
+downward bffd43a42b289eed bcae000000000000 fast=true y1=bffd43a42b289eed second=false
+towardzero bffd43a42b289eed bcae000000000000 fast=true y1=bffd43a42b289eec second=false
+upward 3ff6a15bd746ed8b bcc0000000000000 fast=true y1=3ff6a15bd746ed8e second=true
+downward 3ff6a15bd746ed8b bcc0000000000000 fast=true y1=3ff6a15bd746ed8c second=true
+towardzero 3ff6a15bd746ed8b bcc0000000000000 fast=true y1=3ff6a15bd746ed8c second=true
+upward bff00001fdfb587d 3cd0000000000000 fast=true y1=bff00001fdfb5880 second=true
+downward bff00001fdfb587d 3cd0000000000000 fast=true y1=bff00001fdfb5882 second=true
+towardzero bff00001fdfb587d 3cd0000000000000 fast=true y1=bff00001fdfb5880 second=true
+upward 3ffffe82a6cd45bc bcafffffffff8000 fast=true y1=3ffffe82a6cd45bd second=true
+downward 3ffffe82a6cd45bc bcafffffffff8000 fast=true y1=3ffffe82a6cd45bc second=true
+towardzero 3ffffe82a6cd45bc bcafffffffff8000 fast=true y1=3ffffe82a6cd45bc second=true
+upward bff0000145cb95d9 bcd0000000000000 fast=true y1=bff0000145cb95d4 second=true
+downward bff0000145cb95d9 bcd0000000000000 fast=true y1=bff0000145cb95d6 second=true
+towardzero bff0000145cb95d9 bcd0000000000000 fast=true y1=bff0000145cb95d4 second=true
+upward bff00001beeb1619 0000000000000000 fast=true y1=bff00001beeb1619 second=true
+downward bff00001beeb1619 0000000000000000 fast=true y1=bff00001beeb1619 second=true
+towardzero bff00001beeb1619 0000000000000000 fast=true y1=bff00001beeb1619 second=true
+upward bff0000162ae8dc8 3e50000000000000 fast=true y1=bff0000166ae8dc8 second=true
+downward bff0000162ae8dc8 3e50000000000000 fast=true y1=bff0000166ae8dc8 second=true
+towardzero bff0000162ae8dc8 3e50000000000000 fast=true y1=bff0000166ae8dc8 second=true
+upward bffffffe61a18805 bce0000000000000 fast=true y1=bffffffe61a187fc second=true
+downward bffffffe61a18805 bce0000000000000 fast=true y1=bffffffe61a187fe second=true
+towardzero bffffffe61a18805 bce0000000000000 fast=true y1=bffffffe61a187fc second=true
+upward 3ff07ada478ae304 3cb0000000000000 fast=true y1=3ff07ada478ae304 second=true
+downward 3ff07ada478ae304 3cb0000000000000 fast=true y1=3ff07ada478ae302 second=true
+towardzero 3ff07ada478ae304 3cb0000000000000 fast=true y1=3ff07ada478ae302 second=true
+upward 3ff24ffd8b8f379d 3bf0000000000000 fast=true y1=3ff24ffd8b8f379d second=false
+downward 3ff24ffd8b8f379d 3bf0000000000000 fast=true y1=3ff24ffd8b8f379c second=false
+towardzero 3ff24ffd8b8f379d 3bf0000000000000 fast=true y1=3ff24ffd8b8f379c second=false
+upward bffd01109641059f 3cc8000000000000 fast=true y1=bffd0110964105a2 second=true
+downward bffd01109641059f 3cc8000000000000 fast=true y1=bffd0110964105a2 second=true
+towardzero bffd01109641059f 3cc8000000000000 fast=true y1=bffd0110964105a2 second=true
+upward 3ff1ce8aa4025378 3cc8000000000000 fast=true y1=3ff1ce8aa4025376 second=true
+downward 3ff1ce8aa4025378 3cc8000000000000 fast=true y1=3ff1ce8aa4025374 second=true
+towardzero 3ff1ce8aa4025378 3cc8000000000000 fast=true y1=3ff1ce8aa4025374 second=true
+upward bfffffffe1a393ef bbe0000000000000 fast=false
+downward bfffffffe1a393ef bbe0000000000000 fast=false
+towardzero bfffffffe1a393ef bbe0000000000000 fast=false
+upward bff00001ee6de439 3cb0000000000000 fast=true y1=bff00001ee6de43a second=true
+downward bff00001ee6de439 3cb0000000000000 fast=true y1=bff00001ee6de43a second=true
+towardzero bff00001ee6de439 3cb0000000000000 fast=true y1=bff00001ee6de43a second=true
+upward bff952ce84fb56c4 3e30000000000000 fast=true y1=bff952ce85fb56c4 second=true
+downward bff952ce84fb56c4 3e30000000000000 fast=true y1=bff952ce85fb56c4 second=true
+towardzero bff952ce84fb56c4 3e30000000000000 fast=true y1=bff952ce85fb56c4 second=true
+upward 3ff000007cd3985b 3aa0000000000000 fast=false
+downward 3ff000007cd3985b 3aa0000000000000 fast=false
+towardzero 3ff000007cd3985b 3aa0000000000000 fast=false
+upward bff8e91db0448ae3 bcc8000000000000 fast=true y1=bff8e91db0448ae0 second=true
+downward bff8e91db0448ae3 bcc8000000000000 fast=true y1=bff8e91db0448ae0 second=true
+towardzero bff8e91db0448ae3 bcc8000000000000 fast=true y1=bff8e91db0448ae0 second=true
+upward bffffffe63ad7397 bcd0000000000000 fast=true y1=bffffffe63ad7392 second=true
+downward bffffffe63ad7397 bcd0000000000000 fast=true y1=bffffffe63ad7394 second=true
+towardzero bffffffe63ad7397 bcd0000000000000 fast=true y1=bffffffe63ad7392 second=true
+upward 3ff000018394ebdb bccffe0000000000 fast=true y1=3ff000018394ebdf second=false
+downward 3ff000018394ebdb bccffe0000000000 fast=true y1=3ff000018394ebde second=false
+towardzero 3ff000018394ebdb bccffe0000000000 fast=true y1=3ff000018394ebde second=false
+upward 3ffffffe653d087f bcb0000000000000 fast=true y1=3ffffffe653d0880 second=true
+downward 3ffffffe653d087f bcb0000000000000 fast=true y1=3ffffffe653d0880 second=true
+towardzero 3ffffffe653d087f bcb0000000000000 fast=true y1=3ffffffe653d0880 second=true
+upward 3fffffff10b6d49f bcd0000000200000 fast=false
+downward 3fffffff10b6d49f bcd0000000200000 fast=false
+towardzero 3fffffff10b6d49f bcd0000000200000 fast=false
+upward 3ff80a0a13c5d23c 3ce0000000000000 fast=true y1=3ff80a0a13c5d234 second=true
+downward 3ff80a0a13c5d23c 3ce0000000000000 fast=true y1=3ff80a0a13c5d234 second=true
+towardzero 3ff80a0a13c5d23c 3ce0000000000000 fast=true y1=3ff80a0a13c5d234 second=true
+upward bffc5e481a46ae5f 3bc0000000000000 fast=true y1=bffc5e481a46ae5f second=false
+downward bffc5e481a46ae5f 3bc0000000000000 fast=true y1=bffc5e481a46ae60 second=false
+towardzero bffc5e481a46ae5f 3bc0000000000000 fast=true y1=bffc5e481a46ae5f second=false
+upward bff000007746674a bdc0000000000000 fast=false
+downward bff000007746674a bdc0000000000000 fast=false
+towardzero bff000007746674a bdc0000000000000 fast=false
+upward bff0000166f5f849 3cd0800000000000 fast=true y1=bff0000166f5f84d second=false
+downward bff0000166f5f849 3cd0800000000000 fast=true y1=bff0000166f5f84e second=false
+towardzero bff0000166f5f849 3cd0800000000000 fast=true y1=bff0000166f5f84d second=false
+upward 3ff9cafbd212eddb 3de0000000000000 fast=true y1=3ff9cafbd20aeddc second=true
+downward 3ff9cafbd212eddb 3de0000000000000 fast=true y1=3ff9cafbd20aedda second=true
+towardzero 3ff9cafbd212eddb 3de0000000000000 fast=true y1=3ff9cafbd20aedda second=true
+upward 3ff00000a9fd8a98 bcc0000000000000 fast=false
+downward 3ff00000a9fd8a98 bcc0000000000000 fast=false
+towardzero 3ff00000a9fd8a98 bcc0000000000000 fast=false
+upward 3ff00001e12ae2f9 bd70000000000000 fast=true y1=3ff00001e12af2fa second=true
+downward 3ff00001e12ae2f9 bd70000000000000 fast=true y1=3ff00001e12af2f8 second=true
+towardzero 3ff00001e12ae2f9 bd70000000000000 fast=true y1=3ff00001e12af2f8 second=true
+upward 3ff000012589f396 3b10000000000000 fast=true y1=3ff000012589f396 second=true
+downward 3ff000012589f396 3b10000000000000 fast=true y1=3ff000012589f395 second=true
+towardzero 3ff000012589f396 3b10000000000000 fast=true y1=3ff000012589f395 second=true
+upward bff2f7880fae6dd8 bcb0000000000020 fast=true y1=bff2f7880fae6dd6 second=true
+downward bff2f7880fae6dd8 bcb0000000000020 fast=true y1=bff2f7880fae6dd7 second=true
+towardzero bff2f7880fae6dd8 bcb0000000000020 fast=true y1=bff2f7880fae6dd6 second=true
+upward bff000012afbdf86 3d10000000000000 fast=true y1=bff000012afbdfc6 second=true
+downward bff000012afbdf86 3d10000000000000 fast=true y1=bff000012afbdfc6 second=true
+towardzero bff000012afbdf86 3d10000000000000 fast=true y1=bff000012afbdfc6 second=true
+upward 3fffffff4e02374a bcc2000000000000 fast=false
+downward 3fffffff4e02374a bcc2000000000000 fast=false
+towardzero 3fffffff4e02374a bcc2000000000000 fast=false
+upward 3ff60f6627adfc35 bcd0000000000000 fast=true y1=3ff60f6627adfc3a second=true
+downward 3ff60f6627adfc35 bcd0000000000000 fast=true y1=3ff60f6627adfc38 second=true
+towardzero 3ff60f6627adfc35 bcd0000000000000 fast=true y1=3ff60f6627adfc38 second=true
+upward bfffffff0efe1f27 bcb0000100000000 fast=false
+downward bfffffff0efe1f27 bcb0000100000000 fast=false
+towardzero bfffffff0efe1f27 bcb0000100000000 fast=false
+upward bff000018775bc6c bca0000000000000 fast=true y1=bff000018775bc6b second=false
+downward bff000018775bc6c bca0000000000000 fast=true y1=bff000018775bc6c second=false
+towardzero bff000018775bc6c bca0000000000000 fast=true y1=bff000018775bc6b second=false
+upward bfffffffaed6e112 bd00000000000000 fast=false
+downward bfffffffaed6e112 bd00000000000000 fast=false
+towardzero bfffffffaed6e112 bd00000000000000 fast=false
+upward bff465cd051fdb3c bcc8000000000000 fast=true y1=bff465cd051fdb38 second=true
+downward bff465cd051fdb3c bcc8000000000000 fast=true y1=bff465cd051fdb3a second=true
+towardzero bff465cd051fdb3c bcc8000000000000 fast=true y1=bff465cd051fdb38 second=true
+upward bffc62c7e23d2a9d 3cc8000000000000 fast=true y1=bffc62c7e23d2aa0 second=true
+downward bffc62c7e23d2a9d 3cc8000000000000 fast=true y1=bffc62c7e23d2aa0 second=true
+towardzero bffc62c7e23d2a9d 3cc8000000000000 fast=true y1=bffc62c7e23d2aa0 second=true
+upward 3ff000005cd3f57c bcd0000000800000 fast=false
+downward 3ff000005cd3f57c bcd0000000800000 fast=false
+towardzero 3ff000005cd3f57c bcd0000000800000 fast=false
+upward bff00001b22de2bf bccfffffffffffc0 fast=true y1=bff00001b22de2bb second=true
+downward bff00001b22de2bf bccfffffffffffc0 fast=true y1=bff00001b22de2bc second=true
+towardzero bff00001b22de2bf bccfffffffffffc0 fast=true y1=bff00001b22de2bb second=true
+upward 3ff000016cc84e66 bcbfff8000000000 fast=true y1=3ff000016cc84e68 second=false
+downward 3ff000016cc84e66 bcbfff8000000000 fast=true y1=3ff000016cc84e67 second=false
+towardzero 3ff000016cc84e66 bcbfff8000000000 fast=true y1=3ff000016cc84e67 second=false
+upward 3fffffff570e3f9c bcb0000000000000 fast=false
+downward 3fffffff570e3f9c bcb0000000000000 fast=false
+towardzero 3fffffff570e3f9c bcb0000000000000 fast=false
+upward bff35f503a79c5ba be20000000000000 fast=true y1=bff35f5039f9c5ba second=true
+downward bff35f503a79c5ba be20000000000000 fast=true y1=bff35f5039f9c5ba second=true
+towardzero bff35f503a79c5ba be20000000000000 fast=true y1=bff35f5039f9c5ba second=true
+upward 3ff00001f546a0c2 bcb0000000000000 fast=true y1=3ff00001f546a0c4 second=true
+downward 3ff00001f546a0c2 bcb0000000000000 fast=true y1=3ff00001f546a0c2 second=true
+towardzero 3ff00001f546a0c2 bcb0000000000000 fast=true y1=3ff00001f546a0c2 second=true
+upward 3ff000006ca9fcf8 bcb0000000000000 fast=false
+downward 3ff000006ca9fcf8 bcb0000000000000 fast=false
+towardzero 3ff000006ca9fcf8 bcb0000000000000 fast=false
+upward bffd81edf1599a84 bcc0000000000000 fast=true y1=bffd81edf1599a82 second=true
+downward bffd81edf1599a84 bcc0000000000000 fast=true y1=bffd81edf1599a82 second=true
+towardzero bffd81edf1599a84 bcc0000000000000 fast=true y1=bffd81edf1599a82 second=true
+upward 3ffffffe4021434f 3a70000000000000 fast=true y1=3ffffffe4021434f second=true
+downward 3ffffffe4021434f 3a70000000000000 fast=true y1=3ffffffe4021434e second=true
+towardzero 3ffffffe4021434f 3a70000000000000 fast=true y1=3ffffffe4021434e second=true
+upward 3ffffffe4e2916e0 bcd0000000000000 fast=true y1=3ffffffe4e2916e4 second=true
+downward 3ffffffe4e2916e0 bcd0000000000000 fast=true y1=3ffffffe4e2916e4 second=true
+towardzero 3ffffffe4e2916e0 bcd0000000000000 fast=true y1=3ffffffe4e2916e4 second=true
+upward bff89ce7a4860929 3c30000000000000 fast=true y1=bff89ce7a4860929 second=false
+downward bff89ce7a4860929 3c30000000000000 fast=true y1=bff89ce7a486092a second=false
+towardzero bff89ce7a4860929 3c30000000000000 fast=true y1=bff89ce7a4860929 second=false
+upward bff239f87ddc6efe 3cc8000000000000 fast=true y1=bff239f87ddc6f00 second=true
+downward bff239f87ddc6efe 3cc8000000000000 fast=true y1=bff239f87ddc6f02 second=true
+towardzero bff239f87ddc6efe 3cc8000000000000 fast=true y1=bff239f87ddc6f00 second=true
+upward 3fffffff65f40367 3cc0000000000000 fast=false
+downward 3fffffff65f40367 3cc0000000000000 fast=false
+towardzero 3fffffff65f40367 3cc0000000000000 fast=false
+upward bff940124688069a bcb0000000000000 fast=true y1=bff9401246880698 second=true
+downward bff940124688069a bcb0000000000000 fast=true y1=bff940124688069a second=true
+towardzero bff940124688069a bcb0000000000000 fast=true y1=bff9401246880698 second=true
+upward 3ff48febc3a9cd65 bcd0000000000000 fast=true y1=3ff48febc3a9cd6a second=true
+downward 3ff48febc3a9cd65 bcd0000000000000 fast=true y1=3ff48febc3a9cd68 second=true
+towardzero 3ff48febc3a9cd65 bcd0000000000000 fast=true y1=3ff48febc3a9cd68 second=true
+upward 3ff00001423023af bb90000000000000 fast=true y1=3ff00001423023b0 second=false
+downward 3ff00001423023af bb90000000000000 fast=true y1=3ff00001423023af second=false
+towardzero 3ff00001423023af bb90000000000000 fast=true y1=3ff00001423023af second=false
+upward bff472fc4c3f5f72 baf0000000000000 fast=true y1=bff472fc4c3f5f71 second=true
+downward bff472fc4c3f5f72 baf0000000000000 fast=true y1=bff472fc4c3f5f72 second=true
+towardzero bff472fc4c3f5f72 baf0000000000000 fast=true y1=bff472fc4c3f5f71 second=true
+upward 3ff4aa73f6a8cc75 bdc0000000000000 fast=true y1=3ff4aa73f6aacc76 second=true
+downward 3ff4aa73f6a8cc75 bdc0000000000000 fast=true y1=3ff4aa73f6aacc74 second=true
+towardzero 3ff4aa73f6a8cc75 bdc0000000000000 fast=true y1=3ff4aa73f6aacc74 second=true
+upward 3ffffffe0ffbb65b 3a60000000000000 fast=true y1=3ffffffe0ffbb65b second=true
+downward 3ffffffe0ffbb65b 3a60000000000000 fast=true y1=3ffffffe0ffbb65a second=true
+towardzero 3ffffffe0ffbb65b 3a60000000000000 fast=true y1=3ffffffe0ffbb65a second=true
+upward bfffffff89de0a2f 3cd0000000000000 fast=false
+downward bfffffff89de0a2f 3cd0000000000000 fast=false
+towardzero bfffffff89de0a2f 3cd0000000000000 fast=false
+upward bff00001895b70a8 bcd0000000000000 fast=true y1=bff00001895b70a4 second=true
+downward bff00001895b70a8 bcd0000000000000 fast=true y1=bff00001895b70a4 second=true
+towardzero bff00001895b70a8 bcd0000000000000 fast=true y1=bff00001895b70a4 second=true
+upward 3ff789ebac09e18e 3d60000000000000 fast=true y1=3ff789ebac09d98e second=true
+downward 3ff789ebac09e18e 3d60000000000000 fast=true y1=3ff789ebac09d98e second=true
+towardzero 3ff789ebac09e18e 3d60000000000000 fast=true y1=3ff789ebac09d98e second=true
+upward 3ff0000040bb9ae8 bcae000000000000 fast=false
+downward 3ff0000040bb9ae8 bcae000000000000 fast=false
+towardzero 3ff0000040bb9ae8 bcae000000000000 fast=false
+upward 3ff00001205a4dbd 3e70000000000000 fast=false
+downward 3ff00001205a4dbd 3e70000000000000 fast=false
+towardzero 3ff00001205a4dbd 3e70000000000000 fast=false
+upward 3ffdf75805de1140 bcb0000000000000 fast=true y1=3ffdf75805de1142 second=true
+downward 3ffdf75805de1140 bcb0000000000000 fast=true y1=3ffdf75805de1140 second=true
+towardzero 3ffdf75805de1140 bcb0000000000000 fast=true y1=3ffdf75805de1140 second=true
+upward bff4327d35488f6a bd90000000000000 fast=true y1=bff4327d35484f6a second=true
+downward bff4327d35488f6a bd90000000000000 fast=true y1=bff4327d35484f6a second=true
+towardzero bff4327d35488f6a bd90000000000000 fast=true y1=bff4327d35484f6a second=true
+upward bff9440d3ea40b3f bcc8000000000000 fast=true y1=bff9440d3ea40b3c second=true
+downward bff9440d3ea40b3f bcc8000000000000 fast=true y1=bff9440d3ea40b3c second=true
+towardzero bff9440d3ea40b3f bcc8000000000000 fast=true y1=bff9440d3ea40b3c second=true
+upward 3ff0675291af6f41 3cd0000400000000 fast=true y1=3ff0675291af6f3d second=false
+downward 3ff0675291af6f41 3cd0000400000000 fast=true y1=3ff0675291af6f3c second=false
+towardzero 3ff0675291af6f41 3cd0000400000000 fast=true y1=3ff0675291af6f3c second=false
+upward 3ff00000c959b0b8 bcaffffffffffffc fast=false
+downward 3ff00000c959b0b8 bcaffffffffffffc fast=false
+towardzero 3ff00000c959b0b8 bcaffffffffffffc fast=false
+upward bff000015e8b47f3 3cd0000000000000 fast=true y1=bff000015e8b47f6 second=true
+downward bff000015e8b47f3 3cd0000000000000 fast=true y1=bff000015e8b47f8 second=true
+towardzero bff000015e8b47f3 3cd0000000000000 fast=true y1=bff000015e8b47f6 second=true
+upward bff0000114a9ce30 3c20000000000000 fast=true y1=bff0000114a9ce30 second=false
+downward bff0000114a9ce30 3c20000000000000 fast=true y1=bff0000114a9ce31 second=false
+towardzero bff0000114a9ce30 3c20000000000000 fast=true y1=bff0000114a9ce30 second=false
+upward bfffffffc5e1f4aa 3cd0000000000000 fast=false
+downward bfffffffc5e1f4aa 3cd0000000000000 fast=false
+towardzero bfffffffc5e1f4aa 3cd0000000000000 fast=false
+upward bff2e38be9594f9e bb10000000000000 fast=true y1=bff2e38be9594f9d second=true
+downward bff2e38be9594f9e bb10000000000000 fast=true y1=bff2e38be9594f9e second=true
+towardzero bff2e38be9594f9e bb10000000000000 fast=true y1=bff2e38be9594f9d second=true
+upward 3ff9e29b0b5c67c5 bcbfffc000000000 fast=true y1=3ff9e29b0b5c67c7 second=false
+downward 3ff9e29b0b5c67c5 bcbfffc000000000 fast=true y1=3ff9e29b0b5c67c6 second=false
+towardzero 3ff9e29b0b5c67c5 bcbfffc000000000 fast=true y1=3ff9e29b0b5c67c6 second=false
+upward bffffffe73b50d85 bcc8000000000000 fast=true y1=bffffffe73b50d82 second=true
+downward bffffffe73b50d85 bcc8000000000000 fast=true y1=bffffffe73b50d82 second=true
+towardzero bffffffe73b50d85 bcc8000000000000 fast=true y1=bffffffe73b50d82 second=true
+upward 3ff51dd8e7c4e342 bcd0000000000000 fast=true y1=3ff51dd8e7c4e346 second=true
+downward 3ff51dd8e7c4e342 bcd0000000000000 fast=true y1=3ff51dd8e7c4e346 second=true
+towardzero 3ff51dd8e7c4e342 bcd0000000000000 fast=true y1=3ff51dd8e7c4e346 second=true
+upward 3ff000006b212c79 0000000000000000 fast=false
+downward 3ff000006b212c79 0000000000000000 fast=false
+towardzero 3ff000006b212c79 0000000000000000 fast=false
+upward 3ff000005fcaec37 bc30000000000000 fast=false
+downward 3ff000005fcaec37 bc30000000000000 fast=false
+towardzero 3ff000005fcaec37 bc30000000000000 fast=false
+upward bffffffff70d1c59 bcc0000000000000 fast=false
+downward bffffffff70d1c59 bcc0000000000000 fast=false
+towardzero bffffffff70d1c59 bcc0000000000000 fast=false
+upward bff9ad343fd0b172 bba0000000000000 fast=true y1=bff9ad343fd0b171 second=false
+downward bff9ad343fd0b172 bba0000000000000 fast=true y1=bff9ad343fd0b172 second=false
+towardzero bff9ad343fd0b172 bba0000000000000 fast=true y1=bff9ad343fd0b171 second=false
+upward bff56f1108d4c723 3cd0000000000000 fast=true y1=bff56f1108d4c726 second=true
+downward bff56f1108d4c723 3cd0000000000000 fast=true y1=bff56f1108d4c728 second=true
+towardzero bff56f1108d4c723 3cd0000000000000 fast=true y1=bff56f1108d4c726 second=true
+upward bffffffe1ee0b630 bcc8000000000000 fast=true y1=bffffffe1ee0b62c second=true
+downward bffffffe1ee0b630 bcc8000000000000 fast=true y1=bffffffe1ee0b62e second=true
+towardzero bffffffe1ee0b630 bcc8000000000000 fast=true y1=bffffffe1ee0b62c second=true
+upward 3ffedeac3b50772d bba0000000000000 fast=true y1=3ffedeac3b50772e second=false
+downward 3ffedeac3b50772d bba0000000000000 fast=true y1=3ffedeac3b50772d second=false
+towardzero 3ffedeac3b50772d bba0000000000000 fast=true y1=3ffedeac3b50772d second=false
+upward bfffffff11827194 bcb0000000000000 fast=false
+downward bfffffff11827194 bcb0000000000000 fast=false
+towardzero bfffffff11827194 bcb0000000000000 fast=false
+upward bff000019a0cd020 3c50000000000000 fast=true y1=bff000019a0cd020 second=false
+downward bff000019a0cd020 3c50000000000000 fast=true y1=bff000019a0cd021 second=false
+towardzero bff000019a0cd020 3c50000000000000 fast=true y1=bff000019a0cd020 second=false
+upward 3ffffffffaac424d 3cb0000000000000 fast=false
+downward 3ffffffffaac424d 3cb0000000000000 fast=false
+towardzero 3ffffffffaac424d 3cb0000000000000 fast=false
+upward bff2d27b77874c01 bc50000000000000 fast=true y1=bff2d27b77874c00 second=false
+downward bff2d27b77874c01 bc50000000000000 fast=true y1=bff2d27b77874c01 second=false
+towardzero bff2d27b77874c01 bc50000000000000 fast=true y1=bff2d27b77874c00 second=false
+upward 3ffffffee5f287d5 bd50000000000000 fast=true y1=3ffffffee5f28bd6 second=true
+downward 3ffffffee5f287d5 bd50000000000000 fast=true y1=3ffffffee5f28bd4 second=true
+towardzero 3ffffffee5f287d5 bd50000000000000 fast=true y1=3ffffffee5f28bd4 second=true
+upward bffdc668eb94d6f9 3cd0000000000000 fast=true y1=bffdc668eb94d6fc second=true
+downward bffdc668eb94d6f9 3cd0000000000000 fast=true y1=bffdc668eb94d6fe second=true
+towardzero bffdc668eb94d6f9 3cd0000000000000 fast=true y1=bffdc668eb94d6fc second=true
+upward 3ffe9a488afbdf9c 3cb0000000000000 fast=true y1=3ffe9a488afbdf9c second=true
+downward 3ffe9a488afbdf9c 3cb0000000000000 fast=true y1=3ffe9a488afbdf9a second=true
+towardzero 3ffe9a488afbdf9c 3cb0000000000000 fast=true y1=3ffe9a488afbdf9a second=true
+upward 3ffe45cec8b6aa7a 3cc0000020000000 fast=true y1=3ffe45cec8b6aa78 second=false
+downward 3ffe45cec8b6aa7a 3cc0000020000000 fast=true y1=3ffe45cec8b6aa77 second=false
+towardzero 3ffe45cec8b6aa7a 3cc0000020000000 fast=true y1=3ffe45cec8b6aa77 second=false
+upward bfffaa880c2bc5f5 bcc0000000000100 fast=true y1=bfffaa880c2bc5f2 second=true
+downward bfffaa880c2bc5f5 bcc0000000000100 fast=true y1=bfffaa880c2bc5f3 second=true
+towardzero bfffaa880c2bc5f5 bcc0000000000100 fast=true y1=bfffaa880c2bc5f2 second=true
+upward bfffffff47be63dc 3c80000000000000 fast=false
+downward bfffffff47be63dc 3c80000000000000 fast=false
+towardzero bfffffff47be63dc 3c80000000000000 fast=false
+upward bff00001def0448e bb30000000000000 fast=true y1=bff00001def0448d second=true
+downward bff00001def0448e bb30000000000000 fast=true y1=bff00001def0448e second=true
+towardzero bff00001def0448e bb30000000000000 fast=true y1=bff00001def0448d second=true
+upward bff657cebda08006 bcc8000000000000 fast=true y1=bff657cebda08002 second=true
+downward bff657cebda08006 bcc8000000000000 fast=true y1=bff657cebda08004 second=true
+towardzero bff657cebda08006 bcc8000000000000 fast=true y1=bff657cebda08002 second=true
+upward 3fffada289334285 bcd0000000000040 fast=true y1=3fffada28933428a second=true
+downward 3fffada289334285 bcd0000000000040 fast=true y1=3fffada289334289 second=true
+towardzero 3fffada289334285 bcd0000000000040 fast=true y1=3fffada289334289 second=true
+upward bff0de7cf6ae9304 bcd0000000000000 fast=true y1=bff0de7cf6ae9300 second=true
+downward bff0de7cf6ae9304 bcd0000000000000 fast=true y1=bff0de7cf6ae9300 second=true
+towardzero bff0de7cf6ae9304 bcd0000000000000 fast=true y1=bff0de7cf6ae9300 second=true
+upward bfffffff6de50824 bcd0000000000000 fast=false
+downward bfffffff6de50824 bcd0000000000000 fast=false
+towardzero bfffffff6de50824 bcd0000000000000 fast=false
+upward 3ff7416a67f97ff1 3e50000000000000 fast=true y1=3ff7416a63f97ff2 second=true
+downward 3ff7416a67f97ff1 3e50000000000000 fast=true y1=3ff7416a63f97ff0 second=true
+towardzero 3ff7416a67f97ff1 3e50000000000000 fast=true y1=3ff7416a63f97ff0 second=true
+upward bffae547a2af7a75 3cb0000000000000 fast=true y1=bffae547a2af7a76 second=true
+downward bffae547a2af7a75 3cb0000000000000 fast=true y1=bffae547a2af7a76 second=true
+towardzero bffae547a2af7a75 3cb0000000000000 fast=true y1=bffae547a2af7a76 second=true
+upward bff000001b742bb7 3cafc00000000000 fast=false
+downward bff000001b742bb7 3cafc00000000000 fast=false
+towardzero bff000001b742bb7 3cafc00000000000 fast=false
+upward bff5d9f498b0c5cd 3cc8000004000000 fast=true y1=bff5d9f498b0c5d0 second=true
+downward bff5d9f498b0c5cd 3cc8000004000000 fast=true y1=bff5d9f498b0c5d1 second=true
+towardzero bff5d9f498b0c5cd 3cc8000004000000 fast=true y1=bff5d9f498b0c5d0 second=true
+upward bffc074a399d6d25 bd60000000000000 fast=true y1=bffc074a399d6524 second=true
+downward bffc074a399d6d25 bd60000000000000 fast=true y1=bffc074a399d6526 second=true
+towardzero bffc074a399d6d25 bd60000000000000 fast=true y1=bffc074a399d6524 second=true
+upward bff600e4de3e3057 bccffffff0000000 fast=true y1=bff600e4de3e3053 second=false
+downward bff600e4de3e3057 bccffffff0000000 fast=true y1=bff600e4de3e3054 second=false
+towardzero bff600e4de3e3057 bccffffff0000000 fast=true y1=bff600e4de3e3053 second=false
+upward bfffffff09b496cf 3caffffffff80000 fast=false
+downward bfffffff09b496cf 3caffffffff80000 fast=false
+towardzero bfffffff09b496cf 3caffffffff80000 fast=false
+upward 3fffa8a57d3f6265 3cd0000000000000 fast=true y1=3fffa8a57d3f6262 second=true
+downward 3fffa8a57d3f6265 3cd0000000000000 fast=true y1=3fffa8a57d3f6260 second=true
+towardzero 3fffa8a57d3f6265 3cd0000000000000 fast=true y1=3fffa8a57d3f6260 second=true
+upward 3ff000010f5f6269 3cc0000000000000 fast=true y1=3ff000010f5f6268 second=true
+downward 3ff000010f5f6269 3cc0000000000000 fast=true y1=3ff000010f5f6266 second=true
+towardzero 3ff000010f5f6269 3cc0000000000000 fast=true y1=3ff000010f5f6266 second=true
+upward bff00000cb98222e 3cb0000000000000 fast=false
+downward bff00000cb98222e 3cb0000000000000 fast=false
+towardzero bff00000cb98222e 3cb0000000000000 fast=false
+upward 3ff000015f8af5e2 be30000000000000 fast=true y1=3ff00001608af5e2 second=true
+downward 3ff000015f8af5e2 be30000000000000 fast=true y1=3ff00001608af5e2 second=true
+towardzero 3ff000015f8af5e2 be30000000000000 fast=true y1=3ff00001608af5e2 second=true
+upward bfffffffb20b6f71 3cb0000000000002 fast=false
+downward bfffffffb20b6f71 3cb0000000000002 fast=false
+towardzero bfffffffb20b6f71 3cb0000000000002 fast=false
+upward bff000000478efce 3cd0000000000000 fast=false
+downward bff000000478efce 3cd0000000000000 fast=false
+towardzero bff000000478efce 3cd0000000000000 fast=false
+upward 3ff267e69f80ec99 3cb0000000000000 fast=true y1=3ff267e69f80ec98 second=true
+downward 3ff267e69f80ec99 3cb0000000000000 fast=true y1=3ff267e69f80ec98 second=true
+towardzero 3ff267e69f80ec99 3cb0000000000000 fast=true y1=3ff267e69f80ec98 second=true
+upward bff4483fcf52a863 bcaffffffffffffe fast=true y1=bff4483fcf52a862 second=true
+downward bff4483fcf52a863 bcaffffffffffffe fast=true y1=bff4483fcf52a863 second=true
+towardzero bff4483fcf52a863 bcaffffffffffffe fast=true y1=bff4483fcf52a862 second=true
+upward bff32fcb893ee7df 3cb0000000000000 fast=true y1=bff32fcb893ee7e0 second=true
+downward bff32fcb893ee7df 3cb0000000000000 fast=true y1=bff32fcb893ee7e0 second=true
+towardzero bff32fcb893ee7df 3cb0000000000000 fast=true y1=bff32fcb893ee7e0 second=true
+upward bfffffffcb5d4d6a 3cc0000000000000 fast=false
+downward bfffffffcb5d4d6a 3cc0000000000000 fast=false
+towardzero bfffffffcb5d4d6a 3cc0000000000000 fast=false
+upward bff00000404f482d 3d80000000000000 fast=false
+downward bff00000404f482d 3d80000000000000 fast=false
+towardzero bff00000404f482d 3d80000000000000 fast=false
+upward 3ffffffefe57b4d8 3caff80000000000 fast=true y1=3ffffffefe57b4d8 second=false
+downward 3ffffffefe57b4d8 3caff80000000000 fast=true y1=3ffffffefe57b4d7 second=false
+towardzero 3ffffffefe57b4d8 3caff80000000000 fast=true y1=3ffffffefe57b4d7 second=false
+upward bff00000af516ed7 3cc0000000000000 fast=false
+downward bff00000af516ed7 3cc0000000000000 fast=false
+towardzero bff00000af516ed7 3cc0000000000000 fast=false
+upward 3ff000000507e833 3c20000000000000 fast=false
+downward 3ff000000507e833 3c20000000000000 fast=false
+towardzero 3ff000000507e833 3c20000000000000 fast=false
+upward 3ff00000d3a83dd4 3cc7fffffffffffe fast=false
+downward 3ff00000d3a83dd4 3cc7fffffffffffe fast=false
+towardzero 3ff00000d3a83dd4 3cc7fffffffffffe fast=false
+upward 3ff13639098f7148 3ccffffffffffffc fast=true y1=3ff13639098f7145 second=true
+downward 3ff13639098f7148 3ccffffffffffffc fast=true y1=3ff13639098f7144 second=true
+towardzero 3ff13639098f7148 3ccffffffffffffc fast=true y1=3ff13639098f7144 second=true
+upward 3fffffff4f72df80 3d40000000000000 fast=false
+downward 3fffffff4f72df80 3d40000000000000 fast=false
+towardzero 3fffffff4f72df80 3d40000000000000 fast=false
+upward 3ff1e318e20eaa37 bcc0000000000000 fast=true y1=3ff1e318e20eaa3a second=true
+downward 3ff1e318e20eaa37 bcc0000000000000 fast=true y1=3ff1e318e20eaa38 second=true
+towardzero 3ff1e318e20eaa37 bcc0000000000000 fast=true y1=3ff1e318e20eaa38 second=true
+upward bffffffe8fe03bd3 3cc0000000000000 fast=true y1=bffffffe8fe03bd4 second=true
+downward bffffffe8fe03bd3 3cc0000000000000 fast=true y1=bffffffe8fe03bd6 second=true
+towardzero bffffffe8fe03bd3 3cc0000000000000 fast=true y1=bffffffe8fe03bd4 second=true
+upward 3ffffffe3acf42e2 3b00000000000000 fast=true y1=3ffffffe3acf42e2 second=true
+downward 3ffffffe3acf42e2 3b00000000000000 fast=true y1=3ffffffe3acf42e1 second=true
+towardzero 3ffffffe3acf42e2 3b00000000000000 fast=true y1=3ffffffe3acf42e1 second=true
+upward 3ff0000115860f97 bcb0000001000000 fast=true y1=3ff0000115860f99 second=true
+downward 3ff0000115860f97 bcb0000001000000 fast=true y1=3ff0000115860f98 second=true
+towardzero 3ff0000115860f97 bcb0000001000000 fast=true y1=3ff0000115860f98 second=true
+upward bfffffff339e9b39 bcc7f80000000000 fast=false
+downward bfffffff339e9b39 bcc7f80000000000 fast=false
+towardzero bfffffff339e9b39 bcc7f80000000000 fast=false
+upward 3ff00001382d23af bcc0000000000800 fast=true y1=3ff00001382d23b2 second=true
+downward 3ff00001382d23af bcc0000000000800 fast=true y1=3ff00001382d23b1 second=true
+towardzero 3ff00001382d23af bcc0000000000800 fast=true y1=3ff00001382d23b1 second=true
+upward bffffffe0ccb34de bbb0000000000000 fast=true y1=bffffffe0ccb34dd second=false
+downward bffffffe0ccb34de bbb0000000000000 fast=true y1=bffffffe0ccb34de second=false
+towardzero bffffffe0ccb34de bbb0000000000000 fast=true y1=bffffffe0ccb34dd second=false
+upward 3ff4fe9c022a67fd bcc7fff000000000 fast=true y1=3ff4fe9c022a6800 second=false
+downward 3ff4fe9c022a67fd bcc7fff000000000 fast=true y1=3ff4fe9c022a67ff second=false
+towardzero 3ff4fe9c022a67fd bcc7fff000000000 fast=true y1=3ff4fe9c022a67ff second=false
+upward 3ff06a4205052b23 bb60000000000000 fast=true y1=3ff06a4205052b24 second=false
+downward 3ff06a4205052b23 bb60000000000000 fast=true y1=3ff06a4205052b23 second=false
+towardzero 3ff06a4205052b23 bb60000000000000 fast=true y1=3ff06a4205052b23 second=false
+upward 3ff2c95353de76f6 bcc8000000000000 fast=true y1=3ff2c95353de76fa second=true
+downward 3ff2c95353de76f6 bcc8000000000000 fast=true y1=3ff2c95353de76f8 second=true
+towardzero 3ff2c95353de76f6 bcc8000000000000 fast=true y1=3ff2c95353de76f8 second=true
+upward bff00000445d03a6 bcc8000000000000 fast=false
+downward bff00000445d03a6 bcc8000000000000 fast=false
+towardzero bff00000445d03a6 bcc8000000000000 fast=false
+upward 3ff5ca1b33f54aac 3ce0000000000000 fast=true y1=3ff5ca1b33f54aa4 second=true
+downward 3ff5ca1b33f54aac 3ce0000000000000 fast=true y1=3ff5ca1b33f54aa4 second=true
+towardzero 3ff5ca1b33f54aac 3ce0000000000000 fast=true y1=3ff5ca1b33f54aa4 second=true
+upward bff000013edb595f bbe0000000000000 fast=true y1=bff000013edb595e second=false
+downward bff000013edb595f bbe0000000000000 fast=true y1=bff000013edb595f second=false
+towardzero bff000013edb595f bbe0000000000000 fast=true y1=bff000013edb595e second=false
+upward 3fffffff30cefbb0 bc70000000000000 fast=false
+downward 3fffffff30cefbb0 bc70000000000000 fast=false
+towardzero 3fffffff30cefbb0 bc70000000000000 fast=false
+upward 3fffffffac051dca be40000000000000 fast=false
+downward 3fffffffac051dca be40000000000000 fast=false
+towardzero 3fffffffac051dca be40000000000000 fast=false
+upward bff00001c8c49646 bcc8000000000000 fast=true y1=bff00001c8c49642 second=true
+downward bff00001c8c49646 bcc8000000000000 fast=true y1=bff00001c8c49644 second=true
+towardzero bff00001c8c49646 bcc8000000000000 fast=true y1=bff00001c8c49642 second=true
+upward 3fffffff04ec4016 3cc8000800000000 fast=false
+downward 3fffffff04ec4016 3cc8000800000000 fast=false
+towardzero 3fffffff04ec4016 3cc8000800000000 fast=false
+upward 3ff000010b78b623 bcc7ffffffffffc0 fast=true y1=3ff000010b78b626 second=true
+downward 3ff000010b78b623 bcc7ffffffffffc0 fast=true y1=3ff000010b78b625 second=true
+towardzero 3ff000010b78b623 bcc7ffffffffffc0 fast=true y1=3ff000010b78b625 second=true
+upward 3ff6b5bb7474ce8e 3cc0000000000000 fast=true y1=3ff6b5bb7474ce8c second=true
+downward 3ff6b5bb7474ce8e 3cc0000000000000 fast=true y1=3ff6b5bb7474ce8c second=true
+towardzero 3ff6b5bb7474ce8e 3cc0000000000000 fast=true y1=3ff6b5bb7474ce8c second=true
+upward bff00000a3b265d2 3cc8000000000000 fast=false
+downward bff00000a3b265d2 3cc8000000000000 fast=false
+towardzero bff00000a3b265d2 3cc8000000000000 fast=false
+upward bff00001d6d0e86d 3cf0000000000000 fast=true y1=bff00001d6d0e87c second=true
+downward bff00001d6d0e86d 3cf0000000000000 fast=true y1=bff00001d6d0e87e second=true
+towardzero bff00001d6d0e86d 3cf0000000000000 fast=true y1=bff00001d6d0e87c second=true
+upward bff22a8b63c9bd4b 3cd0000000000000 fast=true y1=bff22a8b63c9bd4e second=true
+downward bff22a8b63c9bd4b 3cd0000000000000 fast=true y1=bff22a8b63c9bd50 second=true
+towardzero bff22a8b63c9bd4b 3cd0000000000000 fast=true y1=bff22a8b63c9bd4e second=true
+upward bff00000c107d4c6 3cc8000000000000 fast=false
+downward bff00000c107d4c6 3cc8000000000000 fast=false
+towardzero bff00000c107d4c6 3cc8000000000000 fast=false
