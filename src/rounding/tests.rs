@@ -319,6 +319,64 @@ fn a_sum_that_overflows_is_the_overflow_result() {
     assert!(round_sum::<Upward>(f64::NAN, 1.0).is_nan());
 }
 
+/// Operands of opposite signs, one near the largest double and the other
+/// large: TwoSum's intermediate `s - a` overflows on them, so its error is
+/// not a number. The first three pairs are the SMT solver's counterexamples to
+/// the TwoSum version (one per directed mode), with the sum in that mode as the
+/// C computes it under `fesetround`; the random pairs are checked against the
+/// exact sum.
+#[test]
+fn sums_near_the_largest_double_round_as_the_exact_sum_does() {
+    for (mode, a, b, want) in [
+        (
+            RoundingMode::Upward,
+            0x7fa0_b666_348b_2898,
+            0xffef_ffff_ffff_ffff,
+            0xffee_f499_9cb7_4d75,
+        ),
+        (
+            RoundingMode::Downward,
+            0xfed4_9295_4f1b_0000,
+            0x7fef_ffff_ffff_ffff,
+            0x7fef_fff5_b6b5_5871,
+        ),
+        (
+            RoundingMode::TowardZero,
+            0xfdff_ffff_c000_0000,
+            0x7fef_ffff_ffff_ffff,
+            0x7fef_ffff_ffbf_ffff,
+        ),
+    ] {
+        let (a, b) = (f64::from_bits(a), f64::from_bits(b));
+        let got = match mode {
+            RoundingMode::Upward => round_sum::<Upward>(a, b),
+            RoundingMode::Downward => round_sum::<Downward>(a, b),
+            _ => round_sum::<TowardZero>(a, b),
+        };
+        assert_eq!(
+            got.to_bits(),
+            want,
+            "{mode:?}: {} + {}",
+            bits_of(a),
+            bits_of(b)
+        );
+        in_every_mode!(check_sum, a, b);
+        in_every_mode!(check_sum, b, a);
+    }
+    let mut rng = Rng(0x4d41_5853_554d);
+    for _ in 0..200_000 {
+        let a = random_double(&mut rng, 1021, 2);
+        let b = random_double(&mut rng, 1018, 5);
+        let b = if a.is_sign_negative() == b.is_sign_negative() {
+            -b
+        } else {
+            b
+        };
+        in_every_mode!(check_sum, a, b);
+        in_every_mode!(check_sum, b, a);
+    }
+}
+
 #[test]
 fn overflow_and_underflow_by_mode_and_sign() {
     let (inf, max, tiny) = (f64::INFINITY, f64::MAX, LEAST_SUBNORMAL);
@@ -381,121 +439,4 @@ fn next_up_and_down_cross_every_boundary() {
     );
 }
 
-fn check_fma<R: Rounding>(a: f64, b: f64, c: f64) {
-    let ((ma, qa), (mb, qb), (mc, qc)) = (split(a), split(b), split(c));
-    let (mp, qp) = (ma * mb, qa + qb);
-    let q = qp.min(qc);
-    if !fits(&[(mp, qp), (mc, qc)], q) {
-        return;
-    }
-    let m = (mp << (qp - q)) + (mc << (qc - q));
-    if m == 0 {
-        return;
-    }
-    let want = reference(m, q, R::MODE);
-    let got = round_fma::<R>(a, b, c);
-    assert!(
-        got.to_bits() == want.to_bits(),
-        "{:?} fma {} * {} + {} wrongly rounded: got {}, want {}",
-        R::MODE,
-        bits_of(a),
-        bits_of(b),
-        bits_of(c),
-        bits_of(got),
-        bits_of(want)
-    );
-}
-
-#[test]
-fn fused_multiply_adds_round_as_the_exact_value_does() {
-    let mut rng = Rng(0x464d_4121);
-    for _ in 0..300_000 {
-        let a = random_double(&mut rng, 0, 100);
-        let b = random_double(&mut rng, 0, 100);
-        // The addend near the product, above and below, and near it in value
-        // (cancellation), so that the sum is often inexact in the low bits.
-        let product = a * b;
-        let near =
-            f64::from_bits((product.to_bits() & !((1 << 52) - 1)) | (rng.next() & ((1 << 52) - 1)));
-        for c in [
-            near,
-            -near,
-            product * f64::from_bits(0x3ff0_0000_0000_0001),
-            -product * f64::from_bits(0x3ff0_0000_0000_0001),
-            -f64::from_bits(product.to_bits() + (rng.next() & 0xffff)),
-            random_double(&mut rng, 0, 100),
-        ] {
-            in_every_mode!(check_fma, a, b, c);
-        }
-    }
-}
-
-#[test]
-fn a_fused_multiply_add_with_a_zero_operand() {
-    for mode_result in [
-        round_fma::<Upward>(0.0, 3.0, -0.0).to_bits(),
-        round_fma::<Nearest>(0.0, 3.0, -0.0).to_bits(),
-        round_fma::<TowardZero>(0.0, 3.0, -0.0).to_bits(),
-    ] {
-        assert_eq!(mode_result, 0.0f64.to_bits());
-    }
-    assert_eq!(
-        round_fma::<Downward>(0.0, 3.0, -0.0).to_bits(),
-        (-0.0f64).to_bits()
-    );
-    assert_eq!(round_fma::<Upward>(2.0, 3.0, 0.0), 6.0);
-    assert_eq!(round_fma::<Upward>(0.0, 3.0, 5.0), 5.0);
-    // An exact cancellation.
-    assert_eq!(
-        round_fma::<Upward>(2.0, 3.0, -6.0).to_bits(),
-        0.0f64.to_bits()
-    );
-    assert_eq!(
-        round_fma::<Downward>(2.0, 3.0, -6.0).to_bits(),
-        (-0.0f64).to_bits()
-    );
-}
-
-/// Rounding to odd: the exact sum if there is one, else the neighbor of it, of
-/// the two around it, that has an odd last bit.
-#[test]
-fn a_sum_rounded_to_odd_is_the_odd_neighbor() {
-    let mut rng = Rng(0x4f44_4421);
-    for step in 0..400_000 {
-        let a = random_double(&mut rng, 0, 40);
-        // Mostly far apart, so that the sum is inexact; sometimes close.
-        let b = random_double(&mut rng, if step % 4 == 0 { 0 } else { -60 }, 40);
-        let ((ma, qa), (mb, qb)) = (split(a), split(b));
-        let q = qa.min(qb);
-        if !fits(&[(ma, qa), (mb, qb)], q) {
-            continue;
-        }
-        let m = (ma << (qa - q)) + (mb << (qb - q));
-        if m == 0 {
-            continue;
-        }
-        let (down, up) = (
-            reference(m, q, RoundingMode::Downward),
-            reference(m, q, RoundingMode::Upward),
-        );
-        let got = sum_to_odd(a, b);
-        if down == up {
-            assert_eq!(got, down, "{} + {} is exact", bits_of(a), bits_of(b));
-        } else {
-            assert!(
-                got == down || got == up,
-                "{} + {} wrongly rounded to odd: {}",
-                bits_of(a),
-                bits_of(b),
-                bits_of(got)
-            );
-            assert!(
-                got.to_bits() & 1 == 1,
-                "{} + {} wrongly rounded to odd: {} is even",
-                bits_of(a),
-                bits_of(b),
-                bits_of(got)
-            );
-        }
-    }
-}
+mod fma;

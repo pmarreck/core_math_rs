@@ -45,8 +45,13 @@ controls_general() {
     # downward, an emulated fused multiply-add without the low part of the product, and a sum rounded to
     # odd that is even.
     unit_control rounding-helper-wrong-way rounding::tests::sums_round_as_the_exact_sum_does src/rounding.rs 'RoundingMode::Downward => e < 0.0,' 'RoundingMode::Downward => e > 0.0,'
-    unit_control rounding-fma-without-low-part-unit rounding::tests::fused_multiply_adds_round_as_the_exact_value_does src/rounding.rs 'let v = sum_to_odd(tl, ul);' 'let v = tl;'
-    unit_control rounding-odd-sum-even rounding::tests::a_sum_rounded_to_odd_is_the_odd_neighbor src/rounding.rs 'if e == 0.0 || s.to_bits() & 1 == 1 {' 'if e == 0.0 || s.to_bits() & 1 == 0 {'
+    unit_control rounding-fma-without-low-part-unit rounding::tests::fma::fused_multiply_adds_round_as_the_exact_value_does src/rounding.rs 'let v = sum_to_odd(tl, ul);' 'let v = tl;'
+    unit_control rounding-odd-sum-even rounding::tests::fma::a_sum_rounded_to_odd_is_the_odd_neighbor src/rounding.rs 'if e == 0.0 || s.to_bits() & 1 == 1 {' 'if e == 0.0 || s.to_bits() & 1 == 0 {'
+    # round_sum's error from TwoSum again (in place of Fast2Sum on the operands ordered by magnitude):
+    # wrong near the largest double, where TwoSum's s - a overflows. And Fast2Sum without the ordering:
+    # wrong where the second operand is the larger.
+    unit_control round-sum-two-sum rounding::tests::sums_near_the_largest_double_round_as_the_exact_sum_does src/rounding.rs 'let e = small - (s - big);' 'let e = { let z = s - a; (a - (s - z)) + (b - z) };'
+    unit_control round-sum-unordered rounding::tests::sums_round_as_the_exact_sum_does src/rounding.rs 'let (big, small) = if a.abs() >= b.abs() { (a, b) } else { (b, a) };' 'let (big, small) = (a, b);'
     # The inline round_ties_even of builds without SSE4.1 (FMA implies SSE4.1, so
     # this control builds for baseline x86-64): without its sign, -0.3 rounds to +0.
     unit_control round-ties-even-sign tests::round_ties_even_is_the_standard_librarys src/lib.rs '- b(0x4330000000000000)).copysign(y)' '- b(0x4330000000000000))' baseline

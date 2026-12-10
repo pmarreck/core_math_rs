@@ -39,15 +39,17 @@ printf 'proof anchors: %s anchors of %s lemmas are in the source\n' "$anchors" "
 # Control: one anchored text of rsqrt's fast path changed in a copy.
 copy=$(mktemp -d)
 trap 'rm -rf -- "${copy:?}"' EXIT
-mkdir -p "$copy/src/rsqrt" "$copy/src/cbrt" "$copy/src/rounding" "$copy/tests"
+mkdir -p "$copy/tests"
+cp -r "$crate/src" "$copy/src"
 cp -r "$crate/tests/proofs" "$copy/tests/proofs"
-cp "$crate/src/rsqrt/mod.rs" "$copy/src/rsqrt/mod.rs"
-cp "$crate/src/cbrt/mod.rs" "$copy/src/cbrt/mod.rs"
-cp "$crate/src/rounding/ordered.rs" "$copy/src/rounding/ordered.rs"
 chmod -R u+w "$copy"
+# The copy, unchanged, has every anchor: the control fails only by its change.
+check_anchors "$copy" >/dev/null || die 'control anchor-changed: the unchanged copy already misses an anchor'
 grep -qF '&& de > 50' "$copy/src/rsqrt/mod.rs" || die 'control anchor-changed: the text to change is not in src/rsqrt/mod.rs'
 sed -i 's/&& de > 50/\&\& de > 49/' "$copy/src/rsqrt/mod.rs"
 if changed=$(check_anchors "$copy"); then
     die 'control anchor-changed: a changed anchored line of src/rsqrt/mod.rs went unnoticed'
 fi
+[[ $changed == "anchor of rsqrt_biased_"*" not in src/rsqrt/mod.rs: && de > 50"* ]] ||
+    die "control anchor-changed failed, but not by the changed line: $changed"
 printf 'control anchor-changed fails as it should: %s\n' "${changed%%$'\n'*}"

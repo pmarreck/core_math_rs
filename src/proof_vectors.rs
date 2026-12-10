@@ -13,6 +13,7 @@ use crate::rounding::{Downward, Rounding, RoundingMode, TowardZero, Upward};
 
 const RSQRT: &str = include_str!("../tests/proofs/vectors/rsqrt_biased.txt");
 const CBRT: &str = include_str!("../tests/proofs/vectors/cbrt_biased.txt");
+const ROUND_SUM: &str = include_str!("../tests/proofs/vectors/round_sum.txt");
 
 /// The values rsqrt's fast path computes, as a vector line ends.
 fn rsqrt_values<R: Rounding>(rb: u64, db: u64) -> String {
@@ -35,8 +36,22 @@ fn cbrt_values<R: Rounding>(yb: u64, db: u64) -> String {
     }
 }
 
+/// What round_sum computes. A NaN is written `nan`: its bits are not part of
+/// any claim (LLVM does not fix them, and SMT-LIB has one NaN).
+fn round_sum_values<R: Rounding>(ab: u64, bb: u64) -> String {
+    let sum = crate::rounding::round_sum::<R>(f64::from_bits(ab), f64::from_bits(bb));
+    if sum.is_nan() {
+        "result=nan".to_string()
+    } else {
+        format!("result={:016x}", sum.to_bits())
+    }
+}
+
 fn values(family: &str, mode: RoundingMode, a: u64, b: u64) -> String {
     match (family, mode) {
+        ("round_sum", RoundingMode::Upward) => round_sum_values::<Upward>(a, b),
+        ("round_sum", RoundingMode::Downward) => round_sum_values::<Downward>(a, b),
+        ("round_sum", RoundingMode::TowardZero) => round_sum_values::<TowardZero>(a, b),
         ("rsqrt", RoundingMode::Upward) => rsqrt_values::<Upward>(a, b),
         ("rsqrt", RoundingMode::Downward) => rsqrt_values::<Downward>(a, b),
         ("rsqrt", RoundingMode::TowardZero) => rsqrt_values::<TowardZero>(a, b),
@@ -100,6 +115,16 @@ fn the_cbrt_vectors_are_what_the_code_computes() {
     assert!(
         fast >= 300 && slow >= 100,
         "cbrt vectors: {fast} fast, {slow} not"
+    );
+}
+
+#[test]
+fn the_round_sum_vectors_are_what_the_code_computes() {
+    let (_, lines) = check("round_sum", ROUND_SUM);
+    let nan = ROUND_SUM.matches("result=nan").count();
+    assert!(
+        lines >= 900 && nan >= 30,
+        "round_sum vectors: {lines} lines, {nan} of them NaN"
     );
 }
 
@@ -185,6 +210,57 @@ fn write_vectors() {
             println!(
                 "cbrt {mode} {yb:016x} {db:016x} {}",
                 values("cbrt", mode_of(mode), yb, db)
+            );
+        }
+    }
+    // round_sum: the special values against each other (zeros, NaN,
+    // infinities, the least and largest doubles), operands of opposite signs
+    // near the largest double, near cancellation, and any two doubles
+    let special = [
+        0.0,
+        -0.0,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::from_bits(1),
+        -f64::from_bits(1),
+        f64::MIN_POSITIVE,
+        -f64::MIN_POSITIVE,
+        f64::MAX,
+        -f64::MAX,
+        1.0,
+        -1.0,
+    ];
+    let mut pairs: Vec<(f64, f64)> = Vec::new();
+    for &a in &special {
+        for &b in &special {
+            pairs.push((a, b));
+        }
+    }
+    let mut rng = Rng(0x726f_756e_6473_756d);
+    for _ in 0..60 {
+        let a = f64::from_bits((0x7fb + rng.next() % 5) << 52 | rng.next() >> 12);
+        let b = f64::from_bits((0x7f0 + rng.next() % 16) << 52 | rng.next() >> 12);
+        pairs.push((a, -b));
+        pairs.push((-b, a));
+    }
+    for _ in 0..60 {
+        let a = f64::from_bits((rng.next() & !(1u64 << 63)) % (0x7ff << 52));
+        let b = f64::from_bits(a.to_bits() + 1 + rng.next() % 4);
+        pairs.push((a, -b));
+    }
+    for _ in 0..71 {
+        let (a, b) = (f64::from_bits(rng.next()), f64::from_bits(rng.next()));
+        if a.is_finite() && b.is_finite() {
+            pairs.push((a, b));
+        }
+    }
+    for (a, b) in pairs {
+        for mode in modes {
+            let (ab, bb) = (a.to_bits(), b.to_bits());
+            println!(
+                "round_sum {mode} {ab:016x} {bb:016x} {}",
+                values("round_sum", mode_of(mode), ab, bb)
             );
         }
     }

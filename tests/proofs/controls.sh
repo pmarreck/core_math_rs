@@ -3,6 +3,16 @@
 # control shows that the condition or value it changes is needed: without it
 # the claim is false, so the lemma's unsat is not vacuous.
 proof_controls() {
+    # round_sum: Fast2Sum without the ordering by magnitude (exact only when
+    # the first operand is the larger).
+    proof_control round-sum-unordered round_sum_upward.smt2 \
+        '(define-fun big () Float64 (ite (fp.geq (fp.abs a) (fp.abs b)) a b))' '(define-fun big () Float64 a)'
+    # round_sum: an exact zero downward with the sign of round-to-nearest.
+    proof_control round-sum-zero-sign round_sum_downward.smt2 \
+        '(ite (or (fp.isNegative a) (fp.isNegative b)) (fp.neg zero) s)' 's'
+    # round_sum: toward zero, an overflow to infinity in place of the largest double.
+    proof_control round-sum-overflow-infinite round_sum_towardzero.smt2 \
+        '(ite (fp.lt s zero) (fp.neg max) max)' '(ite (fp.lt s zero) (fp.neg inf) inf)'
     # rsqrt: r's fraction near an end of its binade, where the bias is half
     # the gap of the wrong binade.
     proof_control rsqrt-margin-dropped rsqrt_biased_upward.smt2 \

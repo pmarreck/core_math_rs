@@ -181,10 +181,15 @@ fn directed<R: Rounding>(s: f64, e: f64) -> f64 {
 /// `a + b` rounded in the mode, from round-to-nearest arithmetic: the C's
 /// `a + b` under `fesetround`.
 ///
-/// The sum `s = a + b` rounds to nearest, and TwoSum (Knuth) gives its error
-/// `e = (a + b) - s` exactly, for any finite `a` and `b` whose sum does not
-/// overflow: no operation of TwoSum rounds. `s` moves to the result of the
-/// mode by `directed`. Beyond that:
+/// The sum `s = a + b` rounds to nearest, and Fast2Sum (Dekker) on the
+/// operands ordered by magnitude gives its error `e = (a + b) - s` exactly:
+/// `s - big` and `small - (s - big)` do not round. `s` moves to the result of
+/// the mode by `directed`. (TwoSum, used before 2026-12-09, needs no ordering
+/// but is not exact everywhere: with operands of opposite signs, one near the
+/// largest double and the other large, its `s - a` overflows and its error is
+/// not a number, which left the result one place off.) The lemmas
+/// tests/proofs/round_sum_*.smt2 state this function for every pair of
+/// doubles, in each directed mode. Beyond that:
 ///
 /// - A sum that overflows to nearest (`s` infinite for finite operands) is
 ///   [`overflow`]; operands that are not finite give `s`, which is the
@@ -218,8 +223,8 @@ pub(crate) fn round_sum<R: Rounding>(a: f64, b: f64) -> f64 {
             s
         };
     }
-    let z = s - a;
-    let e = (a - (s - z)) + (b - z);
+    let (big, small) = if a.abs() >= b.abs() { (a, b) } else { (b, a) };
+    let e = small - (s - big);
     directed::<R>(s, e)
 }
 

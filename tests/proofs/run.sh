@@ -72,6 +72,8 @@ expectation() { # values -> an SMT-LIB conjunction
         case $value in
             true) conjunction+=" $term" ;;
             false) conjunction+=" (not $term)" ;;
+            # a NaN: SMT-LIB has one, and the code's NaN bits are not part of any claim
+            nan) conjunction+=" (fp.isNaN $term)" ;;
             *) conjunction+=" (= $term ((_ to_fp 11 53) #x$value))" ;;
         esac
     done
@@ -84,7 +86,9 @@ while IFS= read -r vectors; do
         lemma=$proofs/${family}_$mode.smt2
         [[ -f $lemma ]] || die "vectors $family: no lemma ${family}_$mode.smt2"
         mapfile -t names < <(grep -oE '^\(declare-const [a-z]+' "$lemma" | cut -d' ' -f2)
-        ((${#names[@]} == 2)) || die "$lemma does not declare two arguments"
+        # The first two constants a lemma declares are the arguments; any others
+        # (such as the bits of an intermediate) are fixed by its definitions.
+        ((${#names[@]} >= 2)) || die "$lemma does not declare two arguments"
         query=$work/vectors-${family}_$mode.smt2
         sed '/^; claim/,$d' "$lemma" >"$query"
         count=0
@@ -105,7 +109,7 @@ done < <(find "$proofs/vectors" -maxdepth 1 -name '*.txt' | sort)
 # can see a lemma that computes something else than the code.
 first=$(find "$proofs/vectors" -maxdepth 1 -name '*.txt' | sort | head -1)
 family=$(basename "$first" .txt)
-read -r control_mode control_a control_b control_values < <(grep -v '^#' "$first" | grep -m1 'fast=true')
+read -r control_mode control_a control_b control_values < <(grep -v '^#' "$first" | grep -m1 -E '=[0-9a-f]{16}( |$)')
 altered="" control_pairs=""
 for pair in $control_values; do
     term=${pair%%=*} value=${pair#*=}

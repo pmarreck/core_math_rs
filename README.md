@@ -559,21 +559,19 @@ and the oracle's reading of the flags, and requires each to fail.
 
 Where the port's correctness rests on reasoning of its own, a rounding
 decision that is not the C's operation emulated exactly, that reasoning is a
-lemma in `tests/proofs`, proven for every input it covers. A lemma is an
-SMT-LIB file in the floating-point theory (`QF_BVFP`, which models binary64
-bit for bit, the four rounding modes and the reinterpretation of a double's
-bits): it states the conditions and the negation of the claim, and two
-independent solvers, Bitwuzla and cvc5, must both answer `unsat`.
-`tests/proofs/run.sh` (the flake's `checks.proofs`, part of `./test`) also
-requires:
+lemma in `tests/proofs`. A lemma is an SMT-LIB file in the floating-point
+theory (`QF_BVFP`, which models binary64 bit for bit, the four rounding modes
+and the reinterpretation of a double's bits): it restates the code, states
+the conditions, and asserts the negation of the claim, and two solvers,
+Bitwuzla and cvc5, must both answer `unsat`. `tests/proofs/run.sh` (the
+flake's `checks.proofs`, part of `./test`) also requires:
 
 - each control (`tests/proofs/controls.sh`: a lemma with one condition dropped
   or one value changed) to be refuted (`sat`) by both solvers, so that no
   lemma holds for a reason it does not mean;
 - each line of `tests/proofs/vectors/` to agree with the lemma's definitions:
   the lines are what the Rust code computes on concrete arguments, which
-  `src/proof_vectors.rs` holds to the code, so the lemma says what the code
-  computes.
+  `src/proof_vectors.rs` holds to the code.
 
 Each lemma names the source lines it restates (`; anchor FILE: TEXT`); the
 check fails when one of them changes, until the lemma is reviewed
@@ -581,11 +579,29 @@ check fails when one of them changes, until the lemma is reviewed
 are not themselves proven checks them at run time and otherwise takes the
 exact path.
 
-Proven so far: the biased sums of `cbrt` and `rsqrt` (above, under Rounding
-modes). Not yet proven, and argued only: the rounding helpers the other
-functions use in the directed modes (`round_pair`, `round_pair_scaled`,
-`round_tail`, `round_sum_ordered`, `round_sum`, `round_product`, `round_fma`
-and the scaling helpers); their proofs are under way.
+What "proven" means here, and what it rests on:
+
+- The solvers prove the lemma, and the lemma is a model of the code written
+  by hand, not the code. The anchors and the vectors tie the two together;
+  they are checks, not a proof that the model is faithful.
+- The two solvers are not independent of each other: in the packages this
+  project builds, both translate floating-point terms with the same library
+  (SymFPU), so a fault there could pass both.
+- A NaN is claimed only as a NaN where IEEE 754 gives one: SMT-LIB has a
+  single NaN, and the compiler does not fix a computed NaN's sign or payload.
+- The compiler's translation of the code into machine code is outside every
+  lemma; the comparisons with the C and MPFR test it.
+
+Proven so far, in that sense: the biased sums of `cbrt` and `rsqrt` (above,
+under Rounding modes), and `round_sum` (an exact sum rounded in the mode) for
+every pair of doubles in each directed mode. Proving `round_sum` found an
+error: with TwoSum, which it used until 2026-12-09, operands of opposite
+signs with one near the largest double made an intermediate overflow, and
+the result was one place off in every directed mode; it now uses Fast2Sum on
+the operands ordered by magnitude. Not yet proven, and argued only: the other
+rounding helpers (`round_pair`, `round_pair_scaled`, `round_tail`,
+`round_sum_ordered`, `round_product`, `round_fma` and the scaling helpers);
+their proofs are under way.
 
 ## Translation conventions
 

@@ -62,3 +62,28 @@ code such as rsqrt's refinement).
   Bitwuzla proved the lemma anyway (a sum on the grid has residual 0, which the
   C's test catches). Every control is therefore run, never assumed: the check
   fails on a control that comes back unsat.
+- 2026-12-09, round_sum: the first lemma for every pair of doubles came back
+  sat in all three directed modes within a minute (Bitwuzla). The
+  counterexamples pair an operand near the largest double with a large one of
+  the other sign: TwoSum's `s - a` overflows to infinity, its error is NaN,
+  every step test on it is false, and the result is the round-to-nearest sum,
+  one place off. A C program under `fesetround` gives the solver's value for
+  each of the three. A fallback design (TwoSum, then the ordered sum where
+  the error is not finite) was proven too, in two lemmas, but one of them took
+  65 to 71 minutes per mode in Bitwuzla alone. Fast2Sum on the operands
+  ordered by magnitude needs one lemma per mode, proven for every pair of
+  doubles by Bitwuzla (6 to 9 minutes) and cvc5 (25 to 36 minutes), and the
+  control without the ordering is sat: it replaced TwoSum. The regression test
+  checks the three counterexamples and 200,000 pairs near the largest double
+  against the exact sum as integers; no comparison of a ported function with
+  the C had met such operands.
+- round_product, under its contract (a product zero only for a zero operand,
+  and otherwise at least 2^-969 in magnitude), is proven by Bitwuzla in under
+  2 s per mode, and the control without the bound is sat (scratch, not yet in
+  tests/proofs).
+- The two solvers share a component: in the packages the proof check builds,
+  cvc5 1.4.2 and Bitwuzla 0.9.1 both take the same SymFPU derivation as a
+  build input (checked with nix-store --references). Two solvers therefore
+  guard against a fault in either's search, not in the floating-point
+  encoding they share; a Z3 pass and exhaustive checks on a tiny format would
+  (rust-fp-verification.md).
