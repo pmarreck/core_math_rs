@@ -20,6 +20,7 @@
 
 mod biased;
 mod biased_sum;
+mod exact_fma;
 mod scale;
 mod scaled;
 pub(crate) use biased::{round_pair, round_tail};
@@ -309,17 +310,30 @@ fn sum_to_odd(a: f64, b: f64) -> f64 {
 /// boundary that the final rounding to 53 bits can ask about (a sticky bit
 /// below the last place, which also covers the ties of round-to-nearest).
 ///
-/// It needs the product `a * b` not to overflow, and not below 2^-969 in
-/// magnitude unless it is zero (as [`round_product`]); the sum
-/// then does what [`round_sum`] does. An exact cancellation gives +0, or -0 downward.
+/// The emulation needs the error of the product to be a double (true for a
+/// product of at least 2^-969 in magnitude: its last bit is then at least
+/// the least subnormal) and no intermediate of TwoSum to overflow (true for
+/// a product and an addend below 2^1021). The code checks both, with a
+/// nonzero addend, and takes [`fma_edge`] otherwise. An exact cancellation
+/// gives +0, or -0 downward.
+///
+/// Until 2026-12-10 those conditions were the callers' to meet, and nothing
+/// checked them in the release builds the tests use. A nonzero product below
+/// 2^-969 went through the emulation with an error that is not exact, and a
+/// product that rounds to zero or overflows, or a zero or non-finite addend,
+/// took `round_sum(round_product(a, b), c)`, two roundings. SMT queries found
+/// inputs where each was wrong; `fused_multiply_adds_outside_the_former_contract`
+/// holds six, with the C's `fma` under `fesetround` as the expected values.
 #[inline(always)]
 pub(crate) fn round_fma<R: Rounding>(a: f64, b: f64, c: f64) -> f64 {
     if R::MODE == RoundingMode::Nearest {
         return crate::fma::fma(a, b, c);
     }
     let uh = a * b;
-    if uh == 0.0 || c == 0.0 || !uh.is_finite() || !c.is_finite() {
-        return round_sum::<R>(round_product::<R>(a, b), c);
+    // A NaN fails every comparison, so it takes the edge path too.
+    let (product, addend) = (uh.abs(), c.abs());
+    if !((EXACT_PRODUCT..NO_OVERFLOW).contains(&product) && addend > 0.0 && addend < NO_OVERFLOW) {
+        return fma_edge::<R>(a, b, c);
     }
     let ul = crate::fma::fma(a, b, -uh);
     let th = c + uh;
@@ -333,6 +347,35 @@ pub(crate) fn round_fma<R: Rounding>(a: f64, b: f64, c: f64) -> f64 {
         -0.0
     } else {
         z
+    }
+}
+
+/// 2^-969: a product at least this large in magnitude has an exact error.
+const EXACT_PRODUCT: f64 = f64::from_bits(0x0360_0000_0000_0000);
+/// 2^1021: a product and an addend below this in magnitude leave TwoSum no
+/// intermediate that overflows.
+const NO_OVERFLOW: f64 = f64::from_bits(0x7fc0_0000_0000_0000);
+
+/// [`round_fma`] for the operands its emulation does not cover, each case
+/// the IEEE 754 operation: an operand that is not finite gives a NaN or an
+/// infinity, the same in every mode, which the fused multiply-add to nearest
+/// gives; a zero factor makes the product an exact zero, so the result is
+/// the sum of that zero and `c` ([`round_sum`]); a zero `c` with a nonzero
+/// product leaves the product rounded once ([`round_product`]); the rest
+/// (finite nonzero operands with a product below 2^-969 or near overflow, or
+/// an addend near overflow) is computed exactly in integers
+/// ([`exact_fma`](exact_fma::exact_fma)).
+#[cold]
+#[inline(never)]
+fn fma_edge<R: Rounding>(a: f64, b: f64, c: f64) -> f64 {
+    if !(a.is_finite() && b.is_finite() && c.is_finite()) {
+        crate::fma::fma(a, b, c)
+    } else if a == 0.0 || b == 0.0 {
+        round_sum::<R>(a * b, c)
+    } else if c == 0.0 {
+        round_product::<R>(a, b)
+    } else {
+        exact_fma::exact_fma::<R>(a, b, c)
     }
 }
 

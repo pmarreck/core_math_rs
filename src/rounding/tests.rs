@@ -69,7 +69,7 @@ pub(crate) fn reference(m: i128, q: i32, mode: RoundingMode) -> f64 {
     if negative { -value } else { value }
 }
 
-fn bits_of(x: f64) -> String {
+pub(crate) fn bits_of(x: f64) -> String {
     format!("{x:e} ({:#018x})", x.to_bits())
 }
 

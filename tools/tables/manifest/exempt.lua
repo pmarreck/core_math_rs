@@ -16,6 +16,11 @@ return {
         .. "rotated so that a mask indexes it; it holds no value of its own.",
     },
     {
+      file = "src/rounding/exact_fma/tests.rs",
+      names = { "MODES" },
+      reason = "the rounding modes a test loops over; not a table of the C.",
+    },
+    {
       file = "src/status.rs",
       names = { "NAMES" },
       reason = "the names of the five exception flags, which Debug prints; not a table of the C.",

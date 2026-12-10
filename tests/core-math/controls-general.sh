@@ -50,11 +50,24 @@ controls_general() {
     # round_sum's error from TwoSum again (in place of Fast2Sum on the operands ordered by magnitude):
     # wrong near the largest double, where TwoSum's s - a overflows. And Fast2Sum without the ordering:
     # wrong where the second operand is the larger.
+    unit_control round-sum-two-sum rounding::tests::sums_near_the_largest_double_round_as_the_exact_sum_does src/rounding.rs 'let e = small - (s - big);' 'let e = { let z = s - a; (a - (s - z)) + (b - z) };'
+    unit_control round-sum-unordered rounding::tests::sums_round_as_the_exact_sum_does src/rounding.rs 'let (big, small) = if a.abs() >= b.abs() { (a, b) } else { (b, a) };' 'let (big, small) = (a, b);'
     # round_product's error sign read by comparison with zero: a product whose error rounds to zero (one
     # that underflows, say) loses the sign.
     unit_control round-product-sign-by-comparison rounding::tests::small_products_round_as_the_exact_product_does src/rounding.rs 'let above = || crate::fma::fma(-a, b, s).is_sign_negative();' 'let above = || crate::fma::fma(-a, b, s) < 0.0;'
-    unit_control round-sum-two-sum rounding::tests::sums_near_the_largest_double_round_as_the_exact_sum_does src/rounding.rs 'let e = small - (s - big);' 'let e = { let z = s - a; (a - (s - z)) + (b - z) };'
-    unit_control round-sum-unordered rounding::tests::sums_round_as_the_exact_sum_does src/rounding.rs 'let (big, small) = if a.abs() >= b.abs() { (a, b) } else { (b, a) };' 'let (big, small) = (a, b);'
+    # round_fma's emulation without each of its conditions (a product of at least 2^-969, a product and
+    # an addend below 2^1021), and a zero addend added to the product rounded in the mode (two roundings)
+    # in place of the product rounded once.
+    unit_control round-fma-small-product-unchecked rounding::tests::fma::fused_multiply_adds_outside_the_former_contract src/rounding.rs '(EXACT_PRODUCT..NO_OVERFLOW).contains(&product)' '(product > 0.0 && product < NO_OVERFLOW)'
+    unit_control round-fma-large-product-unchecked rounding::tests::fma::fused_multiply_adds_outside_the_former_contract src/rounding.rs '(EXACT_PRODUCT..NO_OVERFLOW).contains(&product)' 'product >= EXACT_PRODUCT'
+    unit_control round-fma-large-addend-unchecked rounding::tests::fma::fused_multiply_adds_agree_with_the_integer_fma src/rounding.rs 'addend > 0.0 && addend < NO_OVERFLOW' 'addend > 0.0 && addend.is_finite()'
+    unit_control round-fma-zero-addend-summed rounding::tests::fma::fused_multiply_adds_outside_the_former_contract src/rounding.rs '        round_product::<R>(a, b)' '        round_sum::<R>(round_product::<R>(a, b), c)'
+    # The integer fused multiply-add (round_fma's edge path) with the bits shifted out of the smaller term
+    # dropped (no rounding to odd), with an exact zero of the wrong sign downward, and with ties rounded
+    # away from zero: the check of every triple of a small format fails.
+    unit_control exact-fma-no-odd-bit rounding::exact_fma::tests::every_triple_of_a_format_of_four_bits_rounds_as_the_exact_value_does src/rounding/exact_fma.rs '(m >> d) | u128::from(m & ((1 << d) - 1) != 0)' '(m >> d)'
+    unit_control exact-fma-zero-sign rounding::exact_fma::tests::every_triple_of_a_format_of_four_bits_rounds_as_the_exact_value_does src/rounding/exact_fma.rs 'let negative = mode == RoundingMode::Downward;' 'let negative = false;'
+    unit_control exact-fma-ties-away rounding::exact_fma::tests::every_triple_of_a_format_of_four_bits_rounds_as_the_exact_value_does src/rounding/exact_fma.rs '(rest == half && m & 1 == 1)' '(rest == half)'
     # The inline round_ties_even of builds without SSE4.1 (FMA implies SSE4.1, so
     # this control builds for baseline x86-64): without its sign, -0.3 rounds to +0.
     unit_control round-ties-even-sign tests::round_ties_even_is_the_standard_librarys src/lib.rs '- b(0x4330000000000000)).copysign(y)' '- b(0x4330000000000000))' baseline

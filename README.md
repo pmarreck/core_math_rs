@@ -346,9 +346,11 @@ has a `_with` form also come in all four IEEE 754 modes: `NAME_with::<R>(x)`
 hardware (changing the hardware mode under Rust code is undefined behavior,
 and WebAssembly has none). `exp(x)` is `exp_with::<Nearest>(x)` and compiles to
 the same code as before there were modes, as does every plain function that has modes. The helpers in `src/rounding.rs`
-(`round_sum`, `round_product`, `round_fma`, `overflow`, `underflow`) are exact,
-built from round-to-nearest arithmetic and one fused multiply-add; the
-mode-dependent operations of the C go through them, and the fast path's
+(`round_sum`, `round_product`, `round_fma`, `overflow`, `underflow`) emulate
+the operations of the mode exactly, from round-to-nearest arithmetic and one
+fused multiply-add (integer arithmetic for `round_fma`'s rare operands; see
+Proofs for which are proven); the mode-dependent operations of the C go
+through them, and the fast path's
 intermediates stay in round-to-nearest. The oracle runs the C in each mode
 (`oracle evalm`, built with `-frounding-math`) and compares on the same inputs.
 
@@ -615,9 +617,20 @@ Proving them changed both:
 had to meet a condition checked by debug assertions only, was retired on
 2026-12-10: both now call `round_sum`.
 
+`round_fma` also left conditions to its callers until 2026-12-10, and nothing
+checked them in release builds: SMT queries found operands outside them that
+it rounded wrongly (a product that overflows to nearest, products that round
+to zero, subnormal products). It now checks them at run time and otherwise
+takes `fma_edge`: the IEEE operation for an operand that is zero or not
+finite, and otherwise exact integer arithmetic (`src/rounding/exact_fma.rs`),
+which its tests check exhaustively against the exact value on three small
+formats with the same code, and on sampled binary64 operands. Whether any
+caller passed it such operands is not shown; the comparisons with the C found
+no difference.
+
 Not yet proven, and argued only: the other rounding helpers (`round_pair`,
-`round_pair_scaled`, `round_tail`, `round_fma` and the scaling helpers);
-their proofs are under way.
+`round_pair_scaled`, `round_tail`, the scaling helpers, and `round_fma`,
+whose integer path is checked as above); their proofs are under way.
 
 ## Translation conventions
 
