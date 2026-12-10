@@ -67,25 +67,31 @@
       vectorFiles = builtins.readDir ./tests/proofs/vectors;
       vectorFamilies = map (pkgs.lib.removeSuffix ".txt")
         (builtins.filter (file: pkgs.lib.hasSuffix ".txt" file) (builtins.attrNames vectorFiles));
-      # A step: SCRIPT (with solve.sh, which it sources) run with OUT and ARGS.
-      proofStep = name: script: args: env:
+      # A step: SCRIPT (with solve.sh, which it sources, form.lua, which checks a
+      # lemma's form, and the scripts named in extra) run with OUT and ARGS.
+      proofStep = name: script: extra: args: env:
         let
           scripts = pkgs.lib.fileset.toSource {
             root = ./tests/proofs;
-            fileset = pkgs.lib.fileset.unions [ ./tests/proofs/solve.sh (./tests/proofs + "/${script}") ];
+            fileset = pkgs.lib.fileset.unions (map (file: ./tests/proofs + "/${file}") ([ "solve.sh" "form.lua" script ] ++ extra));
           };
         in pkgs.runCommand "core_math_rs-proof-${name}" ({
-          nativeBuildInputs = [ pkgs.bitwuzla pkgs.cvc5 pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.gnused ];
+          nativeBuildInputs = [ pkgs.bitwuzla pkgs.cvc5 pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.gnused pkgs.luajit ];
         } // env) ''
           bash ${scripts}/${script} "$out" ${pkgs.lib.escapeShellArgs args}
         '';
       lemmaSteps = pkgs.lib.genAttrs lemmaNames (name:
-        proofStep "lemma-${name}" "lemma.sh" [ name "${proofFile "${name}.smt2"}" ] { });
+        proofStep "lemma-${name}" "lemma.sh" [ ] [ name "${proofFile "${name}.smt2"}" ] { });
+      # A control with rejects runs lemma.sh on its altered lemma.
       controlSteps = map (control:
-        proofStep "control-${control.name}" "control.sh"
+        proofStep "control-${control.name}" "control.sh" (if control ? rejects then [ "lemma.sh" ] else [ ])
           [ control.name control.lemma "${proofFile control.lemma}" ]
-          { inherit (control) old new; assume = control.assume or ""; })
+          { inherit (control) old new; assume = control.assume or ""; rejects = control.rejects or ""; })
         proofControls;
+      # Every lemma has a control the solvers refute (one without rejects).
+      uncontrolledLemmas = builtins.filter (name:
+        !(builtins.any (control: control.lemma == "${name}.smt2" && !(control ? rejects)) proofControls))
+        lemmaNames;
       # A family's lemmas: FAMILY.smt2 for lines of the mode "any", otherwise
       # FAMILY_MODE.smt2 for each directed mode.
       vectorSteps = pkgs.lib.genAttrs vectorFamilies (family:
@@ -93,7 +99,7 @@
           lemmas = if proofFiles ? "${family}.smt2" then [ "any=${proofFile "${family}.smt2"}" ]
             else map (mode: "${mode}=${proofFile "${family}_${mode}.smt2"}") [ "upward" "downward" "towardzero" ];
           vectors = builtins.path { path = ./tests/proofs/vectors + "/${family}.txt"; name = "${family}.txt"; };
-        in proofStep "vectors-${family}" "vectors.sh" ([ family "${vectors}" ] ++ lemmas) { });
+        in proofStep "vectors-${family}" "vectors.sh" [ ] ([ family "${vectors}" ] ++ lemmas) { });
       # What the coverage check reads: the exports, the README and the generator.
       coverageSource = pkgs.lib.fileset.toSource {
         root = ./.;
@@ -206,6 +212,8 @@
           assert pkgs.lib.assertMsg (lemmaNames != [ ] && vectorFamilies != [ ]) "tests/proofs: no lemma or no vectors";
           assert pkgs.lib.assertMsg (pkgs.lib.allUnique (map (control: control.name) proofControls))
             "tests/proofs/controls.nix: two controls of one name";
+          assert pkgs.lib.assertMsg (uncontrolledLemmas == [ ])
+            "tests/proofs/controls.nix: no control the solvers refute for ${pkgs.lib.concatStringsSep ", " uncontrolledLemmas}";
           pkgs.runCommand "core_math_rs-proofs" { } ''
             set -o pipefail
             mkdir -p "$out"

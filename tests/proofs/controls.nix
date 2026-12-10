@@ -7,6 +7,10 @@
 # before (check-sat), names the operands of a counterexample that one solver
 # finds and the other searches for too slowly, so that it need only confirm
 # them.
+#
+# A control with rejects is a control of lemma.sh's own checks: lemma.sh must
+# fail on the altered lemma with a message that holds that text. Every lemma
+# has a control the solvers refute as well (the flake checks).
 [
   # round_product: the error's sign read by comparison with zero (an error that
   # rounds to zero loses it), and from the wrong fused multiply-add.
@@ -21,6 +25,14 @@
     lemma = "round_product_downward.smt2";
     old = "(define-fun below () Bool (fp.isNegative (fp.fma RNE a b (fp.neg s))))";
     new = "(define-fun below () Bool (fp.isNegative (fp.fma RNE (fp.neg a) b s)))";
+  }
+  # round_product: toward zero, an overflow to infinity in place of the largest
+  # double.
+  {
+    name = "round-product-overflow-infinite";
+    lemma = "round_product_towardzero.smt2";
+    old = "(ite (fp.lt s zero) (fp.neg max) max)";
+    new = "(ite (fp.lt s zero) (fp.neg inf) inf)";
   }
   # round_sum: Fast2Sum without the ordering by magnitude (exact only when the
   # first operand is the larger).
@@ -119,5 +131,49 @@
     lemma = "cbrt_biased_upward.smt2";
     old = "#x3C9FFFFFFFFFFFFF";
     new = "#x3C9F000000000000";
+  }
+  # lemma.sh: a helper defined by a property rather than bound to the bits of a
+  # double. No value of sb need meet it, and inputs for which none does would
+  # leave the query without a word; form.lua refuses it.
+  {
+    name = "form-helper-by-property";
+    lemma = "round_sum_upward.smt2";
+    old = "(= ((_ to_fp 11 53) sb) s)))";
+    new = "(fp.lt ((_ to_fp 11 53) sb) s)))";
+    rejects = "does not bind a helper to the bits of a double";
+  }
+  # lemma.sh: a binding that depends on its own helper (nextup is sb + 1),
+  # which no value may meet.
+  {
+    name = "form-binding-circular";
+    lemma = "round_sum_downward.smt2";
+    old = "(= ((_ to_fp 11 53) sb) s)))";
+    new = "(= ((_ to_fp 11 53) sb) nextup)))";
+    rejects = "the binding of sb depends on sb";
+  }
+  # lemma.sh: an argument declared after a helper, where the vectors would not
+  # fix it.
+  {
+    name = "form-argument-after-helper";
+    lemma = "round_product_upward.smt2";
+    old = "(declare-const sb (_ BitVec 64))";
+    new = "(declare-const sb (_ BitVec 64))\n(declare-const extra (_ BitVec 64))";
+    rejects = "the argument extra declared after the helper sb";
+  }
+  # lemma.sh: a claim asserted rather than its negation.
+  {
+    name = "form-claim-not-negated";
+    lemma = "rsqrt_biased_upward.smt2";
+    old = "(assert (not (= biased (fp.sub RTP r dr))))";
+    new = "(assert (= biased (fp.sub RTP r dr)))";
+    rejects = "the last assertion is not the negation of the claim";
+  }
+  # lemma.sh: hypotheses no input meets, under which any claim is unsat.
+  {
+    name = "hypotheses-hold-for-nothing";
+    lemma = "cbrt_biased_upward.smt2";
+    old = "(assert fast)";
+    new = "(assert (and fast (not fast)))";
+    rejects = "its hypotheses: bitwuzla answered unsat, not sat";
   }
 ]

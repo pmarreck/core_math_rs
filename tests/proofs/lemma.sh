@@ -12,9 +12,21 @@
 # with that piece's term left out of the disjunction, the query is sat, so
 # that no piece is empty and the definitions are not contradictory (which
 # would make every piece unsat for no reason).
+#
+# Before any of that, the lemma must be in the form form.lua checks, whose
+# definitions hold for every value of its arguments, so that no input leaves
+# the query unseen; and its hypotheses (the assertions of its claim before the
+# last) must hold for some input: the definitions with the hypotheses are sat
+# in both solvers, so that the claim is not true of nothing.
 source "$(dirname "$0")/solve.sh"
 out=$1 name=$2 lemma=$3
 mkdir -p "$out"
+parts=$(luajit "$(dirname "$0")/form.lua" "$lemma") || die "lemma $name: not in the form form.lua checks"
+domain=$work/$name.hypotheses.smt2
+{ definitions "$lemma"; sed -n 's/^hypothesis \(.*\)/(assert \1)/p' <<<"$parts"; printf '(check-sat)\n'; } >"$domain"
+hypotheses=$(grep -c '^hypothesis ' <<<"$parts" || true)
+held="its definitions hold for every input"
+((hypotheses == 0)) || held+=", and its hypotheses ($hypotheses) for some"
 
 pieces=() terms=()
 while IFS= read -r line; do
@@ -27,9 +39,10 @@ done < <(grep '^; piece ' "$lemma" || true)
 
 if ((${#pieces[@]} == 0)); then
     cp "$lemma" "$work/$name.smt2"
-    solve_all "$work/$name.smt2"
+    solve_all "$domain" "$work/$name.smt2"
+    expect sat "$domain" "lemma $name, its hypotheses"
     expect unsat "$work/$name.smt2" "lemma $name"
-    printf 'proof %s: unsat in bitwuzla and cvc5\n' "$name" | tee "$out/summary.txt"
+    printf 'proof %s: unsat in bitwuzla and cvc5; %s\n' "$name" "$held" | tee "$out/summary.txt"
     exit 0
 fi
 
@@ -49,11 +62,12 @@ done
 coverage=$work/$name.coverage.smt2
 { definitions "$lemma"; printf '(assert (not (or false%s)))\n(check-sat)\n' "$(printf ' %s' "${terms[@]}")"; } >"$coverage"
 
-solve_all "${queries[@]}" "$coverage" "${uncovered[@]}"
+solve_all "$domain" "${queries[@]}" "$coverage" "${uncovered[@]}"
+expect sat "$domain" "lemma $name, its hypotheses"
 for i in "${!pieces[@]}"; do
     expect unsat "${queries[$i]}" "lemma $name, piece ${pieces[$i]}"
     expect sat "${uncovered[$i]}" "lemma $name, the inputs of piece ${pieces[$i]} alone"
 done
 expect unsat "$coverage" "lemma $name, the pieces' coverage of every input"
-printf 'proof %s: unsat in bitwuzla and cvc5, in %d pieces that cover every input, each holding inputs the others do not\n' \
-    "$name" "${#pieces[@]}" | tee "$out/summary.txt"
+printf 'proof %s: unsat in bitwuzla and cvc5, in %d pieces that cover every input, each holding inputs the others do not; %s\n' \
+    "$name" "${#pieces[@]}" "$held" | tee "$out/summary.txt"

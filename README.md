@@ -569,12 +569,28 @@ the conditions, and asserts the negation of the claim, and two solvers,
 Bitwuzla and cvc5, must both answer `unsat`. The flake's `checks.proofs`
 (part of `./test`) also requires:
 
+- each lemma to be in a form whose definitions hold for every input
+  (`tests/proofs/form.lua`). An `unsat` says nothing of inputs that the
+  definitions themselves exclude: an assertion such as "k is the length of x",
+  which no k meets for some x, would drop those x from the query without a
+  word. So before its claim a lemma may only declare its arguments, define
+  functions of what it has declared, and bind a helper constant to the bits
+  of a double, which some value always meets (every value of SMT-LIB's
+  binary64 sort is the decoding of some 64-bit vector); a value computed by a
+  search, such as a count of leading zeros, is computed in the lemma, not
+  described;
+- each lemma's hypotheses, the conditions its claim assumes, to hold for some
+  input (`sat`), so that no claim is true of nothing;
 - each control (`tests/proofs/controls.nix`: a lemma with one condition
   dropped or one value changed) to be refuted (`sat`) by both solvers, so
-  that no lemma holds for a reason it does not mean;
+  that no lemma holds for a reason it does not mean; every lemma has one.
+  Other controls alter a lemma so that these checks must reject it;
 - each line of `tests/proofs/vectors/` to agree with the lemma's definitions:
   the lines are what the Rust code computes on concrete arguments, which
-  `src/proof_vectors.rs` holds to the code.
+  `src/proof_vectors.rs` holds to the code. At each line the definitions
+  must give the code's values (`sat`) and nothing else (`unsat` with the
+  values negated): the second alone would pass a line whose arguments the
+  definitions excluded.
 
 A lemma too hard to solve whole is split into pieces, conditions that each
 make a query of their own; the check also proves that the pieces cover every
@@ -599,6 +615,10 @@ What "proven" means here, and what it rests on:
   (SymFPU), so a fault there could pass both.
 - A NaN is claimed only as a NaN where IEEE 754 gives one: SMT-LIB has a
   single NaN, and the compiler does not fix a computed NaN's sign or payload.
+- A claim covers the inputs its hypotheses allow, and those are written in
+  it; what each lemma's hypotheses are is said where the lemma is described.
+  That its definitions hold for every input rests on the form check and on
+  SMT-LIB's definition of its floating-point theory.
 - The compiler's translation of the code into machine code is outside every
   lemma; the comparisons with the C and MPFR test it.
 

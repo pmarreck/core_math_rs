@@ -101,3 +101,41 @@ code such as rsqrt's refinement).
   doubles proven in 3 to 9 s per mode in both solvers. The control that reads
   the sign by comparison with zero is sat in both. The same tests pass with
   the hardware fma and with libm::fma.
+- 2026-12-10, a hole in the checks, found by a side review: an unsat covers
+  only the inputs the definitions allow, and nothing checked that the
+  definitions allow every input. The first exact_fma model fixed four helper
+  constants by properties (a shift "that puts the top bit at 125 with no bit
+  lost", a length "with 2^(l-1) <= x < 2^l"); a property no value meets for
+  some x drops that x from the query without a word, and the vectors check
+  (definitions, arguments fixed, values negated: unsat) passes such a line
+  too. Shown by hand: round_sum_upward with an assertion that excludes 407 of
+  its 420 upward vector lines passed that check on every line
+  (.evidence/proof-form/witness-demo.txt). Three checks now close it.
+  form.lua admits before the claim only declarations, definitions and
+  bindings of a helper to the bits of a double, which always have a value
+  (every value of the binary64 sort decodes some 64-bit vector), with no
+  cycle among them; the arguments come first. lemma.sh requires the
+  hypotheses (the claim's assertions before its last) to be sat with the
+  definitions. vectors.sh requires the definitions to give the code's values
+  at each line (sat) as well as nothing else (unsat). Every lemma must have a
+  control the solvers refute (round_product toward zero had none), and five
+  controls alter lemmas so that the new checks must reject them. The
+  committed lemmas all passed the form check unchanged; exact_fma was
+  rewritten with leading_zeros computed by halving, i32 as 32 bits, and a
+  claim that no operation overflows.
+
+## For the write-up to CORE-MATH (owner, 2026-12-10)
+
+The lemmas prove the port's own additions (software rounding in place
+of the C's fesetround), not the C. Where the method could reach the C:
+the pinned source (2a0cf1c8) defines its error-free transforms in each
+function's file, and in src/binary64 there are 27 definitions of fasttwosum,
+3 of fast_two_sum, 3 of two_sum, 4 of fast_sum, 11 of a_mul, 10 of d_mul
+and 8 of s_mul. Each is small enough for a lemma like round_sum's, for
+every pair of doubles and in every mode the C runs it under (it computes
+under the caller's fesetround). What such a lemma would show depends on
+the precondition each call site needs (the classic result makes Fast2Sum
+error-free in round-to-nearest when its first operand is the larger and
+nothing overflows; under a directed mode a lemma would settle what holds),
+and the call sites are beyond a lemma of the helper alone; the LLVM-IR
+translator item would let lemmas be generated from compiled code, C or Rust.

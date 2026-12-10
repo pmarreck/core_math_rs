@@ -10,7 +10,14 @@
 # The environment variable assume, when not empty, is an SMT-LIB term
 # asserted before (check-sat): the operands of a counterexample one solver
 # finds, for a control the other searches for too slowly, so that it need
-# only confirm them. The summary says so. Writes OUT_DIR/summary.txt.
+# only confirm them. The summary says so.
+#
+# The environment variable rejects, when not empty, makes it a control of
+# lemma.sh's own checks instead: lemma.sh must fail on the altered lemma,
+# with a message that holds the text rejects (such as a lemma not in the form
+# form.lua checks, or hypotheses that hold for no input).
+#
+# Writes OUT_DIR/summary.txt.
 source "$(dirname "$0")/solve.sh"
 out=$1 name=$2 lemma_name=$3 lemma=$4
 : "${old:?}" "${new?}"
@@ -19,6 +26,16 @@ mkdir -p "$out"
 query=$work/$name.smt2
 OLD=$old NEW=$new awk '{ i = index($0, ENVIRON["OLD"]); if (i) $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])); print }' \
     "$lemma" >"$query"
+if [[ -n ${rejects:-} ]]; then
+    [[ -z ${assume:-} ]] || die "control $name: rejects and assume together"
+    if bash "$(dirname "$0")/lemma.sh" "$work/out" "$name" "$query" >"$work/stdout" 2>"$work/stderr"; then
+        die "control $name: lemma.sh accepts the altered $lemma_name"
+    fi
+    grep -qF -- "$rejects" "$work/stderr" ||
+        die "control $name: lemma.sh fails on the altered $lemma_name, but not with '$rejects': $(head -c 300 "$work/stderr")"
+    printf 'control %s fails as it should: lemma.sh rejects it (%s)\n' "$name" "$rejects" | tee "$out/summary.txt"
+    exit 0
+fi
 at=""
 if [[ -n ${assume:-} ]]; then
     [[ $(grep -cx '(check-sat)' "$query") == 1 ]] || die "control $name: an assumption needs exactly one (check-sat)"

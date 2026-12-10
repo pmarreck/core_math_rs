@@ -8,10 +8,12 @@
 # computes on them (NAME=VALUE), which src/proof_vectors.rs holds to the
 # code. For each line, the lemma's definitions (the part before "; claim")
 # with the arguments fixed and the negation of the values must be unsat in
-# both solvers (one incremental file per lemma: push, assert, check, pop),
-# so that the lemma says what the code computes. The first constants a lemma
-# declares are its arguments, as many as a line gives; any others (such as
-# the bits of an intermediate) are fixed by its definitions.
+# both solvers, so that every value the lemma's definitions give there is the
+# code's; and with the values themselves, sat, so that they give one (a check
+# no input can pass by having been dropped from the definitions). Each is an
+# incremental file per lemma: push, assert, check, pop. A line gives every
+# argument of the lemma, the constants form.lua names (which also checks the
+# lemma's form); its helpers are bound by its definitions.
 #
 # Control: the first line with a value of 16 hex digits, that value's last
 # bit flipped, must be refuted (sat) by both solvers, so that the check can
@@ -55,40 +57,45 @@ split() {
     done
 }
 
-# names_of LEMMA: the constants the lemma declares, in order, into names
+# names_of LEMMA: the lemma's arguments, in order, into names
 names_of() {
-    mapfile -t names < <(grep -oE '^\(declare-const [a-z]+' "$1" | cut -d' ' -f2)
+    local parts
+    parts=$(luajit "$(dirname "$0")/form.lua" "$1") || die "vectors $family: a lemma not in the form form.lua checks"
+    read -ra names <<<"$(sed -n 's/^arguments //p' <<<"$parts")"
 }
 
-# fix: an assertion fixing each argument, the first constants of names
+# fix: an assertion fixing each argument of names
 fix() {
     local i
-    ((${#arguments[@]} >= 1 && ${#arguments[@]} <= ${#names[@]})) ||
-        die "vectors $family: ${#arguments[@]} arguments for the ${#names[@]} constants of a lemma"
+    ((${#arguments[@]} == ${#names[@]})) ||
+        die "vectors $family: ${#arguments[@]} arguments for the ${#names[@]} arguments of a lemma (${names[*]})"
     for i in "${!arguments[@]}"; do
         printf '(assert (= %s #x%s))\n' "${names[$i]}" "${arguments[$i]}"
     done
 }
 
 declare -A counts=()
-queries=()
+queries=() witnesses=()
 seen=0
 for mode in $(printf '%s\n' "${!lemmas[@]}" | sort); do
     lemma=${lemmas[$mode]}
     query=$work/$(key "$mode").smt2
     definitions "$lemma" >"$query"
+    cp "$query" "$query.witness.smt2"
     names_of "$lemma"
     count=0
     while read -r line_mode fields; do
         [[ $line_mode == "$mode" ]] || continue
         split "$fields"
         { printf '(push 1)\n'; fix; printf '(assert (not %s))\n(check-sat)\n(pop 1)\n' "$(expectation "${values[@]}")"; } >>"$query"
+        { printf '(push 1)\n'; fix; printf '(assert %s)\n(check-sat)\n(pop 1)\n' "$(expectation "${values[@]}")"; } >>"$query.witness.smt2"
         count=$((count + 1))
     done < <(grep -v '^#' "$vectors")
     ((count > 0)) || die "vectors $family: no line in mode $mode"
     counts[$mode]=$count
     seen=$((seen + count))
     queries+=("$query")
+    witnesses+=("$query.witness.smt2")
 done
 # Every line is of a mode with a lemma.
 [[ $seen == $(grep -vc '^#' "$vectors") ]] || die "vectors $family: a line of a mode without a lemma (${!lemmas[*]} only)"
@@ -114,7 +121,7 @@ control=$work/control.smt2
     printf '(assert (not %s))\n(check-sat)\n' "$(expectation "${pairs[@]}")"
 } >"$control"
 
-solve_all "${queries[@]}" "$control"
+solve_all "${queries[@]}" "${witnesses[@]}" "$control"
 for mode in $(printf '%s\n' "${!counts[@]}" | sort); do
     query=$work/$(key "$mode").smt2
     for solver in "${solvers[@]}"; do
@@ -122,8 +129,12 @@ for mode in $(printf '%s\n' "${!counts[@]}" | sort); do
         others=$(grep -vc '^unsat$' "$query.$solver" || true)
         [[ $answers == "${counts[$mode]}" && $others == 0 ]] ||
             die "vectors $(key "$mode"): $solver confirmed $answers of ${counts[$mode]} lines ($others other answers: $(grep -v '^unsat$' "$query.$solver" | head -3 | tr '\n' ' '))"
+        answers=$(grep -c '^sat$' "$query.witness.smt2.$solver" || true)
+        others=$(grep -vc '^sat$' "$query.witness.smt2.$solver" || true)
+        [[ $answers == "${counts[$mode]}" && $others == 0 ]] ||
+            die "vectors $(key "$mode"): $solver gave the code's values at $answers of ${counts[$mode]} lines ($others other answers: $(grep -v '^sat$' "$query.witness.smt2.$solver" | head -3 | tr '\n' ' '))"
     done
-    printf 'vectors %s: %s lines agree with the lemma in bitwuzla and cvc5\n' "$(key "$mode")" "${counts[$mode]}"
+    printf 'vectors %s: at %s lines the definitions give the code'"'"'s values, and only those, in bitwuzla and cvc5\n' "$(key "$mode")" "${counts[$mode]}"
 done | tee "$out/vectors.txt"
 expect sat "$control" "control vector-altered-$family"
 printf 'control vector-altered-%s fails as it should: sat in bitwuzla and cvc5\n' "$family" | tee "$out/control.txt"
