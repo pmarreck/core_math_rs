@@ -62,9 +62,6 @@ source "$parts/oracle-build.sh"
 source "$parts/lib.sh"
 source "$parts/verify.sh"
 source "$parts/controls-general.sh"
-# The lemmas of tests/proofs state the code they prove: every anchored line is
-# in the source (the solving is the flake's checks.proofs).
-bash tests/proofs/anchors.sh "$work/crate"
 mapfile -t function_names < <(awk '{ print $1 }' tests/oracle/functions.txt)
 # Each function of tests/oracle/functions.txt has its file of controls (and its checks, if any),
 # and each file is a function's.

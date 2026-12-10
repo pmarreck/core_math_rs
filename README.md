@@ -585,7 +585,7 @@ one lemma reruns only the steps that read it.
 
 Each lemma names the source lines it restates (`; anchor FILE: TEXT`); the
 check fails when one of them changes, until the lemma is reviewed
-(`tests/proofs/anchors.sh`, run by `check.sh`). A fast path whose conditions
+(`tests/proofs/anchors.sh`, the flake's `checks.anchors`). A fast path whose conditions
 are not themselves proven checks them at run time and otherwise takes the
 exact path.
 
@@ -830,9 +830,15 @@ generic.
 
 ## Running
 
-- Check: `nix build .#checks.x86_64-linux.test -L`. It runs clippy and
-  rustfmt, builds the C oracle (`-O2 -ffp-contract=off -fno-fast-math -frounding-math -mfma`),
-  compares every function with FMA on and off, and runs the controls. Its
+- Check: `nix build .#checks.x86_64-linux.test -L` (what `./test` runs). It
+  joins checks built on their own, so an edit reruns only those that read
+  what it changed. `checks.oracle` runs clippy and rustfmt, builds the C
+  oracle (`-O2 -ffp-contract=off -fno-fast-math -frounding-math -mfma`),
+  compares every function with FMA on and off, and runs the controls; it
+  reads the crate, its tests and the C, and no lemma or documentation.
+  `checks.proofs` and `checks.anchors` are the lemmas (see Proofs), and
+  `checks.targets`, `checks.tables` and `checks.coverage` the targets, the
+  tables and the README's coverage table. Its
   output (the summary, the digests and every run's log) leaves out the
   temporary directory, durations and thread numbers, and sorts the lines of
   tests that run in parallel, so `nix build --rebuild` reproduces it exactly.

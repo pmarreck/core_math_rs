@@ -27,9 +27,24 @@
         root = ./.;
         fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./LICENSE ./NOTICE ];
       };
+      # What the oracle check reads. Of tests/proofs, only the vectors, which
+      # src/proof_vectors.rs includes: the lemmas and their scripts are
+      # checks.proofs' and checks.anchors', so that a proof edit does not rerun
+      # the oracle.
       qualificationSource = pkgs.lib.fileset.toSource {
         root = ./.;
-        fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./tests ./LICENSE ./NOTICE ];
+        fileset = pkgs.lib.fileset.unions [
+          ./Cargo.toml ./Cargo.lock ./src ./LICENSE ./NOTICE
+          (pkgs.lib.fileset.difference ./tests ./tests/proofs) ./tests/proofs/vectors
+        ];
+      };
+      # What the anchors check reads: the crate's sources and the lemmas.
+      anchorsSource = pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = pkgs.lib.fileset.unions [
+          ./src ./tests/proofs/anchors.sh
+          (pkgs.lib.fileset.fileFilter (file: file.hasExt "smt2") ./tests/proofs)
+        ];
       };
       # What the table check reads: the crate's sources and the generator.
       tablesSource = pkgs.lib.fileset.toSource {
@@ -203,7 +218,19 @@
             } | tee "$out/summary.txt"
           '';
 
-        test = pkgs.runCommand "core_math_rs-test" {
+        # Every anchored line of the lemmas of tests/proofs is in the source
+        # (tests/proofs/anchors.sh).
+        anchors = pkgs.runCommand "core_math_rs-anchors" { } ''
+          set -o pipefail
+          mkdir -p "$out"
+          bash ${anchorsSource}/tests/proofs/anchors.sh ${anchorsSource} | tee "$out/anchors.txt"
+        '';
+
+        # The crate against CORE-MATH's C (tests/core-math/check.sh), and the
+        # packaged library from a consumer's side. It reads the crate, its tests
+        # and the C only: no lemma and no documentation, so neither a proof
+        # edit nor a README edit reruns it.
+        oracle = pkgs.runCommand "core_math_rs-oracle" {
           nativeBuildInputs = tools;
           # The test-only MPFR program (tests/mpfr/atan2.c) is built in the check.
           buildInputs = [ pkgs.mpfr pkgs.gmp ];
@@ -211,14 +238,6 @@
           set -o pipefail
           ${cargoSetup}
           mkdir -p "$out"
-          # The library builds for every ExNative target (checks.targets).
-          cp ${self.checks.${system}.targets}/targets.txt "$out/targets.txt"
-          # Every table is the pinned C's (checks.tables).
-          cp ${self.checks.${system}.tables}/tables.txt "$out/tables.txt"
-          # The README coverage table is the C functions and exports (checks.coverage).
-          cp ${self.checks.${system}.coverage}/coverage.txt "$out/coverage.txt"
-          # The lemmas of tests/proofs hold (checks.proofs).
-          cp ${self.checks.${system}.proofs}/summary.txt "$out/proofs.txt"
           packaged=${self.packages.${system}.default}/lib
           rustc --edition 2024 --target x86_64-unknown-linux-musl -C target-cpu=x86-64-v3 \
             --extern core_math_rs="$packaged/libcore_math_rs.rlib" -L dependency="$packaged" \
@@ -231,6 +250,25 @@
           done
           bash ${./tests/core-math/notices.sh} ${qualificationSource} ${coreMathSource} | tee "$out/notices.txt"
           bash ${./tests/core-math/check.sh} ${qualificationSource} ${coreMathSource} "$out" | tee "$out/summary.txt"
+        '';
+
+        # The whole check (./test): the oracle's output, with the checks it
+        # does not need to run. Each part is built on its own, so an edit
+        # reruns only the parts that read what it changed.
+        test = pkgs.runCommand "core_math_rs-test" { } ''
+          mkdir -p "$out"
+          cp -r ${self.checks.${system}.oracle}/. "$out"
+          chmod -R u+w "$out"
+          # The library builds for every ExNative target (checks.targets).
+          cp ${self.checks.${system}.targets}/targets.txt "$out/targets.txt"
+          # Every table is the pinned C's (checks.tables).
+          cp ${self.checks.${system}.tables}/tables.txt "$out/tables.txt"
+          # The README coverage table is the C functions and exports (checks.coverage).
+          cp ${self.checks.${system}.coverage}/coverage.txt "$out/coverage.txt"
+          # The lemmas of tests/proofs hold (checks.proofs), and their anchors are
+          # in the source (checks.anchors).
+          cp ${self.checks.${system}.anchors}/anchors.txt "$out/anchors.txt"
+          cp ${self.checks.${system}.proofs}/summary.txt "$out/proofs.txt"
         '';
       };
 
