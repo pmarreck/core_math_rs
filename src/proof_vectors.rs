@@ -5,7 +5,7 @@
 //! path's two arguments, and the values the Rust code computes from them
 //! (whether the path is taken, its result, and for cbrt the C's test on it).
 //! The tests here hold the files to the code; the proof check of ./test
-//! (tests/proofs/run.sh) holds the same lines to the lemmas' definitions, so a
+//! (tests/proofs/vectors.sh) holds the same lines to the lemmas' definitions, so a
 //! lemma that does not say what the code computes fails one of the two.
 //! `write_vectors` (ignored) prints fresh files.
 

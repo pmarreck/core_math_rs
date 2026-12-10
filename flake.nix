@@ -36,11 +36,49 @@
         root = ./.;
         fileset = pkgs.lib.fileset.unions [ ./src ./tools ];
       };
-      # What the proof check reads: the lemmas, their controls and vectors.
-      proofsSource = pkgs.lib.fileset.toSource {
-        root = ./.;
-        fileset = ./tests/proofs;
-      };
+      # The proof check of tests/proofs in steps, each built from the files it
+      # reads only, so that a proof edit reruns only the steps it touches: one
+      # per lemma (lemma.sh), per control (control.sh, listed in controls.nix)
+      # and per vector family (vectors.sh, vectors/FAMILY.txt and the family's
+      # lemmas). checks.proofs joins their outputs.
+      proofFiles = builtins.readDir ./tests/proofs;
+      proofFile = file:
+        if proofFiles ? ${file} then builtins.path { path = ./tests/proofs + "/${file}"; name = file; }
+        else throw "tests/proofs: no file ${file}";
+      lemmaNames = map (pkgs.lib.removeSuffix ".smt2")
+        (builtins.filter (file: pkgs.lib.hasSuffix ".smt2" file && proofFiles.${file} == "regular")
+          (builtins.attrNames proofFiles));
+      proofControls = import ./tests/proofs/controls.nix;
+      vectorFiles = builtins.readDir ./tests/proofs/vectors;
+      vectorFamilies = map (pkgs.lib.removeSuffix ".txt")
+        (builtins.filter (file: pkgs.lib.hasSuffix ".txt" file) (builtins.attrNames vectorFiles));
+      # A step: SCRIPT (with solve.sh, which it sources) run with OUT and ARGS.
+      proofStep = name: script: args: env:
+        let
+          scripts = pkgs.lib.fileset.toSource {
+            root = ./tests/proofs;
+            fileset = pkgs.lib.fileset.unions [ ./tests/proofs/solve.sh (./tests/proofs + "/${script}") ];
+          };
+        in pkgs.runCommand "core_math_rs-proof-${name}" ({
+          nativeBuildInputs = [ pkgs.bitwuzla pkgs.cvc5 pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.gnused ];
+        } // env) ''
+          bash ${scripts}/${script} "$out" ${pkgs.lib.escapeShellArgs args}
+        '';
+      lemmaSteps = pkgs.lib.genAttrs lemmaNames (name:
+        proofStep "lemma-${name}" "lemma.sh" [ name "${proofFile "${name}.smt2"}" ] { });
+      controlSteps = map (control:
+        proofStep "control-${control.name}" "control.sh"
+          [ control.name control.lemma "${proofFile control.lemma}" ]
+          { inherit (control) old new; assume = control.assume or ""; })
+        proofControls;
+      # A family's lemmas: FAMILY.smt2 for lines of the mode "any", otherwise
+      # FAMILY_MODE.smt2 for each directed mode.
+      vectorSteps = pkgs.lib.genAttrs vectorFamilies (family:
+        let
+          lemmas = if proofFiles ? "${family}.smt2" then [ "any=${proofFile "${family}.smt2"}" ]
+            else map (mode: "${mode}=${proofFile "${family}_${mode}.smt2"}") [ "upward" "downward" "towardzero" ];
+          vectors = builtins.path { path = ./tests/proofs/vectors + "/${family}.txt"; name = "${family}.txt"; };
+        in proofStep "vectors-${family}" "vectors.sh" ([ family "${vectors}" ] ++ lemmas) { });
       # What the coverage check reads: the exports, the README and the generator.
       coverageSource = pkgs.lib.fileset.toSource {
         root = ./.;
@@ -145,16 +183,25 @@
 
         # The lemmas of tests/proofs (the port's own rounding reasoning, such as
         # the biased sums of cbrt and rsqrt) proven by two independent SMT
-        # solvers, their controls refuted and their vectors confirmed
-        # (tests/proofs/run.sh). It reads tests/proofs only, so it reruns when
-        # a lemma changes; check.sh holds the lemmas' anchors to the source.
-        proofs = pkgs.runCommand "core_math_rs-proofs" {
-          nativeBuildInputs = [ pkgs.bitwuzla pkgs.cvc5 pkgs.findutils pkgs.gawk ];
-        } ''
-          set -o pipefail
-          mkdir -p "$out"
-          bash ${./tests/proofs/run.sh} ${proofsSource}/tests/proofs "$out"
-        '';
+        # solvers, their controls refuted and their vectors confirmed, each in
+        # a step of its own (proofStep above); check.sh holds the lemmas'
+        # anchors to the source. The summary lists the lemmas, the controls
+        # (those of controls.nix, then each vector family's) and the vectors.
+        proofs =
+          assert pkgs.lib.assertMsg (lemmaNames != [ ] && vectorFamilies != [ ]) "tests/proofs: no lemma or no vectors";
+          assert pkgs.lib.assertMsg (pkgs.lib.allUnique (map (control: control.name) proofControls))
+            "tests/proofs/controls.nix: two controls of one name";
+          pkgs.runCommand "core_math_rs-proofs" { } ''
+            set -o pipefail
+            mkdir -p "$out"
+            {
+              ${pkgs.lib.concatMapStrings (name: "cat ${lemmaSteps.${name}}/summary.txt\n") lemmaNames}
+              ${pkgs.lib.concatMapStrings (step: "cat ${step}/summary.txt\n") controlSteps}
+              ${pkgs.lib.concatMapStrings (family: "cat ${vectorSteps.${family}}/control.txt\n") vectorFamilies}
+              cat ${pkgs.lib.concatMapStringsSep " " (family: "${vectorSteps.${family}}/vectors.txt") vectorFamilies} |
+                LC_ALL=C sort
+            } | tee "$out/summary.txt"
+          '';
 
         test = pkgs.runCommand "core_math_rs-test" {
           nativeBuildInputs = tools;

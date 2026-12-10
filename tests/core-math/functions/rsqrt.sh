@@ -15,7 +15,7 @@ controls_rsqrt() {
     # neighborhoods of the powers of 4 in the oracle's inputs) made plain. The conditions of
     # fast_sum have no control here: the oracle's inputs pass without each of them (checked
     # 2026-12-09 for the margin: no argument of rsqrt meets the pairs (r, dr) where it matters),
-    # so the lemma's controls show that each is needed (tests/proofs/controls.sh).
+    # so the lemma's controls show that each is needed (tests/proofs/controls.nix).
     control rsqrt-edge-sum-plain modes::rsqrt::upward_matches_core_math src/rsqrt/mod.rs 'round_sum::<R>(r, -dr)' 'r - dr'
     # The bias of the biased sum toward zero on the wrong side.
     control rsqrt-biased-toward-zero-side modes::rsqrt::toward_zero_matches_core_math src/rounding/biased_sum.rs 'RoundingMode::TowardZero => -below_half_gap.copysign(a),' 'RoundingMode::TowardZero => below_half_gap.copysign(a),'

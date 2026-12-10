@@ -24,7 +24,7 @@ controls_cbrt() {
     # wrong side. Its conditions (the margins of |y|, the bound on |dy|) and the redo where the C's
     # test fires have no control here: the oracle's inputs pass without each of them (checked
     # 2026-12-09: no argument of cbrt meets the pairs (y, dy) where they matter), so the lemma's
-    # controls show that each is needed (tests/proofs/controls.sh).
+    # controls show that each is needed (tests/proofs/controls.nix).
     control cbrt-biased-sum-plain modes::cbrt::upward_matches_core_math src/cbrt/mod.rs 'round_sum_biased::<R>(y, -dy, b(0x3c9f_ffff_ffff_ffff))' 'y - dy'
     control cbrt-biased-toward-zero-side modes::cbrt::toward_zero_matches_core_math src/rounding/biased_sum.rs 'RoundingMode::TowardZero => -below_half_gap.copysign(a),' 'RoundingMode::TowardZero => below_half_gap.copysign(a),'
     control cbrt-mode-index-swapped modes::cbrt::downward_matches_core_math src/cbrt/mod.rs 'RoundingMode::Downward => 1,' 'RoundingMode::Downward => 2,'

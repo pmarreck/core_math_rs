@@ -3,7 +3,7 @@
 # tests/proofs names a text that is in FILE of the crate, so that a lemma and
 # the code it restates cannot drift apart: a change to an anchored line fails
 # here until the lemma is reviewed and its anchor updated. Run by check.sh;
-# the solving is checks.proofs (run.sh). Control: the same check on a copy of
+# the solving is checks.proofs (lemma.sh). Control: the same check on a copy of
 # the crate with one anchored text changed must fail.
 set -euo pipefail
 crate=$1

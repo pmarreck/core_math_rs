@@ -566,15 +566,22 @@ lemma in `tests/proofs`. A lemma is an SMT-LIB file in the floating-point
 theory (`QF_BVFP`, which models binary64 bit for bit, the four rounding modes
 and the reinterpretation of a double's bits): it restates the code, states
 the conditions, and asserts the negation of the claim, and two solvers,
-Bitwuzla and cvc5, must both answer `unsat`. `tests/proofs/run.sh` (the
-flake's `checks.proofs`, part of `./test`) also requires:
+Bitwuzla and cvc5, must both answer `unsat`. The flake's `checks.proofs`
+(part of `./test`) also requires:
 
-- each control (`tests/proofs/controls.sh`: a lemma with one condition dropped
-  or one value changed) to be refuted (`sat`) by both solvers, so that no
-  lemma holds for a reason it does not mean;
+- each control (`tests/proofs/controls.nix`: a lemma with one condition
+  dropped or one value changed) to be refuted (`sat`) by both solvers, so
+  that no lemma holds for a reason it does not mean;
 - each line of `tests/proofs/vectors/` to agree with the lemma's definitions:
   the lines are what the Rust code computes on concrete arguments, which
   `src/proof_vectors.rs` holds to the code.
+
+A lemma too hard to solve whole is split into pieces, conditions that each
+make a query of their own; the check also proves that the pieces cover every
+input and that each holds inputs the others do not. Each lemma, control and
+vector family is a Nix step of its own (`tests/proofs/lemma.sh`,
+`control.sh`, `vectors.sh`), built from the files it reads, so a change to
+one lemma reruns only the steps that read it.
 
 Each lemma names the source lines it restates (`; anchor FILE: TEXT`); the
 check fails when one of them changes, until the lemma is reviewed

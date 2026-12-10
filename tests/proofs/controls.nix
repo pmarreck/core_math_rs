@@ -1,0 +1,123 @@
+# The controls of the lemmas of tests/proofs, each a step of the flake's proof
+# check (control.sh): the lemma with the text old replaced by new (old must be
+# in it exactly once), on which both solvers must answer sat. A control shows
+# that the condition or value it changes is needed: without it the claim is
+# false, so the lemma's unsat is not vacuous. Each vector family has a control
+# of its own as well (vectors.sh). An optional assume, an SMT-LIB term asserted
+# before (check-sat), names the operands of a counterexample that one solver
+# finds and the other searches for too slowly, so that it need only confirm
+# them.
+[
+  # round_product: the error's sign read by comparison with zero (an error that
+  # rounds to zero loses it), and from the wrong fused multiply-add.
+  {
+    name = "round-product-sign-by-comparison";
+    lemma = "round_product_upward.smt2";
+    old = "(define-fun above () Bool (fp.isNegative (fp.fma RNE (fp.neg a) b s)))";
+    new = "(define-fun above () Bool (fp.lt (fp.fma RNE (fp.neg a) b s) zero))";
+  }
+  {
+    name = "round-product-wrong-fma";
+    lemma = "round_product_downward.smt2";
+    old = "(define-fun below () Bool (fp.isNegative (fp.fma RNE a b (fp.neg s))))";
+    new = "(define-fun below () Bool (fp.isNegative (fp.fma RNE (fp.neg a) b s)))";
+  }
+  # round_sum: Fast2Sum without the ordering by magnitude (exact only when the
+  # first operand is the larger).
+  {
+    name = "round-sum-unordered";
+    lemma = "round_sum_upward.smt2";
+    old = "(define-fun big () Float64 (ite (fp.geq (fp.abs a) (fp.abs b)) a b))";
+    new = "(define-fun big () Float64 a)";
+  }
+  # round_sum: an exact zero downward with the sign of round-to-nearest.
+  {
+    name = "round-sum-zero-sign";
+    lemma = "round_sum_downward.smt2";
+    old = "(ite (or (fp.isNegative a) (fp.isNegative b)) (fp.neg zero) s)";
+    new = "s";
+  }
+  # round_sum: toward zero, an overflow to infinity in place of the largest double.
+  {
+    name = "round-sum-overflow-infinite";
+    lemma = "round_sum_towardzero.smt2";
+    old = "(ite (fp.lt s zero) (fp.neg max) max)";
+    new = "(ite (fp.lt s zero) (fp.neg inf) inf)";
+  }
+  # rsqrt: r's fraction near an end of its binade, where the bias is half the
+  # gap of the wrong binade.
+  {
+    name = "rsqrt-margin-dropped";
+    lemma = "rsqrt_biased_upward.smt2";
+    old = "(bvult (bvsub (bvand rb #x000FFFFFFFFFFFFF) #x0000000000000008) #x000FFFFFFFFFFFF0)";
+    new = "true";
+  }
+  # rsqrt: r outside rsqrt's range, where de compares exponent fields of a
+  # subnormal dr (the counterexample the first run found).
+  {
+    name = "rsqrt-range-dropped";
+    lemma = "rsqrt_biased_downward.smt2";
+    old = "(bvult (bvsub (bvlshr rb #x0000000000000034) #x00000000000001FE) #x000000000000041B)";
+    new = "true";
+  }
+  # rsqrt: |dr| unbounded.
+  {
+    name = "rsqrt-de-bound-dropped";
+    lemma = "rsqrt_biased_towardzero.smt2";
+    old = "(bvsgt de #x0000000000000032)";
+    new = "true";
+  }
+  # rsqrt: the C's test ignored, so sums near the grid take the biased path.
+  {
+    name = "rsqrt-test-dropped";
+    lemma = "rsqrt_biased_upward.smt2";
+    old = "(and (not refine)";
+    new = "(and true";
+  }
+  # rsqrt: the claim in the other direction.
+  {
+    name = "rsqrt-mode-swapped";
+    lemma = "rsqrt_biased_upward.smt2";
+    old = "(fp.sub RTP r dr)";
+    new = "(fp.sub RTN r dr)";
+  }
+  # cbrt: |y| near 1, the lower margin dropped alone (the gap halves below 1).
+  {
+    name = "cbrt-margin-dropped";
+    lemma = "cbrt_biased_upward.smt2";
+    old = "(fp.gt ay ((_ to_fp 11 53) #x3FF0000100000000))";
+    new = "true";
+  }
+  # cbrt: |y| near 2, the upper margin dropped alone.
+  {
+    name = "cbrt-upper-margin-dropped";
+    lemma = "cbrt_biased_towardzero.smt2";
+    old = "(fp.lt ay ((_ to_fp 11 53) #x3FFFFFFF00000000))";
+    new = "true";
+  }
+  # cbrt: |dy| unbounded.
+  {
+    name = "cbrt-bound-dropped";
+    lemma = "cbrt_biased_downward.smt2";
+    old = "(bvult (bvand db #x7FFFFFFFFFFFFFFF) #x3E70000000000000)";
+    new = "true";
+  }
+  # cbrt: the C's test ignored.
+  {
+    name = "cbrt-test-dropped";
+    lemma = "cbrt_biased_towardzero.smt2";
+    old = "(assert (not second))";
+    new = "(assert true)";
+  }
+  # cbrt: the bias 3% short of half the gap (2^-53 * 0.96875), so that sums
+  # just above a double, too far from it for the C's test, round to it. (A
+  # bias of the full half gap is no control: the sums it rounds away are on
+  # the grid, where the residual is 0 and the C's test fires; both solvers
+  # prove the lemma with it.)
+  {
+    name = "cbrt-bias-short";
+    lemma = "cbrt_biased_upward.smt2";
+    old = "#x3C9FFFFFFFFFFFFF";
+    new = "#x3C9F000000000000";
+  }
+]

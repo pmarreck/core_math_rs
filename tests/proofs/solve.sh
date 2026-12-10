@@ -1,0 +1,62 @@
+# solve.sh: what lemma.sh, control.sh and vectors.sh share, sourced by each.
+# Each is one step of the flake's proof check (checks.proofs), built from the
+# files it reads only, so that Nix reruns a step only when one of them
+# changes. The solvers, Bitwuzla and cvc5, are on PATH. The outputs leave out
+# times and paths, so that they are reproducible.
+set -euo pipefail
+die() { printf 'proofs: %s\n' "$*" >&2; exit 1; }
+work=$(mktemp -d)
+trap 'rm -rf -- "${work:?}"' EXIT
+solvers=(bitwuzla cvc5)
+
+# solve SOLVER FILE: the solver's answers, one per line
+solve() {
+    case $1 in
+        bitwuzla) bitwuzla "$2" ;;
+        cvc5) cvc5 --incremental "$2" ;;
+    esac
+}
+
+# Runs jobs in parallel, at most the build's cores.
+jobs=${NIX_BUILD_CORES:-4}
+[[ $jobs -gt 0 ]] || jobs=4
+running=0
+spawn() {
+    "$@" &
+    running=$((running + 1))
+    if ((running >= jobs)); then
+        wait -n || true
+        running=$((running - 1))
+    fi
+}
+
+# answer FILE SOLVER: the solver's answers on FILE, into FILE.SOLVER
+answer() {
+    solve "$2" "$1" >"$1.$2" 2>&1 || true
+}
+
+# solve_all FILE...: every file in both solvers, in parallel, until all end
+solve_all() {
+    local file solver
+    for file in "$@"; do
+        for solver in "${solvers[@]}"; do spawn answer "$file" "$solver"; done
+    done
+    wait
+    running=0
+}
+
+# expect ANSWER FILE WHAT: both solvers answered ANSWER (alone) on FILE
+expect() {
+    local solver
+    for solver in "${solvers[@]}"; do
+        [[ $(cat "$2.$solver") == "$1" ]] ||
+            die "$3: $solver answered $(head -c 300 "$2.$solver"), not $1"
+    done
+}
+
+# definitions LEMMA: the lemma before its claim (the line "; claim"), which
+# states the code; the vectors and the pieces' coverage are checked on it
+definitions() {
+    grep -qx '; claim.*' "$1" || die "$1: no line '; claim'"
+    sed '/^; claim/,$d' "$1"
+}

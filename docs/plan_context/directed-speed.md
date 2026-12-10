@@ -90,7 +90,7 @@ path only where a lemma's conditions hold, checked at run time, and the exact
   iteration starts as the C's does.
 
 Each condition is needed: dropping any one of them makes the solvers find a
-counterexample (the controls of tests/proofs/controls.sh). Bitwuzla and cvc5
+counterexample (the controls of tests/proofs/controls.nix). Bitwuzla and cvc5
 both prove the six lemmas (three modes each): rsqrt in 1.4 to 4.4 s, cbrt in 23
 to 185 s per lemma and solver.
 
