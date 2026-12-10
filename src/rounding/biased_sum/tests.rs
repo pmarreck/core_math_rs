@@ -1,9 +1,10 @@
-//! The two sums against `round_sum`, the sum in the mode from TwoSum's exact
-//! error, which the tests of the rounding module hold against the exact sum.
+//! The biased sum against `round_sum`, the sum in the mode from Fast2Sum's
+//! exact error, which the tests of the rounding module hold against the exact
+//! sum and the lemmas tests/proofs/round_sum_*.smt2 state for every pair.
 
 use super::super::tests::Rng;
 use super::super::{Downward, Nearest, Rounding, TowardZero, Upward, round_sum};
-use super::{below_half_gap, round_sum_biased, round_sum_ordered};
+use super::{below_half_gap, round_sum_biased};
 
 /// The distance of the exact `a + b` to the nearest double: the error of the
 /// sum to nearest, which TwoSum gives exactly.
@@ -154,33 +155,6 @@ fn below_half_gap_is_just_below_half_the_gap() {
         assert!(
             beta < half && beta.next_up() == half,
             "{a:e}: {beta:e} against {half:e}"
-        );
-    }
-}
-
-#[test]
-fn the_ordered_sum_is_the_mode_s() {
-    let mut rng = Rng(0x0b1a_5ed5_0000_0002);
-    for _ in 0..1_000_000 {
-        let (a, b) = input(&mut rng);
-        if a.abs() < b.abs() {
-            continue;
-        }
-        assert_eq!(
-            round_sum_ordered::<Upward>(a, b).to_bits(),
-            round_sum::<Upward>(a, b).to_bits()
-        );
-        assert_eq!(
-            round_sum_ordered::<Downward>(a, b).to_bits(),
-            round_sum::<Downward>(a, b).to_bits()
-        );
-        assert_eq!(
-            round_sum_ordered::<TowardZero>(a, b).to_bits(),
-            round_sum::<TowardZero>(a, b).to_bits()
-        );
-        assert_eq!(
-            round_sum_ordered::<Nearest>(a, b).to_bits(),
-            (a + b).to_bits()
         );
     }
 }

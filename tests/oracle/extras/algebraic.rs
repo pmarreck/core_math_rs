@@ -56,7 +56,7 @@ pub fn log1p_extra(inputs: &mut Vec<u64>) {
 
 /// The neighborhoods of the powers of 4, 16 places either side, normal and subnormal: their
 /// reciprocal square roots are near a power of two, where the binade of the C's `r` ends, and
-/// there the port rounds the C's last sum `r - dr` with `round_sum_ordered` in place of
+/// there the port rounds the C's last sum `r - dr` with `round_sum` in place of
 /// `round_sum_biased` (rsqrt/mod.rs), so the arguments of that branch are inputs of every mode.
 pub fn rsqrt_extra(inputs: &mut Vec<u64>) {
     // A normal power of 4 has an even exponent, so an odd exponent field (1023 + 2k).

@@ -24,8 +24,8 @@
 ; anchor src/cbrt/mod.rs: RoundingMode::Downward => 1,
 ; anchor src/cbrt/mod.rs: RoundingMode::Upward => 2,
 ; anchor src/cbrt/mod.rs: RoundingMode::TowardZero => 3,
-; anchor src/rounding/ordered.rs: RoundingMode::Upward => below_half_gap,
-; anchor src/rounding/ordered.rs: a + (b + bias)
+; anchor src/rounding/biased_sum.rs: RoundingMode::Upward => below_half_gap,
+; anchor src/rounding/biased_sum.rs: a + (b + bias)
 (set-logic QF_BVFP)
 (declare-const yb (_ BitVec 64))
 (declare-const db (_ BitVec 64))

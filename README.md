@@ -363,10 +363,11 @@ is instruction for instruction the code it was before the modes.
 
 `cbrt` and `rsqrt` read the hardware mode in the C (`get_rounding_mode`) and
 otherwise rely on it: both end with a correction `y - dy` whose hardware
-rounding is the mode's. Here that subtraction is `round_sum_ordered` (Fast2Sum
-and a step to the neighbor on the side of the error), except on a fast path
-taken only where the conditions of a lemma hold, which the code checks: there
-it is `round_sum_biased` (`src/rounding/ordered.rs`: the correction moved
+rounding is the mode's. Here that subtraction is `round_sum` (Fast2Sum and a
+step to the neighbor on the side of the error, proven for every pair of
+doubles; see Proofs), except on a fast path taken only where the conditions
+of a lemma hold, which the code checks: there it is `round_sum_biased`
+(`src/rounding/biased_sum.rs`: the correction moved
 toward the mode by just under half the gap between doubles, then one addition
 to nearest). The lemmas (`tests/proofs/cbrt_biased_*.smt2` and
 `rsqrt_biased_*.smt2`, see Proofs) state that under those conditions, and
@@ -610,9 +611,13 @@ Proving them changed both:
   passed it such a product is not shown; the comparisons with the C found no
   difference.
 
+`round_sum_ordered`, a branchless sum for `cbrt` and `rsqrt` whose operands
+had to meet a condition checked by debug assertions only, was retired on
+2026-12-10: both now call `round_sum`.
+
 Not yet proven, and argued only: the other rounding helpers (`round_pair`,
-`round_pair_scaled`, `round_tail`, `round_sum_ordered`, `round_fma` and the
-scaling helpers); their proofs are under way.
+`round_pair_scaled`, `round_tail`, `round_fma` and the scaling helpers);
+their proofs are under way.
 
 ## Translation conventions
 

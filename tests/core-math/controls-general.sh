@@ -60,7 +60,7 @@ controls_general() {
     unit_control round-ties-even-sign tests::round_ties_even_is_the_standard_librarys src/lib.rs '- b(0x4330000000000000)).copysign(y)' '- b(0x4330000000000000))' baseline
     # The bias of round_sum_biased 2^-19 of a half gap short (in place of 2^-53): sums that far from
     # a double, outside the slack the helper promises, come out wrong.
-    unit_control biased-sum-bias-short rounding::ordered::tests::the_biased_sum_is_the_mode_s_except_within_its_slack_of_a_double src/rounding/ordered.rs '(54 << 52)) | FRACTION)' '(54 << 52)) | (FRACTION - (1 << 33)))'
+    unit_control biased-sum-bias-short rounding::biased_sum::tests::the_biased_sum_is_the_mode_s_except_within_its_slack_of_a_double src/rounding/biased_sum.rs '(54 << 52)) | FRACTION)' '(54 << 52)) | (FRACTION - (1 << 33)))'
 }
 
 # check_output_reading: the check reads what tests print and libtest's `test NAME ... ok|FAILED`

@@ -13,18 +13,20 @@ controls_cbrt() {
     control cbrt-split-fma cbrt_matches_core_math src/cbrt/mod.rs 'let mut y2l = fma(y, y, -y2);' 'let mut y2l = y * y - y2;'
     # The rounding modes of cbrt: each decision made wrong in one directed mode must be caught by
     # cbrt_with in that mode against the C run under fesetround.
-    control cbrt-sum-plain-in-directed-mode modes::cbrt::upward_matches_core_math src/rounding/ordered.rs 'f64::from_bits(bits.wrapping_add(u64::from(step).wrapping_mul(direction)))' 's'
-    control cbrt-sum-upward-direction modes::cbrt::upward_matches_core_math src/rounding/ordered.rs 'RoundingMode::Upward => (e > 0.0, negative == 0),' 'RoundingMode::Upward => (e > 0.0, negative != 0),'
-    control cbrt-sum-downward-direction modes::cbrt::downward_matches_core_math src/rounding/ordered.rs 'RoundingMode::Downward => (e < 0.0, negative != 0),' 'RoundingMode::Downward => (e < 0.0, negative == 0),'
-    control cbrt-sum-toward-zero-side modes::cbrt::toward_zero_matches_core_math src/rounding/ordered.rs '((e.to_bits() >> 63) != negative)' '((e.to_bits() >> 63) == negative)'
-    control cbrt-sum-error-wrong-sign modes::cbrt::downward_matches_core_math src/rounding/ordered.rs 'let e = b - (s - a);' 'let e = (s - a) - b;'
+    # The exact sum (round_sum, outside the biased sum's fast path) made plain, its step on the wrong
+    # side upward and downward, toward zero for a positive sum, and its error of the wrong sign.
+    control cbrt-sum-plain-in-directed-mode modes::cbrt::upward_matches_core_math src/rounding.rs 'directed::<R>(s, e)' 's'
+    control cbrt-sum-upward-direction modes::cbrt::upward_matches_core_math src/rounding.rs 'RoundingMode::Upward => e > 0.0,' 'RoundingMode::Upward => e < 0.0,'
+    control cbrt-sum-downward-direction modes::cbrt::downward_matches_core_math src/rounding.rs 'RoundingMode::Downward => e < 0.0,' 'RoundingMode::Downward => e > 0.0,'
+    control cbrt-sum-toward-zero-side modes::cbrt::toward_zero_matches_core_math src/rounding.rs 'RoundingMode::TowardZero => s > 0.0 && e < 0.0,' 'RoundingMode::TowardZero => s > 0.0 && e > 0.0,'
+    control cbrt-sum-error-wrong-sign modes::cbrt::downward_matches_core_math src/rounding.rs 'let e = small - (s - big);' 'let e = (s - big) - small;'
     # The biased sum of the first iteration (fast_sum) made plain, and its bias toward zero on the
     # wrong side. Its conditions (the margins of |y|, the bound on |dy|) and the redo where the C's
     # test fires have no control here: the oracle's inputs pass without each of them (checked
     # 2026-12-09: no argument of cbrt meets the pairs (y, dy) where they matter), so the lemma's
     # controls show that each is needed (tests/proofs/controls.sh).
     control cbrt-biased-sum-plain modes::cbrt::upward_matches_core_math src/cbrt/mod.rs 'round_sum_biased::<R>(y, -dy, b(0x3c9f_ffff_ffff_ffff))' 'y - dy'
-    control cbrt-biased-toward-zero-side modes::cbrt::toward_zero_matches_core_math src/rounding/ordered.rs 'RoundingMode::TowardZero => -below_half_gap.copysign(a),' 'RoundingMode::TowardZero => below_half_gap.copysign(a),'
+    control cbrt-biased-toward-zero-side modes::cbrt::toward_zero_matches_core_math src/rounding/biased_sum.rs 'RoundingMode::TowardZero => -below_half_gap.copysign(a),' 'RoundingMode::TowardZero => below_half_gap.copysign(a),'
     control cbrt-mode-index-swapped modes::cbrt::downward_matches_core_math src/cbrt/mod.rs 'RoundingMode::Downward => 1,' 'RoundingMode::Downward => 2,'
     control cbrt-exact-case-not-rounded modes::cbrt::downward_matches_core_math src/cbrt/mod.rs 'cvt3 = cvt3.wrapping_add(1 << 15) & 0xffff_ffff_ffff_0000;' 'cvt3 &= 0xffff_ffff_ffff_0000;'
     control cbrt-hard-case-direction modes::cbrt::upward_matches_core_math src/cbrt/mod.rs 'if rm as u64 + sign == 2 {' 'if rm as u64 + sign == 3 {'

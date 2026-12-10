@@ -44,7 +44,7 @@ back): about 18 cycles on a critical path of about 45 (cbrt) or 40 (rsqrt), so
 latency is 1.15 to 1.4 times the C's. Throughput hides most of it. The first
 version, with branches on the sign of the error, was 2.3 to 3.8 times the C's
 throughput; the branchless `round_sum_ordered` (src/rounding/ordered.rs) fixed
-that.
+that. (Both were later replaced: see the two sections that follow.)
 
 ## Ideas
 
@@ -62,7 +62,7 @@ that.
 ## cbrt and rsqrt: the biased sum (2026-12-09)
 
 The final subtraction of each (`y - dy`, `r - dr`) is `round_sum_biased`
-(src/rounding/ordered.rs) on a fast path: `a + (b + bias)` in round-to-nearest,
+(src/rounding/biased_sum.rs, ordered.rs until 2026-12-10) on a fast path: `a + (b + bias)` in round-to-nearest,
 with `bias` just under half the gap between doubles toward the mode. The bias
 is a constant for cbrt (|y| in [1, 2)) and comes from r's exponent bits for
 rsqrt, off the critical path either way, so the mode costs one addition where
@@ -107,3 +107,27 @@ Latency, which the C's hardware rounding made the hard case, now meets the
 bar in every mode, on one core and on 12. Throughput at this load is too noisy
 to decide (single samples from 0.82 to 1.35 with spreads up to 107%); it needs
 a run on a quieter machine.
+
+## cbrt and rsqrt: round_sum in place of round_sum_ordered (2026-12-10)
+
+`round_sum_ordered`, the branchless sum written for throughput, assumed
+`|a| >= |b|` and a normal sum, checked by debug assertions only (left out of
+the release builds the tests use). cbrt and rsqrt now call `round_sum`, proven
+for every pair of doubles, outside the biased sum's fast path, and
+`round_sum_ordered` is gone. `.evidence/bench-before-after.sh` with
+`--functions cbrt,rsqrt --rounding upward,downward,towardzero`, HEAD (7363396)
+against the change, at load 7 with spreads of 0 to 9%: after/before 0.98 to
+1.02 in every case, geometric mean 1.001 for the Rust and 1.000 for the C (the
+C's own ratio is the noise floor), so no measurable cost.
+
+The same run, after the change, as ratios to the C under `fesetround` (the
+fast and the default Rust agree within the spreads):
+
+| Function | Latency (1 core, 12) | Throughput (1 core, 12) |
+| --- | --- | --- |
+| cbrt | 1.04-1.05 | 1.02-1.06 |
+| rsqrt | 1.04-1.06 | 1.21-1.25 |
+
+The first quiet measurement of the guarded design: cbrt's directed modes meet
+the 10% bar; rsqrt's latency does, its throughput does not. HEAD gave the same
+throughput for rsqrt (1.21-1.26), so the miss predates this change.

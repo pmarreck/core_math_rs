@@ -24,7 +24,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/rsqrt/rsqrt.c of CORE-MATH at the pinned revision 2a0cf1c8ae22c36ac3e6877ecad88447d8b18b1d.
-// Source map: `rsqrt_with` is `cr_rsqrt` (lines 171-216) with the mode of `get_rounding_mode` (lines 81-120) as the type `R`; `rsqrt` is `rsqrt_with::<Nearest>`. The refinement `as_rsqrt_refine` (lines 122-169) is in `refine.rs`. Rounding modes: the one operation of the fast path that the mode decides is the subtraction `r - dr` that ends it, which rounds in the mode (`round_sum_ordered`); the rest (`1/x`, `sqrt` and the product that make `r`, and the correction `dr`) stays in round-to-nearest here, since the refinement test that follows (lines 213-216) sends every argument the mode could change to the integer refinement, which takes the mode only in its last step. `errno` and `feraiseexcept` (lines 183-201) are dropped (the flags are `status.rs`'s).
+// Source map: `rsqrt_with` is `cr_rsqrt` (lines 171-216) with the mode of `get_rounding_mode` (lines 81-120) as the type `R`; `rsqrt` is `rsqrt_with::<Nearest>`. The refinement `as_rsqrt_refine` (lines 122-169) is in `refine.rs`. Rounding modes: the one operation of the fast path that the mode decides is the subtraction `r - dr` that ends it, which rounds in the mode (`round_sum`, or `round_sum_biased` where the conditions of its lemma hold); the rest (`1/x`, `sqrt` and the product that make `r`, and the correction `dr`) stays in round-to-nearest here, since the refinement test that follows (lines 213-216) sends every argument the mode could change to the integer refinement, which takes the mode only in its last step. `errno` and `feraiseexcept` (lines 183-201) are dropped (the flags are `status.rs`'s).
 
 //! Correctly rounded reciprocal square root of a binary64 value, in each rounding mode.
 
@@ -34,9 +34,7 @@ mod status;
 pub use status::rsqrt_status;
 
 use crate::fma::fma;
-use crate::rounding::{
-    Rounding, RoundingMode, below_half_gap, round_sum_biased, round_sum_ordered,
-};
+use crate::rounding::{Rounding, RoundingMode, below_half_gap, round_sum, round_sum_biased};
 use refine::as_rsqrt_refine;
 
 /// The C's last sum `r - dr` in a directed mode, by `round_sum_biased` (one
@@ -139,7 +137,7 @@ pub fn rsqrt_with<R: Rounding>(x: f64) -> f64 {
     if let Some(rf) = fast {
         return rf;
     }
-    let mut rf = round_sum_ordered::<R>(r, -dr);
+    let mut rf = round_sum::<R>(r, -dr);
     if refine {
         rf = as_rsqrt_refine::<R>(rf, x);
     }

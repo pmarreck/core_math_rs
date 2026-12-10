@@ -24,7 +24,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/cbrt/cbrt.c of CORE-MATH at the pinned revision 2a0cf1c8ae22c36ac3e6877ecad88447d8b18b1d.
-// Source map: `cbrt_with` is `cr_cbrt` (lines 136-255) with the mode of `get_rounding_mode` (lines 79-123) as the type `R`: `rm` is that function's result, and `set_flags` (lines 125-130) is dropped (the flags are `status.rs`'s). Rounding modes: the operations of the C that the mode decides are the two subtractions `y - dy` (the second approximation and the repeated one), which round in the mode (`round_sum_ordered`); every other operation of the C stays in round-to-nearest here, since its result is the same to far beyond the tests that follow (the C's tests compare with 2^-75 and 2^-98). `hard_cases` is the body of the C's innermost test (lines 207-239). `cbrt` is `cbrt_with::<Nearest>`.
+// Source map: `cbrt_with` is `cr_cbrt` (lines 136-255) with the mode of `get_rounding_mode` (lines 79-123) as the type `R`: `rm` is that function's result, and `set_flags` (lines 125-130) is dropped (the flags are `status.rs`'s). Rounding modes: the operations of the C that the mode decides are the two subtractions `y - dy` (the second approximation and the repeated one), which round in the mode (`round_sum`, or `round_sum_biased` where the conditions of its lemma hold); every other operation of the C stays in round-to-nearest here, since its result is the same to far beyond the tests that follow (the C's tests compare with 2^-75 and 2^-98). `hard_cases` is the body of the C's innermost test (lines 207-239). `cbrt` is `cbrt_with::<Nearest>`.
 
 //! Correctly rounded cube root of a binary64 value, in each rounding mode.
 
@@ -34,7 +34,7 @@ pub use status::cbrt_status;
 
 use crate::b;
 use crate::fma::fma;
-use crate::rounding::{Rounding, RoundingMode, round_sum_biased, round_sum_ordered};
+use crate::rounding::{Rounding, RoundingMode, round_sum, round_sum_biased};
 
 /// The correctly rounded cube root of `x` (`cr_cbrt` of CORE-MATH, in
 /// round-to-nearest).
@@ -160,10 +160,10 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
     // and the mode's sum otherwise (the sum and the test redone exactly), so
     // every argument takes the C's path with the mode's sum, as before.
     let fast = fast_sum::<R>(y, dy);
-    let mut y1 = fast.unwrap_or_else(|| round_sum_ordered::<R>(y, -dy));
+    let mut y1 = fast.unwrap_or_else(|| round_sum::<R>(y, -dy));
     let (mut residual, mut second) = first_test(y, y1, dy, OFF[rm]);
     if fast.is_some() && second {
-        y1 = round_sum_ordered::<R>(y, -dy);
+        y1 = round_sum::<R>(y, -dy);
         (residual, second) = first_test(y, y1, dy, OFF[rm]);
     }
     // the approximation of zz^(1/3) is now y1 + dy, where |dy| < 1/2 ulp(y)
@@ -177,7 +177,7 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
         y3l = fma(y1, y2, -y3) + y1 * y2l;
         h = ((y3 - zz) + y3l) * rr;
         dy = h * (y1 * U0);
-        y = round_sum_ordered::<R>(y1, -dy);
+        y = round_sum::<R>(y1, -dy);
         dy = (y1 - y) - dy;
         y1 = y;
         let ady = dy.abs();

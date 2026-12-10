@@ -14,9 +14,9 @@
 ; anchor src/rsqrt/mod.rs: && (ir & (!0u64 >> 12)).wrapping_sub(8) < (1u64 << 52) - 16
 ; anchor src/rsqrt/mod.rs: && (ir >> 52).wrapping_sub(0x1fe) < 0x619 - 0x1fe;
 ; anchor src/rsqrt/mod.rs: Some(round_sum_biased::<R>(r, -dr, below_half_gap(r))),
-; anchor src/rounding/ordered.rs: RoundingMode::TowardZero => -below_half_gap.copysign(a),
-; anchor src/rounding/ordered.rs: a + (b + bias)
-; anchor src/rounding/ordered.rs: f64::from_bits(((a.to_bits() & EXPONENT) - (54 << 52)) | FRACTION)
+; anchor src/rounding/biased_sum.rs: RoundingMode::TowardZero => -below_half_gap.copysign(a),
+; anchor src/rounding/biased_sum.rs: a + (b + bias)
+; anchor src/rounding/biased_sum.rs: f64::from_bits(((a.to_bits() & EXPONENT) - (54 << 52)) | FRACTION)
 (set-logic QF_BVFP)
 (declare-const rb (_ BitVec 64))
 (declare-const db (_ BitVec 64))
