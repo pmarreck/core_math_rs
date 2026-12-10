@@ -3,6 +3,14 @@
 # control shows that the condition or value it changes is needed: without it
 # the claim is false, so the lemma's unsat is not vacuous.
 proof_controls() {
+    # round_product: the error's sign read by comparison with zero (an error
+    # that rounds to zero loses it), and from the wrong fused multiply-add.
+    proof_control round-product-sign-by-comparison round_product_upward.smt2 \
+        '(define-fun above () Bool (fp.isNegative (fp.fma RNE (fp.neg a) b s)))' \
+        '(define-fun above () Bool (fp.lt (fp.fma RNE (fp.neg a) b s) zero))'
+    proof_control round-product-wrong-fma round_product_downward.smt2 \
+        '(define-fun below () Bool (fp.isNegative (fp.fma RNE a b (fp.neg s))))' \
+        '(define-fun below () Bool (fp.isNegative (fp.fma RNE (fp.neg a) b s)))'
     # round_sum: Fast2Sum without the ordering by magnitude (exact only when
     # the first operand is the larger).
     proof_control round-sum-unordered round_sum_upward.smt2 \

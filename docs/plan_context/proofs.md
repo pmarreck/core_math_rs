@@ -87,3 +87,17 @@ code such as rsqrt's refinement).
   guard against a fault in either's search, not in the floating-point
   encoding they share; a Z3 pass and exhaustive checks on a tiny format would
   (rust-fp-verification.md).
+- 2026-12-09, round_product made total. Its contract (product zero only for
+  a zero operand, otherwise at least 2^-969) was checked by debug assertions
+  only, which the release builds of the tests leave out, so no caller was held
+  to it. A first total design scaled small products (fma(a 2^550, b 2^550,
+  -s 2^1100)); the lemma for products of at least 2^-969 took 1 to 4 s in
+  both solvers, but the one for smaller products timed out at 90 minutes in
+  both, likely because the scaled fma and the claim's product multiply
+  different operands, so the solver cannot share their multipliers. The
+  design kept reads the error's sign from the sign bit of fma(-a, b, s) and
+  fma(a, b, -s), which IEEE 754 keeps when a nonzero value rounds to zero: the
+  same operands as the claim, one fma per call, and a lemma for every pair of
+  doubles proven in 3 to 9 s per mode in both solvers. The control that reads
+  the sign by comparison with zero is sat in both. The same tests pass with
+  the hardware fma and with libm::fma.

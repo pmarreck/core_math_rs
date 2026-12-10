@@ -32,21 +32,33 @@ pub(crate) fn split(x: f64) -> (i128, i32) {
     (if x.is_sign_negative() { -m } else { m }, q + shift as i32)
 }
 
-/// `m * 2^q` rounded in the mode (nonzero `m`; the result a normal double).
+/// `m * 2^q` rounded in the mode (nonzero `m`; the result a finite double,
+/// normal or subnormal: the bits below the least subnormal, 2^-1074, are
+/// dropped too).
 pub(crate) fn reference(m: i128, q: i32, mode: RoundingMode) -> f64 {
     assert!(m != 0);
     let negative = m < 0;
     let magnitude = m.unsigned_abs();
     let length = 128 - magnitude.leading_zeros();
     let (mut mantissa, mut exponent) = (magnitude, q);
-    if length > 53 {
-        let drop = length - 53;
-        mantissa = magnitude >> drop;
+    let drop = (length as i32 - 53).max(-1074 - q).max(0) as u32;
+    if drop > 0 {
+        mantissa = magnitude.checked_shr(drop).unwrap_or(0);
         exponent += drop as i32;
-        let rest = magnitude & ((1u128 << drop) - 1);
-        let half = 1u128 << (drop - 1);
+        let rest = if drop >= 128 {
+            magnitude
+        } else {
+            magnitude & ((1u128 << drop) - 1)
+        };
+        // the rest against half a unit of the kept part, 2^(drop - 1)
+        let (above_half, at_half) = if drop > 128 {
+            (false, false)
+        } else {
+            let half = 1u128 << (drop - 1);
+            (rest > half, rest == half)
+        };
         let away = match mode {
-            RoundingMode::Nearest => rest > half || (rest == half && mantissa & 1 == 1),
+            RoundingMode::Nearest => above_half || (at_half && mantissa & 1 == 1),
             RoundingMode::Upward => rest != 0 && !negative,
             RoundingMode::Downward => rest != 0 && negative,
             RoundingMode::TowardZero => false,
@@ -206,6 +218,62 @@ fn products_round_as_the_exact_product_does() {
         for b in [1.0, 3.0, all_ones, one_and_ulp, 0.1875] {
             in_every_mode!(check_product, a, b);
             in_every_mode!(check_product, -a, b);
+        }
+    }
+}
+
+/// round_product on a pair that may have a zero operand: an exact zero keeps
+/// the IEEE 754 sign of the product in every mode.
+fn check_any_product<R: Rounding>(a: f64, b: f64) {
+    if a == 0.0 || b == 0.0 {
+        let got = round_product::<R>(a, b);
+        assert_eq!(
+            got.to_bits(),
+            (a * b).to_bits(),
+            "{:?} product {} * {}",
+            R::MODE,
+            bits_of(a),
+            bits_of(b)
+        );
+    } else {
+        check_product::<R>(a, b);
+    }
+}
+
+/// Products below 2^-969 in magnitude, down to those that underflow to zero,
+/// and subnormal operands: the error of such a product can need bits below
+/// the least subnormal, which round_product must handle (it is right for
+/// every pair of doubles, not only for products its callers promise).
+#[test]
+fn small_products_round_as_the_exact_product_does() {
+    let mut rng = Rng(0x534d_414c_4c50);
+    for _ in 0..400_000 {
+        let a = random_double(&mut rng, -480, 120);
+        let b = random_double(&mut rng, -540, 120);
+        in_every_mode!(check_any_product, a, b);
+    }
+    for _ in 0..100_000 {
+        let subnormal = f64::from_bits(rng.next() % (1 << 52) + 1);
+        let a = random_double(&mut rng, 40, 60);
+        let subnormal = if rng.next() & 1 == 0 {
+            subnormal
+        } else {
+            -subnormal
+        };
+        in_every_mode!(check_any_product, a, subnormal);
+        in_every_mode!(check_any_product, subnormal, a);
+    }
+    for zero in [0.0, -0.0] {
+        for other in [
+            f64::MAX,
+            -f64::MAX,
+            1.0,
+            -3.0,
+            f64::from_bits(1),
+            -f64::MIN_POSITIVE,
+        ] {
+            in_every_mode!(check_any_product, zero, other);
+            in_every_mode!(check_any_product, other, zero);
         }
     }
 }

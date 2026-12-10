@@ -593,15 +593,26 @@ What "proven" means here, and what it rests on:
   lemma; the comparisons with the C and MPFR test it.
 
 Proven so far, in that sense: the biased sums of `cbrt` and `rsqrt` (above,
-under Rounding modes), and `round_sum` (an exact sum rounded in the mode) for
-every pair of doubles in each directed mode. Proving `round_sum` found an
-error: with TwoSum, which it used until 2026-12-09, operands of opposite
-signs with one near the largest double made an intermediate overflow, and
-the result was one place off in every directed mode; it now uses Fast2Sum on
-the operands ordered by magnitude. Not yet proven, and argued only: the other
-rounding helpers (`round_pair`, `round_pair_scaled`, `round_tail`,
-`round_sum_ordered`, `round_product`, `round_fma` and the scaling helpers);
-their proofs are under way.
+under Rounding modes), and `round_sum` and `round_product` (a sum and a
+product rounded in the mode) for every pair of doubles in each directed mode.
+Proving them changed both:
+
+- `round_sum` used TwoSum until 2026-12-09: with operands of opposite signs,
+  one near the largest double, an intermediate overflowed and the result was
+  one place off in every directed mode. It now uses Fast2Sum on the operands
+  ordered by magnitude.
+- `round_product` compared `fma(a, b, -s)` with zero, which is right only for
+  products of at least 2^-969, a condition its callers had to meet (checked
+  by debug assertions only, which the release builds the tests use leave
+  out): below that the error can round to zero, and a product that underflows
+  to zero was returned as zero. It now reads the sign bit of the `fma`, which
+  IEEE 754 keeps when a nonzero value rounds to zero. Whether any caller
+  passed it such a product is not shown; the comparisons with the C found no
+  difference.
+
+Not yet proven, and argued only: the other rounding helpers (`round_pair`,
+`round_pair_scaled`, `round_tail`, `round_sum_ordered`, `round_fma` and the
+scaling helpers); their proofs are under way.
 
 ## Translation conventions
 

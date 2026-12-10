@@ -50,6 +50,9 @@ controls_general() {
     # round_sum's error from TwoSum again (in place of Fast2Sum on the operands ordered by magnitude):
     # wrong near the largest double, where TwoSum's s - a overflows. And Fast2Sum without the ordering:
     # wrong where the second operand is the larger.
+    # round_product's error sign read by comparison with zero: a product whose error rounds to zero (one
+    # that underflows, say) loses the sign.
+    unit_control round-product-sign-by-comparison rounding::tests::small_products_round_as_the_exact_product_does src/rounding.rs 'let above = || crate::fma::fma(-a, b, s).is_sign_negative();' 'let above = || crate::fma::fma(-a, b, s) < 0.0;'
     unit_control round-sum-two-sum rounding::tests::sums_near_the_largest_double_round_as_the_exact_sum_does src/rounding.rs 'let e = small - (s - big);' 'let e = { let z = s - a; (a - (s - z)) + (b - z) };'
     unit_control round-sum-unordered rounding::tests::sums_round_as_the_exact_sum_does src/rounding.rs 'let (big, small) = if a.abs() >= b.abs() { (a, b) } else { (b, a) };' 'let (big, small) = (a, b);'
     # The inline round_ties_even of builds without SSE4.1 (FMA implies SSE4.1, so

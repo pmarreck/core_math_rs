@@ -231,13 +231,19 @@ pub(crate) fn round_sum<R: Rounding>(a: f64, b: f64) -> f64 {
 /// `a * b` rounded in the mode, from round-to-nearest arithmetic and one
 /// fused multiply-add.
 ///
-/// The product `s = a * b` rounds to nearest and `e = fma(a, b, -s)` is its
-/// error exactly, provided the exact product is not smaller than 2^-969 in
-/// magnitude (below that the error of a product may need bits under the least
-/// subnormal, and a nonzero product that underflows to zero has no exact
-/// error here: [`underflow`] is the result of such a product, for a caller
-/// that knows it underflows). Overflow is [`overflow`]; a zero product (an
-/// operand is zero) has the sign of the operands' product in every mode.
+/// The product `s = a * b` rounds to nearest, and the mode needs only the sign
+/// of its error `a * b - s`. One fused multiply-add gives it for every finite
+/// product: `fma` rounds once, and a nonzero exact value that rounds to zero
+/// keeps its sign (IEEE 754, 6.3), so the sign bit of `fma(-a, b, s)` (that is
+/// `s - a * b` rounded) is set exactly when `a * b > s`, and that of
+/// `fma(a, b, -s)` exactly when `a * b < s`; an exact product gives +0 in
+/// both. This covers a product whose error is below the least subnormal, and
+/// one that underflows to zero, where the error itself would round to zero.
+/// Overflow is [`overflow`]. The lemmas tests/proofs/round_product_*.smt2
+/// state this function for every pair of doubles, in each directed mode
+/// (until 2026-12-09 it compared `fma(a, b, -s)` with zero, which is right
+/// only for products of at least 2^-969, a condition its callers had to
+/// meet).
 #[inline(always)]
 pub(crate) fn round_product<R: Rounding>(a: f64, b: f64) -> f64 {
     let s = a * b;
@@ -251,13 +257,22 @@ pub(crate) fn round_product<R: Rounding>(a: f64, b: f64) -> f64 {
             s
         };
     }
-    if s == 0.0 {
-        debug_assert!(a == 0.0 || b == 0.0, "the product underflows");
-        return s;
+    // a * b > s, and a * b < s
+    let above = || crate::fma::fma(-a, b, s).is_sign_negative();
+    let below = || crate::fma::fma(a, b, -s).is_sign_negative();
+    let (up, down) = match R::MODE {
+        RoundingMode::Nearest => (false, false),
+        RoundingMode::Upward => (above(), false),
+        RoundingMode::Downward => (false, below()),
+        RoundingMode::TowardZero => (s < 0.0 && above(), s > 0.0 && below()),
+    };
+    if up {
+        next_up(s)
+    } else if down {
+        next_down(s)
+    } else {
+        s
     }
-    debug_assert!(s.abs() >= f64::from_bits(0x0360_0000_0000_0000)); // 2^-969
-    let e = crate::fma::fma(a, b, -s);
-    directed::<R>(s, e)
 }
 
 /// `a + b` rounded to odd: the exact sum when it is a double, and otherwise
