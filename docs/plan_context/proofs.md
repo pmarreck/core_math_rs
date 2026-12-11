@@ -686,3 +686,23 @@ value-normalize, fma-vectors, scaled-test-check, decide-exact-nan,
 unit-tier-alone, controls-on-subset. On that copy `cargo test --lib` passes
 whole: 85 passed, 0 failed, 8 ignored. fma-vectors also parenthesizes two
 `x % n << 52` in proof_vectors.rs that clippy flags.
+
+## The patch chain under the module-dependency rule (16:30, 2026-12-11)
+
+The writing-rust rule of 2026-12-11 (Turing's note: project-owned
+cross-module dependencies declared in each module's leading `use` block, no
+call through a `crate::` or `super::` path, no function-local import) is
+applied to the patches: sinpi's test imports `c_test`, proof_vectors.rs
+imports `fma_values` (fma.rs's function, renamed from `values`) and, while it
+is changed anyway, its seven older inline calls (rsqrt and cbrt through
+module aliases, the rounding helpers by name). The new code is rustfmt-clean,
+and so is controls-on-subset's tests/oracle/inputs.rs, which was not. The
+seven patches (the six above and ca-queries) applied one after another to a
+fresh copy pass `cargo test --lib` whole (85 passed, 0 failed, 8 ignored),
+clippy with no warning and `cargo fmt --check`.
+
+Left as they are: rounding.rs's five inline paths (`crate::fma::fma` and
+`exact_fma::exact_fma` in round_fma and fma_edge) are on lines the round_fma
+lemmas anchor, so changing them changes those lemmas and reruns hours of
+solving; with the content-addressed queries, an anchor-only edit reruns
+nothing, so they move after that lands.
