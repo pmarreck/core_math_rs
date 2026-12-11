@@ -69,3 +69,19 @@ for.
   underflow threshold) each fail on the subset with 6,214 to 263,353 wrong
   results, in about 6 s each where the full sweep takes about 13. The night's
   suite after it shows every control.
+
+## Content-addressed derivations (an option, not yet weighed)
+
+Since 2026-12-11 the CI host's Nix daemon permits the experimental
+`ca-derivations` feature, opt-in per derivation (`__contentAddressed = true;
+outputHashMode = "recursive"; outputHashAlgo = "sha256";`, no `outputHash`).
+What it can buy here is early cutoff: a stage whose inputs changed but whose
+output did not leaves its dependents cached. It does nothing for a run with
+nothing cached, and the costly stages (the oracle passes and controls) depend
+on the compiled crate, which changes with any source edit. Candidates are
+stages fed by a broad source filter but with stable output, such as the C
+oracle build or generated inputs. Weigh it after the measurement in the PLAN
+item says where the cold time goes. CI's operator asks that a project keep
+its current route as the default until it has shown both reuse of an
+unchanged output and a rebuild on a changed one, on every evaluator and
+builder it uses; only the CI host itself is qualified so far.
