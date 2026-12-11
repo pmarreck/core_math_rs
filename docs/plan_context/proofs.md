@@ -468,3 +468,43 @@ Bitwuzla and up to 2 hours in cvc5), and the original round_sum in Bitwuzla
 to compare times. Still open: the integer path (exact_fma's chain, blocked on
 product_exact), and moving all of it into tests/proofs, with the helper-term
 change of chain.lua and its controls, after tonight's commit.
+
+## exact_fma's product: built from fields, with value() normalizing (12:05, 2026-12-11)
+
+Experiments (.evidence/smt/links/exp, Bitwuzla unless named):
+
+- int-product, x's leading bit at k and y's at j, both by construction: about
+  1 s when k >= j, not in 60 s when k < j (40/52, 20/52, 30/40, 45/50); with
+  the binary128 multiplication's operands swapped (Y X), the k < j cases take
+  about 1 s too. fp.mul commutes at once in both solvers (binary64 and
+  binary128): word-level normalization. Still 53 x 53 pieces.
+- The binary128 product of two values built from their fields (sign,
+  exponent, 52 fraction bits; the significands' bit 52 set by construction)
+  is the value built from the fields of the integer product: instant with the
+  exponents fixed, not in 100 s with even one exponent free. The unpacking puts
+  an ite (subnormal or not) on the significand, driven by the exponent field.
+- With each exponent field a constant 4-bit prefix and 11 free bits, it takes
+  3 to 5 s, signs free (cvc5 not in 110 s). The decoded operands' biased
+  exponents, 15309 to 17406, are the prefixes 0111 and 1000: four pieces.
+- Scaling the product at exponents 0 by qa + qb (both multipliers on the same
+  fraction bits) does not solve in 110 s: the unpacking ite again.
+
+So the product needs both significands normalized (bit 52 set). value() gives
+a subnormal's fraction as is, with its leading bit anywhere from 0 to 51, and
+relating the code's m_a m_b to the product of normalized significands is an
+integer multiplier identity under variable shifts. Proposed code change, on the
+cold integer path only, results unchanged: value() shifts a subnormal's
+fraction by its leading zeros less 75 (bit 52 set) and lowers q by as much.
+Its lemma (wide(x) = the binary128 built from (negative, q + 16435, m's low 52
+bits), m's bit 52 set, q in [-1126, 971]) is unsat in both solvers at once;
+with the shift one place short, or q one off, sat in both. exact_fma's core
+lemma with that value() and the product as product_value (the binary128 built
+from the fields of pm, whose top bit is then 104 or 105) holds on 12 concrete
+inputs in all three modes, with subnormal operands among them (a broken
+exponent fails); the whole lemma runs tonight in Bitwuzla.
+
+The chain this gives (to build after the code change): value() and the
+integer product as shared functions (value_m, value_q, imul); the core lemma,
+the code equal to spec_MODE(product_value(imul(m_a, m_b), q_a + q_b, sign), c);
+the value lemma at a and at b; the four field-product pieces; and
+fma_MODE_wide: exact_fma equals fma_MODE, which closes round_fma's integer path.
