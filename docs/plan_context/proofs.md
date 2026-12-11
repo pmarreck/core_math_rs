@@ -508,3 +508,16 @@ integer product as shared functions (value_m, value_q, imul); the core lemma,
 the code equal to spec_MODE(product_value(imul(m_a, m_b), q_a + q_b, sign), c);
 the value lemma at a and at b; the four field-product pieces; and
 fma_MODE_wide: exact_fma equals fma_MODE, which closes round_fma's integer path.
+
+exact_fma's chain built in scratch (.evidence/smt/chain-dev/exact, gen-exact.lua),
+for the proposed value(): the goal exact_fma_MODE (the code, one function of the
+operands' bits, equal to fma_MODE for finite nonzero operands) follows from the
+core lemma in chain form, the value lemma at a and at b, the four field-product
+pieces (each at the fields of value(a) and value(b)) and fma_MODE_wide. The glue
+is unsat in both solvers in all three modes (3 to 6 s). With any one of its
+eight facts left out it is sat in both, and so it is with a piece's exponent
+not rebiased, a sign taken from the wrong operand, or the value lemma used at a
+twice. The value lemma is unsat in both at once; the pieces in Bitwuzla in 3 to
+5 s. The chain-form core lemma holds on the same 12 concrete inputs and runs
+whole tonight with the inline one. If both are proven, exact_fma is closed up to
+the code change, and round_fma's top lemma can take it for the integer path.
