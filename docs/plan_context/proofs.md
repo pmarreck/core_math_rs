@@ -322,8 +322,8 @@ them, which sends the caller to the C's test:
   the subnormals). The inner sums of the port and of the C then round by at
   most 3 such units together, a quarter of eps, so the port's interval,
   widened by eps/4, covers the C's. A bound on |fl| itself rather than its
-  unit loses up to a factor of two and refused 57% of the settle test's
-  inputs (log's fl reaches 2^-19 with eps = 0x1.b6p-69, 13.6 units). With 6
+  unit loses up to a factor of two: 2^-48 (|fl| + the half gap) settled 43%
+  of the settle test's inputs in one mode, against 95% required (log's fl reaches 2^-19 with eps = 0x1.b6p-69, 13.6 units). With 6
   units Bitwuzla finds a counterexample in 37 s (toward zero); with 12, none
   in 3 minutes per mode. The first try computed the unit by subtracting 52
   from the exponent field, which wraps for a small s: SMT found that too.
@@ -332,3 +332,50 @@ The lemmas are in .evidence/smt/helpers/scaled with their vectors, confirmed
 in both solvers (936 lines; the constant moved one ulp fails 22 of them).
 Bitwuzla and cvc5 get 6 hours each tonight; the lemmas join tests/proofs if
 they are proven, so that no unproven lemma can stall the suite.
+
+## Chains: the split proofs joined by a solver, not by eye (09:00, 2026-12-11)
+
+A side agent noted, and the owner agreed, that the lemmas exact_fma's and
+round_fma's proofs were split into were each checked alone while nothing
+checked that they join: a value one lemma concludes about, defined otherwise
+in the lemma that uses it, would leave every piece proven and the whole
+unproven. Already the copies disagreed in text: product.smt2 and the fma links
+define nonzero differently, and core's 2^qsum is an fp literal where decode's
+is to_fp of a concatenation.
+
+tests/proofs now has chain lemmas (lemma.sh, chain.lua). A lemma with lines
+
+    ; by NAME ((ARGUMENT TERM) ...)
+    ; opaque FUNCTION...
+
+is proven by a glue query: its definitions, then each lemma it names with that
+lemma's names renamed apart (NAME.K.X), its arguments defined as the terms
+given and its claim asserted as a fact (hypotheses imply claim; its helpers
+declared with their bindings, which hold for some value at every input by the
+form check), then its own claim negated. Both solvers must answer unsat,
+Bitwuzla first so a broken chain fails at once. The opaque functions are
+declared without their definitions (sound for unsat: a model with the
+definition is a model without it), which keeps multipliers out of the glue;
+every lemma that defines one must define it with the same text, or chain.lua
+refuses the chain. anchors.sh checks that every "; by" names a lemma, that no
+lemma follows from itself, and that a lemma without anchors (one that states
+only IEEE 754 facts) is used by some chain.
+
+What it catches, on exact_fma's chain (upward) with the hard operations
+named (.evidence/smt/chain-dev): the whole chain unsat in both solvers in
+under a second; without the link not yet proven (product_exact: the code's
+integer product is the binary128 product of the decoded operands) sat; a link
+whose sum function rounds otherwise refused; core with c negated sat; the fma
+link instantiated with a and b swapped sat (the uninterpreted fma is not known
+to commute).
+
+First chain in tests/proofs: exact_fma_value.smt2 (the code's value(x) gives
+x exactly, for every finite x: unsat in both solvers in 2 s) and
+exact_fma_decoded_product.smt2 (the binary128 product of the decoded operands
+is that of a and b), which follows from it at a and at b with mul128
+uninterpreted; solved whole it has the two-multiplier obstacle. Controls: the
+bias one off and a wrong operand (sat in both), an opaque function defined
+otherwise and a fact missing (lemma.sh refuses each), and a circle of two
+lemmas (anchors.sh refuses it). Next: exact_fma's chain (once product_exact is
+proven) and round_fma's (complete in Bitwuzla), their lemmas rewritten with
+the operations named.
