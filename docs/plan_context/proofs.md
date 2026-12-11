@@ -596,3 +596,29 @@ The move above was carried out on a copy of the working tree
   check.sh (unit-tier-alone.patch); vectors.sh confirms every line of the
   three families in both solvers (sum_to_odd 9 s, exact_fma_core 5 s,
   round_fma 428 s) and each family's control is refuted.
+
+## round_tail: what its bound rests on (14:45, 2026-12-11)
+
+round_tail itself is two lines: `directed(s, e)` when `|e| > eps`. What needs
+proof is its callers' eps: exp, exp2, exp10 and expm1 evaluate the C's accurate
+double-double in round-to-nearest arithmetic (`staged`) and round it by the
+sign of its tail when the tail is above 2^-84 (relative for expm1), instead of
+emulating the C's directed operations one by one (about 100 cycles instead of
+2400). The result equals the emulation's only if the two double-doubles are
+both within 2^-84 of exp(x) on the same side of every double, which is a bound
+on the error of the accurate path's polynomial and tables: observed at most
+2^-102 relative on 2 x 10^7 arguments, and the staged and emulated results
+agree on 6 x 10^7 (argument, mode) pairs per function. That is a test, not a
+proof, and SMT cannot carry it: the claim involves exp(x) for every double x.
+A proof would be an error analysis of the accurate path (the kind CORE-MATH
+writes in its comments and Gappa checks), which nothing here does yet.
+
+Under the owner's policy for shortcuts no solver proves (2026-12-09: exact
+emulation in the default path, measured, and the shortcut only as an opt-in
+mode labeled tested if the gap is significant), the first step is the
+measurement: .evidence/variant-emulated is a copy of the working tree in
+which round_tail always declines, so every directed accurate path takes the
+emulation; tonight's plan benchmarks it against the working tree right after
+the main benchmark (.evidence/bench/night-2026-12-11-emulated). The copy is
+of the working tree at 14:35; the benchmark compares it with the tree as it
+stands at 00:05, which the hold keeps unchanged.
