@@ -569,3 +569,30 @@ files; add vector families for sum_to_odd, round_fma and exact_fma
 build the quick steps in Nix; leave the slow ones (the abstract pieces, the
 core lemmas, round_sum, sum_to_odd's near pieces, the fma links) to the night's
 suite, informed by tonight's runs of the same queries.
+
+## The move rehearsed (14:30, 2026-12-11)
+
+The move above was carried out on a copy of the working tree
+(.evidence/move-rehearsal, not tracked), with what it still lacked:
+
+- controls.nix: .evidence/smt/stage/merge-controls.lua merges the staged
+  entries into the current list (a new entry replaces the old one of its name;
+  the two of the removed exact_fma lemmas leave): 66 controls,
+  .evidence/smt/stage/controls-merged.nix. chain-fact-missing's comment
+  rewritten for its new lemma.
+- Vector families for sum_to_odd (mode any, 419 lines), exact_fma_core (300
+  triples in each directed mode) and round_fma (305 triples in each), from
+  src/proof_vectors/fma.rs (a submodule, so that proof_vectors.rs stays under
+  500 code lines); sum_to_odd and the exact_fma module made pub(crate) for
+  it. round_fma_MODE's claim line now says its definitions are what the
+  vectors check. Each test counts the kinds of input its file holds: for
+  sum_to_odd, sums the rounding to odd moves, exact ones and subnormal ones;
+  for exact_fma, subnormal operands, subnormal or zero results and results
+  that overflow; for round_fma, both sides of the main path's test and NaNs.
+  Saved as .evidence/patches/fma-vectors.patch, which applies to the working
+  tree alone and with the three other patches.
+- Checked on the copy: the flake evaluates; 505 anchors of 52 lemmas are in
+  the source; cargo test --lib passes but for the two MPFR tests that need
+  check.sh (unit-tier-alone.patch); vectors.sh confirms every line of the
+  three families in both solvers (sum_to_odd 9 s, exact_fma_core 5 s,
+  round_fma 428 s) and each family's control is refuted.
