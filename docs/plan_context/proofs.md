@@ -305,3 +305,30 @@ or by normal/subnormal pieces (an hour each). Split instead:
   `c_test` (src/rounding/biased.rs) is the C's test, used by all four and by
   the tests; the regression test fails on the old test and passes on it. The
   lemma for round_pair compares it with the C's test as the C computes it.
+
+## round_pair_scaled: its conditions checked (08:00, 2026-12-11)
+
+The lemma in the form of round_pair's (where round_pair_scaled gives Some(r),
+the C's test in the mode gives r) is sat within a second in every mode when
+nothing restricts the inputs: a subnormal fh (upward), a negative eps
+(downward), an eps far below the gap at fh (toward zero). Its documented
+contract was not checked anywhere, and log, log1p, sin, sinpi, cospi and
+expm1 call it. The code now checks two conditions and answers None outside
+them, which sends the caller to the C's test:
+
+- fh's exponent field is at least 54, so the half gap 2^(k-53) is normal;
+- eps is at least 12 units in the last place of s = |fl| + the half gap, the
+  unit read from s's exponent field and multiplied by 12 2^-52 (exact down to
+  the subnormals). The inner sums of the port and of the C then round by at
+  most 3 such units together, a quarter of eps, so the port's interval,
+  widened by eps/4, covers the C's. A bound on |fl| itself rather than its
+  unit loses up to a factor of two and refused 57% of the settle test's
+  inputs (log's fl reaches 2^-19 with eps = 0x1.b6p-69, 13.6 units). With 6
+  units Bitwuzla finds a counterexample in 37 s (toward zero); with 12, none
+  in 3 minutes per mode. The first try computed the unit by subtracting 52
+  from the exponent field, which wraps for a small s: SMT found that too.
+
+The lemmas are in .evidence/smt/helpers/scaled with their vectors, confirmed
+in both solvers (936 lines; the constant moved one ulp fails 22 of them).
+Bitwuzla and cvc5 get 6 hours each tonight; the lemmas join tests/proofs if
+they are proven, so that no unproven lemma can stall the suite.
