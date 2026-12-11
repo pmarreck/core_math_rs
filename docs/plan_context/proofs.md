@@ -275,3 +275,33 @@ or by normal/subnormal pieces (an hour each). Split instead:
   (x = 1) solves at once. Next: a form of the scaling in which the exponent
   does not reach the significand path (for instance, the decoded value built
   from its fields with a constant prefix, in pieces of the exponent range).
+
+## The night's results, and the exp family's rounding test (07:20, 2026-12-11)
+
+- exact_fma core: unsat in Bitwuzla in all three modes, whole (upward 3099 s,
+  toward zero 974 s, downward 5798 s) and in the five hard pieces of upward
+  (32 to 1268 s). cvc5 --fp-exp ran 7 hours on each whole lemma and each
+  piece and finished none: the core is Bitwuzla's alone, and its lemma will
+  carry the solvers line that says so. Decoding: unsat in both (0 to 8 s).
+- round_fma abstract in cvc5: upward 6 of 16 pieces (3 hours each); downward
+  and toward zero, the far and n1 pieces and two n3 pieces of toward zero
+  (14 of 32 at 07:10, the rest running to 2.5 hours). Bitwuzla has all 48.
+- round_pair with its contract checked at run time (eps >= 2^-62 and
+  |fl| + 2 eps < 2.441e-4, the double 0x3F2FFEA308AE246B): unsat in Bitwuzla
+  in all three modes (528 to 617 s). cvc5 did not finish in 2 hours in any.
+  The lemmas are now tests/proofs/round_pair_upward.smt2 and its siblings
+  (the claim: where round_pair gives Some(r), the C's test in the mode gives
+  r too), to be solved through lemma.sh tonight.
+- Found while writing them: the C's rounding test, `fh + (fl + eps)` and
+  `fh + (fl - eps)`, rounds both additions in the mode (exp.c line 417, run
+  under fesetround). exp, exp2, exp10 and expm1 rounded `fl + eps` and
+  `fl - eps` to nearest, and so did the reference the helpers' tests compared
+  round_pair with. At a tie of `fl + eps` the two tests differ: with fh = 1,
+  eps = 2^-62 and fl = 2^-52 - 2^-62 + 2^-105, the C upward gets ub = 1 + 2^-51
+  and lb = 1 + 2^-52 and fails, while the nearest version passes with
+  1 + 2^-52 (checked in C, .evidence/c-test-tie). Its result is then right only
+  if CORE-MATH's eps has room for the narrower interval, which is not shown.
+  log, log1p and pow already rounded the inner sums in the mode. Now
+  `c_test` (src/rounding/biased.rs) is the C's test, used by all four and by
+  the tests; the regression test fails on the old test and passes on it. The
+  lemma for round_pair compares it with the C's test as the C computes it.
