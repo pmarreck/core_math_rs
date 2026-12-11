@@ -531,3 +531,41 @@ without the exact_fma fact, or with it at (a, b, a), sat in both. What the whole
 claim then rests on: the direct lemmas (their slow ones run tonight), the
 proposed value() change, the anchors and vectors that tie each model to the
 code, and crate::fma::fma taken as the IEEE fused multiply-add.
+
+## Staged for tests/proofs (12:45, 2026-12-11)
+
+Everything round_fma's and exact_fma's chains need is staged in .evidence/smt/stage
+(not tracked), checked with the project's own scripts run directly, so that the
+move after the night's commit is mechanical:
+
+- proofs/: 43 lemma files (the chain lemmas, the IEEE 754 facts, sum_to_odd,
+  round_sum and round_product with their code as functions, the abstract lemma
+  with its edge piece restored, exact_fma's value, field-product pieces, core
+  and goal, round_fma for every input). exact_fma_value.smt2 and
+  exact_fma_decoded_product.smt2 leave tests/proofs: their value() is the old
+  one.
+- controls-new.lua (and controls-new.nix, 50 entries): a control the solvers
+  refute for every staged lemma, the six round_sum and round_product controls
+  and three form controls rewritten for the new text, and four chain controls
+  (opaque drift, an opaque function naming another definition, a fact
+  missing, a helper given a term that does not meet its binding). All 50 pass
+  through control.sh (and lemma.sh for the rejects) with chain.lua's helper
+  terms; round-sum-unordered now names its counterexample (2^-60 and 1), as it
+  took over 300 s without.
+- Checked: the glue of all nine chain lemmas unsat in both solvers; the pieces
+  of the abstract lemmas (17, with edge) and of sum_to_odd cover every input,
+  each holding inputs the others do not; every lemma's hypotheses hold for some
+  input in both solvers; the dependency graph has no circle and every lemma
+  without anchors is used by a chain; all 505 anchors are in the source with
+  the value() patch; the round_sum and round_product vectors (820 and 800
+  checks) hold against the restructured lemmas in both solvers.
+
+The move: apply .evidence/patches/value-normalize.patch; copy chain.lua and
+smtlib.lua from .evidence/smt/chain-dev/tools (helper terms, with their doc);
+copy proofs/ in and remove the two old exact_fma lemmas; replace their and the
+rewritten controls in controls.nix with controls-new.nix; git add the new
+files; add vector families for sum_to_odd, round_fma and exact_fma
+(src/proof_vectors.rs), whose lemmas say the vectors check their definitions;
+build the quick steps in Nix; leave the slow ones (the abstract pieces, the
+core lemmas, round_sum, sum_to_odd's near pieces, the fma links) to the night's
+suite, informed by tonight's runs of the same queries.
