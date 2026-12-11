@@ -28,8 +28,8 @@ only, without an implementation yet).
 
 ## Foundations, before the mass port
 
-Every function will need these, so they come first and are proven on a few
-functions (exp, log, sin, pow) before the rest is ported with them.
+Every function will need these, so they come first and are tried out on a
+few functions (exp, log, sin, pow) before the rest is ported with them.
 
 ### Rounding modes on the bits
 

@@ -139,3 +139,53 @@ error-free in round-to-nearest when its first operand is the larger and
 nothing overflows; under a directed mode a lemma would settle what holds),
 and the call sites are beyond a lemma of the helper alone; the LLVM-IR
 translator item would let lemmas be generated from compiled code, C or Rust.
+
+## exact_fma: the multiplier is the obstacle (2026-12-10)
+
+The model of exact_fma against `(fp.fma RM a b c)` timed out after 6 hours in
+both solvers in all three modes (.evidence/smt/exact2/, not tracked). Split by
+alignment, Bitwuzla proved three pieces in under a minute and timed out on five
+after an hour each. With b a power of two (a trivial product), the hardest of
+those took 6 seconds; with operands restricted to normals, or the product written
+as a 106-bit multiply, it still timed out. The solvers are asked to show that the
+code's integer multiplier and the one inside fp.fma agree: two differently built
+multipliers, which bit-blasting cannot relate.
+
+The way around it splits the claim so no query holds two multipliers:
+
+- decoding: the code's sign, m and q of each operand give its value exactly,
+  x = (-1)^neg m 2^q, in binary128. unsat in Bitwuzla (1 s) and cvc5 with
+  --fp-exp (5 s); a control with a flipped sign is sat in both.
+- core: the code's result is the exact value of its own product pm 2^qsum plus c
+  (pm converted exactly to binary128), rounded in the mode to binary128 and then
+  to binary64. Its spec gives the expected values on the four regression cases.
+  Upward: unsat in Bitwuzla in 3099 s, and each of the five hard pieces in 32 to
+  1268 s. The other modes, and cvc5, are running.
+- argued, not machine-checked: m_a 2^q_a m_b 2^q_b = (m_a m_b) 2^(q_a + q_b);
+  and in a directed mode, rounding to binary128 and then to binary64 equals
+  rounding once to binary64 (the second rounding sees a value that the first
+  moved only toward the same side, and binary64's breakpoints are binary128
+  values). The README would state both, and that binary128 is experimental in
+  cvc5 (--fp-exp) and standard in Bitwuzla.
+
+## round_fma's main path over the exact product (2026-12-11)
+
+cvc5 left 24 of round_fma's main-path pieces open after 3 to 4.7 hours each
+(Bitwuzla proved them all). Each holds three multipliers of the same a and b:
+uh = a b, ul = fma(a, b, -uh), and the spec fma(a, b, c). The same split as for
+exact_fma removes them (.evidence/smt/fma/abstract/, not tracked):
+
+- product (unsat in Bitwuzla, 2 s, and cvc5 --fp-exp, 15 s): for finite nonzero
+  a and b, the binary128 product of the widened operands is exact, normal, its
+  significand N has at most 106 bits, and N <= (2^53 - 1)^2 or N is even. A
+  control with the bound lowered by 2 is sat in both (the bound is reached).
+- abstract: for every binary128 P with those properties and every double c, the
+  main path with uh = RN64(P) and ul = RN64(P - uh) gives RM64(RM128(P + c)), and
+  P - uh is exact in binary128. No multiplier. The first version allowed any
+  106-bit N; Bitwuzla found P = (2^106 - 2^41 + 1) 2^-1075, which no product is,
+  where uh rounds up to 2^-969 and ul is inexact. 90 vectors (P exact from
+  __float128, C's fma under fesetround) give C's result for both the spec and
+  the code; with the final rounding changed to nearest, 13 of 30 miss.
+- argued: SMT-LIB defines fp.mul and fp.fma as the rounding of the exact real
+  product, so with P = a b they are RN64(P), RN64(P - uh) and RM64(P + c); and in
+  a directed mode RM64(RM128(x)) = RM64(x).
