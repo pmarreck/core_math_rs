@@ -622,3 +622,28 @@ emulation; tonight's plan benchmarks it against the working tree right after
 the main benchmark (.evidence/bench/night-2026-12-11-emulated). The copy is
 of the working tree at 14:35; the benchmark compares it with the tree as it
 stands at 00:05, which the hold keeps unchanged.
+
+## sinpi's scaled_test: the same gap as round_pair_scaled (15:05, 2026-12-11)
+
+`decide` (src/sinpi/mod.rs), the directed rounding test of sin, sinpi, cospi
+and tanpi's fast paths, first calls `scaled_test`, a form of
+round_pair_scaled with each end of the interval one fused multiply-add. It did
+not check the conditions round_pair_scaled now checks. Its lemma
+(.evidence/smt/helpers/scaled-test/scaled_test_MODE.smt2: where it gives
+Some(r), the C's test in the mode gives r, for every fh, fl and eps) is sat in
+seconds in every mode, in Bitwuzla and in cvc5: a negative eps (upward), an eps
+far below the gap at fh (downward), an fl far above fh (toward zero). The
+counterexamples reproduce in Rust (`c_test` disagrees with scaled_test's
+result). No input of the four functions is known to reach them, and the
+oracle has found no mismatch, but nothing in the code excluded them.
+
+Prepared (.evidence/patches/scaled-test-check.patch, applies with the four
+other patches): scaled_test checks round_pair_scaled's conditions (its
+constants made pub(crate)) and declines outside them, which sends the input
+to decide_exact as before; the regression test
+scaled_test_gives_only_the_c_tests_result holds the four counterexamples and
+fails without the check. With the check as a hypothesis
+(checked_MODE.smt2) Bitwuzla found no counterexample in 10 minutes per mode;
+tonight Bitwuzla and cvc5 have 6 hours each. To do after the night: apply,
+measure sin, sinpi, cospi and tanpi's directed modes, the suite; the lemma
+with anchors, vectors and a control into tests/proofs if unsat.
