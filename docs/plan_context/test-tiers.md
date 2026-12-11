@@ -41,3 +41,31 @@ file keeps what was checked against the repository and what follows from it.
 - A per-push tier with fewer random inputs (the audit's R1 and R3) changes what
   a push verifies. The project's rule is one complete `./test` before every code
   commit, so this concerns CI's budget only, and it is the owner's decision.
+
+## Prepared (2026-12-11), to apply after the night's commit
+
+Both changes are patches in .evidence/patches (not tracked), each checked as
+below and reverted, so that the night's suite runs on the tree it was planned
+for.
+
+- unit-tier-alone.patch: the two atan2::known tests that need the MPFR program
+  are `#[ignore = "needs the MPFR program ..."]`; check.sh runs both by exact
+  name with `--ignored` in each FMA mode, requires `2 passed; 0 failed; 0
+  ignored`, and appends their output to the log that verify_atan2 reads (it
+  already requires the exact lines they print). Checked: `cargo test --lib`
+  alone gives 78 passed, 7 ignored; the two by name with the MPFR program
+  built in scratch give both lines verify_atan2 expects and the result line
+  the new grep wants.
+- controls-on-subset.patch: Inputs::build keeps the first N random inputs of
+  each kind when CORE_MATH_CONTROL_RANDOM is set (the full stream generated
+  as before, then cut, so the values are the full set's), and asserts the
+  10 million otherwise; lib.sh's `control` sets it to 20,000 for its one run.
+  A unit test of the cut. Measured in scratch with the C oracle built from the
+  pin: exp's base test 9.1 s full, 1.6 s on the subset (13.7 million inputs
+  to 1.7 million); pow's 34 s to 15.9 s (its 12 million special inputs stay);
+  a control's rebuild of the altered crate is about 4 s. Five of exp's
+  controls (a table entry one ulp off, the split without fma, the tiny
+  argument's plain sum upward, round_fma without its low part, the status
+  underflow threshold) each fail on the subset with 6,214 to 263,353 wrong
+  results, in about 6 s each where the full sweep takes about 13. The night's
+  suite after it shows every control.
