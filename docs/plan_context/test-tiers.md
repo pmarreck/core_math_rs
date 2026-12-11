@@ -85,3 +85,40 @@ item says where the cold time goes. CI's operator asks that a project keep
 its current route as the default until it has shown both reuse of an
 unchanged output and a rebuild on a changed one, on every evaluator and
 builder it uses; only the CI host itself is qualified so far.
+
+### The opt-in, prepared and qualified locally (owner's order, 2026-12-11)
+
+The stage that pays is the lemmas' queries. Each lemma of tests/proofs gets a
+derivation that strips the comment lines no script reads, and the solver
+steps (lemma.sh, the chains' used lemmas, vectors.sh) read that query
+instead of the file. lemma.sh, chain.lua, form.lua and vectors.sh read
+`; claim` (as a mark only), `; piece`, `; by`, `; opaque` and `; solvers:`.
+checks.anchors and the controls keep reading the lemmas themselves. The
+query is floating content-addressed, so an edit to a lemma's prose or
+anchors gives the same query, and the step that solves it (hours, for some of
+the fma chains) is reused. One switch in flake.nix (`contentAddressed`)
+turns it off and leaves the attributes out. legacyPackages.proofSteps exposes
+each step for a focused build. Saved as .evidence/patches/ca-queries.patch
+(flake.nix and ./test, which passes `--extra-experimental-features
+ca-derivations`).
+
+Qualified on this machine, local daemon, substitution and remote builders
+off, on exact_fma_value:
+
+- a fresh build built the query and the step;
+- a comment-only edit rebuilt the query to the same output path and did not
+  rebuild the step;
+- a definition edit gave a new query, and the step was rebuilt and passed;
+- `nix path-info --offline`, the push gate's query, answers for the
+  dependent step once it is built.
+
+Two routes are not yet qualified, so it is not landed:
+
+- Every client that evaluates checks.test needs the feature. Without it,
+  evaluation fails ("experimental Nix feature 'ca-derivations' is disabled").
+  The system nix.conf lists it, but the owner's user nix.conf sets
+  `experimental-features = nix-command flakes`, which replaces that list for
+  the owner's own commands, the push gate's included. The fix belongs to that
+  shared config, or to the gate.
+- CI: asked the mechatron-prime agent whether Mechatron's job evaluates with
+  the feature, or how a repository requests it.
