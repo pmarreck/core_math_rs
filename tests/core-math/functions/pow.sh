@@ -42,10 +42,10 @@ controls_pow() {
     # The exact cases: a power of two below the least subnormal, an integer of 54 bits converted to nearest
     # (3^34 is half way between two doubles), the square and the square root, in the mode.
     control pow-modes-exact-underflow modes::pow::upward_matches_core_math src/pow/exact.rs 'return Some(underflow::<R>(z.sgn != 0));' 'return Some(0.0);'
-    # The C's wrong result for (-2^-1024)^-1 in a directed mode (the overflow of the exact cases takes
-    # its sign after the sum), reproduced instead of the correctly rounded result: the count of the C's
-    # wrong results (tests/oracle/deviations.txt) no longer holds.
-    control pow-modes-exact-negative-overflow modes::pow::upward_matches_core_math src/pow/exact.rs 'return Some(overflow::<R>(z.sgn != 0));' 'return Some(s as f64 * overflow::<R>(false));' 'tests/oracle/deviations.txt records'
+    # The old C's wrong result for (-2^-1024)^-1 in a directed mode (the overflow of the exact cases
+    # took its sign after the sum, until b438e5e4), reproduced: the C at the pin and MPFR agree on the
+    # correctly rounded result, so the port's is unconfirmed.
+    control pow-modes-exact-negative-overflow modes::pow::upward_matches_core_math src/pow/exact.rs 'return Some(overflow::<R>(z.sgn != 0));' 'return Some(s as f64 * overflow::<R>(false));' 'UNCONFIRMED pow'
     control pow-modes-exact-midpoint modes::pow::upward_matches_core_math src/pow/exact.rs 'let (r, status) = int_to_f64::<R>(v);' 'let (r, status) = (v as f64, Status::NONE);'
     control pow-modes-square modes::pow::upward_matches_core_math src/pow/generic.rs 'let (z, status) = square::<R>(x);' 'let (z, status) = (x * x, Status::NONE);'
     control pow-modes-square-root modes::pow::downward_matches_core_math src/pow/generic.rs 'let (z, status) = sqrt::<R>(x);' 'let (z, status) = (x.sqrt(), Status::NONE);'
@@ -85,14 +85,15 @@ controls_pow() {
     # unconfirmed); a count of the C's deviations that is not the recorded one fails, for the results
     # and for the flags; a judgment that accepts a port MPFR does not agree with fails its own test.
     control pow-adjudicate-unconfirmed pow_matches_core_math src/pow/tables.rs 'b(0x3ff02c9a3e778061)' 'b(0x3ff02c9a3e778062)' 'UNCONFIRMED pow'
-    control pow-adjudicate-count-results modes::pow::downward_matches_core_math tests/oracle/deviations.txt 'pow rounding downward c_wrong_result=2' 'pow rounding downward c_wrong_result=3' 'tests/oracle/deviations.txt records'
-    control pow-adjudicate-count-flags exception_status::pow::toward_zero_matches_core_math tests/oracle/deviations.txt 'c_wrong_flags=1921' 'c_wrong_flags=1920' 'tests/oracle/deviations.txt records'
-    control pow-adjudicate-count-class exception_status::pow::nearest_matches_core_math tests/oracle/deviations.txt 'c_missing_overflow=16 c_missing_inexact=126' 'c_missing_overflow=15 c_missing_inexact=126' 'tests/oracle/deviations.txt records'
+    control pow-adjudicate-count-results modes::pow::downward_matches_core_math tests/oracle/deviations.txt 'pow rounding downward' 'pow rounding downward c_wrong_result=1' 'tests/oracle/deviations.txt records'
+    control pow-adjudicate-count-flags exception_status::pow::toward_zero_matches_core_math tests/oracle/deviations.txt 'pow status towardzero' 'pow status towardzero c_wrong_flags=1' 'tests/oracle/deviations.txt records'
+    control pow-adjudicate-count-class exception_status::pow::nearest_matches_core_math tests/oracle/deviations.txt 'pow status nearest' 'pow status nearest c_missing_overflow=1' 'tests/oracle/deviations.txt records'
     control pow-adjudicate-port-disagrees adjudicate::tests::a_port_that_disagrees_with_mpfr_is_never_accepted tests/oracle/adjudicate.rs '    if !super::run::same(port.0, correct.0) || port.1 != correct.1 {' '    if false {' 'assertion'
     control pow-adjudicate-c-agrees adjudicate::tests::an_input_where_all_three_agree_is_not_a_deviation tests/oracle/adjudicate.rs '    if result || flags {' '    if true {' 'assertion'
-    # The deviation of the C that the port reproduces (the missing underflow flag, say) is the same failure:
-    # the count of the table of IEEE 754's rows in which the C differs (`#! c_differs`) must be exact.
-    control pow-adjudicate-table-c-differs exception_status::pow::core_math_c_raises_the_flags_of_ieee_754_on_the_table tests/support/pow_status.txt '#! c_differs two-pow-minus-one-thousand-twenty-two-point-five nearest upward downward towardzero' '#! c_differs two-pow-minus-one-thousand-twenty-two-point-five nearest upward downward' "differ from IEEE 754"
+    # The rows of IEEE 754's table in which the C differs (`#! c_differs`, none at the pin) must be
+    # exact: a row listed as differing where the C agrees fails.
+    control pow-adjudicate-table-c-differs exception_status::pow::core_math_c_raises_the_flags_of_ieee_754_on_the_table tests/support/pow_status.txt '#! min_rows 150' '#! min_rows 150
+#! c_differs two-pow-minus-one-thousand-twenty-two-point-five nearest' "no longer does"
     # The table of flags written from IEEE 754 (tests/support/pow_status.txt), wrong in one row: both the
     # port's test and the C's comparison with the table must fail.
     control pow-status-table-port pow::matches_the_table_in_upward_mode tests/support/pow_status.txt '0x4024000000000000  0x4079000000000000  OX  OX  OX  OX' '0x4024000000000000  0x4079000000000000  OX  X   OX  OX' "table entries differ from IEEE 754" status_tables

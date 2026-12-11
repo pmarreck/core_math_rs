@@ -85,10 +85,11 @@ pub use tanpi::{tanpi, tanpi_status, tanpi_with};
 /// tiny fraction of an ulp of the exact value, so it is the correctly rounded
 /// result or a double next to it. [`atan2`] and [`pow`] return it.
 ///
-/// No input known today is an error: the 25 inputs on which CORE-MATH's atan2
-/// gives up are answered from a table of correctly rounded results, and pow's
-/// give-up is reached by no known input. The error stays for an input nobody
-/// has found.
+/// Known inputs that are an error: 32 of atan2, scalings of CORE-MATH's
+/// exceptional cases with a subnormal `y` (its table of those cases matches
+/// encodings, which a subnormal `y` does not have), where the closest result is
+/// the correctly rounded one. pow's give-up is reached by no known input. The
+/// error stays for those and for any input nobody has found.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RoundingUnproven {
     approximation: f64,

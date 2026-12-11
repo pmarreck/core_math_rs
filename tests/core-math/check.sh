@@ -95,12 +95,13 @@ for mode in fma libm; do
         total=$(sed -E 's/.* random=([0-9]+) .*/\1/' <<<"$line")
         ((total >= 10000000)) || die "$f compared fewer than 10 million random inputs: $line"
         # Every input a continuing function's C gave up on was held to MPFR's correctly rounded
-        # result (the port must answer it), and 25 distinct inputs are known (26 lines of atan2.wc).
+        # result (the port must answer it). The C at the pin answers the 25 inputs of atan2.wc it
+        # gave up on before (its exceptional cases), so none is known; the unit tests of verify_atan2
+        # hold those answers to MPFR's.
         if [[ $mark == continues ]]; then
             aborts=$(sed -E 's/.* aborts=([0-9]+) .*/\1/' <<<"$line")
             [[ $line == *" mpfr_checked=$aborts "* ]] ||
                 die "$f did not compare each input the C gave up on with MPFR: $line"
-            ((aborts >= 25)) || die "$f: the C gave up on only $aborts inputs, not the 25 known: $line"
         fi
         digests+=("$mode $f ${line##* digest=}")
     done <tests/oracle/functions.txt

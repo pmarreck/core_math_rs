@@ -23,8 +23,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 //
-// ExNative translated these tables into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `T2` is `T2` of cr_atan2 (atan2.c lines 489-497), `F2` is `f2` (lines 498-531) and `O` is `O` (lines 532-538).
+// ExNative translated these tables into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502.
+// Source map: `T2` is `T2` of cr_atan2 (atan2.c lines 469-477), `F2` is `f2` (lines 478-511) and `O` is `O` (lines 512-516).
 
 //! The tables of the fast path of `cr_atan2`.
 

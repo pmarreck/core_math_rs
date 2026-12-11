@@ -1,16 +1,17 @@
 //! The rounding modes and the exception flags of `pow`: `pow_with` and
 //! `pow_status`, and what they add to the body of `cr_pow` (`pow_in`).
 //!
-//! The flags are IEEE 754's, not the C's where they differ: inexact for every
-//! result that is not exact, overflow when the result rounded with an
-//! unbounded exponent range exceeds the largest double, underflow when it is
-//! tiny after rounding (below 2^-1022) and inexact, invalid and division by
-//! zero for the special cases; no flag for an exact result (a power that is a
-//! double, the square root of a perfect square). CORE-MATH's `cr_pow` raises
-//! other flags in some cases (and one wrong result, `pow(-2^-1024, -1)` in a
-//! directed mode), which the oracle's MPFR check confirms and counts; see
-//! docs/plan_context/pow-upstream-report.md. The result for a case of that
-//! kind is the correctly rounded one, not the C's.
+//! The flags are IEEE 754's: inexact for every result that is not exact,
+//! overflow when the result rounded with an unbounded exponent range exceeds
+//! the largest double, underflow when it is tiny after rounding (below
+//! 2^-1022) and inexact, invalid and division by zero for the special cases;
+//! no flag for an exact result (a power that is a double, the square root of a
+//! perfect square). They are computed here, not by following the C's flag
+//! handling. Before revision b438e5e4 CORE-MATH's `cr_pow` raised other flags
+//! in some cases (and gave one wrong result, `pow(-2^-1024, -1)` in a directed
+//! mode), which the oracle's MPFR check confirmed and counted; CORE-MATH fixed
+//! them as reported (docs/plan_context/pow-upstream-report.md), and the C at
+//! the pin agrees with these flags and results.
 
 use super::fast::{Range, range};
 use super::generic::pow_in;
@@ -50,9 +51,7 @@ impl Flags for Status {
 
 /// The correctly rounded `x^y` in the rounding mode `R`: the result of
 /// CORE-MATH's `cr_pow` run under `fesetround` of that mode, bit for bit,
-/// except where the C is wrong (`pow(-2^-1024, -1)` in the upward and
-/// downward modes, where it has the two results swapped: this returns the
-/// correctly rounded one), with the mode chosen by the type `R`
+/// with the mode chosen by the type `R`
 /// ([`Nearest`](crate::Nearest), [`Upward`], [`Downward`] or [`TowardZero`])
 /// and never by the hardware.
 ///

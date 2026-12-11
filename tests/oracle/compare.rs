@@ -149,8 +149,13 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
             !same(got, target)
         };
         if differs && got == BAILED && target != BAILED {
+            let source = if reference.contains_key(&k) {
+                "MPFR"
+            } else {
+                "CORE-MATH"
+            };
             mismatch(format!(
-                "UNPROVEN {}: x={} the port gives up where MPFR rounds to {target:#018x}",
+                "UNPROVEN {}: x={} the port gives up where {source} rounds to {target:#018x}",
                 case.name,
                 arguments(k)
             ));

@@ -10,11 +10,12 @@ Coverage by format and function is below. Every CORE-MATH function of every
 format has a row; the table is generated, and `./test` fails when it is stale.
 A function that is not ported yet is listed as such.
 
-- Pinned CORE-MATH revision: `2a0cf1c8ae22c36ac3e6877ecad88447d8b18b1d` of
+- Pinned CORE-MATH revision: `b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502` of
   `https://gitlab.inria.fr/core-math/core-math.git` (MIT). The pin lives in
   `flake.nix` as `coreMathSource`. Each translated file names the revision
-  it was translated from (`4531625f`); the C of every ported function is the
-  same at the pin, which adds hard cases to the worst-case files.
+  it was translated from: `4531625f`, or `b438e5e4` for the files of `atan2`
+  and `pow` that took upstream's fixes of the issues this port reported; the C
+  of every other ported function is the same at the pin.
 - The crate has no dependency except `libm` (for `fma` on targets without a
   fused multiply-add instruction) and no `unsafe`.
 - CORE-MATH's C is never part of a program. It is built only by tests, as an
@@ -334,7 +335,9 @@ this field rather than one competitor among many.
   aims at errors below one ulp, not correct rounding. This crate is, as far
   as we know, the first pure-Rust port of CORE-MATH: no C at all, typed
   errors instead of `exit`, rounding modes that also work on WebAssembly,
-  and every function proven bit-identical to the C by an oracle check.
+  and every function compared with the C bit for bit by an oracle check (its
+  worst cases, special values and 12 million random inputs in each of its
+  modes).
 
 ## Rounding modes
 
@@ -413,9 +416,8 @@ helpers of `src/rounding/scale.rs`, which round an exact integer once, in the
 mode, including the subnormal range where the products of `src/rounding.rs` are
 not exact. The fast path decides its rounding test in the mode with
 `round_pair` (the mirrored mode for a negative result), and `pow_with` is
-CORE-MATH's `cr_pow` bit for bit, except on the inputs where the C is wrong
-(below), with the approximation where its last phase cannot decide (no known
-input) as `pow`. `pow` and `try_pow` have their own copy of the body, so that
+CORE-MATH's `cr_pow` bit for bit, with the approximation where its last phase
+cannot decide (no known input) as `pow`. `pow` and `try_pow` have their own copy of the body, so that
 their machine code is what it was.
 
 Where CORE-MATH's C is wrong, the port is right. The comparison with the C
@@ -424,12 +426,13 @@ gives the port's result and flags and not the C's; it counts such inputs by
 class on the line it prints (`c_wrong_result`, `c_wrong_flags` and, by flag,
 `c_extra_overflow`, `c_missing_inexact`, and so on) and the counts must be
 those of `tests/oracle/deviations.txt`, so that a new deviation, or one that
-upstream fixes, fails the check until it is reviewed. For `pow` there is one
-wrong result, `pow(-2^-1024, -1)` in the upward and downward modes (the C
-returns -inf and -DBL_MAX the wrong way round), and flags that differ in
-round-to-nearest too (the next section); `docs/plan_context/pow-upstream-report.md`
+upstream fixes, fails the check until it is reviewed. At the pin there is
+none. Until revision b438e5e4 `pow` had one wrong result, `pow(-2^-1024, -1)`
+in the upward and downward modes (the C returned -inf and -DBL_MAX the wrong
+way round), and flags that differed in round-to-nearest too (the next
+section); this port reported them (`docs/plan_context/pow-upstream-report.md`
 describes each, with a reproducer, MPFR's answer and the line of the C that
-causes it.
+caused it), and CORE-MATH fixed them with the patch the report proposed.
 
 `sinpi`, `cospi` and `tanpi` (sin, cos and tan of pi x) come with all four modes
 (`sinpi_with::<R>`, `cospi_with::<R>`, `tanpi_with::<R>`) and with their status
@@ -465,7 +468,7 @@ difference between the port and the C.
 `_status` form, returns `(f64, Status)`: the bits of `NAME_with::<R>(x)` and
 the IEEE 754 exception flags (invalid, division by zero, overflow, underflow,
 inexact) that IEEE 754 requires, which are those CORE-MATH's `cr_NAME` raises
-under `fesetround` of the mode except where the C is wrong (see `pow` below).
+under `fesetround` of the mode.
 A function whose C can give up returns `Result<(f64, Status), RoundingUnproven>`
 instead (`pow_status`). A `Status` is a set of the five flags (`Status::NONE`, `INVALID`,
 `DIVIDE_BY_ZERO`, `OVERFLOW`, `UNDERFLOW`, `INEXACT`; `contains`, `is_empty`,
@@ -508,17 +511,18 @@ code as before the status existed (the status has a function of its own), and
 a caller that ignores the flags pays nothing.
 
 `pow_status::<R>(x, y)` returns `Result<(f64, Status), RoundingUnproven>`: the
-same, with the error where the C gives up. Its flags are IEEE 754's, which
-CORE-MATH's are not on a few inputs (the oracle counts them and MPFR confirms
-each, see the section on rounding modes; the table of flags,
-`tests/support/pow_status.txt`, has a row for each kind and says in which modes
-the C differs from it, `#! c_differs`): CORE-MATH's `is_exact` takes the bit
-count of the odd part of x where it means that of x^y, so an overflowing power
-such as `(3 * 2^30)^33` looks exact and raises nothing, and its product `y * e`
-raises overflow for a subnormal power of two to a huge power; a subnormal
-result computed by the integer phases raises underflow without inexact; and
-the first phase raises a spurious underflow for some results near 2^-945, in
-the directed modes. `pow_status` raises what IEEE 754 requires: inexact for
+same, with the error where the C gives up. Its flags are IEEE 754's, computed
+by the port rather than by following the C's flag handling. Until revision
+b438e5e4 CORE-MATH's were not, on a few inputs (the table of flags,
+`tests/support/pow_status.txt`, keeps a row for each kind): its `is_exact`
+took the bit count of the odd part of x where it meant that of x^y, so an
+overflowing power such as `(3 * 2^30)^33` looked exact and raised nothing, and
+its product `y * e` raised overflow for a subnormal power of two to a huge
+power; a subnormal result computed by the integer phases raised underflow
+without inexact; and the first phase raised a spurious underflow for some
+results near 2^-945, in the directed modes. The C at the pin agrees with the
+table (`#! c_differs` would list a mode in which it does not). `pow_status`
+raises what IEEE 754 requires: inexact for
 every result that is not exact, overflow and underflow with it where the
 result rounded with an unbounded exponent range is out of range, nothing for
 an exact result. `pow(NaN, sNaN)` is invalid, as the C's comparison with zero
@@ -544,7 +548,7 @@ No argument of `exp2` or `exp10` has a result that rounds up to 2^-1022 from bel
 doubles around -1022 give 2^-1022 (1 - 8e-14) for `exp2`, and around -307.65 the relative
 distances are 6.3e-15 and 1.2e-13 for `exp10`).
 
-The oracle proves the flags equal to the C's. `oracle evalf` runs the C in each
+The oracle checks the flags against the C's. `oracle evalf` runs the C in each
 rounding mode with `feclearexcept` before each call and `fetestexcept` after
 it, and the port's result and flags must equal the C's on every input of the
 rounding-mode comparison (about 13.7 million per mode: the worst cases, the
@@ -683,8 +687,7 @@ port; do not simplify.
   include, so that a program linking the crate can ship them from one file.
   It is generated (`tests/core-math/notices.sh --notice . > NOTICE`); `./test`
   fails when it differs from the headers, or when the package or the library's
-  output leaves it out. It reproduces the headers as they are, including
-  upstream's "exp_dRESS" for "EXPRESS" in the notice of `dint.h` (log, log10).
+  output leaves it out. It reproduces the headers as they are.
 - **FMA.** `src/fma.rs` has the only fused multiply-add: `f64::mul_add` where
   the target has FMA (`target_feature = "fma"` or arm64), `libm::fma`
   elsewhere. Call `fma(a, b, c)` exactly where the C calls `__builtin_fma`.
@@ -716,15 +719,24 @@ port; do not simplify.
   `NAME_status::<R>`, where the function has modes, returns
   `Result<(f64, Status), RoundingUnproven>`. `atan2` and `pow` also keep
   `try_NAME`, whose error is `RoundingUnproven`, from before the modes; later
-  functions get no `try_` form. `atan2` gives up in `tint_tod`
-  on 25 input pairs of its own worst-case file at the pinned revision (26
-  lines, one listed twice). `pow` gives up after its last phase, on no known
-  input. A known input is not an error: `atan2` consults a table of its 25
-  pairs (`atan2/known.rs`, ours, not a translation) where the C would give up,
-  with each pair's result correctly rounded in all four rounding modes, as
-  MPFR computes them (`tests/mpfr/atan2.c`, built by `./test` with Nix's
-  `mpfr` and `gmp`), which a unit test compares with the table bit for bit.
-  The error remains for an input nobody has found. The oracle build renames
+  functions get no `try_` form. `atan2` gives up in `tint_tod` (on the 32
+  known inputs below), and `pow` after its last phase (on no known input).
+  Until revision b438e5e4 `atan2`
+  gave up on 25 input pairs of its own worst-case file (26 lines, one listed
+  twice), which this port reported; the C now answers them, and the pairs with
+  the same significands and both exponents shifted alike, with y/x (its
+  `exceptions`, which the port follows), and a unit test holds that answer to
+  MPFR's correctly rounded result on each pair, with `y` positive and negated
+  (`atan2/known.rs`, ours, not a translation: the results in all four rounding
+  modes, as MPFR computes them with `tests/mpfr/atan2.c`, built by `./test`
+  with Nix's `mpfr` and `gmp`, and compared with the table bit for bit).
+  Another holds the port to MPFR on upstream's families themselves: every
+  entry of its table with the four sign combinations, scaled across the
+  exponent range and until y is subnormal (87,572 inputs). To nearest, the C
+  still gives up on 32 of those with a subnormal y, whose encoding its match
+  does not recognize (in all four modes, on 164 such inputs), and so does the
+  port, with MPFR's result as its closest result.
+  The error remains for those and for any input nobody has found. The oracle build renames
   `exit` so that the C returns to the harness, which then requires the port to
   return MPFR's result on each input the C gives up on (`aborts=N` and
   `mpfr_checked=N` in its report; the digest still takes those inputs as the
@@ -732,11 +744,14 @@ port; do not simplify.
   function marked `continues` in `tests/oracle/functions.txt` (atan2), a
   second build lets `exit` return so that the C finishes its conversion; it
   must agree with the oracle everywhere else, and `continuing_differs=N` counts
-  the give-up inputs where its approximation is not MPFR's result (2: the
-  inputs just below a midpoint). The give-up path itself, which no known input
-  reaches through the public functions, is held by unit tests that call it
-  directly: atan2's must return the continuing C's approximation, pow's its
-  own (its C ends at its `exit`).
+  the give-up inputs where its approximation is not MPFR's result (none at the
+  pin; 2, the inputs just below a midpoint, before b438e5e4). The give-up path
+  itself is also held by unit tests that call it directly: atan2's on
+  undecided values a tiny distance from a double or a midpoint, whose closest
+  result must be their correct rounding (the inputs that reach it through the
+  public function, the 32 with a subnormal y above, are in neither the
+  worst-case file nor the random inputs), pow's on its own approximation (no
+  known input reaches it; its C ends at its `exit`).
 - **Partial writes.** Where the C writes only some fields of its destination
   (`add_dint_11` of `pow` sets `hi`, `ex` and `sgn` and leaves `lo` as it was),
   the port takes the destination's old value as an argument and keeps its `lo`.

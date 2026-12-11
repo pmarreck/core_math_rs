@@ -24,8 +24,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 //
-// ExNative translated this file into Rust from src/binary64/pow/pow.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `exact_pow` is pow.c lines 1194-1358 and `is_exact` is lines 1360-1505 (without `errno` and the exception flags; the dead computation of `m^y` in the first branch of `is_exact` is left out).
+// ExNative translated this file into Rust from src/binary64/pow/pow.c of CORE-MATH at the pinned revision b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502.
+// Source map: `exact_pow` is pow.c lines 1218-1382 and `is_exact` is lines 1384-1529 (without `errno` and the exception flags).
 
 //! `exact_pow` and `is_exact` of `cr_pow`: the cases where x^y is exact.
 
@@ -62,14 +62,13 @@ pub(super) fn exact_pow<R: Rounding, F: Flags>(
                 return Some(underflow::<R>(z.sgn != 0));
             }
             if 1024.0 <= g_f {
-                // The C computes `_s * (0x1p1023 + 0x1p1023)`: the sum overflows
-                // in the mode, and only then takes the sign, which is the wrong
-                // infinity or largest double for a negative result in a directed
-                // mode (upward gives -inf where -DBL_MAX is correct, and
-                // downward the opposite). The overflow of the sign's own result
-                // is what IEEE 754 requires, and what this does. It is reached
-                // for x = -2^-1024 and y = -1, whose result -2^1024 the first
-                // phase leaves to this one.
+                // `_s * 0x1p1023 + _s * 0x1p1023`: a sum that overflows with
+                // the result's sign, which overflow::<R> gives. (Before
+                // b438e5e4 the C computed `_s * (0x1p1023 + 0x1p1023)`, which
+                // overflows first and only then takes the sign: -inf upward
+                // where -DBL_MAX is correct, and downward the opposite.) It is
+                // reached for x = -2^-1024 and y = -1, whose result -2^1024 the
+                // first phase leaves to this one.
                 raise(flags, Status::OVERFLOW | Status::INEXACT);
                 return Some(overflow::<R>(z.sgn != 0));
             }
@@ -262,7 +261,7 @@ pub(super) fn is_exact(x: f64, y: f64) -> bool {
             return true;
         }
         if m == 1 {
-            return -1074.0 <= y * e as f64 && y * (e as f64) < 1024.0;
+            return y <= 1074.0 && -1074.0 <= y * e as f64 && y * (e as f64) < 1024.0;
         }
         // Now for y < 0 or 33 < y it cannot be exact.
         if y < 0.0 || 33.0 < y {
@@ -273,8 +272,13 @@ pub(super) fn is_exact(x: f64, y: f64) -> bool {
         if m > XMAX[y_int as usize] {
             return false;
         }
-        // |x^y| = m^y * 2^(e*y); 2^(t-1) <= m^y < 2^t.
-        let t = 64 - i64::from(m.leading_zeros());
+        // |x^y| = m^y * 2^(e*y)
+        let mut my = m * m;
+        for _ in 2..y_int {
+            my *= m;
+        }
+        // my = m^y; 2^(t-1) <= m^y < 2^t
+        let t = 64 - i64::from(my.leading_zeros());
         let ez = e * y_int + t;
         if ez <= -1074 || 1024 < ez {
             return false;

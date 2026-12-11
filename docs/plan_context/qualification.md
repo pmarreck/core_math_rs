@@ -91,10 +91,12 @@ a double or of a midpoint, whatever the rounding mode. Classified by the low
 | `low == 0x3ff`, just below a midpoint | 2 | undecided |
 
 Near a double, every value within the error bound rounds to that double to
-nearest, so 18 of the 25 approximations are proven correctly rounded in the
-only rounding mode Rust uses. The other 7 needed more precision, which MPFR
-supplies. The port used to report all 25, as the C does; since 2026-12-08 it
-answers all 25 from the table of "Known give-up inputs" above.
+nearest, so 18 of the 25 approximations are correctly rounded in the only
+rounding mode Rust uses, if the C's error bound holds (an argument, not a
+proof). The other 7 needed more precision, which MPFR supplies. The port used
+to report all 25, as the C does; from 2026-12-08 it answered them from the
+table of "Known give-up inputs" above, and since CORE-MATH revision b438e5e4
+it answers them as the C now does, with y/x (that table is a test).
 
 ## Performance against the C (2026-12-08)
 
@@ -446,7 +448,8 @@ about 17 cycles against 22) and 2% of latency, and only with the trick above;
 the obvious implementation (b) is 3 times slower than what now ships.
 
 How often the result differs from the correctly rounded one (the
-reference being `exp_with`, bit-identical to the C in the mode):
+reference being `exp_with`, bit-identical to the C in the mode on the
+oracle's inputs):
 
 | inputs | (a) upward / downward | (b) upward / downward |
 |---|---|---|

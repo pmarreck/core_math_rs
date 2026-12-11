@@ -23,8 +23,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 //
-// ExNative translated this file into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `atan2_accurate` is atan2.c lines 205-421.
+// ExNative translated this file into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502.
+// Source map: `atan2_accurate` is atan2.c lines 205-401.
 
 //! The accurate path of `cr_atan2`, in 192-bit arithmetic.
 
@@ -88,7 +88,7 @@ pub(super) fn atan2_accurate(y: f64, x: f64) -> Result<f64, f64> {
         z.l = z.l.wrapping_sub(2);
         z.m = z.m.wrapping_sub(u64::from(z.l < 2));
         z.h = z.h.wrapping_sub(u64::from(z.m < 1));
-        return tint_tod(&z, 1);
+        return tint_tod(&z, 1, y, x);
     }
 
     // below when we write y/x it should be read x/y when |x/y| < 1
@@ -180,5 +180,5 @@ pub(super) fn atan2_accurate(y: f64, x: f64) -> Result<f64, f64> {
         }
         err = 266;
     }
-    tint_tod(&z, err)
+    tint_tod(&z, err, y, x)
 }

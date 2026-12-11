@@ -70,3 +70,47 @@ We found them while translating CORE-MATH to Rust and comparing the translation 
 Separately, a small typo: the permission notice in src/binary64/log/dint.h, log10/dint.h, log1p/dint.h, log10p1/dint.h and log2p1/dint_log2p1.h reads "exp_dRESS" where the MIT text has "EXPRESS".
 
 Thank you for CORE-MATH.
+
+## Resolution (upstream, 2026-12-09)
+
+CORE-MATH fixed it in 952308d4, bec15d27 and 9a5cb004 ("[atan2] fixed issue
+with exceptional cases", "reduce number of special checks", "for all
+exceptions, y/x yields the correct rounding"): `tint_tod` now calls
+`exceptions (y, x)` (tint.h) before its report and exit, which returns y/x
+for 76 pairs and for the pairs with the same significands and both exponents
+shifted alike, either sign. The typo was fixed in 6df0cd74. The port took both
+with the pin move to b438e5e4: all 25 reported pairs are in upstream's
+families, and y/x to nearest equals MPFR's correctly rounded atan2 on each,
+with y positive and negated (src/atan2/known.rs is now that test). Whether
+y/x is atan2's correct rounding in the directed modes is not checked yet: the
+port's atan2 has no rounding modes so far.
+
+## Upstream's exceptions checked against MPFR (2026-12-10)
+
+Paul Zimmermann's reply (2026-12-09) said the fix hard-codes the results for
+(y, x), (-y, x) and (2^e y, 2^e x), and that he was not sure it works when
+2^e y is subnormal. A check of the C itself (.evidence/atan2-exceptions/check.c,
+not tracked: cr_atan2 at b438e5e4 under fesetround against mpfr_atan2 with
+mpfr_subnormalize, built as the oracle is) took the 76 entries with the four
+sign combinations, scaled by 2^k for every k that keeps both operands normal,
+and the 328 exact scalings with a subnormal y: 608,180 inputs, 2,432,720
+results in the four modes. Built with its exit made to return, 2a0cf1c8 gives
+up on 960,218 of them. At b438e5e4:
+
+- every result the C returns is MPFR's, in all four modes (y/x is correctly
+  rounded in the directed modes too, not only to nearest);
+- no input with x < 0 reaches the give-up, in either revision, so the match,
+  which ignores signs, never returns y/x where atan2 is near +-pi;
+- the C still gives up on 524 results, 164 inputs, all with a subnormal y:
+  its match compares encodings, and a subnormal y no longer has its entry's
+  significand field. The first is cr_atan2(0x0.efffffffffff1p-1022,
+  0x1.3ffffffffffe2p-975); 32 of the results are to nearest.
+
+Scaling such a pair by 2^64 before the match (exact; the quotient is
+unchanged) removes all 524: with that change every one of the 2,432,720
+results is MPFR's and nothing gives up. A reply to Paul with the change and
+these numbers is drafted (.evidence/atan2-exceptions/reply-to-paul.txt) for
+the owner. The port, which follows the C, gives up on the same 32 inputs to
+nearest (RoundingUnproven, with MPFR's result as its closest);
+known.rs's upstreams_exceptional_families_give_mpfrs_result holds it to that
+on 87,572 of the inputs.

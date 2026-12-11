@@ -388,3 +388,13 @@ We can send the tracing harness and the instrumented builds if they are useful.
 
 Thank you, and sorry for the imprecision.
 ```
+
+## Resolution (upstream, 2026-12-09)
+
+CORE-MATH applied the proposed patch in a97226ee ("[pow] fixed issues reported
+by Peter Marreck"), hunk for hunk, with x86 intrinsics for the underflow flag
+(`test_underflow`, `clear_underflow`), and added the reproducers to pow.wc
+under "# issues reported by Peter Marreck". The port moved its pin to b438e5e4:
+tests/oracle/deviations.txt records no deviation, no row of
+tests/support/pow_status.txt is listed as differing, and the port's is_exact
+has the two fixes as well.

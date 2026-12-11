@@ -23,8 +23,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 //
-// ExNative translated this file into Rust from src/binary64/atan2/tint.h of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `Tint` is `tint_t` (lines 43-59) with `ZERO`, `ONE`, `PI`, `PI2` (lines 62-77); `mul_tint` is lines 99-154; `cmp_tint_abs` is lines 157-185; `rshift` is lines 187-218; `lshift` is lines 220-251; `add_tint` is lines 253-340; `tint_fromd` is lines 342-362; `as_ldexp` is lines 364-380 (the portable branch); `tint_tod` is lines 382-447 (its report and exit, lines 409-415, returns the rounded `a` as the error); `inv_tint` is lines 449-491; `div_tint` is lines 493-532; `div_tint_d` is lines 534-542.
+// ExNative translated this file into Rust from src/binary64/atan2/tint.h of CORE-MATH at the pinned revision b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502.
+// Source map: `Tint` is `tint_t` (lines 43-59) with `ZERO`, `ONE`, `PI`, `PI2` (lines 62-77); `mul_tint` is lines 99-154; `cmp_tint_abs` is lines 157-185; `rshift` is lines 187-218; `lshift` is lines 220-251; `add_tint` is lines 253-340; `tint_fromd` is lines 342-362; `as_ldexp` is lines 364-380 (the portable branch); `exceptions` is lines 382-477; `tint_tod` is lines 479-546 (it calls `exceptions` at lines 509-510; its report and exit, lines 511-513, return the rounded `a` as the error); `inv_tint` is lines 548-590; `div_tint` is lines 592-631; `div_tint_d` is lines 633-641.
 
 //! The 192-bit arithmetic of the accurate path of `cr_atan2`.
 
@@ -346,15 +346,118 @@ fn as_ldexp(x: f64, i: i64) -> f64 {
     f64::from_bits(x.to_bits().wrapping_add((i as u64) << 52))
 }
 
+/// The exceptional cases of `exceptions` (tint.h's `T`): pairs (y, x) on which
+/// the accurate path cannot settle the rounding, and whose correctly rounded
+/// atan2 is y/x.
+// BEGIN GENERATED T from atan2/tint.h T (tools/tables)
+pub(super) const T: [[f64; 2]; 76] = [
+    [b(0x3cc8000000000003), b(0x3ff0000000000003)],
+    [b(0x3cc7fffffffffffd), b(0x3feffffffffffffa)],
+    [b(0x3cedffffffffffe2), b(0x3fe3ffffffffffe2)],
+    [b(0x3cf4ffffffffffeb), b(0x3febffffffffffd6)],
+    [b(0x3cde00000000000f), b(0x3fe400000000000f)],
+    [b(0x3d0dffffffffffb5), b(0x3fefffffffffff88)],
+    [b(0x3ceb00000000001b), b(0x3fe200000000001b)],
+    [b(0x3cd800000000000c), b(0x3fe000000000000c)],
+    [b(0x3cf2000000000012), b(0x3fe8000000000024)],
+    [b(0x3cc8000000000006), b(0x3fe0000000000006)],
+    [b(0x3ce7fffffffffff4), b(0x3fefffffffffffe8)],
+    [b(0x3ce2000000000009), b(0x3fe8000000000012)],
+    [b(0x3cee00000000001e), b(0x3fe400000000001e)],
+    [b(0x3ce1fffffffffff7), b(0x3fe7ffffffffffee)],
+    [b(0x3ceaffffffffffe5), b(0x3fe1ffffffffffe5)],
+    [b(0x3cd7fffffffffffa), b(0x3feffffffffffff4)],
+    [b(0x3cf1ffffffffffee), b(0x3fe7ffffffffffdc)],
+    [b(0x3cf7ffffffffffe8), b(0x3fefffffffffffd0)],
+    [b(0x3d01ffffffffffe5), b(0x3fefffffffffffb8)],
+    [b(0x3cddfffffffffff1), b(0x3fe3fffffffffff1)],
+    [b(0x3cf5000000000015), b(0x3fec00000000002a)],
+    [b(0x3cf200000000001b), b(0x3fe0000000000024)],
+    [b(0x3ce8000000000018), b(0x3fe0000000000018)],
+    [b(0x3cfe00000000004b), b(0x3fe000000000003c)],
+    [b(0x3d21ffffffffff94), b(0x3feffffffffffee0)],
+    [b(0x3d17ffffffffffa0), b(0x3fefffffffffff40)],
+    [b(0x3d0dffffffffff88), b(0x3fe3ffffffffff88)],
+    [b(0x3d107fffffffffbe), b(0x3fe5ffffffffff7c)],
+    [b(0x3d007fffffffffdf), b(0x3fe5ffffffffffbe)],
+    [b(0x3d00800000000021), b(0x3fe6000000000042)],
+    [b(0x3d10800000000042), b(0x3fe6000000000084)],
+    [b(0x3d11ffffffffffb8), b(0x3fe7ffffffffff70)],
+    [b(0x3d11ffffffffffca), b(0x3fefffffffffff70)],
+    [b(0x3d01ffffffffffdc), b(0x3fe7ffffffffffb8)],
+    [b(0x3d02000000000024), b(0x3fe8000000000048)],
+    [b(0x3d02000000000036), b(0x3fe0000000000048)],
+    [b(0x3d12000000000048), b(0x3fe8000000000090)],
+    [b(0x3d1200000000006c), b(0x3fe0000000000090)],
+    [b(0x3d137fffffffffb2), b(0x3fe9ffffffffff64)],
+    [b(0x3d037fffffffffd9), b(0x3fe9ffffffffffb2)],
+    [b(0x3d03800000000027), b(0x3fea00000000004e)],
+    [b(0x3d1380000000004e), b(0x3fea00000000009c)],
+    [b(0x3d14ffffffffffac), b(0x3febffffffffff58)],
+    [b(0x3d04ffffffffffd6), b(0x3febffffffffffac)],
+    [b(0x3d0500000000002a), b(0x3fec000000000054)],
+    [b(0x3d15000000000054), b(0x3fec0000000000a8)],
+    [b(0x3d167fffffffff79), b(0x3fe3ffffffffff4c)],
+    [b(0x3d167fffffffffa6), b(0x3fedffffffffff4c)],
+    [b(0x3d067fffffffffd3), b(0x3fedffffffffffa6)],
+    [b(0x3d0680000000002d), b(0x3fee00000000005a)],
+    [b(0x3d1680000000005a), b(0x3fee0000000000b4)],
+    [b(0x3d16800000000087), b(0x3fe40000000000b4)],
+    [b(0x3d07ffffffffffd0), b(0x3fefffffffffffa0)],
+    [b(0x3cf8000000000030), b(0x3fe0000000000030)],
+    [b(0x3d08000000000060), b(0x3fe0000000000060)],
+    [b(0x3cf97fffffffffcd), b(0x3fe0ffffffffffcd)],
+    [b(0x3cf9800000000033), b(0x3fe1000000000033)],
+    [b(0x3d1affffffffff5e), b(0x3fe7ffffffffff28)],
+    [b(0x3d0affffffffff94), b(0x3fe1ffffffffff94)],
+    [b(0x3d0affffffffffaf), b(0x3fe7ffffffffff94)],
+    [b(0x3cfaffffffffffca), b(0x3fe1ffffffffffca)],
+    [b(0x3cfb000000000036), b(0x3fe2000000000036)],
+    [b(0x3d0b000000000051), b(0x3fe800000000006c)],
+    [b(0x3d0b00000000006c), b(0x3fe200000000006c)],
+    [b(0x3d1b0000000000a2), b(0x3fe80000000000d8)],
+    [b(0x3cfc7fffffffffc7), b(0x3fe2ffffffffffc7)],
+    [b(0x3cfc800000000039), b(0x3fe3000000000039)],
+    [b(0x3d1dffffffffff6a), b(0x3fefffffffffff10)],
+    [b(0x3cfdffffffffffc4), b(0x3fe3ffffffffffc4)],
+    [b(0x3cfe00000000003c), b(0x3fe400000000003c)],
+    [b(0x3d0e000000000078), b(0x3fe4000000000078)],
+    [b(0x3d0e000000000096), b(0x3fe0000000000078)],
+    [b(0x3d1f7fffffffff43), b(0x3febffffffffff04)],
+    [b(0x3cff7fffffffffc1), b(0x3fe4ffffffffffc1)],
+    [b(0x3cff80000000003f), b(0x3fe500000000003f)],
+    [b(0x3d1f8000000000bd), b(0x3fec0000000000fc)],
+];
+// END GENERATED T
+
+/// Deals with exceptional cases that would give "Unexpected worst-case found".
+/// Returns zero if no exception is found, otherwise the correctly rounded
+/// value. (The C's comment: all these cases have y/x near zero, thus maybe the
+/// correct rounding is simply y/x.) A pair matches an entry when, signs
+/// aside, its significands are the entry's and its two exponents differ from
+/// the entry's by the same amount.
+fn exceptions(y: f64, x: f64) -> f64 {
+    let (vy, vx) = (y.to_bits(), x.to_bits());
+    for t in &T {
+        let (yi, xi) = (t[0].to_bits(), t[1].to_bits());
+        let (dy, dx) = (vy.wrapping_sub(yi), vx.wrapping_sub(xi));
+        if (dy << 12) == 0 && (dx << 12) == 0 && (dy << 1) == (dx << 1) {
+            return y / x;
+        }
+    }
+    0.0
+}
+
 /// Converts a to a double with correct rounding. If err=0, we are converting a
 /// double value. Otherwise, err is a bound in ulps on the maximal error on
-/// a.l.
+/// a.l. `y` and `x` are the arguments of atan2, for its exceptional cases.
 ///
-/// Where the C cannot round correctly, prints the inputs of atan2 with a
-/// request to report them and exits, this finishes the conversion of `a` and
-/// returns it as the error: the closest result the accurate path reached. With
-/// err=0 the conversion is exact and never an error.
-pub(super) fn tint_tod(a: &Tint, err: u64) -> Result<f64, f64> {
+/// Where the C cannot round correctly and the inputs are not one of its
+/// exceptional cases, it prints the inputs of atan2 with a request to report
+/// them and exits; this finishes the conversion of `a` and returns it as the
+/// error: the closest result the accurate path reached. With err=0 the
+/// conversion is exact and never an error.
+pub(super) fn tint_tod(a: &Tint, err: u64, y: f64, x: f64) -> Result<f64, f64> {
     if a.ex >= 1025 {
         // overflow: |a| >= 2^1024 (the C's 0x1p1023 + 0x1p1023)
         return Ok(if a.sgn != 0 {
@@ -383,11 +486,18 @@ pub(super) fn tint_tod(a: &Tint, err: u64) -> Result<f64, f64> {
     // (a) a.m = 0 and the low 10 bits of a.h are zero and a.l < err
     // (b) a.m = 111...111 and the low 10 bits of a.h are 1 and
     //     a.l > 2^64 - err
-    // (The C prints the inputs and exits here; the rest of the conversion is
-    // the closest result, returned as the error.)
+    // (Unless the inputs are one of its exceptional cases, the C prints them
+    // and exits here; the rest of the conversion is the closest result,
+    // returned as the error.)
     let undecided = (mm == 0 || !mm == 0)
         && ((mm == 0 && (low == 0 || low == 0x400) && ll < err)
             || (!mm == 0 && (low == 0x3ff || low == 0x7ff) && !ll < err));
+    if undecided {
+        let ret = exceptions(y, x);
+        if ret != 0.0 {
+            return Ok(ret);
+        }
+    }
     if ex <= -1022 {
         // subnormal case
         let sh = -1021 - ex; // 1 <= sh <= 52
@@ -426,7 +536,7 @@ pub(super) fn tint_tod(a: &Tint, err: u64) -> Result<f64, f64> {
 /// 1 <= r <= 2, the absolute error is bounded by 2^-103.9. In terms of ulp,
 /// it is bounded by 2^87.1 * ulp(r).
 fn inv_tint(a_in: &Tint) -> Tint {
-    let (Ok(mut a) | Err(mut a)) = tint_tod(a_in, 0); // exact (err=0 never fails)
+    let (Ok(mut a) | Err(mut a)) = tint_tod(a_in, 0, 0.0, 0.0); // exact (err=0 never fails)
     // To simplify the error analysis, we assume 0.5 <= a < 1
     let subnormal = a.abs() < b(0x0010000000000000);
     if subnormal {
@@ -503,4 +613,53 @@ pub(super) fn div_tint_d(b: f64, a: f64) -> Tint {
     let a = tint_fromd(a);
     let b = tint_fromd(b);
     div_tint(&b, &a)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Tint, tint_tod};
+
+    /// The give-up of the conversion, reached directly (the known inputs of
+    /// atan2 that reach it, 32 with a subnormal `y`, are held to MPFR in
+    /// known.rs).
+    /// Each value is in [1, 2) (`ex` = 1), a tiny distance from a double or a
+    /// midpoint, so that the error bound 2 leaves the rounding undecided. Where
+    /// the inputs are none of the exceptional cases (y = x = 0), the
+    /// conversion must report it and return the value correctly rounded to
+    /// nearest as the closest result; where they are one, y/x.
+    #[test]
+    fn the_give_up_reports_the_closest_result() {
+        let one = 1u64 << 63;
+        // h, m, l, and the double nearest to the value they hold
+        let cases = [
+            // 1 + 2^-191, just above 1
+            (one, 0, 1, 1.0),
+            // just above 1 + 2^-53, the midpoint after 1
+            (one | 0x400, 0, 1, 1.0 + f64::EPSILON),
+            // just below 1 + 2^-52
+            (one | 0x7ff, u64::MAX, u64::MAX, 1.0 + f64::EPSILON),
+            // just below the midpoint
+            (one | 0x3ff, u64::MAX, u64::MAX, 1.0),
+        ];
+        let (y, x) = (
+            f64::from_bits(0x3cc8000000000003),
+            f64::from_bits(0x3ff0000000000003),
+        );
+        for sgn in [0, 1] {
+            for &(h, m, l, nearest) in &cases {
+                let a = Tint::new(h, m, l, 1, sgn);
+                let want = if sgn == 1 { -nearest } else { nearest };
+                assert_eq!(
+                    tint_tod(&a, 2, 0.0, 0.0).map_err(f64::to_bits),
+                    Err(want.to_bits()),
+                    "the give-up of {h:#x} {m:#x} {l:#x}, sign {sgn}"
+                );
+                assert_eq!(tint_tod(&a, 2, y, x), Ok(y / x), "an exceptional case");
+            }
+        }
+        println!(
+            "atan2 give-up: {} undecided values report the closest result",
+            2 * cases.len()
+        );
+    }
 }

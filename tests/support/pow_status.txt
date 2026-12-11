@@ -5,13 +5,6 @@
 #! reaches I Z O U X
 #! min_random 10000000
 #! min_rows 150
-#! c_differs minus-two-pow-minus-one-thousand-twenty-four-pow-minus-one upward downward
-#! c_differs three-times-two-pow-thirty-pow-thirty-three nearest upward downward towardzero
-#! c_differs least-subnormal-pow-two-pow-one-thousand-fourteen nearest upward downward towardzero
-#! c_differs two-pow-minus-one-thousand-twenty-two-point-five nearest upward downward towardzero
-#! c_differs two-pow-minus-one-thousand-seventy-four-point-five nearest upward downward towardzero
-#! c_differs one-ulp-above-two-pow-nine-forty-five-pow-minus-one upward downward towardzero
-#! c_differs just-below-two-pow-minus-two-seventy-pow-three-and-a-half towardzero
 #
 # The exception flags of pow that IEEE 754-2019 (9.2.1, and Annex F of C) requires,
 # written by hand from the standard and from pow's mathematics, not taken from
@@ -46,14 +39,15 @@
 #    whose result rounds up to 2^-1022 itself from below, which only a few
 #    inputs reach).
 #
-# Where CORE-MATH's C differs from IEEE 754, the rows at the end of the table say
-# what IEEE 754 requires and `#! c_differs` lists the modes in which the C
-# differs (flags, and for one row the result): a subnormal result computed by the
-# second phase raises underflow without inexact, `is_exact` of the C takes some
-# overflowing powers for exact (no flag) and raises overflow for a subnormal
-# power of two to a huge power, the first phase raises underflow spuriously in
-# the directed modes for a few results near 2^-945, and -2^-1024 to the power -1
-# has its directed results swapped. The port has IEEE 754's.
+# Where CORE-MATH's C differed from IEEE 754 until revision b438e5e4, the rows at
+# the end of the table say what IEEE 754 requires (flags, and for one row the
+# result): a subnormal result computed by the second phase raised underflow
+# without inexact, `is_exact` of the C took some overflowing powers for exact
+# (no flag) and raised overflow for a subnormal power of two to a huge power,
+# the first phase raised underflow spuriously in the directed modes for a few
+# results near 2^-945, and -2^-1024 to the power -1 had its directed results
+# swapped. CORE-MATH fixed them as reported; the C at the pin and the port have
+# IEEE 754's, and `#! c_differs` would list a mode in which the C differs.
 two-pow-plus-zero                                    0x4004000000000000  0x0000000000000000  -   -   -   -
 two-pow-minus-zero                                   0x4004000000000000  0x8000000000000000  -   -   -   -
 qnan-pow-zero                                        0x7ff8000000000000  0x0000000000000000  -   -   -   -
@@ -241,11 +235,11 @@ minus-three-pow-largest-odd                          0xc008000000000000  0x433ff
 minus-half-pow-two-pow-fifty-three                   0xbfe0000000000000  0x4340000000000000  UX  UX  UX  UX
 minus-half-pow-largest-odd                           0xbfe0000000000000  0x433fffffffffffff  UX  UX  UX  UX
 one-plus-pow-just-above-zero                         0x3ff0000000000001  0x01a56e1fc2f8f359  X   X   X   X
-# Inputs on which CORE-MATH's C is wrong (its flags or, once, its result), with what
-# IEEE 754 requires. The `#! c_differs` directives at the top list, for each, the
-# modes in which the C differs from the row; the check requires it to differ in
-# exactly those, so that a fix of the C or a new deviation is noticed. Each is
-# also confirmed by MPFR in tests/oracle (docs/plan_context/pow-upstream-report.md).
+# Inputs on which CORE-MATH's C was wrong until revision b438e5e4 (its flags or,
+# once, its result), with what IEEE 754 requires; the C at the pin agrees, and the
+# check requires it to (a row in which the C differs must be listed with
+# `#! c_differs`, and none is). The comments below say what the C did; MPFR
+# confirmed each in tests/oracle (docs/plan_context/pow-upstream-report.md).
 #
 # -2^-1024 to the power -1 is -2^1024: it overflows, and the result is -inf in
 # the modes that round negative values away from zero to infinity (nearest,
