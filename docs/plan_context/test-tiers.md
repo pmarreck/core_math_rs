@@ -120,5 +120,7 @@ Two routes are not yet qualified, so it is not landed:
   `experimental-features = nix-command flakes`, which replaces that list for
   the owner's own commands, the push gate's included. The fix belongs to that
   shared config, or to the gate.
-- CI: asked the mechatron-prime agent whether Mechatron's job evaluates with
-  the feature, or how a repository requests it.
+- CI: qualified. The mechatron-prime agent (15:57): Thelio's Linux CI worker runs
+  with its own config home and inherits the system feature list, so no
+  manifest field or flag is needed; exact-commit Linux CI is the end-to-end
+  check once landed.
