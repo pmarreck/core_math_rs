@@ -379,3 +379,48 @@ otherwise and a fact missing (lemma.sh refuses each), and a circle of two
 lemmas (anchors.sh refuses it). Next: exact_fma's chain (once product_exact is
 proven) and round_fma's (complete in Bitwuzla), their lemmas rewritten with
 the operations named.
+
+## round_fma's main path as a chain (11:30, 2026-12-11)
+
+round_fma's main-path lemmas rewritten in the form, with every operation that
+holds a multiplier named (.evidence/smt/chain-dev/fma, gen.lua writes them):
+mul64, mul128, fma_nearest, fma_MODE, and near64, low64 and spec_MODE for the
+binary128 roundings and sums; the main path after uh and ul is three functions
+of uh, ul and c (path_tl, path_su, path_MODE), the same text in the abstract
+lemma and the goal. The goal round_fma_main_MODE (the code: uh = mul64(a, b),
+ul = fma_nearest(a, b, -uh), the path) follows from:
+
+- mul_nonzero: a finite nonzero product means finite nonzero factors (unsat in
+  both solvers at once; needed because the main test bounds the uninterpreted
+  uh, not a and b).
+- mul_wide, fma_nearest_wide, fma_MODE_wide: the links of 03:45 (Bitwuzla 4 s
+  and 22 s for the first two).
+- fma_product: the product's properties, without its exactness conjunct, which
+  the chain does not need (unsat in both at once).
+- round_fma_abstract_MODE: the abstract lemma, without the conjunct that P - uh
+  is exact (not needed either), sub (the bits of su) an argument that a
+  hypothesis ties to su, so that the goal can pass its own. Its 48 pieces run
+  tonight in Bitwuzla, after the suite.
+
+The glue is unsat in both solvers in all three modes in under a second. With
+any one of the six facts left out it is sat in both, and so it is with the
+abstract lemma's c bound to a, or with a and b swapped in the fma link. With
+the path interpreted (two copies of its adders, the goal's and the abstract's),
+Bitwuzla does not finish in 100 s, so the path is uninterpreted too.
+
+chain.lua wrote `(and true)` for a lemma with no hypotheses, which Bitwuzla
+rejects (an and of one term); fixed in the working tree (a fact is now its
+claim, or hypothesis => claim, or (and ...) => claim). The existing chain is
+unchanged in meaning and still unsat in both. mul_nonzero is the first used
+lemma without hypotheses, so the round_fma chain will be its regression test.
+
+Still joined by eye: the path models sum_to_odd by its specification and
+round_sum by the IEEE sum, each proven against the code in its own lemma, and
+the edge path (not main) and the integer path are outside this goal. Next: a
+lemma tying the code's path to path_MODE through sum_to_odd and round_sum, and
+a top lemma for every input from main, edge and exact_fma. Both need a used
+lemma's helper (such as sum_to_odd's bits of s) to meet the goal's; either the
+helper becomes an argument with its binding as a hypothesis (as sub here), or
+chain.lua takes a term for a helper and makes its binding a hypothesis of that
+use (sound: the lemma holds for every value of the helper that meets the
+binding).
