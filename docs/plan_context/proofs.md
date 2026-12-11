@@ -521,3 +521,13 @@ twice. The value lemma is unsat in both at once; the pieces in Bitwuzla in 3 to
 5 s. The chain-form core lemma holds on the same 12 concrete inputs and runs
 whole tonight with the inline one. If both are proven, exact_fma is closed up to
 the code change, and round_fma's top lemma can take it for the integer path.
+
+round_fma for every input (.evidence/smt/chain-dev/whole, gen-whole.lua): the
+top lemma with the integer path's result exact_fma's code (its function and
+shared functions the same text as in exact_fma's lemmas) and exact_fma_MODE
+among its facts; the claim is now result = fma_MODE(a, b, c) with no input left
+open. The glue is unsat in both solvers in all three modes in under a second;
+without the exact_fma fact, or with it at (a, b, a), sat in both. What the whole
+claim then rests on: the direct lemmas (their slow ones run tonight), the
+proposed value() change, the anchors and vectors that tie each model to the
+code, and crate::fma::fma taken as the IEEE fused multiply-add.
