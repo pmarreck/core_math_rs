@@ -189,3 +189,89 @@ exact_fma removes them (.evidence/smt/fma/abstract/, not tracked):
 - argued: SMT-LIB defines fp.mul and fp.fma as the rounding of the exact real
   product, so with P = a b they are RN64(P), RN64(P - uh) and RM64(P + c); and in
   a directed mode RM64(RM128(x)) = RM64(x).
+
+## Round-2 merge: log2p1 and log10p1's tiny range (2026-12-11)
+
+The ports (branch port-log2p1-log10p1) shorten the C's cr_FUNC_accurate_tiny
+in the directed modes: for a normal argument, s_mul in round-to-nearest and one
+round_sum in the mode; below CLOSED_BELOW, the exact rounding of x (H + L) in
+integers. Lemmas that the port equals the C bit for bit, in every directed mode
+(.evidence/smt/round2/log2p1/, not tracked; their definitions agree with the
+real C on 237 vectors, and a control misses 24 of 44), timed out after 30
+minutes in both solvers for the normal branch. They are expected to: port and
+C round two approximations of x (H + L) that differ by about 2^-106 relatively,
+so they agree everywhere only if no argument comes that close to a breakpoint,
+a worst-case search over 2^52 significands that CORE-MATH settled by its own
+analysis and that SAT has to redo blindly. Under the proof policy the shortcut
+gives way to exact emulation: the port runs the C's sequence with each
+mode-dependent operation through a proven helper (round_product, round_fma,
+round_sum), bit for bit the C's by construction; the range (|x| < 2^-105 or
+2^-900) is too rare for the cost to matter. To do after the branch is rebased
+onto yolo.
+
+## The links: no step argued on paper (2026-12-11)
+
+The owner asked that every step be checked by at least one solver, ideally
+both. Bitwuzla can relate a binary64 multiplier to the binary128 one of the
+widened operands (.evidence/smt/links/, not tracked), so each argued step is now
+a lemma:
+
+- mul-wide: fp.mul RNE a b = RN64(P) for finite nonzero a and b. Bitwuzla 21 s;
+  cvc5 (three modes, --fp-exp) timed out at 20 minutes.
+- fma-nearest: fp.fma RNE a b (-uh) = RN64(P - uh), uh = fp.mul RNE a b finite.
+  Bitwuzla 88 s.
+- fma-upward, fma-downward, fma-towardzero: fp.fma RM a b c = RM64(RM128(P + c))
+  for finite nonzero a, b and c, the double rounding and the definition of
+  fp.fma at once. Bitwuzla 1408, 703 and 222 s.
+- exact-product: P = (-1)^negp pm 2^qsum, exact_fma's own unpacking and integer
+  product, in four pieces by which operands are subnormal. Running.
+
+cvc5 has 3 hours on each link.
+
+Results at 03:45 (2026-12-11), all under load (about 60 solver processes and
+the full suite at once):
+
+- round_fma abstract, upward: all 16 pieces unsat in Bitwuzla (38 s to 9857 s);
+  in cvc5 --fp-exp, 6 of 16 within 3 hours (big-opposite-far, big-same-far,
+  big-same-n1, opposite-far, same-far, same-n1), the other 10 not. Downward and
+  toward zero: whole lemmas not solved in 3 hours by either; their 32 pieces are
+  running in Bitwuzla.
+- exact_fma core: unsat in Bitwuzla in all three modes (upward 3099 s, toward
+  zero 974 s, downward 5798 s); cvc5 running.
+- exact_fma decoding: unsat in both solvers in all three modes (0 to 8 s).
+- exact-product link: not solved in an hour by Bitwuzla in any piece. The model
+  unpacks each operand from its bits by its own ite, fp.mul through the
+  conversion to binary128: equal values from circuits that share nothing, the
+  same obstacle as before. It needs another formulation; 3 hours each in both
+  solvers are running meanwhile.
+- log2p1 and log10p1's tiny range against the C: none of the 18 lemmas solved
+  in 30 minutes (normal branch) or 2 hours (the integer branch), as expected
+  (above); the ports take the emulation instead.
+- 04:23: round_fma abstract, downward and toward zero: all 32 pieces unsat in
+  Bitwuzla (43 s to 3606 s). With upward, every piece of the main-path lemma in
+  every mode is proven in Bitwuzla (48); their coverage of the main path is
+  checked when the lemmas join tests/proofs (lemma.sh).
+
+## exact_fma's link to fp.mul: what works and what does not (05:00, 2026-12-11)
+
+The exact-product link (P = the code's (-1)^negp pm 2^qsum) does not solve whole
+or by normal/subnormal pieces (an hour each). Split instead:
+
+- congruence: for every binary function M on binary128 (fp.mul RNE among
+  them), M(wide a, wide b) = M(decoded a, decoded b), with decoded the code's
+  (-1)^neg m 2^q (congruence-uf.smt2, QF_UFBVFP). Unsat in Bitwuzla (1 s) and
+  cvc5 (4 s): the decoding equalities and congruence closure, no multiplier.
+  Its control (the decoded operands swapped) is sat in both.
+- int-product: for integers x and y below 2^53 with bit 52 set, the binary128
+  product of their conversions is the conversion of the u128 product x y.
+  Bitwuzla 5 s; cvc5 not in 15 minutes. It solves because the normalization of
+  each conversion is then a constant, so rewriting brings both sides to the same
+  word-level bvmul x y; with the top bit fixed by an assertion instead of by
+  construction (x40) it does not solve in 15 minutes, so the pieces for smaller
+  significands must build x as 2^k plus a k-bit integer.
+- scaling and signs (gen-scaled.lua): with free exponents qx and qy, the
+  decoded values' range checks put ite terms in front of each multiplier input,
+  and the pieces (52, 52) and (40, 52) did not solve in 15 minutes; (0, 17)
+  (x = 1) solves at once. Next: a form of the scaling in which the exponent
+  does not reach the significand path (for instance, the decoded value built
+  from its fields with a constant prefix, in pieces of the exponent range).
