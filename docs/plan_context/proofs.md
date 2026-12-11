@@ -647,3 +647,42 @@ fails without the check. With the check as a hypothesis
 tonight Bitwuzla and cvc5 have 6 hours each. To do after the night: apply,
 measure sin, sinpi, cospi and tanpi's directed modes, the suite; the lemma
 with anchors, vectors and a control into tests/proofs if unsat.
+
+## decide_exact: a lemma, and a NaN tail declined (15:30, 2026-12-11)
+
+sin (src/sin/modes.rs, where round_pair_scaled declines: about 1 directed call
+in 20) and sinpi, cospi and tanpi (src/sinpi/mod.rs) each have a
+`decide_exact`: TwoSum splits fh + fl into s + e, and when |e| > eps it steps
+from s by the sign of e as the mode requires. Its documentation argues on
+paper that every value within eps of fh + fl then rounds to its result.
+
+Its lemma (.evidence/smt/helpers/decide-exact/gen2.lua, ball_VARIANT_MODE):
+where it gives Some(r) and eps >= 0, (1) TwoSum is exact: in binary128 both
+sums are exact (rounded down and up they agree) and equal, or the binary128
+sum is inexact and s, e are fh, fl; and (2) the ball [s + e - eps, s + e + eps]
+lies strictly between the consecutive doubles a < b of which r is the one the
+mode takes, checked by bounding (s - a) + e - eps and (b - s) - e - eps below
+in binary128, rounding down (a positive lower bound proves the exact value
+positive). The definition of directed rounding on an interval between two
+consecutive doubles is the only step left unproven, and it is the definition.
+
+- The code as it stands (`if e.abs() <= eps`) is refuted at once by Bitwuzla
+  in every mode, each time with an infinite or NaN operand: a NaN tail passes
+  `<=` as false, so it steps from a sum that is not a nearest double. No
+  caller passes such operands, but nothing excluded them.
+- Declining a NaN tail (`let decides = e.abs() > eps; if !decides`, a named
+  boolean so that clippy's lint on negated float comparisons stays quiet):
+  no counterexample in 5 minutes per mode; Bitwuzla and cvc5 (--fp-exp) get 6
+  hours each tonight.
+- Prepared: .evidence/patches/decide-exact-nan.patch (both copies, with
+  regression tests a_tail_that_is_not_a_number_is_declined and
+  decide_exact_declines_a_tail_that_is_not_a_number, which fail before the
+  change).
+
+The patches now form a chain, applied in this order and checked by applying
+them one after another to a fresh copy of the working tree
+(.evidence/apply-check), whose files then equal the rehearsal's:
+value-normalize, fma-vectors, scaled-test-check, decide-exact-nan,
+unit-tier-alone, controls-on-subset. On that copy `cargo test --lib` passes
+whole: 85 passed, 0 failed, 8 ignored. fma-vectors also parenthesizes two
+`x % n << 52` in proof_vectors.rs that clippy flags.
