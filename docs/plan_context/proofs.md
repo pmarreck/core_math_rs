@@ -424,3 +424,47 @@ helper becomes an argument with its binding as a hypothesis (as sub here), or
 chain.lua takes a term for a helper and makes its binding a hypothesis of that
 use (sound: the lemma holds for every value of the helper that meets the
 binding).
+
+## round_fma for every input but the integer path, as a chain (11:45, 2026-12-11)
+
+gen3.lua (.evidence/smt/chain-dev/fma) writes the whole chain, with chain.lua
+(scratch copy in .evidence/smt/chain-dev/tools) taking a term for a used
+lemma's helper. The top lemma round_fma_MODE is the code of round_fma (main
+test, main path, fma_edge; the integer path's result left open, as before)
+and follows from:
+
+- round_fma_main_MODE (the chain above), with its helper sub the top's own;
+- sum_to_odd, its code a function sum_to_odd(a, b, sb) and its specification
+  odd_spec(a, b, sub), at the top's tl and ul (their bits helpers);
+- round_sum_MODE twice (round_sum::<R>(th, v) and, on the edge,
+  round_sum::<R>(a * b, c)) and round_product_MODE, each with its code a
+  function of a, b and sb, made from the tests/proofs lemma by turning its
+  definitions into nested lets (the result definition stays, for the vectors);
+- fma_not_finite_MODE, fma_zero_factor_MODE and fma_zero_addend_MODE: the
+  IEEE 754 facts behind fma_edge's three cases (unsat in both solvers at once).
+
+The path is add_MODE(add_nearest(c, uh), odd_spec(path_tl(uh, c), ul, sub)),
+composed of uninterpreted functions, so that the code's round_sum and
+sum_to_odd meet the abstract lemma's operations by congruence. The glue of the
+top lemma and of the main lemma are unsat in both solvers in all three modes
+in under half a second. On the top lemma (upward): with any one of its eight
+facts left out the glue is sat in both; so it is with sum_to_odd's sub given
+tl's bits, its sb given round_sum's, round_sum's sb given the other use's,
+the main lemma's sub given ul's bits, or sum_to_odd's operands swapped.
+
+chain.lua now also requires that an opaque function's definition name only
+its parameters, SMT-LIB's symbols and other opaque functions (in tests/proofs,
+with the control chain-opaque-reference; the four chain steps and anchors
+build in Nix). Without it, low64 named wide, and two lemmas defining wide
+differently would have given one function two meanings in the glue.
+
+Solved so far in their chain form: mul_nonzero, fma_product, the edge facts
+and round_product (both solvers, seconds); mul_wide and fma_nearest_wide
+(Bitwuzla 3 and 23 s); sum_to_odd's four far pieces (both, 2 to 16 s; cvc5
+had timed out after 6 hours on big-same-far before). Tonight, after the suite:
+the abstract lemma's 48 pieces and the fma links (Bitwuzla), round_sum and
+sum_to_odd's near pieces (both; the originals took 6 to 32 minutes in
+Bitwuzla and up to 2 hours in cvc5), and the original round_sum in Bitwuzla
+to compare times. Still open: the integer path (exact_fma's chain, blocked on
+product_exact), and moving all of it into tests/proofs, with the helper-term
+change of chain.lua and its controls, after tonight's commit.
