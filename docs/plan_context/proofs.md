@@ -140,6 +140,25 @@ nothing overflows; under a directed mode a lemma would settle what holds),
 and the call sites are beyond a lemma of the helper alone; the LLVM-IR
 translator item would let lemmas be generated from compiled code, C or Rust.
 
+### Directed modes: the match rests on CORE-MATH's error bounds (owner, 2026-12-12)
+
+In the three directed modes the C computes its fast path's fh, fl and eps
+under fesetround, in the mode; the port computes them to nearest and uses the
+mode only in its rounding test (round_pair, round_pair_scaled, scaled_test,
+decide_exact). The two programs reach that test with slightly different
+values. The lemmas show that wherever the port's test answers, the C's test
+on the same values gives the same answer. They do not show that the C
+computes those values. That both answers are the correctly rounded result
+rests on CORE-MATH's published error bounds (its analysis, not ours) holding
+for the to-nearest evaluation as well, and on its accurate path rounding
+correctly where the tests decline. The oracle's comparison with the C finds
+no difference in any mode, on millions of inputs.
+
+The write-up says the match "rests on CORE-MATH's error bounds"; it does not
+say the port is "proven identical" to the C. The README says the same when
+round_pair and round_pair_scaled move to "Proven so far": what the lemma
+proves is the test on given values, and the rest is CORE-MATH's bound.
+
 ## exact_fma: the multiplier is the obstacle (2026-12-10)
 
 The model of exact_fma against `(fp.fma RM a b c)` timed out after 6 hours in
