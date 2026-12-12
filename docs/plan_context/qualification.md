@@ -876,3 +876,29 @@ same effect gives 1.18) and its fallback test; the C's own `ub != lb` test is
 what the nearest path runs. A cheaper test for the two halves of expm1 (its
 |x| < 0.25 result lies in [-0.22, 0.28], any binade) was not found in this
 chunk; this is the open question of log's throughput again.
+
+## NaN bits (owner, 2026-12-12)
+
+Correct rounding fixes every numeric result's bits; a NaN's sign and payload
+it does not. Measured on x86-64 (GCC 16.2.0, CORE-MATH b438e5e4; the port at
+the working tree of 2026-12-12; .evidence/nan-survey, not tracked):
+
+| call | C | port |
+|---|---|---|
+| log(-1), log1p(-2), acos(2) | 0xfff8000000000000 (0.0/0.0: x86's default NaN) | 0x7ff8000000000000 |
+| sin(+inf), sinpi(+inf), pow(-1, 0.5) | 0x7ff8000000000000 | 0x7ff8000000000000 |
+| log, exp, acos of 0x7ff0000000000123 | 0x7ff8000000000123 (x + x) | the same |
+| sin of any NaN | 0x7ff8000000000000 | the same |
+
+The C's 0.0/0.0 gives the chip's default NaN (positive on AArch64). x + x
+keeps a payload where the chip propagates it (x86-64, AArch64 by default) and
+not elsewhere (RISC-V returns its canonical NaN). Rust fixes the bits of no
+NaN produced by arithmetic, nor of the constant f64::NAN; from_bits, to_bits,
+abs, copysign and negation keep every bit.
+
+The rule (owner, 2026-12-12; the fixed NaN is ARM's default, the owner's
+choice): an invalid operation returns the positive quiet NaN with zero
+payload, built with from_bits; a NaN argument returns itself with the quiet
+bit set, by integer operations, sign and payload kept (IEEE 754-2019 6.2.3
+recommends keeping the payload). The same rule was suggested to CORE-MATH on
+2026-12-12.
