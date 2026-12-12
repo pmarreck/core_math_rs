@@ -13,6 +13,10 @@ reproducing past scientific results needs their computations to stay exact;
 and AI-accelerated research multiplies the need for a correctly rounded
 library that science can trust.
 
+The aim (owner, 2026-12-12): to be the library for 100% reproducible
+floating-point operations across platforms, or at least the Rust one, with
+proofs beyond CORE-MATH's own to give it even higher quality.
+
 Translate the upstream operations and constants faithfully. Preserve its
 copyright and MIT notices on every translation, and gather them in NOTICE.
 Build the upstream C code as an independent test oracle. The Rust package
@@ -23,6 +27,12 @@ rounding cases, special values, deterministic random cases (exhaustively
 where the format allows), every rounding mode, and both hardware and software
 fused multiply-add. Stay within 10% of the C's throughput and latency on one
 and twelve cores, with matched inputs.
+
+Be as fast as possible and as correct as possible (owner, 2026-12-12). Where
+the two conflict, correctness wins, and speed stays the aim: a check that
+correctness needs is kept even when it costs speed, and the work goes on to
+make it cheaper (a proof that covers more inputs, a cheaper test proven to
+give the same answers) rather than dropping it.
 
 Select the rounding mode explicitly and compute the final rounding on the
 bits: Rust assumes round-to-nearest, so a function never depends on a
