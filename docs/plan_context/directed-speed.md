@@ -131,3 +131,38 @@ fast and the default Rust agree within the spreads):
 The first quiet measurement of the guarded design: cbrt's directed modes meet
 the 10% bar; rsqrt's latency does, its throughput does not. HEAD gave the same
 throughput for rsqrt (1.21-1.26), so the miss predates this change.
+
+## The checked rounding tests measured (night of 2026-12-11)
+
+The benchmark of HEAD (7e0ff39) against the working tree (round_pair and
+round_pair_scaled with their conditions checked at run time, and the C's test
+as `c_test`), on a quiet machine, the C's own ratio 0.98 to 1.05
+(.evidence/bench/night-2026-12-11, not tracked). Round to nearest is
+unchanged. In the directed modes, throughput, Rust over the C, HEAD then the
+tree: expm1 1.17 then 2.6 to 2.8; log 1.3 then 1.6; log1p 1.13 then 1.6; sin
+1.03 then 1.47; exp 1.09 then 1.24; exp2 and exp10 about 1.05 then 1.18; pow
+0.9 then 1.1. Geometric mean over the 157 cases: 0.997 then 1.116.
+
+Two causes, counted on a million inputs of each benchmark domain (toward
+zero):
+
+- round_pair_scaled's check (eps at least 12 units in the last place of
+  |fl| + the half gap) declines 43% of expm1's calls, 15% of sin's and 12%
+  of log1p's (log's: 0.05%), and each decline runs the C's test. Measured in
+  those units, eps is at least 4 in all but 0.01% of the calls of sin, log,
+  log1p and expm1 on these domains (expm1 over [-40, 709]: 1% below 4). The
+  12 comes from the margin: the test widens eps by a quarter, and that
+  quarter must cover the C's rounding of fl +- eps (up to one unit) and the
+  test's own inner sum (half a unit). Widened to 2 eps (computed exactly as
+  eps + eps), a margin of eps covers them once eps is about 2 units; a
+  wider interval adds test declines in proportion (about 0.4% to 0.6% now),
+  far fewer than the check's.
+- The code grew on the common path. exp's toward-zero function went from 171
+  to 253 instructions: `c_test` (four round_sums) is inlined at every
+  fallback site, though 0.4% of calls reach it. log's went from 116 to 129:
+  the check itself (round_pair's check in exp declines no call).
+
+Next: `c_test` out of line (#[cold], #[inline(never)], as expm1 already
+wraps it); round_pair_scaled with eps widened to 2 eps and the check at 4
+units, if the solvers prove it (a 10-minute counterexample search first,
+the proof overnight); then a cheaper form of the check for log.

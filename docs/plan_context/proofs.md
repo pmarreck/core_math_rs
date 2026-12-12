@@ -725,3 +725,36 @@ Left as they are: rounding.rs's five inline paths (`crate::fma::fma` and
 lemmas anchor, so changing them changes those lemmas and reruns hours of
 solving; with the content-addressed queries, an anchor-only edit reruns
 nothing, so they move after that lands.
+
+## The night of 2026-12-11: results
+
+Each at nice 19, 6 hours at most, on queries in .evidence (not tracked):
+
+- round_pair (tests/proofs) in cvc5: unsat in all three modes (2.5 to 2.8
+  hours). It now holds in both solvers.
+- round_pair_scaled with its conditions checked: Bitwuzla unsat in all three
+  modes (2.2 to 2.8 hours); cvc5 timed out.
+- sinpi's scaled_test with round_pair_scaled's check (the scaled-test-check
+  patch): Bitwuzla unsat in all three modes (2.4 to 2.7 hours); cvc5 timed out.
+- decide_exact declining a NaN tail (the decide-exact-nan patch): Bitwuzla
+  unsat in all three modes (4.1 to 5.1 hours); cvc5 (--fp-exp) timed out. Too
+  slow for ./test as one query; it would join split.
+- round_pair with its least eps lowered to exp2's 0x1.fdp-63: Bitwuzla unsat
+  in all three modes (23 to 37 minutes). exp2's step from the C's test at
+  2^-62 to it at 0x1.fdp-63: Bitwuzla unsat in all three (47 to 110
+  minutes); cvc5 unsat toward zero (2.6 hours), timed out at 4 hours upward
+  and downward.
+- round_fma's chain batch (main path, the 48 pieces, the fma links,
+  round_sum as a function, sum_to_odd's near pieces, exact_fma's core with
+  the normalized value()): all 74 queries unsat.
+
+The suite failed twice. First at clippy: two `x % n << 52` lines in
+src/proof_vectors.rs, parenthesized in the patch chain but not in the working
+tree. Then at the control log-fast-error-bound-narrow: with round_pair_scaled's
+check, narrowing the bound passed to it alone no longer gives a wrong result
+(the check declines at the one input that showed it, and the C's test with the
+full bound decides). The control now narrows the bound where it is defined;
+exp2-pair-eps-narrow had the same fault (its PAIR_EPS is the least eps
+round_pair takes) and now narrows exp2's EPS. Both new controls fail as they
+should in a local run (32 and 7678 results differ); see
+docs/plan_context/directed-speed.md for the cost of the checks.
