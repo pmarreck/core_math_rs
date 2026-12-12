@@ -758,3 +758,8 @@ exp2-pair-eps-narrow had the same fault (its PAIR_EPS is the least eps
 round_pair takes) and now narrows exp2's EPS. Both new controls fail as they
 should in a local run (32 and 7678 results differ); see
 docs/plan_context/directed-speed.md for the cost of the checks.
+
+The patch chain (.evidence/patches) applied to the changed working tree on
+2026-12-12: fma-vectors lost its hunk that parenthesized the two lines (the
+tree has it now); the seven then apply in order, and the result is
+rustfmt-clean, clippy-clean and passes the unit tests (85 passed, 8 ignored).

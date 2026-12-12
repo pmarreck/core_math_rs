@@ -166,3 +166,20 @@ Next: `c_test` out of line (#[cold], #[inline(never)], as expm1 already
 wraps it); round_pair_scaled with eps widened to 2 eps and the check at 4
 units, if the solvers prove it (a 10-minute counterexample search first,
 the proof overnight); then a cheaper form of the check for log.
+
+### The variant at 2 eps and 4 units (2026-12-12, daytime checks)
+
+A copy of the working tree with round_pair_scaled's widening at 2 eps
+(`eps + eps`) and its check at 4 units (.evidence/variant-k4, not tracked):
+
+- Declines, on the same million inputs: expm1 0.71% (was 43.8%), sin 1.34%
+  (15.2%), log1p 0.67% (12.3%), log 0.04% (0.08%), nearly all now the test's
+  own and none the check's.
+- The oracle's comparison with the C in the three directed modes of expm1,
+  log, log1p and sin: no mismatch in any of the twelve (about 171 million
+  results).
+- Its lemmas (round_pair_scaled's and sinpi's scaled_test's): Bitwuzla found
+  no counterexample in 10 minutes, but neither did it at 1 and 2 units, so
+  that says nothing; with the widening dropped (eps alone) both are sat in 0
+  and 2 seconds, which makes that a control. The proofs run tonight, in both
+  solvers, with the benchmark of the variant against the tree.
