@@ -1,8 +1,9 @@
 //! `round_pair_scaled` against the exact value of `fh + fl + delta`, and
-//! against the C's own test (`round_sum` of `fl + eps` and `fl - eps`).
+//! against the C's own test (`c_test`: `fl + eps` and `fl - eps` rounded in the
+//! mode as well).
 
 use super::super::tests::{Rng, fits, reference, split};
-use super::super::{Downward, Nearest, TowardZero, Upward, round_sum};
+use super::super::{Downward, Nearest, TowardZero, Upward, c_test};
 use super::*;
 
 /// The error bound of log's main fast path (0x1.b6p-69).
@@ -22,12 +23,6 @@ fn exact<R: Rounding>(fh: f64, fl: f64, delta: f64) -> Option<f64> {
     }
     let m: i128 = terms.iter().map(|&(m, qq)| m << (qq - q)).sum();
     Some(reference(m, q, R::MODE))
-}
-
-/// The C's test: the two sums rounded in the mode, when they agree.
-fn c_test<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
-    let (ub, lb) = (round_sum::<R>(fh, fl + eps), round_sum::<R>(fh, fl - eps));
-    (ub == lb).then_some(lb)
 }
 
 /// Whether `v` (a double-double plus `delta`) is a double, where the claim
@@ -354,5 +349,44 @@ fn a_sum_that_overflows_is_refused() {
     assert_eq!(
         round_pair_scaled::<Downward>(-f64::MAX, -gap * 0.75, gap / 65536.0),
         None
+    );
+}
+
+/// The conditions `round_pair_scaled` checks (`fh` at least 2^-969, `eps` at
+/// least 12 units in the last place of `|fl|` + the half gap). Unchecked, SMT
+/// found these inputs, where its two sums agree on a result the C's test does
+/// not give: a subnormal `fh`, a negative `eps`, an `eps` far below the gap at
+/// `fh`, and (with a check of 6 units instead of 12) the last. Each gets
+/// `None` now, and the caller runs the C's test.
+#[test]
+fn the_conditions_are_checked() {
+    let b = f64::from_bits;
+    let (fh, fl, eps) = (
+        b(0x0000_0000_8000_0000),
+        b(0x7cb0_0000_0000_0000),
+        b(0xbcb0_0000_6666_6666),
+    );
+    assert_eq!(round_pair_scaled::<Upward>(fh, fl, eps), None);
+    let (fh, fl, eps) = (
+        b(0xffef_ffff_ffff_ffff),
+        b(0x7cb0_0000_0000_0000),
+        b(0x8000_0000_0000_0001),
+    );
+    assert_eq!(round_pair_scaled::<Downward>(fh, fl, eps), None);
+    let (fh, fl, eps) = (
+        b(0x4422_0000_0000_0000),
+        b(0x8003_ffff_fffb_f3c0),
+        b(0x0000_0000_0110_0c5d),
+    );
+    assert_eq!(round_pair_scaled::<TowardZero>(fh, fl, eps), None);
+    let (fh, fl, eps) = (
+        b(0xb998_8004_0800_0015),
+        b(0x3680_0000_0000_0007),
+        b(0x3368_000c_b9ff_ffff),
+    );
+    assert_eq!(
+        round_pair_scaled::<TowardZero>(fh, fl, eps),
+        None,
+        "the input found with 6 units"
     );
 }

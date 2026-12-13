@@ -1,5 +1,5 @@
 //! `round_pair` against the exact value of `fh + fl + delta`, and against the
-//! C's own test (`round_sum` of `fl + eps` and `fl - eps`).
+//! C's own test (`c_test`: `fl + eps` and `fl - eps` rounded in the mode as well).
 
 use super::super::tests::{Rng, fits, reference, split};
 use super::super::{Downward, TowardZero, Upward, round_sum};
@@ -19,12 +19,6 @@ fn exact<R: Rounding>(fh: f64, fl: f64, delta: f64) -> f64 {
     assert!(fits(&terms, q), "the terms do not fit");
     let m: i128 = terms.iter().map(|&(m, qq)| m << (qq - q)).sum();
     reference(m, q, R::MODE)
-}
-
-/// The C's test: the two sums rounded in the mode, when they agree.
-fn c_test<R: Rounding>(fh: f64, fl: f64) -> Option<f64> {
-    let (ub, lb) = (round_sum::<R>(fh, fl + EPS), round_sum::<R>(fh, fl - EPS));
-    (ub == lb).then_some(lb)
 }
 
 fn check<R: Rounding>(fh: f64, fl: f64) -> bool {
@@ -52,7 +46,7 @@ fn check<R: Rounding>(fh: f64, fl: f64) -> bool {
         );
     }
     assert_eq!(
-        c_test::<R>(fh, fl).map(f64::to_bits),
+        c_test::<R>(fh, fl, EPS).map(f64::to_bits),
         Some(r.to_bits()),
         "{:?}: fh {:#018x} fl {:#018x}: the C's test disagrees",
         R::MODE,
@@ -140,7 +134,7 @@ fn the_nearest_test_is_the_c_s() {
         let (fh, fl) = input(&mut rng, true);
         assert_eq!(
             round_pair::<super::super::Nearest>(fh, fl, EPS).map(f64::to_bits),
-            c_test::<super::super::Nearest>(fh, fl).map(f64::to_bits)
+            c_test::<super::super::Nearest>(fh, fl, EPS).map(f64::to_bits)
         );
     }
 }
@@ -158,5 +152,67 @@ fn an_fh_outside_the_middle_of_its_binade_is_refused() {
     ] {
         assert!(round_pair::<Upward>(fh, 1e-5, EPS).is_none(), "{fh}");
         assert!(round_pair::<Downward>(fh, -1e-5, EPS).is_none(), "{fh}");
+    }
+}
+
+/// The conditions `round_pair` needs (eps at least 2^-62, `|fl| + 2 eps` below
+/// its bound) are checked, not left to callers: outside them it gives `None`,
+/// and the caller runs the C's own test. The first input is the counterexample
+/// SMT found to the unchecked version (a negative eps), on which the C's two
+/// sums differ while the unchecked test agreed.
+#[test]
+fn the_conditions_are_checked() {
+    let (fh, fl) = (
+        f64::from_bits(0x3ff0_0201_8000_0000),
+        f64::from_bits(0x8000_0000_000a_0000),
+    );
+    let negative = f64::from_bits(0x8000_0000_000f_fffe);
+    assert_eq!(round_pair::<Upward>(fh, fl, negative), None);
+    assert_eq!(round_pair::<Downward>(fh, fl, negative), None);
+    assert_eq!(round_pair::<TowardZero>(fh, fl, negative), None);
+    let below = f64::from_bits(0x3c0f_ffff_ffff_ffff); // the double below 2^-62
+    assert_eq!(round_pair::<Upward>(1.5, 0.0, below), None);
+    assert_eq!(round_pair::<Upward>(1.5, 0.0, f64::NAN), None);
+    // |fl| + 2 eps at the bound, and just under it
+    let bound = 2.441e-4;
+    assert_eq!(round_pair::<Upward>(1.5, bound - 2.0 * EPS, EPS), None);
+    let fl = f64::from_bits((bound - 2.0 * EPS).to_bits() - 4);
+    assert!(fl.abs() + 2.0 * EPS < bound);
+    assert_eq!(
+        round_pair::<Upward>(1.5, fl, EPS).map(f64::to_bits),
+        c_test::<Upward>(1.5, fl, EPS).map(f64::to_bits)
+    );
+}
+
+/// `c_test` is the C's test, with `fl + eps` and `fl - eps` rounded in the
+/// mode as well. At a tie of `fl + eps` (fh = 1, eps = 2^-62 and fl = 2^-52 -
+/// 2^-62 + 2^-105, so that `fl + eps` is 2^-52 + 2^-105, halfway between two
+/// doubles) the C under `fesetround(FE_UPWARD)` computes ub = 1 + 2^-51 and
+/// lb = 1 + 2^-52, and its test fails. With `fl + eps` rounded to nearest
+/// (ties to even: 2^-52) both would be 1 + 2^-52 and the test would pass,
+/// which is what exp, exp2, exp10 and expm1 did before 2026-12-11. The bits
+/// are the C's (gcc -frounding-math, glibc's fesetround).
+#[test]
+fn c_test_rounds_the_inner_sums_in_the_mode() {
+    let (fh, eps) = (1.0, f64::from_bits(0x3c10_0000_0000_0000));
+    let fl = f64::from_bits(0x3caf_f800_0000_0001);
+    let ub = round_sum::<Upward>(fh, round_sum::<Upward>(fl, eps));
+    let lb = round_sum::<Upward>(fh, round_sum::<Upward>(fl, -eps));
+    assert_eq!(
+        (ub.to_bits(), lb.to_bits()),
+        (0x3ff0_0000_0000_0002, 0x3ff0_0000_0000_0001)
+    );
+    assert_eq!(c_test::<Upward>(fh, fl, eps), None);
+    // the inner sums rounded to nearest: the test passes
+    assert_eq!(
+        round_sum::<Upward>(fh, fl + eps),
+        round_sum::<Upward>(fh, fl - eps)
+    );
+    // downward and toward zero the C's test fails too: ub = 1 + 2^-52, lb = 1
+    for r in [
+        c_test::<Downward>(fh, fl, eps),
+        c_test::<TowardZero>(fh, fl, eps),
+    ] {
+        assert_eq!(r, None);
     }
 }

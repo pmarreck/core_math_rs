@@ -36,8 +36,8 @@ pub use status::expm1_status;
 
 use crate::exp_family::{as_ldexp, fastsum, fasttwosum, muldd};
 use crate::rounding::{
-    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, overflow, round_pair_scaled,
-    round_product, round_sum,
+    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, c_test, overflow,
+    round_pair_scaled, round_product, round_sum,
 };
 use crate::{b, nearest_i64};
 use accurate::{as_expm1_accurate, as_expm1_accurate_with};
@@ -141,15 +141,6 @@ fn finish<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
         return None;
     }
     c_test::<R>(fh, fl, eps)
-}
-
-/// The C's own test, `ub != lb` of the rounding in the mode.
-#[inline(never)]
-#[cold]
-fn c_test<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
-    let ub = round_sum::<R>(fh, fl + eps);
-    let lb = round_sum::<R>(fh, fl - eps);
-    if ub != lb { None } else { Some(lb) }
 }
 
 /// The C's `as_ldexp(lb, ie)` for a result `lb * 2^ie` and an `ie` for which

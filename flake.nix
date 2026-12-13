@@ -42,7 +42,7 @@
       anchorsSource = pkgs.lib.fileset.toSource {
         root = ./.;
         fileset = pkgs.lib.fileset.unions [
-          ./src ./tests/proofs/anchors.sh
+          ./src ./tests/proofs/anchors.sh ./tests/proofs/chain.lua ./tests/proofs/smtlib.lua
           (pkgs.lib.fileset.fileFilter (file: file.hasExt "smt2") ./tests/proofs)
         ];
       };
@@ -67,25 +67,36 @@
       vectorFiles = builtins.readDir ./tests/proofs/vectors;
       vectorFamilies = map (pkgs.lib.removeSuffix ".txt")
         (builtins.filter (file: pkgs.lib.hasSuffix ".txt" file) (builtins.attrNames vectorFiles));
-      # A step: SCRIPT (with solve.sh, which it sources, form.lua, which checks a
-      # lemma's form, and the scripts named in extra) run with OUT and ARGS.
+      # A step: SCRIPT (with solve.sh, which it sources, form.lua and smtlib.lua,
+      # which check a lemma's form, and the scripts named in extra) run with OUT
+      # and ARGS.
       proofStep = name: script: extra: args: env:
         let
           scripts = pkgs.lib.fileset.toSource {
             root = ./tests/proofs;
-            fileset = pkgs.lib.fileset.unions (map (file: ./tests/proofs + "/${file}") ([ "solve.sh" "form.lua" script ] ++ extra));
+            fileset = pkgs.lib.fileset.unions (map (file: ./tests/proofs + "/${file}") ([ "solve.sh" "form.lua" "smtlib.lua" script ] ++ extra));
           };
         in pkgs.runCommand "core_math_rs-proof-${name}" ({
           nativeBuildInputs = [ pkgs.bitwuzla pkgs.cvc5 pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.gnused pkgs.luajit ];
         } // env) ''
           bash ${scripts}/${script} "$out" ${pkgs.lib.escapeShellArgs args}
         '';
+      # The lemmas a chain lemma follows from: the names of its lines "; by NAME
+      # ...", passed to its step as NAME=FILE with chain.lua, which builds its
+      # glue (lemma.sh). Each of them is a lemma with a step of its own.
+      usedLemmas = file: pkgs.lib.unique (map (line: builtins.head (pkgs.lib.splitString " " (pkgs.lib.removePrefix "; by " line)))
+        (builtins.filter (pkgs.lib.hasPrefix "; by ") (pkgs.lib.splitString "\n" (builtins.readFile (proofFile file)))));
+      chainArgs = file: map (used: "${used}=${proofFile "${used}.smt2"}") (usedLemmas file);
+      chainScripts = file: if usedLemmas file == [ ] then [ ] else [ "chain.lua" ];
       lemmaSteps = pkgs.lib.genAttrs lemmaNames (name:
-        proofStep "lemma-${name}" "lemma.sh" [ ] [ name "${proofFile "${name}.smt2"}" ] { });
+        proofStep "lemma-${name}" "lemma.sh" (chainScripts "${name}.smt2")
+          ([ name "${proofFile "${name}.smt2"}" ] ++ chainArgs "${name}.smt2") { });
       # A control with rejects runs lemma.sh on its altered lemma.
       controlSteps = map (control:
-        proofStep "control-${control.name}" "control.sh" (if control ? rejects then [ "lemma.sh" ] else [ ])
-          [ control.name control.lemma "${proofFile control.lemma}" ]
+        proofStep "control-${control.name}" "control.sh"
+          (if control ? rejects then [ "lemma.sh" ] ++ chainScripts control.lemma else [ ])
+          ([ control.name control.lemma "${proofFile control.lemma}" ]
+            ++ (if control ? rejects then chainArgs control.lemma else [ ]))
           { inherit (control) old new; assume = control.assume or ""; rejects = control.rejects or ""; })
         proofControls;
       # Every lemma has a control the solvers refute (one without rejects).
@@ -228,7 +239,7 @@
 
         # Every anchored line of the lemmas of tests/proofs is in the source
         # (tests/proofs/anchors.sh).
-        anchors = pkgs.runCommand "core_math_rs-anchors" { } ''
+        anchors = pkgs.runCommand "core_math_rs-anchors" { nativeBuildInputs = [ pkgs.luajit ]; } ''
           set -o pipefail
           mkdir -p "$out"
           bash ${anchorsSource}/tests/proofs/anchors.sh ${anchorsSource} | tee "$out/anchors.txt"

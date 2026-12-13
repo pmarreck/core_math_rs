@@ -37,8 +37,8 @@ pub use status::exp_status;
 use crate::b;
 use crate::fma::fma;
 use crate::rounding::{
-    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, overflow, round_fma, round_pair,
-    round_product, round_sum, underflow,
+    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, c_test, overflow, round_fma,
+    round_pair, round_product, round_sum, underflow,
 };
 use accurate::{as_exp_accurate, as_exp_accurate_with};
 use tables::{T0, T1};
@@ -204,11 +204,9 @@ fn exp_in<R: Rounding>(x: f64) -> f64 {
             return scale(r, ie);
         }
     }
-    let ub = round_sum::<R>(fh, fl + EPS);
-    let lb = round_sum::<R>(fh, fl - EPS);
-    if ub != lb {
+    let Some(lb) = c_test::<R>(fh, fl, EPS) else {
         return accurate::<R>(x);
-    }
+    };
     scale(lb, ie)
 }
 
@@ -350,18 +348,14 @@ fn cr_exp_in<R: Rounding>(x: f64) -> f64 {
         let e;
         (fh, e) = fasttwosum::<R>(f64::from_bits(ix), fh);
         fl += e;
-        let ub = round_sum::<R>(fh, fl + EPS);
-        let lb = round_sum::<R>(fh, fl - EPS);
-        if ub != lb {
+        let Some(lb) = c_test::<R>(fh, fl, EPS) else {
             return accurate::<R>(x);
-        }
+        };
         fh = as_todenormal(lb);
     } else {
-        let ub = round_sum::<R>(fh, fl + EPS);
-        let lb = round_sum::<R>(fh, fl - EPS);
-        if ub != lb {
+        let Some(lb) = c_test::<R>(fh, fl, EPS) else {
             return accurate::<R>(x);
-        }
+        };
         fh = as_ldexp(lb, ie);
     }
     fh

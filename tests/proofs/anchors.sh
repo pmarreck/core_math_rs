@@ -29,9 +29,18 @@ check_anchors() {
 lemmas=$(find "$crate/tests/proofs" -maxdepth 1 -name '*.smt2' | wc -l)
 anchors=$(find "$crate/tests/proofs" -maxdepth 1 -name '*.smt2' -exec grep -h '^; anchor ' {} + | wc -l)
 ((lemmas > 0 && anchors > 0)) || die "no lemma or no anchor in $crate/tests/proofs"
-# A lemma without an anchor states no code.
+# The lines "; by" of the chain lemmas (lemma.sh) name lemmas, and no lemma
+# follows from itself through them (chain.lua --graph). It prints the lemmas
+# some chain lemma follows from.
+named=$(find "$crate/tests/proofs" -maxdepth 1 -name '*.smt2' | sort |
+    luajit "$crate/tests/proofs/chain.lua" --graph "$crate/tests/proofs") ||
+    die "the lines '; by' of the lemmas do not hold together"
+# A lemma without an anchor states no code: it may only state facts of IEEE
+# 754 that a chain lemma follows from.
 while IFS= read -r lemma; do
-    grep -q '^; anchor ' "$lemma" || die "$(basename "$lemma") has no anchor"
+    grep -q '^; anchor ' "$lemma" && continue
+    grep -qx -- "$(basename "$lemma" .smt2)" <<<"$named" ||
+        die "$(basename "$lemma") has no anchor, and no chain lemma follows from it"
 done < <(find "$crate/tests/proofs" -maxdepth 1 -name '*.smt2')
 missing=$(check_anchors "$crate") || die "anchors missing from the source:
 $missing"
@@ -54,3 +63,14 @@ fi
 [[ $changed == "anchor of rsqrt_biased_"*" not in src/rsqrt/mod.rs: && de > 50"* ]] ||
     die "control anchor-changed failed, but not by the changed line: $changed"
 printf 'control anchor-changed fails as it should: %s\n' "${changed%%$'\n'*}"
+
+# Control: two lemmas of the copy made to follow from each other, a circle
+# that would let each prove the other.
+printf '; by round_sum_downward ((ab ab) (bb bb))\n' >>"$copy/tests/proofs/round_sum_upward.smt2"
+printf '; by round_sum_upward ((ab ab) (bb bb))\n' >>"$copy/tests/proofs/round_sum_downward.smt2"
+if circle=$(find "$copy/tests/proofs" -maxdepth 1 -name '*.smt2' | sort |
+    luajit "$copy/tests/proofs/chain.lua" --graph "$copy/tests/proofs" 2>&1); then
+    die 'control chain-circle: two lemmas that follow from each other went unnoticed'
+fi
+[[ $circle == *"a lemma follows from itself"* ]] || die "control chain-circle failed, but not by the circle: $circle"
+printf 'control chain-circle fails as it should: %s\n' "${circle#chains *: }"

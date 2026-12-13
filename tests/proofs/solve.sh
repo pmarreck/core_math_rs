@@ -9,11 +9,21 @@ work=$(mktemp -d)
 trap 'rm -rf -- "${work:?}"' EXIT
 solvers=(bitwuzla cvc5)
 
-# solve SOLVER FILE: the solver's answers, one per line
+# solve SOLVER FILE: the solver's answers, one per line. cvc5 runs in its
+# incremental mode, the one the lemmas were first proven in, except for a file
+# with a line "; cvc5: not incremental (REASON)" (the mode slows some single
+# queries by hours, and speeds others); and in its experimental mode for
+# binary128 (--fp-exp: its standard mode takes only Float32 and Float64) only
+# for a file that uses that format.
 solve() {
     case $1 in
         bitwuzla) bitwuzla "$2" ;;
-        cvc5) cvc5 --incremental "$2" ;;
+        cvc5)
+            local options=()
+            grep -q '^; cvc5: not incremental (.*)$' "$2" || options+=(--incremental)
+            grep -q 'FloatingPoint 15 113' "$2" && options+=(--fp-exp)
+            cvc5 "${options[@]}" "$2"
+            ;;
     esac
 }
 

@@ -176,4 +176,78 @@
     new = "(assert (and fast (not fast)))";
     rejects = "its hypotheses: bitwuzla answered unsat, not sat";
   }
+  # round_pair: eps below 2^-62, unchecked (a negative eps, the counterexample
+  # SMT found before the check, made the test agree where the C's does not).
+  {
+    name = "round-pair-eps-unchecked";
+    lemma = "round_pair_upward.smt2";
+    old = "(fp.geq eps min_eps)";
+    new = "true";
+  }
+  # round_pair: |fl| + 2 eps unbounded.
+  {
+    name = "round-pair-spread-unchecked";
+    lemma = "round_pair_downward.smt2";
+    old = "(fp.lt (fp.add RNE (fp.abs fl) (fp.mul RNE two eps)) max_spread)";
+    new = "true";
+  }
+  # round_pair: fh near either end of [1, 2), where fh + fl may leave the binade.
+  {
+    name = "round-pair-margin-dropped";
+    lemma = "round_pair_towardzero.smt2";
+    old = "(define-fun inside () Bool (and (fp.gt fh (fp.add RNE one margin)) (fp.lt fh (fp.sub RNE two margin))))";
+    new = "(define-fun inside () Bool true)";
+  }
+  # round_pair: the interval eps unwidened, narrower than the C's after its
+  # rounding of fl + eps and fl - eps in the mode.
+  {
+    name = "round-pair-not-widened";
+    lemma = "round_pair_towardzero.smt2";
+    old = "(define-fun widened () Float64 (fp.add RNE eps (fp.mul RNE quarter eps)))";
+    new = "(define-fun widened () Float64 eps)";
+  }
+  # exact_fma's value: the exponent bias one off.
+  {
+    name = "exact-fma-value-bias";
+    lemma = "exact_fma_value.smt2";
+    old = "(_ bv1075 32)";
+    new = "(_ bv1074 32)";
+  }
+  # exact_fma's decoded product: the value read from a's bits in place of
+  # b's, solved whole at a = 1.5 and b = 2.
+  {
+    name = "exact-fma-decoded-product-wrong-operand";
+    lemma = "exact_fma_decoded_product.smt2";
+    old = "(mul128 (decoded_of ab) (decoded_of bb))";
+    new = "(mul128 (decoded_of ab) (decoded_of ab))";
+    assume = "(and (= ab #x3FF8000000000000) (= bb #x4000000000000000))";
+  }
+  # lemma.sh: a chain lemma whose uninterpreted function is defined otherwise
+  # than in a lemma it follows from, so that the glue would take two functions
+  # for one.
+  {
+    name = "chain-opaque-drift";
+    lemma = "exact_fma_decoded_product.smt2";
+    old = "(fp.mul RNE x y))";
+    new = "(fp.mul RTP x y))";
+    rejects = "defines the opaque function mul128 differently";
+  }
+  # chain.lua: an opaque function whose definition names another definition
+  # (wide), which two lemmas could define differently under one text.
+  {
+    name = "chain-opaque-reference";
+    lemma = "exact_fma_decoded_product.smt2";
+    old = "(fp.mul RNE x y))";
+    new = "(fp.mul RNE x (fp.add RNE y (wide (_ +zero 11 53)))))";
+    rejects = "the opaque function mul128 names wide, which is not opaque";
+  }
+  # lemma.sh: a chain lemma missing a fact it needs: exact_fma_value at a twice
+  # and never at b.
+  {
+    name = "chain-fact-missing";
+    lemma = "exact_fma_decoded_product.smt2";
+    old = "; by exact_fma_value ((xb bb))";
+    new = "; by exact_fma_value ((xb ab))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
 ]

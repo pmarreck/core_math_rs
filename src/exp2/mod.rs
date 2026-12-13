@@ -36,8 +36,8 @@ pub use status::exp2_status;
 
 use crate::exp_family::{as_ldexp, as_todenormal, fasttwosum, muldd};
 use crate::rounding::{
-    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, overflow, round_pair, round_sum,
-    underflow,
+    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, c_test, overflow, round_pair,
+    round_sum, underflow,
 };
 use crate::{b, nearest_i64};
 use accurate::{as_exp2_accurate, as_exp2_accurate_with};
@@ -130,11 +130,9 @@ fn exp2_in<R: Rounding>(x: f64) -> f64 {
             return scale(r, ie);
         }
     }
-    let ub = round_sum::<R>(fh, fl + EPS);
-    let lb = round_sum::<R>(fh, fl - EPS);
-    if ub != lb {
+    let Some(lb) = c_test::<R>(fh, fl, EPS) else {
         return accurate::<R>(x);
-    }
+    };
     scale(lb, ie)
 }
 
@@ -263,11 +261,10 @@ fn cr_exp2_in<R: Rounding>(x: f64) -> f64 {
     if ix <= 0xc08ff00000000000 {
         // x >= -1022
         if frac != 0 {
-            let ub = round_sum::<R>(fh, fl + EPS);
-            fh = round_sum::<R>(fh, fl - EPS);
-            if ub != fh {
+            let Some(lb) = c_test::<R>(fh, fl, EPS) else {
                 return accurate::<R>(x);
-            }
+            };
+            fh = lb;
         }
         as_ldexp(fh, ie)
     } else {
@@ -276,11 +273,10 @@ fn cr_exp2_in<R: Rounding>(x: f64) -> f64 {
         (fh, e) = fasttwosum::<R>(f64::from_bits(((1 - ie) as u64) << 52), fh);
         fl += e;
         if frac != 0 {
-            let ub = round_sum::<R>(fh, fl + EPS);
-            fh = round_sum::<R>(fh, fl - EPS);
-            if ub != fh {
+            let Some(lb) = c_test::<R>(fh, fl, EPS) else {
                 return accurate::<R>(x);
-            }
+            };
+            fh = lb;
         }
         as_todenormal(fh)
     }

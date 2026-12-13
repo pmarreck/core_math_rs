@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# control.sh OUT_DIR NAME LEMMA_NAME LEMMA: one control of the lemmas
+# control.sh OUT_DIR NAME LEMMA_NAME LEMMA [USED=FILE...]: one control of the lemmas
 # (tests/proofs/controls.nix), with the texts in the environment variables
 # old and new: the lemma LEMMA_NAME (whose text is the file LEMMA) with old,
 # which must be in it exactly once, replaced by new. Both solvers must answer
@@ -16,6 +16,8 @@
 # lemma.sh's own checks instead: lemma.sh must fail on the altered lemma,
 # with a message that holds the text rejects (such as a lemma not in the form
 # form.lua checks, or hypotheses that hold for no input).
+# USED=FILE, for a control of a chain lemma, is passed on to lemma.sh: the
+# lemmas it follows from.
 #
 # Writes OUT_DIR/summary.txt.
 source "$(dirname "$0")/solve.sh"
@@ -28,7 +30,7 @@ OLD=$old NEW=$new awk '{ i = index($0, ENVIRON["OLD"]); if (i) $0 = substr($0, 1
     "$lemma" >"$query"
 if [[ -n ${rejects:-} ]]; then
     [[ -z ${assume:-} ]] || die "control $name: rejects and assume together"
-    if bash "$(dirname "$0")/lemma.sh" "$work/out" "$name" "$query" >"$work/stdout" 2>"$work/stderr"; then
+    if bash "$(dirname "$0")/lemma.sh" "$work/out" "$name" "$query" "${@:5}" >"$work/stdout" 2>"$work/stderr"; then
         die "control $name: lemma.sh accepts the altered $lemma_name"
     fi
     grep -qF -- "$rejects" "$work/stderr" ||

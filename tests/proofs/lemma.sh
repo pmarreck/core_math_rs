@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# lemma.sh OUT_DIR NAME LEMMA: proves one lemma of tests/proofs (NAME.smt2,
-# whose text is the file LEMMA) and writes OUT_DIR/summary.txt.
+# lemma.sh OUT_DIR NAME LEMMA [USED=FILE...]: proves one lemma of tests/proofs
+# (NAME.smt2, whose text is the file LEMMA) and writes OUT_DIR/summary.txt.
+# USED=FILE gives the text of each lemma a chain lemma follows from (below).
 #
 # A lemma states the code and its conditions and asserts the negation of its
 # claim: both solvers must answer unsat. A lemma too hard to solve whole is
@@ -18,15 +19,57 @@
 # the query unseen; and its hypotheses (the assertions of its claim before the
 # last) must hold for some input: the definitions with the hypotheses are sat
 # in both solvers, so that the claim is not true of nothing.
+#
+# A lemma that one solver does not finish may name the other alone, with the
+# reason, on a line "; solvers: bitwuzla (REASON)" (the owner's rule,
+# 2026-12-11: a step is checked by at least one solver, ideally both); every
+# query of the lemma then runs in that solver only, and its summary says so.
+#
+# A lemma with lines "; by NAME ((ARGUMENT TERM) ...)" follows from those
+# lemmas, each proven in its own step: chain.lua builds the glue query (their
+# claims at the terms named, renamed apart, the functions of its line
+# "; opaque" uninterpreted, and its own claim negated) and the solvers must
+# answer unsat on it, Bitwuzla first, so that a chain that does not hold fails
+# at once rather than wait on a solver that cannot refute it. chain.lua refuses
+# an opaque function that a lemma defines otherwise than this one. A chain
+# lemma has no pieces.
 source "$(dirname "$0")/solve.sh"
 out=$1 name=$2 lemma=$3
+shift 3
+used=("$@")
 mkdir -p "$out"
+by="bitwuzla and cvc5"
+only=$(grep '^; solvers: ' "$lemma" || true)
+if [[ -n $only ]]; then
+    [[ $only =~ ^\;\ solvers:\ (bitwuzla|cvc5)\ \((.+)\)$ ]] ||
+        die "lemma $name: a solvers line that is not '; solvers: bitwuzla|cvc5 (REASON)': $only"
+    solvers=("${BASH_REMATCH[1]}")
+    by="${BASH_REMATCH[1]} alone (${BASH_REMATCH[2]})"
+fi
 parts=$(luajit "$(dirname "$0")/form.lua" "$lemma") || die "lemma $name: not in the form form.lua checks"
 domain=$work/$name.hypotheses.smt2
 { definitions "$lemma"; sed -n 's/^hypothesis \(.*\)/(assert \1)/p' <<<"$parts"; printf '(check-sat)\n'; } >"$domain"
 hypotheses=$(grep -c '^hypothesis ' <<<"$parts" || true)
 held="its definitions hold for every input"
 ((hypotheses == 0)) || held+=", and its hypotheses ($hypotheses) for some"
+
+if grep -q '^; by ' "$lemma"; then
+    ! grep -q '^; piece ' "$lemma" || die "lemma $name: a chain lemma with pieces"
+    glue=$work/$name.glue.smt2
+    luajit "$(dirname "$0")/chain.lua" "$lemma" "${used[@]}" >"$glue" || die "lemma $name: its chain cannot be built"
+    solve_all "$domain"
+    expect sat "$domain" "lemma $name, its hypotheses"
+    for solver in "${solvers[@]}"; do
+        answer "$glue" "$solver"
+        [[ $(cat "$glue.$solver") == unsat ]] ||
+            die "lemma $name, the glue of its chain: $solver answered $(head -c 300 "$glue.$solver"), not unsat"
+    done
+    from=$(sed -n 's/^; by \([A-Za-z0-9_-]*\) .*/\1/p' "$lemma" | awk '!seen[$0]++' | paste -sd, - | sed 's/,/, /g')
+    opaque=$(sed -n 's/^; opaque //p' "$lemma" | paste -sd' ' -)
+    printf 'proof %s: follows from %s, whose claims at the terms it names%s leave its own unsat in %s; %s\n' \
+        "$name" "$from" "${opaque:+, with $opaque uninterpreted,}" "$by" "$held" | tee "$out/summary.txt"
+    exit 0
+fi
 
 pieces=() terms=()
 while IFS= read -r line; do
@@ -42,7 +85,7 @@ if ((${#pieces[@]} == 0)); then
     solve_all "$domain" "$work/$name.smt2"
     expect sat "$domain" "lemma $name, its hypotheses"
     expect unsat "$work/$name.smt2" "lemma $name"
-    printf 'proof %s: unsat in bitwuzla and cvc5; %s\n' "$name" "$held" | tee "$out/summary.txt"
+    printf 'proof %s: unsat in %s; %s\n' "$name" "$by" "$held" | tee "$out/summary.txt"
     exit 0
 fi
 
@@ -69,5 +112,5 @@ for i in "${!pieces[@]}"; do
     expect sat "${uncovered[$i]}" "lemma $name, the inputs of piece ${pieces[$i]} alone"
 done
 expect unsat "$coverage" "lemma $name, the pieces' coverage of every input"
-printf 'proof %s: unsat in bitwuzla and cvc5, in %d pieces that cover every input, each holding inputs the others do not; %s\n' \
-    "$name" "${#pieces[@]}" "$held" | tee "$out/summary.txt"
+printf 'proof %s: unsat in %s, in %d pieces that cover every input, each holding inputs the others do not; %s\n' \
+    "$name" "$by" "${#pieces[@]}" "$held" | tee "$out/summary.txt"

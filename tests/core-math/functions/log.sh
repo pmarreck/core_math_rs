@@ -20,9 +20,13 @@ controls_log_modes() {
     control log-scaled-toward-zero-wrong-sign modes::log::toward_zero_matches_core_math src/rounding/scaled.rs '_ => f64::from_bits(half_gap | (!bits & SIGN)),' '_ => f64::from_bits(half_gap | SIGN),'
     unit_control log-scaled-power-of-two rounding::scaled::tests::a_result_in_another_binade_or_a_power_of_two_is_refused src/rounding/scaled.rs 'let field = ub.to_bits().wrapping_sub(base).wrapping_sub(1);' 'let field = ub.to_bits().wrapping_sub(base);'
     unit_control log-scaled-other-binade rounding::scaled::tests::a_result_in_another_binade_or_a_power_of_two_is_refused src/rounding/scaled.rs 'if ub == lb && field < MANTISSA {' 'if ub == lb {'
-    # The error bounds of the two fast paths used too narrowly (the C itself fails with a bound of
-    # 0x1.3fp-69 for x=0x1.71f7c59ede8ep+125 rndz, and with eps 0x1.30p-62 for x=0x1.006b89404c919p+0).
-    control log-fast-error-bound-narrow modes::log::toward_zero_matches_core_math src/log/directed.rs 'round_pair_scaled::<R>(h, l, ERR)' 'round_pair_scaled::<R>(h, l, ERR * 0.3)'
+    # The error bounds of the two fast paths used too narrowly (CORE-MATH notes that its C fails with a
+    # bound of 0x1.3fp-69 for x=0x1.71f7c59ede8ep+125 rndz without fma, and with eps 0x1.30p-62 for
+    # x=0x1.006b89404c919p+0). The main path's bound is narrowed where it is defined, to 0.3 of itself,
+    # so both of its tests use it: round_pair_scaled declines when its eps is under 12 units in the last
+    # place of |l| + the half gap, and then the C's test with the bound decides, so narrowing the bound
+    # passed to round_pair_scaled alone gives no wrong result on the oracle's inputs (2026-12-12).
+    control log-fast-error-bound-narrow modes::log::toward_zero_matches_core_math src/log/mod.rs 'const ERR: f64 = b(0x3bab600000000000);' 'const ERR: f64 = b(0x3b906c0000000000);'
     control log-tiny-error-bound-narrow modes::log::toward_zero_matches_core_math src/log/directed.rs 'let width = (TINY_EPS * r).abs();' 'let width = (TINY_EPS * r).abs() * 0.1;'
     # The accurate path's last sum as the plain sum (what round-to-nearest gives), in a directed mode.
     control log-accurate-final-sum-plain modes::log::upward_matches_core_math src/log/accurate.rs 'let rf = round_sum::<R>(b(r), if a.sgn == 0 { rd } else { -rd });' 'let rf = b(r) + if a.sgn == 0 { rd } else { -rd };'

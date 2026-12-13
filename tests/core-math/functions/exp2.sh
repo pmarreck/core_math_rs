@@ -19,10 +19,12 @@ controls_exp2() {
     # The exact results: an integer argument taken as an inexact one (the rounding test and the
     # accurate path then run on a power of two, which they do not round correctly).
     control exp2-integer-not-exact modes::exp2::upward_matches_core_math src/exp2/mod.rs 'if integral {' 'if false {'
-    # The narrowest error bound the directed rounding test may use (the C's own is a little less
-    # than the bound `round_pair` requires), and the tail under which the staged accurate path
-    # leaves the sign of the error to the emulation.
-    control exp2-pair-eps-narrow modes::exp2::toward_zero_matches_core_math src/exp2/mod.rs 'const PAIR_EPS: f64 = b(0x3c10000000000000);' 'const PAIR_EPS: f64 = b(0x3b00000000000000);'
+    # The error bound of the rounding tests, too narrow in a directed mode, and the tail under which
+    # the staged accurate path leaves the sign of the error to the emulation. The bound narrowed is
+    # the C's (EPS, which the C's test uses): PAIR_EPS, the one handed to round_pair, is the least
+    # eps round_pair takes (2^-62), so narrowed it is declined and the C's test decides, with no
+    # wrong result (2026-12-12).
+    control exp2-eps-narrow modes::exp2::toward_zero_matches_core_math src/exp2/mod.rs 'const EPS: f64 = b(0x3c0fd00000000000);' 'const EPS: f64 = b(0x3b00000000000000);'
     control exp2-staged-tail-zero modes::exp2::downward_matches_core_math src/exp2/accurate.rs 'const TAIL: f64 = b(0x3ab0000000000000);' 'const TAIL: f64 = b(0x0000000000000000);'
     unit_control exp2-staged-tail-small exp2::accurate::tests::the_cases_of_the_database_and_their_neighbors src/exp2/accurate.rs 'const TAIL: f64 = b(0x3ab0000000000000);' 'const TAIL: f64 = b(0x0000000000000000);'
     # The exception flags of exp2 (src/exp2/status.rs): each decision made wrong in one mode must

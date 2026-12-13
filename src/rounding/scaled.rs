@@ -32,35 +32,34 @@ use super::{Rounding, RoundingMode};
 const SIGN: u64 = 1 << 63;
 const EXPONENT: u64 = 0x7ff << 52;
 const MANTISSA: u64 = (1 << 52) - 1;
+/// 12 times 2^-52 (3 times 2^-50): `eps` must be at least 12 units in the last
+/// place of `|fl|` plus the half gap at `fh`, so that the inner sums round by a
+/// small part of `eps` (see the conditions below).
+const ULPS: f64 = f64::from_bits(0x3ce8_0000_0000_0000);
+/// The least exponent field of an `fh` whose half gap 2^(k-53) is normal.
+const MIN_FIELD: u64 = 54 << 52;
 
 /// The result `D` of the mode for the exact value `v`, for every `v` that is
 /// not a double and lies within `eps` of `fh + fl`; `None` when that is not
 /// certain.
 ///
-/// The contract, for a directed mode:
+/// In a directed mode its conditions are checked, and outside them the answer
+/// is `None`: `fh` has an exponent field of at least 54 (|`fh`| is at least
+/// 2^-969, so that its half gap `2^(k-53)` is normal), and `eps` is at least
+/// 12 units in the last place of `|fl|` + the half gap, so that the inner sums
+/// `fl + (shift +- 1.25 eps)` and the C's `fl +- eps` round by a small part
+/// of `eps` (which also makes `eps` positive). Unchecked, SMT finds inputs
+/// where the answer is not the C's: a negative `eps`, a subnormal `fh`, an
+/// `eps` below 12 such units (6 are not enough). A caller whose `eps` failed
+/// the check would lose speed, not correctness: it then runs the C's test.
 ///
-/// - `eps > 0` bounds the distance of `v` from `fh + fl`, as the C's `eps`
-///   does for its own test;
-/// - `fh` is a normal double whose half gap `2^(k-53)` is normal too (|`fh`|
-///   is at least 2^-969), and `fl` is a finite double of magnitude below 2^969
-///   (the next condition limits it further);
-/// - the inner sum `fl + (shift +- 1.25 eps)` rounds with an error of at most
-///   `eps / 4`, which half a unit in its last place is for a sum of a few
-///   gaps when `eps` is at least about 2^-50 gaps of `fh`, and for a larger
-///   `fl` when `eps` is at least 2 ulps of `fl` (the bounds of log and sin
-///   are far above both).
-///
-/// Then `Some(r)` is the result of the mode for `v`, and the C's test gives
-/// `r` too when its intermediates are within the same `eps` of `v` (the
+/// What it guarantees. `Some(r)` is a result the C's test also gives:
+/// [`c_test::<R>(fh, fl, eps)`](super::c_test) is `Some(r)` as well (the
 /// interval tested here covers the C's, so `None` happens a little more often
-/// than the C's test failing, and the caller then decides with a slower test).
-/// For a zero, a subnormal, an `fh` below 2^-970, an infinity or a NaN the
-/// answer is `None` too: the half gap computed from the exponent field wraps
-/// to an enormous number, or is not a number, and the sum then does not have
-/// the exponent of `fh`. (An `fh` in [2^-970, 2^-969) has a subnormal half
-/// gap, which this computation turns into zero: outside the contract, and the
-/// answer is not specified.) For [`Nearest`](super::Nearest) it is the plain
-/// test of the C.
+/// than the C's test failing, and the caller then runs the C's test). A zero,
+/// an infinity or a NaN gets `None` too: the sum then does not have the
+/// exponent of `fh`. For [`Nearest`](super::Nearest) it is the plain test of
+/// the C.
 #[inline(always)]
 pub(crate) fn round_pair_scaled<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     if R::MODE == RoundingMode::Nearest {
@@ -71,6 +70,12 @@ pub(crate) fn round_pair_scaled<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Opti
     // Half the gap at fh: 2^(k-53), with the sign of the mode's direction. The
     // subtraction wraps for an `fh` below the contract, which the check refuses.
     let half_gap = (bits & EXPONENT).wrapping_sub(53 << 52);
+    // The power of two of `|fl|` + the half gap, times 12 2^-52: 12 units in its
+    // last place, exactly (a subnormal unit included).
+    let s = fl.abs() + f64::from_bits(half_gap);
+    if !(bits & EXPONENT >= MIN_FIELD && eps >= ULPS * f64::from_bits(s.to_bits() & EXPONENT)) {
+        return None;
+    }
     let shift = match R::MODE {
         RoundingMode::Upward => f64::from_bits(half_gap),
         RoundingMode::Downward => f64::from_bits(half_gap | SIGN),
