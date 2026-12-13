@@ -4,7 +4,8 @@
 //! The fast path's approximation `fh + fl` (see `approx`) stays in
 //! round-to-nearest arithmetic: CORE-MATH's error bound `eps` holds in every
 //! mode, so it holds there. Only the rounding test is the mode's, and it is
-//! not the C's test: the C rounds `fh + (fl - eps)` and `fh + (fl + eps)` in
+//! not the C's test (it is `decide` of `src/rounding/decide.rs`, which `cos` uses
+//! too): the C rounds `fh + (fl - eps)` and `fh + (fl + eps)` in
 //! the mode and returns the result when they agree. Here TwoSum splits the
 //! sum `fh + fl` into the double nearest to it, `s`, and its error `e`
 //! exactly. When `|e| > eps` the exact sine, which is within `eps` of
@@ -23,7 +24,7 @@ use super::approx::{self, EPS_LARGE, EPS_MODERATE};
 use super::sin;
 use crate::b;
 use crate::nan::{DEFAULT_NAN, quieted};
-use crate::rounding::{Downward, Rounding, RoundingMode, TowardZero, Upward, round_pair_scaled};
+use crate::rounding::{Downward, Rounding, RoundingMode, TowardZero, Upward, decide};
 
 /// The correctly rounded sine of `x` in the rounding mode `R`: the result of
 /// CORE-MATH's `cr_sin` run under `fesetround` of that mode, bit for bit,
@@ -136,65 +137,3 @@ fn tiny<R: Rounding>(x: f64) -> f64 {
         x
     }
 }
-
-/// The result of the mode `R` for a value within `eps` of `fh + fl`, when
-/// that is certain; `None` when `fh + fl` is within `eps` of a double.
-/// Exact for any `fh` and `fl`, with a chain of seven dependent operations
-/// between the sum and the result.
-///
-/// `fh + fl = s + e` exactly (TwoSum is exact for finite operands), `s` the
-/// double nearest to it, so `|e|` is at most half the gap between `s` and its
-/// neighbor on `e`'s side. If `|e| > eps`, the value `v` is within `eps` of
-/// `s + e` and so strictly on `e`'s side of `s`, and short of that neighbor
-/// (`|e| + eps` is less than the gap); and it is not `s`, nor a double: it is
-/// a sine of a nonzero argument. The result is then `s` or that neighbor, as
-/// the mode chooses: `s` itself when the mode rounds from `v` toward `s`, the
-/// neighbor when it rounds the other way. The choice is made without a branch
-/// on the random sign of `e`, as a change to the bits of `s`: one more is the
-/// next double away from zero, one less the next toward zero.
-#[inline(always)]
-fn decide_exact<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
-    let s = fh + fl;
-    let z = s - fh;
-    let e = (fh - (s - z)) + (fl - z);
-    // Only a tail above `eps` decides: a NaN one (from a sum or a TwoSum that
-    // is not finite, or a NaN `fh` or `fl`) fails the comparison and declines,
-    // as any does against a NaN `eps`.
-    let decides = e.abs() > eps;
-    if !decides {
-        return None;
-    }
-    let s_positive = s > 0.0;
-    let e_positive = e > 0.0;
-    // The change to the magnitude of s, as a change to its bits: +1 away
-    // from zero, -1 toward it. Upward moves up in value when e > 0, which
-    // is away from zero for a positive s and toward it for a negative s.
-    let sign = 2 * i64::from(s_positive) - 1;
-    let delta = match R::MODE {
-        RoundingMode::Nearest => 0,
-        RoundingMode::Upward => i64::from(e_positive) * sign,
-        RoundingMode::Downward => i64::from(!e_positive) * -sign,
-        RoundingMode::TowardZero => -i64::from(s_positive != e_positive),
-    };
-    Some(f64::from_bits(s.to_bits().wrapping_add(delta as u64)))
-}
-
-/// The result of the mode `R` for a value within `eps` of `fh + fl`, when
-/// that is certain; `None` when `fh + fl` is within `eps` of a double.
-///
-/// The fast form is [`round_pair_scaled`]: the same two additions as the C's
-/// test, with the interval moved half a gap in the direction of the mode (the
-/// half gap computed from the exponent of `fh`, early, off the chain that
-/// follows `fl`), so the dependent chain is two additions long, as the C's. It
-/// declines where the sum leaves the binade of `fh` or lands on its power of
-/// two (about 1 argument in 20 here), and then [`decide_exact`] runs.
-#[inline(always)]
-fn decide<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
-    match round_pair_scaled::<R>(fh, fl, eps) {
-        Some(r) => Some(r),
-        None => decide_exact::<R>(fh, fl, eps),
-    }
-}
-
-#[cfg(test)]
-mod tests;

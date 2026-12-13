@@ -69,7 +69,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `atanh` | ported | yes | - | - | - |
 | `atanpi` | not yet ported |  |  |  |  |
 | `cbrt` | ported | yes | yes | yes | - |
-| `cos` | ported | yes | - | - | - |
+| `cos` | ported | yes | yes | yes | - |
 | `cosh` | ported | yes | - | - | - |
 | `cospi` | ported | yes | yes | yes | - |
 | `erf` | ported | yes | - | - | - |
@@ -408,6 +408,19 @@ products fall below the 2^-969 the helpers handle, so that range is decided
 exactly instead: the result is `x` or its neighbor toward zero, as the mode
 says (the least subnormal gives zero toward zero).
 
+`cos` is `sin`'s design with `cos`'s own fast paths and accurate path: the
+approximations are copies that stop before the rounding test (`src/cos/approx.rs`),
+the test is the one `sin` uses (`decide` in `src/rounding/decide.rs`, moved there
+from `sin` so that both import it), and the accurate path is integer arithmetic up
+to its last addition, which is `round_sum::<R>`, and the four sums of its table of
+exceptions. Those four arguments (0x1.8000000000009p-23 and three more) have a
+cosine just above a double, which the C's table gives as a sum of two doubles
+added in the mode: the fast path decides them in round-to-nearest (both ends of
+its interval round to the double), but not in a directed mode, where they reach
+the table. For |x| < 2^-27 the C computes `fma(x, -x, 1.0)`; that range is
+`round_fma::<R>(x, -x, 1.0)`, which gives 1 to nearest and upward and the double
+just below 1 downward and toward zero (and 1 for the zeros).
+
 For `pow`, the accurate phases are integer arithmetic, so only the conversions
 to a double depend on the mode (`dint_tod`, `qint_tod`, the exact cases of
 `exact_pow` with its integer-to-double conversion and its scaling by a power of
@@ -505,8 +518,9 @@ exact only for the zeros and the infinities; for a tiny argument the result is t
 neighbor toward zero, decided exactly in each mode (`src/expm1/mod.rs`, `tiny`). `sin_status` raises inexact for every nonzero finite
 argument (a sine of one is never exact), invalid for an infinity or a
 signaling NaN, underflow for a subnormal result, and never overflow or
-division by zero. The result is the same on every
-platform. `exp`, `exp_with`, `sin` and `sin_with` are untouched: they compile to the same machine
+division by zero. `cos_status` is the same without the underflow (and with
+no flag for the zeros, whose cosine is exactly 1). The result is the same on every
+platform. `exp`, `exp_with`, `sin`, `sin_with`, `cos` and `cos_with` are untouched: they compile to the same machine
 code as before the status existed (the status has a function of its own), and
 a caller that ignores the flags pays nothing.
 
@@ -555,11 +569,11 @@ rounding-mode comparison (about 13.7 million per mode: the worst cases, the
 special values, random inputs), in the run with the FMA instruction and in the
 run with `libm::fma` (`oracle-compare-status` lines, with a digest that includes
 the flags). Neither side is taken on trust: a table of the flags IEEE 754
-requires (`tests/support/exp_status.txt`, `exp2_status.txt`, `exp10_status.txt`, `expm1_status.txt` and `sin_status.txt`: zeros, infinities, quiet and
+requires (`tests/support/exp_status.txt`, `exp2_status.txt`, `exp10_status.txt`, `expm1_status.txt`, `sin_status.txt` and `cos_status.txt`: zeros, infinities, quiet and
 signaling NaNs, the overflow and underflow thresholds and their neighbors,
 for all four modes), written by hand and independent of both, holds the C
 (in the oracle) and the port (`tests/status_tables.rs`). The check has controls
-that change one flag decision in `src/exp/status.rs`, `src/exp2/status.rs`, `src/exp10/status.rs`, `src/expm1/status.rs` and `src/sin/status.rs`, one row of the table,
+that change one flag decision in `src/exp/status.rs`, `src/exp2/status.rs`, `src/exp10/status.rs`, `src/expm1/status.rs`, `src/sin/status.rs` and `src/cos/status.rs`, one row of the table,
 and the oracle's reading of the flags, and requires each to fail.
 
 ## NaN results

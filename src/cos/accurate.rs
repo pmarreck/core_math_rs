@@ -24,13 +24,14 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/cos/cos.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `mhuu` is `mhUU` (cos.c lines 129-136), `eval_ps` is `evalPS` (lines 138-159), `eval_pc` is `evalPC` (lines 161-173), `reduce_large_acc` is lines 675-721, `u128_tod` is lines 723-747, `exceptions` is lines 749-762 and `cos_large_accurate` is lines 764-825.
+// Source map: `mhuu` is `mhUU` (cos.c lines 129-136), `eval_ps` is `evalPS` (lines 138-159), `eval_pc` is `evalPC` (lines 161-173), `reduce_large_acc` is lines 675-721, `u128_tod` is lines 723-747, `exceptions` is lines 749-762 and `cos_large_accurate` is lines 764-825. Rounding modes (`cos_with`): the integer arithmetic of the accurate path does not depend on the mode; the C's last addition of `u128_tod` (`a + b`) and the sums of `exceptions` are the helpers of src/rounding.rs, so that they round as the C does under `fesetround`, and the functions are generic over the mode.
 
 //! Correctly rounded cosine of a binary64 value: the accurate path.
 
 use super::accurate_tables::{C2U, PC, PS, S1U, S2U};
 use super::tables::T;
 use crate::b;
+use crate::rounding::{Nearest, Rounding, round_sum};
 
 /// `mhUU` of CORE-MATH: the high 128 bits of the product of two 128-bit
 /// numbers, up to the carries of the low parts.
@@ -73,6 +74,7 @@ fn eval_pc(u2: u128, u2h: u128, u4: u128) -> u128 {
 /// path. Returns `(r, neg, k)` such that x/(2pi) mod 1 = k/2^13 + r/2^128 + eps
 /// with |r/2^128| <= 2^-14 and 0 <= eps < 2^-127.999; `neg` is whether the
 /// reduced argument is negative.
+#[inline(always)]
 fn reduce_large_acc(x: f64) -> (u128, bool, u64) {
     let t = x.to_bits();
     let e = ((t >> 52) & 0x7ff) as i32; // 1054 <= e <= 2046
@@ -111,7 +113,12 @@ fn reduce_large_acc(x: f64) -> (u128, bool, u64) {
 
 /// `u128_tod` of CORE-MATH: rounds (-1)^s r/2^128 to a double, for r non-zero
 /// and not in the subnormal range.
-fn u128_tod(r: u128, s: usize) -> f64 {
+///
+/// The final addition `a + b` rounds in the mode `R`: `a` is the upper 53 bits
+/// and `b` a quarter or half of the next place and more, so the sum is the
+/// double below or above the exact value, as the mode chooses.
+#[inline(always)]
+fn u128_tod<R: Rounding>(r: u128, s: usize) -> f64 {
     // Since the smallest distance from a binary64 number to a multiple of pi/2
     // is 2^-60.888, sh <= 60: r >> 64 cannot be 0.
     let sh = u64::from(((r >> 64) as u64).leading_zeros());
@@ -127,28 +134,36 @@ fn u128_tod(r: u128, s: usize) -> f64 {
     // END GENERATED LOW
     let a = h as f64 * v;
     let bb = LOW[rbit] * v;
-    a + bb
+    round_sum::<R>(a, bb)
 }
 
 /// `exceptions` of CORE-MATH: the hard-to-round cases the accurate path
 /// rounds wrongly, with their correctly rounded results as sums of two doubles.
-fn exceptions(x: f64, ret: f64) -> f64 {
+///
+/// Each sum is a double plus a tiny positive number, which the C adds in the
+/// mode (`fesetround`), so it rounds in the mode `R` here: the double itself
+/// to nearest, downward and toward zero, the next one up upward. In round-to-nearest
+/// the fast path decides these four arguments (the sum is within `eps` of the
+/// double, which both of its tests round alike), but not in a directed mode,
+/// where they reach this function.
+#[inline(always)]
+fn exceptions<R: Rounding>(x: f64, ret: f64) -> f64 {
     let ax = x.abs();
     if ax == b(0x3e88000000000009) {
         // 0x1.8000000000009p-23: cos(x) has 88 identical bits after round bit.
-        return b(0x3fefffffffffff70) + b(0x370b56666666666c); // 0x1.fffffffffff7p-1 + 0x1.b56666666666cp-143
+        return round_sum::<R>(b(0x3fefffffffffff70), b(0x370b56666666666c)); // 0x1.fffffffffff7p-1 + 0x1.b56666666666cp-143
     }
     if ax == b(0x3e98000000000024) {
         // 0x1.8000000000024p-22: cos(x) has 82 identical bits after round bit.
-        return b(0x3feffffffffffdc0) + b(0x376b56666666667e); // 0x1.ffffffffffdcp-1 + 0x1.b56666666667ep-137
+        return round_sum::<R>(b(0x3feffffffffffdc0), b(0x376b56666666667e)); // 0x1.ffffffffffdcp-1 + 0x1.b56666666667ep-137
     }
     if ax == b(0x3ea8000000000090) {
         // 0x1.800000000009p-21: cos(x) has 76 identical bits after round bit.
-        return b(0x3feffffffffff700) + b(0x37cb5666666666c4); // 0x1.ffffffffff7p-1 + 0x1.b5666666666c4p-131
+        return round_sum::<R>(b(0x3feffffffffff700), b(0x37cb5666666666c4)); // 0x1.ffffffffff7p-1 + 0x1.b5666666666c4p-131
     }
     if ax == b(0x3eb20000000000f3) {
         // 0x1.20000000000f3p-20: cos(x) has 72 identical bits after round bit.
-        return b(0x3fefffffffffebc0) + b(0x38037642666666fd); // 0x1.fffffffffebcp-1 + 0x1.37642666666fdp-127
+        return round_sum::<R>(b(0x3fefffffffffebc0), b(0x38037642666666fd)); // 0x1.fffffffffebcp-1 + 0x1.37642666666fdp-127
     }
     ret
 }
@@ -156,6 +171,19 @@ fn exceptions(x: f64, ret: f64) -> f64 {
 /// `cos_large_accurate` of CORE-MATH: the accurate path for 2^-27 <= x.
 #[inline(never)]
 pub(super) fn cos_large_accurate(x: f64) -> f64 {
+    cos_large_accurate_in::<Nearest>(x)
+}
+
+/// `cos_large_accurate` in the other rounding modes: a function of its own,
+/// so that the round-to-nearest one stays as it was.
+#[inline(never)]
+pub(super) fn cos_large_accurate_with<R: Rounding>(x: f64) -> f64 {
+    cos_large_accurate_in::<R>(x)
+}
+
+/// The body of `cos_large_accurate` and `cos_large_accurate_with`.
+#[inline(always)]
+fn cos_large_accurate_in<R: Rounding>(x: f64) -> f64 {
     let (r, neg, k) = reduce_large_acc(x);
     let r = r << 3; // replace r by 8r
     let u2 = mhuu(r, r);
@@ -212,17 +240,19 @@ pub(super) fn cos_large_accurate(x: f64) -> f64 {
         c1u = c1u.wrapping_sub(s1u);
     }
     // If i1 >= 32, cos(z) <= 0 thus the signs are exchanged.
-    let ret = u128_tod(c1u, sbit ^ usize::from(i1 >= 32));
+    let ret = u128_tod::<R>(c1u, sbit ^ usize::from(i1 >= 32));
     let d = (c1u as u64).wrapping_add(5);
     if d <= 3 {
-        return exceptions(x, ret);
+        return exceptions::<R>(x, ret);
     }
     ret
 }
 
 #[cfg(test)]
 mod tests {
-    use super::cos_large_accurate;
+    use super::{cos_large_accurate, cos_large_accurate_with};
+    use crate::cos;
+    use crate::rounding::{Downward, TowardZero, Upward};
 
     /// The four arguments of `exceptions` are decided by the fast path, so
     /// `cos` never sends them here and the oracle comparison cannot see
@@ -238,8 +268,40 @@ mod tests {
             let x = f64::from_bits(bits);
             assert_eq!(
                 cos_large_accurate(x).to_bits(),
-                crate::cos(x).to_bits(),
+                cos(x).to_bits(),
                 "the accurate path of cos rounds {x:e} wrongly"
+            );
+        }
+    }
+
+    /// In a directed mode the table of exceptions rounds each sum in the mode:
+    /// cos(x) is the double `hi` plus a tiny positive amount (the sum of the
+    /// two doubles of the table: 2^-143 and less, 90 bits below the last place
+    /// of `hi`), so upward gives the double above `hi`, and downward and toward
+    /// zero give `hi`.
+    #[test]
+    fn exceptions_are_rounded_in_each_directed_mode() {
+        for (bits, hi) in [
+            (0x3e88000000000009u64, 0x3fefffffffffff70u64),
+            (0x3e98000000000024, 0x3feffffffffffdc0),
+            (0x3ea8000000000090, 0x3feffffffffff700),
+            (0x3eb20000000000f3, 0x3fefffffffffebc0),
+        ] {
+            let x = f64::from_bits(bits);
+            assert_eq!(
+                cos_large_accurate_with::<Upward>(x).to_bits(),
+                hi + 1,
+                "{x:e} upward"
+            );
+            assert_eq!(
+                cos_large_accurate_with::<Downward>(x).to_bits(),
+                hi,
+                "{x:e} downward"
+            );
+            assert_eq!(
+                cos_large_accurate_with::<TowardZero>(x).to_bits(),
+                hi,
+                "{x:e} toward zero"
             );
         }
     }

@@ -24,12 +24,15 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/cos/cos.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `T`, `U1` and `U2` are in tables.rs, tables_u1.rs and tables_u2.rs. `fasttwosum` is cos.c lines 123-127, `fastsum` lines 175-179, `muldd` lines 181-185, `PIH` and `PIL` are `pih` and `pil` (lines 460-461), `cos_moderate` is cr_cos_moderate (lines 827-870), `reduce_large` is lines 872-909, `cos_large` is cr_cos_large (lines 911-940) and `cos` is cr_cos (lines 942-971, without `feraiseexcept` and `errno`). The accurate path is in accurate.rs.
+// Source map: `T`, `U1` and `U2` are in tables.rs, tables_u1.rs and tables_u2.rs. `fasttwosum` is cos.c lines 123-127, `fastsum` lines 175-179, `muldd` lines 181-185, `PIH` and `PIL` are `pih` and `pil` (lines 460-461), `cos_moderate` is cr_cos_moderate (lines 827-870), `reduce_large` is lines 872-909, `cos_large` is cr_cos_large (lines 911-940) and `cos` is cr_cos (lines 942-971, without `feraiseexcept` and `errno`). The accurate path is in accurate.rs. Rounding modes (`cos_with`): `cos` and the fast paths above are round-to-nearest and stay as they are, so that `cos` keeps its machine code; the directed modes' functions, with their own copies of the fast paths' approximations (approx.rs), are in modes.rs.
 
 //! Correctly rounded cosine of a binary64 value: the fast paths.
 
 mod accurate;
 mod accurate_tables;
+mod approx;
+mod modes;
+mod status;
 mod tables;
 mod tables_u1;
 mod tables_u1_1;
@@ -40,8 +43,10 @@ mod tables_u2_2;
 
 use crate::fma::fma;
 use crate::nan::{DEFAULT_NAN, quieted};
-use crate::{b, nearest_i64};
+use crate::{b, nearest_i64, round_ties_even};
 use accurate::cos_large_accurate;
+pub use modes::cos_with;
+pub use status::cos_status;
 use tables::T;
 use tables_u1::U1;
 use tables_u2::U2;
@@ -78,6 +83,7 @@ const SGN: [f64; 2] = [b(0x3ff0000000000000), b(0xbff0000000000000)];
 
 /// `reduce_large` of CORE-MATH, for x >= 2^31: `k` and `r` such that
 /// x/(2pi) mod 1 = k/2^15 + r + s with 0 <= r < 2^-15 and 0 <= s < 2^-67.988.
+#[inline(always)]
 fn reduce_large(x: f64) -> (u64, f64) {
     let t = x.to_bits();
     let e = ((t >> 52) & 0x7ff) as i32; // 1054 <= e <= 2046
@@ -108,7 +114,7 @@ fn reduce_large(x: f64) -> (u64, f64) {
 #[inline(always)]
 fn cos_moderate(x: f64) -> f64 {
     let invpi = b(0x40b45f306dc9c883); // |invpi/2^14 - 1/pi| < 2^-55.496
-    let k = crate::round_ties_even(invpi * x);
+    let k = round_ties_even(invpi * x);
     // |2^14*(pih + pil) + pi| < 2^-108.041
     let rh = fma(k, PIH, x); // rh is exact
     let rl = k * PIL;

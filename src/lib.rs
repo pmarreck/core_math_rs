@@ -53,7 +53,7 @@ pub use atan::atan;
 pub use atan2::{atan2, try_atan2};
 pub use atanh::atanh;
 pub use cbrt::{cbrt, cbrt_status, cbrt_with};
-pub use cos::cos;
+pub use cos::{cos, cos_status, cos_with};
 pub use cosh::cosh;
 pub use cospi::{cospi, cospi_status, cospi_with};
 pub use erf::erf;

@@ -1,7 +1,11 @@
-//! The fast rounding test of the directed modes against exact arithmetic.
+//! The fast rounding test of the directed modes (shared by `sin` and `cos`)
+//! against exact arithmetic.
 
+use super::super::{Downward, Rounding, TowardZero, Upward, round_sum};
 use super::*;
-use crate::rounding::round_sum;
+
+/// The error bound of the fast path of `sin` and `cos` for |x| < 2^31 (0x1.dep-64).
+const EPS_MODERATE: f64 = f64::from_bits(0x3bfd_e000_0000_0000);
 
 /// The exponent field of a binary64.
 const EXPONENT: u64 = 0x7ff0_0000_0000_0000;
@@ -129,11 +133,12 @@ fn the_fast_test_is_the_exact_rounding_toward_zero() {
     );
 }
 
-/// A zero `fh` (the table's sine of zero) is never answered by the fast test.
 /// A sum or a tail that is not finite (an infinite or NaN `fh` or `fl`, or a
 /// TwoSum that overflows) is declined: its tail is a NaN, and `|e| <= eps` was
 /// false for it, so the step was taken from a sum that is not the nearest
-/// double to anything. SMT found these (decide_exact's lemma, Bitwuzla).
+/// double to anything (SMT found these: the lemma of `decide_exact`, in
+/// Bitwuzla, as docs/plan_context/proofs.md describes). The same cases as
+/// `.evidence/patches/decide-exact-nan.patch`, which this replaces for `sin`.
 #[test]
 fn a_tail_that_is_not_a_number_is_declined() {
     let nan = f64::from_bits(0xfff0_0000_0002_0000);
@@ -150,6 +155,7 @@ fn a_tail_that_is_not_a_number_is_declined() {
     assert_eq!(decide_exact::<Upward>(f64::MAX, f64::MAX, 1.0), None);
 }
 
+/// A zero `fh` (the table's sine of zero) is never answered by the fast test.
 #[test]
 fn a_zero_fh_is_declined() {
     for fh in [0.0, -0.0] {
