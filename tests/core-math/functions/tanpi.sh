@@ -14,7 +14,7 @@ controls_tanpi() {
     control tanpi-upward-wrong-side modes::tanpi::upward_matches_core_math src/sinpi/mod.rs 'RoundingMode::Upward => i64::from(e_positive) * sign,' 'RoundingMode::Upward => i64::from(!e_positive) * sign,'
     control tanpi-downward-wrong-side modes::tanpi::downward_matches_core_math src/sinpi/mod.rs 'RoundingMode::Downward => i64::from(!e_positive) * -sign,' 'RoundingMode::Downward => i64::from(e_positive) * -sign,'
     control tanpi-toward-zero-wrong-side modes::tanpi::toward_zero_matches_core_math src/sinpi/mod.rs 'RoundingMode::TowardZero => -i64::from(s_positive != e_positive),' 'RoundingMode::TowardZero => -i64::from(s_positive == e_positive),'
-    control tanpi-decide-threshold modes::tanpi::downward_matches_core_math src/sinpi/mod.rs 'if e.abs() <= eps {' 'if e.abs() <= 0.0 {'
+    control tanpi-decide-threshold modes::tanpi::downward_matches_core_math src/sinpi/mod.rs 'let decides = e.abs() > eps;' 'let decides = e.abs() > 0.0;'
     # The arithmetic of the accurate paths in the mode (src/sinpi/mod.rs), and the division in the mode.
     control tanpi-plain-add modes::tanpi::upward_matches_core_math src/sinpi/mod.rs 'round_sum::<R>(a, b)' 'a + b'
     unit_control tanpi-division-wrong-side tanpi::tests::division_is_rounded_in_each_directed_mode src/tanpi/mod.rs 'RoundingMode::Upward if above => up,' 'RoundingMode::Upward if below => up,'

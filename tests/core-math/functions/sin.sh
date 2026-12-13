@@ -20,7 +20,7 @@ controls_sin() {
     control sin-scaled-downward-wrong-way modes::sin::downward_matches_core_math src/rounding/scaled.rs 'RoundingMode::Downward => f64::from_bits(half_gap | SIGN),' 'RoundingMode::Downward => f64::from_bits(half_gap),'
     control sin-scaled-toward-zero-wrong-sign modes::sin::toward_zero_matches_core_math src/rounding/scaled.rs '_ => f64::from_bits(half_gap | (!bits & SIGN)),' '_ => f64::from_bits(half_gap | SIGN),'
     # A fast path that decides within eps of a double (the accurate path's cases).
-    control sin-decide-threshold modes::sin::downward_matches_core_math src/sin/modes.rs 'if e.abs() <= eps {' 'if e.abs() <= 0.0 {'
+    control sin-decide-threshold modes::sin::downward_matches_core_math src/sin/modes.rs 'let decides = e.abs() > eps;' 'let decides = e.abs() > 0.0;'
     # The last addition of the accurate path as a plain sum, and the last addition of the small
     # accurate path (2^-26 < |x| < 2^-16) as a plain sum.
     control sin-accurate-plain-sum modes::sin::upward_matches_core_math src/sin/accurate.rs 'round_sum::<R>(a, bb)' 'a + bb'

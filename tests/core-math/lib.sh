@@ -95,6 +95,11 @@ control_number=0
 # control NAME TEST FILE OLD NEW [MESSAGE [TARGET]]: FILE of a copy of the crate has OLD exactly
 # once; with NEW in its place the test (of the integration test TARGET, `oracle` unless given)
 # must fail with the harness's message (MESSAGE, "differ from CORE-MATH" unless given).
+# The test compares on the worst cases, the special values and the first 20,000 random
+# inputs of each kind (CORE_MATH_CONTROL_RANDOM, tests/oracle/inputs.rs): a subset of
+# the full sweep, so a wrong result it finds is one the full sweep finds too, and a
+# mutation it misses fails the control. TEST runs even when it is #[ignore]d, and a run in
+# which it did not run at all fails the control, as in unit_control.
 control() {
     local name=$1 test=$2 file=$3 old=$4 new=$5 message=${6:-differ from CORE-MATH} target=${7:-oracle}
     local dir=$work/control-$((++control_number))
@@ -105,7 +110,8 @@ control() {
     printf '%s\n' "$mutated" >"$dir/$file"
     cmp -s "$dir/$file" "$work/crate/$file" && die "control $name changed nothing"
     local log=$work/logs/control-$name.txt
-    if run_tests "$dir" '-C target-feature=+fma' "$work/target-fma" "$log" --test "$target" -- --exact "$test"; then
+    if CORE_MATH_CONTROL_RANDOM=20000 run_tests "$dir" '-C target-feature=+fma' "$work/target-fma" "$log" --test "$target" -- --exact --include-ignored "$test"; then
+        grep -qxF "test $test ... ok" "$log" || { cat "$log" >&2; die "control $name: the test $test did not run"; }
         die "control $name: the check passed on a deliberately wrong crate"
     fi
     keep_log "$log" "$out/controls/$name.txt"
@@ -118,6 +124,9 @@ control() {
 # oracle to see a mistake: the tables of exceptions of cos and tan, reached only when the fast path gives up on
 # their few arguments, and the give-up of pow, which no known input reaches. unit_control NAME TEST FILE OLD NEW:
 # FILE of a copy of the crate has OLD exactly once; with NEW in its place the unit test TEST must fail.
+# TEST runs even when it is #[ignore]d (the tests that need the MPFR program are, so that a plain
+# cargo test leaves them out), and a run in which it did not run at all fails the control: libtest
+# counts a filter that matches nothing, or an ignored test it skipped, as a pass.
 # With a sixth argument `baseline`, the unit test is built for baseline x86-64
 # (without FMA or SSE4.1, as the libm::fma run), not with FMA.
 unit_control() {
@@ -130,7 +139,8 @@ unit_control() {
     mutated=$(OLD=$old NEW=$new awk '{ i = index($0, ENVIRON["OLD"]); if (i) $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])); print }' "$dir/$file")
     printf '%s\n' "$mutated" >"$dir/$file"
     local log=$work/logs/control-$name.txt
-    if run_tests "$dir" "$flags" "$target" "$log" --lib -- --exact "$test"; then
+    if run_tests "$dir" "$flags" "$target" "$log" --lib -- --exact --include-ignored "$test"; then
+        grep -qxF "test $test ... ok" "$log" || { cat "$log" >&2; die "control $name: the unit test $test did not run"; }
         die "control $name: the unit test $test passed on a deliberately wrong crate"
     fi
     keep_log "$log" "$out/controls/$name.txt"

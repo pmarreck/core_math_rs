@@ -36,6 +36,7 @@ pub(crate) mod status;
 mod tables;
 
 use crate::fma::fma;
+use crate::rounding::scaled::{MIN_FIELD, ULPS};
 use crate::rounding::{
     Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, round_fma, round_pair_scaled,
     round_product, round_sum,
@@ -134,8 +135,9 @@ pub(crate) fn polydd<R: Rounding>(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (
 /// For a directed mode the fast form is `round_pair_scaled` (the same two
 /// additions as the C's test with the interval moved half a gap in the
 /// direction of the mode, a chain two additions long), and where it declines
-/// (the sum leaves the binade of `fh` or lands on its power of two, or `fh`
-/// is zero), `decide_exact` splits the sum by TwoSum. `eps` is positive.
+/// (the sum leaves the binade of `fh` or lands on its power of two, or the
+/// arguments are outside `round_pair_scaled`'s conditions, a zero `fh`
+/// among them), `decide_exact` splits the sum by TwoSum. `eps` is positive.
 #[inline(always)]
 pub(crate) fn decide<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     match scaled_test::<R>(fh, fl, eps) {
@@ -161,6 +163,13 @@ fn scaled_test<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     const MANTISSA: u64 = (1 << 52) - 1;
     let bits = fh.to_bits();
     let half_gap = (bits & EXPONENT).wrapping_sub(53 << 52);
+    // round_pair_scaled's conditions, checked as it checks them: without them
+    // SMT finds inputs where this test gives a result the C's test does not
+    // (scaled_test_gives_only_the_c_tests_result holds them).
+    let s = fl.abs() + f64::from_bits(half_gap);
+    if !(bits & EXPONENT >= MIN_FIELD && eps >= ULPS * f64::from_bits(s.to_bits() & EXPONENT)) {
+        return None;
+    }
     let shift = match R::MODE {
         RoundingMode::Upward => f64::from_bits(half_gap),
         RoundingMode::Downward => f64::from_bits(half_gap | SIGN),
@@ -191,7 +200,11 @@ fn decide_exact<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     let s = fh + fl;
     let z = s - fh;
     let e = (fh - (s - z)) + (fl - z);
-    if e.abs() <= eps {
+    // Only a tail above `eps` decides: a NaN one (from a sum or a TwoSum that
+    // is not finite, or a NaN `fh` or `fl`) fails the comparison and declines,
+    // as any does against a NaN `eps`.
+    let decides = e.abs() > eps;
+    if !decides {
         return None;
     }
     let s_positive = s > 0.0;
@@ -447,6 +460,7 @@ const SMALL_C: [f64; 4] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rounding::c_test;
 
     /// A small deterministic generator (splitmix64).
     struct Rng(u64);
@@ -500,6 +514,65 @@ mod tests {
                 "ceiling of {a:e} + {bb:e}"
             );
         }
+    }
+
+    /// Where `scaled_test` gives a result, the C's test gives the same one.
+    /// Before it checked `round_pair_scaled`'s conditions it did not: SMT found
+    /// these inputs (Bitwuzla: a negative `eps` upward, an `eps` far below the
+    /// gap at `fh` downward, an `fl` far above `fh` toward zero; cvc5: another
+    /// negative `eps` upward).
+    #[test]
+    fn scaled_test_gives_only_the_c_tests_result() {
+        fn agrees<R: Rounding>(fh: u64, fl: u64, eps: u64) {
+            let (fh, fl, eps) = (f64::from_bits(fh), f64::from_bits(fl), f64::from_bits(eps));
+            if let Some(r) = scaled_test::<R>(fh, fl, eps) {
+                let c = c_test::<R>(fh, fl, eps);
+                assert_eq!(
+                    Some(r.to_bits()),
+                    c.map(f64::to_bits),
+                    "scaled_test({fh:e}, {fl:e}, {eps:e}) in {:?}",
+                    R::MODE
+                );
+            }
+        }
+        agrees::<Upward>(
+            0x035b_0018_2000_4000,
+            0x0004_0000_0001_1556,
+            0x8000_0000_0001_0000,
+        );
+        agrees::<Downward>(
+            0xd340_0000_0001_0001,
+            0x8000_0000_0000_0000,
+            0x4b74_0084_0000_0101,
+        );
+        agrees::<TowardZero>(
+            0x014a_0017_b140_0001,
+            0x7df0_0000_0000_0000,
+            0x0000_0000_0000_0100,
+        );
+        agrees::<Upward>(
+            0x3f98_0003_fdf7_fffd,
+            0xbe70_0000_0000_0000,
+            0xb910_0400_0000_0000,
+        );
+    }
+
+    /// decide_exact declines a tail that is not a number (an infinite or NaN
+    /// `fh` or `fl`, or a TwoSum that overflows), as sin's does
+    /// (a_tail_that_is_not_a_number_is_declined in src/sin/modes/tests.rs).
+    #[test]
+    fn decide_exact_declines_a_tail_that_is_not_a_number() {
+        let nan = f64::from_bits(0xfff0_0000_0002_0000);
+        assert_eq!(decide_exact::<Upward>(-1.0, nan, 1e-300), None);
+        assert_eq!(
+            decide_exact::<Downward>(f64::INFINITY, f64::INFINITY, 1.7),
+            None
+        );
+        assert_eq!(
+            decide_exact::<TowardZero>(f64::NEG_INFINITY, f64::INFINITY, 0.0),
+            None
+        );
+        assert_eq!(decide_exact::<Upward>(f64::MAX, f64::MAX, 1.0), None);
     }
 
     fn neighbor(x: f64, up: bool) -> f64 {

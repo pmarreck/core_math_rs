@@ -35,9 +35,9 @@ const MANTISSA: u64 = (1 << 52) - 1;
 /// 12 times 2^-52 (3 times 2^-50): `eps` must be at least 12 units in the last
 /// place of `|fl|` plus the half gap at `fh`, so that the inner sums round by a
 /// small part of `eps` (see the conditions below).
-const ULPS: f64 = f64::from_bits(0x3ce8_0000_0000_0000);
+pub(crate) const ULPS: f64 = f64::from_bits(0x3ce8_0000_0000_0000);
 /// The least exponent field of an `fh` whose half gap 2^(k-53) is normal.
-const MIN_FIELD: u64 = 54 << 52;
+pub(crate) const MIN_FIELD: u64 = 54 << 52;
 
 /// The result `D` of the mode for the exact value `v`, for every `v` that is
 /// not a double and lies within `eps` of `fh + fl`; `None` when that is not

@@ -153,7 +153,11 @@ fn decide_exact<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     let s = fh + fl;
     let z = s - fh;
     let e = (fh - (s - z)) + (fl - z);
-    if e.abs() <= eps {
+    // Only a tail above `eps` decides: a NaN one (from a sum or a TwoSum that
+    // is not finite, or a NaN `fh` or `fl`) fails the comparison and declines,
+    // as any does against a NaN `eps`.
+    let decides = e.abs() > eps;
+    if !decides {
         return None;
     }
     let s_positive = s > 0.0;

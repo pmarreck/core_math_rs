@@ -60,6 +60,30 @@
       proofFile = file:
         if proofFiles ? ${file} then builtins.path { path = ./tests/proofs + "/${file}"; name = file; }
         else throw "tests/proofs: no file ${file}";
+      # Content-addressed derivations (owner, 2026-12-11). The query of a lemma
+      # is a floating content-addressed output, so that an edit to the lemma's
+      # comments alone (an anchor moved with the code, a reworded header) gives
+      # the same query, and the steps that solve it are reused instead of
+      # rerun (early cutoff). Every evaluator needs the experimental feature
+      # ca-derivations (./test passes it); with false every derivation is
+      # input-addressed, and the attributes are left out entirely, since even
+      # __contentAddressed = false needs the feature.
+      contentAddressed = true;
+      ca = attrs: if contentAddressed then attrs // {
+        __contentAddressed = true;
+        outputHashMode = "recursive";
+        outputHashAlgo = "sha256";
+      } else attrs;
+      # The query of a lemma: its text without the comment lines no script
+      # reads. lemma.sh, chain.lua, form.lua and vectors.sh read the lines
+      # "; claim" (as a mark: what follows it on the line is dropped),
+      # "; piece", "; by", "; opaque" and "; solvers:"; anchors.sh reads the
+      # anchors from the lemmas themselves (checks.anchors), and the controls
+      # alter the lemmas themselves.
+      proofQuery = file: pkgs.runCommand "core_math_rs-query-${file}" (ca { }) ''
+        sed -e '/^;/{/^; \(claim\|piece \|by \|opaque \|solvers: \)/!d;}' -e 's/^; claim.*/; claim/' \
+          ${proofFile file} > "$out"
+      '';
       lemmaNames = map (pkgs.lib.removeSuffix ".smt2")
         (builtins.filter (file: pkgs.lib.hasSuffix ".smt2" file && proofFiles.${file} == "regular")
           (builtins.attrNames proofFiles));
@@ -86,11 +110,11 @@
       # glue (lemma.sh). Each of them is a lemma with a step of its own.
       usedLemmas = file: pkgs.lib.unique (map (line: builtins.head (pkgs.lib.splitString " " (pkgs.lib.removePrefix "; by " line)))
         (builtins.filter (pkgs.lib.hasPrefix "; by ") (pkgs.lib.splitString "\n" (builtins.readFile (proofFile file)))));
-      chainArgs = file: map (used: "${used}=${proofFile "${used}.smt2"}") (usedLemmas file);
+      chainArgs = file: map (used: "${used}=${proofQuery "${used}.smt2"}") (usedLemmas file);
       chainScripts = file: if usedLemmas file == [ ] then [ ] else [ "chain.lua" ];
       lemmaSteps = pkgs.lib.genAttrs lemmaNames (name:
         proofStep "lemma-${name}" "lemma.sh" (chainScripts "${name}.smt2")
-          ([ name "${proofFile "${name}.smt2"}" ] ++ chainArgs "${name}.smt2") { });
+          ([ name "${proofQuery "${name}.smt2"}" ] ++ chainArgs "${name}.smt2") { });
       # A control with rejects runs lemma.sh on its altered lemma.
       controlSteps = map (control:
         proofStep "control-${control.name}" "control.sh"
@@ -107,8 +131,8 @@
       # FAMILY_MODE.smt2 for each directed mode.
       vectorSteps = pkgs.lib.genAttrs vectorFamilies (family:
         let
-          lemmas = if proofFiles ? "${family}.smt2" then [ "any=${proofFile "${family}.smt2"}" ]
-            else map (mode: "${mode}=${proofFile "${family}_${mode}.smt2"}") [ "upward" "downward" "towardzero" ];
+          lemmas = if proofFiles ? "${family}.smt2" then [ "any=${proofQuery "${family}.smt2"}" ]
+            else map (mode: "${mode}=${proofQuery "${family}_${mode}.smt2"}") [ "upward" "downward" "towardzero" ];
           vectors = builtins.path { path = ./tests/proofs/vectors + "/${family}.txt"; name = "${family}.txt"; };
         in proofStep "vectors-${family}" "vectors.sh" [ ] ([ family "${vectors}" ] ++ lemmas) { });
       # What the coverage check reads: the exports, the README and the generator.
@@ -298,6 +322,15 @@
         packages = tools ++ [ pkgs.jq pkgs.luajit ];
         # Headers and libraries of the test-only MPFR program (tests/mpfr/atan2.c).
         buildInputs = [ pkgs.mpfr pkgs.gmp ];
+      };
+
+      # Each step of checks.proofs on its own, for a focused build of one lemma,
+      # control or vector family, and each lemma's query.
+      legacyPackages.${system}.proofSteps = {
+        lemmas = lemmaSteps;
+        controls = builtins.listToAttrs (map (step: { name = step.name; value = step; }) controlSteps);
+        vectors = vectorSteps;
+        queries = pkgs.lib.genAttrs lemmaNames (name: proofQuery "${name}.smt2");
       };
 
       apps.${system}.benchmark = {

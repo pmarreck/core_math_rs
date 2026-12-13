@@ -373,6 +373,7 @@ mod tests {
     /// The table against MPFR, bit for bit: every pair, with `y` positive and
     /// negated, in all four rounding modes.
     #[test]
+    #[ignore = "needs the MPFR program (CORE_MATH_MPFR_ATAN2): tests/core-math/check.sh runs it by name"]
     fn the_table_matches_mpfr() {
         let pairs = pairs();
         let reference = mpfr(&pairs);
@@ -435,6 +436,7 @@ mod tests {
     /// which upstream's match fails (it compares encodings), where its closest
     /// result must still be MPFR's.
     #[test]
+    #[ignore = "needs the MPFR program (CORE_MATH_MPFR_ATAN2): tests/core-math/check.sh runs it by name"]
     fn upstreams_exceptional_families_give_mpfrs_result() {
         use crate::atan2::tint::T;
         let mut inputs: Vec<(u64, u64, bool)> = Vec::new();

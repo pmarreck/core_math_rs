@@ -16,7 +16,7 @@ controls_cospi() {
     control cospi-upward-wrong-side modes::cospi::upward_matches_core_math src/sinpi/mod.rs 'RoundingMode::Upward => i64::from(e_positive) * sign,' 'RoundingMode::Upward => i64::from(!e_positive) * sign,'
     control cospi-downward-wrong-side modes::cospi::downward_matches_core_math src/sinpi/mod.rs 'RoundingMode::Downward => i64::from(!e_positive) * -sign,' 'RoundingMode::Downward => i64::from(e_positive) * -sign,'
     control cospi-toward-zero-wrong-side modes::cospi::toward_zero_matches_core_math src/sinpi/mod.rs 'RoundingMode::TowardZero => -i64::from(s_positive != e_positive),' 'RoundingMode::TowardZero => -i64::from(s_positive == e_positive),'
-    control cospi-decide-threshold modes::cospi::downward_matches_core_math src/sinpi/mod.rs 'if e.abs() <= eps {' 'if e.abs() <= 0.0 {'
+    control cospi-decide-threshold modes::cospi::downward_matches_core_math src/sinpi/mod.rs 'let decides = e.abs() > eps;' 'let decides = e.abs() > 0.0;'
     # The arithmetic of the accurate paths in the mode (src/sinpi/mod.rs): the inputs where cospi's
     # accurate path decides a result within 2^-100 of a double need each operation rounded as the C's.
     control cospi-plain-add modes::cospi::downward_matches_core_math src/sinpi/mod.rs 'round_sum::<R>(a, b)' 'a + b'

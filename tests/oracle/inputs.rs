@@ -158,6 +158,49 @@ fn random_inputs(case: &Case) -> Vec<u64> {
     inputs
 }
 
+/// The number of random inputs of each kind a control of tests/core-math
+/// compares on (CORE_MATH_CONTROL_RANDOM, which only its `control` sets), or
+/// none outside a control. A control claims that its test fails on the
+/// altered crate; a wrong result on a subset of the inputs is one in the full
+/// sweep too (each input is compared on its own), so the subset loses no
+/// evidence, and a mutation it misses fails the control loudly.
+fn control_random() -> Option<usize> {
+    let value = std::env::var("CORE_MATH_CONTROL_RANDOM").ok()?;
+    Some(
+        value
+            .parse()
+            .unwrap_or_else(|_| panic!("CORE_MATH_CONTROL_RANDOM is not a count: {value}")),
+    )
+}
+
+/// The first `n` inputs of each random kind, in order: values the full set
+/// holds at the same places within each kind.
+fn first_of_each_kind(random: &[u64], stride: usize, n: usize) -> Vec<u64> {
+    prefixes(
+        random,
+        RANDOM_PER_KIND * stride,
+        n.min(RANDOM_PER_KIND) * stride,
+    )
+}
+
+/// The first `take` words of each of the three kinds of `kind` words.
+fn prefixes(random: &[u64], kind: usize, take: usize) -> Vec<u64> {
+    assert_eq!(random.len(), 3 * kind, "three random kinds");
+    random
+        .chunks(kind)
+        .flat_map(|inputs| &inputs[..take])
+        .copied()
+        .collect()
+}
+
+#[test]
+fn a_controls_random_inputs_are_the_full_sets_first_of_each_kind() {
+    let random: Vec<u64> = (0..30).collect();
+    assert_eq!(prefixes(&random, 10, 2), [0, 1, 10, 11, 20, 21]);
+    assert_eq!(prefixes(&random, 10, 10), random);
+    assert_eq!(prefixes(&random, 10, 0), Vec::<u64>::new());
+}
+
 /// All the inputs of a function, as bit patterns (one per argument), in the
 /// order of CORE-MATH's worst cases, the special values and the random ones,
 /// with the number of words of each kind.
@@ -181,12 +224,15 @@ impl Inputs {
             &worst_cases,
         );
         let special = special_inputs(case);
-        let random = random_inputs(case);
-        assert!(
-            random.len() / stride >= 10_000_000,
-            "the random inputs are too few: {}",
-            random.len() / stride
-        );
+        let mut random = random_inputs(case);
+        match control_random() {
+            Some(n) => random = first_of_each_kind(&random, stride, n),
+            None => assert!(
+                random.len() / stride >= 10_000_000,
+                "the random inputs are too few: {}",
+                random.len() / stride
+            ),
+        }
         let mut all = wc.clone();
         all.extend(&special);
         all.extend(&random);

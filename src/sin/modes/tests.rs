@@ -130,6 +130,26 @@ fn the_fast_test_is_the_exact_rounding_toward_zero() {
 }
 
 /// A zero `fh` (the table's sine of zero) is never answered by the fast test.
+/// A sum or a tail that is not finite (an infinite or NaN `fh` or `fl`, or a
+/// TwoSum that overflows) is declined: its tail is a NaN, and `|e| <= eps` was
+/// false for it, so the step was taken from a sum that is not the nearest
+/// double to anything. SMT found these (decide_exact's lemma, Bitwuzla).
+#[test]
+fn a_tail_that_is_not_a_number_is_declined() {
+    let nan = f64::from_bits(0xfff0_0000_0002_0000);
+    let eps = f64::from_bits(0x7571_c9e0_0000_0000);
+    assert_eq!(decide_exact::<Upward>(-1.0, nan, eps), None);
+    assert_eq!(
+        decide_exact::<Downward>(f64::INFINITY, f64::INFINITY, 1.7),
+        None
+    );
+    assert_eq!(
+        decide_exact::<TowardZero>(f64::NEG_INFINITY, f64::INFINITY, 0.0),
+        None
+    );
+    assert_eq!(decide_exact::<Upward>(f64::MAX, f64::MAX, 1.0), None);
+}
+
 #[test]
 fn a_zero_fh_is_declined() {
     for fh in [0.0, -0.0] {
