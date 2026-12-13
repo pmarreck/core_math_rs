@@ -33,6 +33,7 @@
 use super::accurate::cr_log_accurate_with;
 use super::{ERR, TINY_EPS, fast_approximate, tiny_approximate};
 use crate::b;
+use crate::nan::{DEFAULT_NAN, quieted};
 use crate::rounding::{Rounding, round_pair_scaled, round_product, round_sum};
 
 /// The cases of `cr_log` that are not a positive normal argument: a NaN or an
@@ -43,11 +44,14 @@ fn special(x: f64, e: i32) -> Option<f64> {
     const MINF: u64 = 0xfffu64 << 52;
     if e == 0x400 || (e == 0xc00 && x != b(MINF)) {
         // +Inf or NaN
-        return Some(x + x);
+        return Some(quieted(x));
     }
     if x <= 0.0 {
         // f(x<0) is NaN, f(+/-0) is -Inf and raises DivByZero
-        return Some(if x < 0.0 { f64::NAN } else { f64::NEG_INFINITY });
+        if x < 0.0 {
+            return Some(DEFAULT_NAN); // x < 0
+        }
+        return Some(f64::NEG_INFINITY);
     }
     None
 }

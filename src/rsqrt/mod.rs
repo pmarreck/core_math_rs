@@ -34,6 +34,7 @@ mod status;
 pub use status::rsqrt_status;
 
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use crate::rounding::{Rounding, RoundingMode, below_half_gap, round_sum, round_sum_biased};
 use refine::as_rsqrt_refine;
 
@@ -116,11 +117,11 @@ pub fn rsqrt_with<R: Rounding>(x: f64) -> f64 {
         }
         if ax > 0x7ffu64 << 53 {
             // NaN
-            return x + x;
+            return quieted(x);
         }
         if e >> 11 != 0 {
             // x < 0
-            return f64::NAN;
+            return DEFAULT_NAN;
         }
         // +Inf
         return 0.0;

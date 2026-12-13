@@ -33,7 +33,11 @@ controls_sin() {
     control sin-tiny-plain modes::sin::upward_matches_core_math src/sin/modes.rs 'return tiny::<R>(x);' 'return x;'
     control sin-zero-not-itself modes::sin::toward_zero_matches_core_math src/sin/modes.rs 'if t << 1 == 0 {' 'if t == 0 {'
     # The special values: an infinity returned as itself instead of a NaN.
-    control sin-infinity-not-nan modes::sin::upward_matches_core_math src/sin/modes.rs 'return b(0x7ff8000000000000);' 'return x;'
+    control sin-infinity-not-nan modes::sin::upward_matches_core_math src/sin/modes.rs 'return DEFAULT_NAN; // +Inf or -Inf' 'return x; // +Inf or -Inf'
+    # A NaN argument returned as the default NaN, as the C does (src/nan.rs keeps its payload), in
+    # the plain function and in the directed modes: only the NaN rule sees it.
+    control sin-nan-payload-dropped sin_matches_core_math src/sin/mod.rs 'return quieted(x); // NaN' 'return DEFAULT_NAN; // NaN' 'NAN BITS'
+    control sin-nan-payload-dropped-directed modes::sin::downward_matches_core_math src/sin/modes.rs 'return quieted(x); // NaN' 'return DEFAULT_NAN; // NaN' 'NAN BITS'
     # The exception flags of sin (src/sin/status.rs): each decision made wrong in one mode must be caught by
     # the comparison with the flags the C raises under fesetround of that mode. Invalid dropped for an
     # infinity and for a signaling NaN, the zero taken as inexact, subnormal arguments taken as exact,

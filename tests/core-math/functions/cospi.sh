@@ -40,7 +40,7 @@ controls_cospi() {
     control cospi-large-half-integer-not-zero modes::cospi::upward_matches_core_math src/cospi/mod.rs 'if iq & 2047 == 0 {' 'if iq & 2047 == 1 {'
     control cospi-large-integer-bound modes::cospi::downward_matches_core_math src/cospi/mod.rs 'if s > 11 {' 'if s > 10 {'
     control cospi-zero-not-one modes::cospi::downward_matches_core_math src/cospi/mod.rs 'if ax == 0 {' 'if ix == 0 {'
-    control cospi-infinity-not-nan modes::cospi::upward_matches_core_math src/cospi/mod.rs 'return b(0x7ff8000000000000);' 'return x;'
+    control cospi-infinity-not-nan modes::cospi::upward_matches_core_math src/cospi/mod.rs 'return DEFAULT_NAN;' 'return x;'
     # The exception flags of cospi (src/cospi/status.rs), as for sinpi: invalid dropped, the zero and the
     # exact results taken as inexact, a result that is not cospi_with's.
     control cospi-status-infinity-not-invalid exception_status::cospi::nearest_matches_core_math src/cospi/status.rs 'if aix == 0x7ff0_0000_0000_0000 {' 'if aix == 0x7ff0_0000_0000_0001 {'

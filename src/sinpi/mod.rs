@@ -29,6 +29,7 @@
 //! Correctly rounded sin(pi x) of a binary64 value.
 
 use crate::b;
+use crate::nan::{DEFAULT_NAN, quieted};
 
 pub(crate) mod refine;
 pub(crate) mod sincosn;
@@ -236,9 +237,9 @@ pub(crate) fn sinpi_in<R: Rounding>(x: f64) -> f64 {
         if e == 0x7ff {
             if ix << 12 == 0 {
                 // x is an infinity (the C raises the invalid exception).
-                return b(0x7ff8000000000000);
+                return DEFAULT_NAN;
             }
-            return x + x; // x is a NaN
+            return quieted(x); // x is a NaN
         }
         s = -s - 1;
         if s > 10 {

@@ -34,6 +34,7 @@ mod tables;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::quieted;
 use accurate::{as_cosh_database, as_cosh_zero, as_exp_accurate};
 use tables::{T0, T1};
 
@@ -126,7 +127,7 @@ pub fn cosh(x: f64) -> f64 {
     if aix > 0x408633ce8fb9f87d {
         // |x| > 0x1.633ce8fb9f87dp+9
         if aix > 0x7ff0000000000000 {
-            return x + x; // nan
+            return quieted(x); // nan
         }
         if aix == 0x7ff0000000000000 {
             return x.abs(); // inf

@@ -562,6 +562,34 @@ for all four modes), written by hand and independent of both, holds the C
 that change one flag decision in `src/exp/status.rs`, `src/exp2/status.rs`, `src/exp10/status.rs`, `src/expm1/status.rs` and `src/sin/status.rs`, one row of the table,
 and the oracle's reading of the flags, and requires each to fail.
 
+## NaN results
+
+Correct rounding fixes the bits of every numeric result; IEEE 754 leaves a
+NaN's sign and payload open, and chips differ (x86-64's default NaN is
+negative, AArch64's positive; RISC-V returns one canonical NaN for every NaN
+an operation produces). Every function here returns the same NaN bits on
+every platform, in every rounding mode:
+
+- an invalid operation (an argument outside the domain, such as `log(-1)`
+  or `acos(2)`, or an infinity where the function has no limit, such as
+  `sin(inf)`) returns the positive quiet NaN with zero payload,
+  `0x7ff8000000000000`, the default NaN of AArch64;
+- a NaN argument returns itself with its quiet bit set, its sign and payload
+  kept, as IEEE 754-2019 (6.2.3) recommends; of two NaN arguments (`atan2`,
+  `pow`), the first. Where IEEE 754 gives a number for a NaN argument
+  (`pow(NaN, 0) = 1`, `pow(1, NaN) = 1` for a quiet NaN), the number.
+
+The NaNs are built from bits in `src/nan.rs` (Rust fixes the bits of no NaN
+that arithmetic produces, nor those of `f64::NAN`). CORE-MATH's C returns
+`0.0 / 0.0` or `x - x` for an invalid operation and `x + x` for a NaN
+argument, whose bits are the target's: on x86-64 `log(-1)` is
+`0xfff8000000000000` there, and `sin` drops a NaN's payload. The oracle,
+which takes any NaN for any NaN when it compares the port with the C, also
+requires every NaN the port returns to have exactly these bits, on every
+input of every function and mode; controls change the default NaN's sign,
+drop a payload, return a negative NaN for `cos(-inf)` and take `atan2`'s
+second NaN, and require each to fail.
+
 ## Proofs
 
 Where the port's correctness rests on reasoning of its own, a rounding
@@ -703,8 +731,11 @@ port; do not simplify.
   C's own bounds make truncation and saturation agree. On a hot path use
   `nearest_i64(y)` (`lib.rs`), exact for |y| < 2^51 and equal to
   `(int64_t)roundeven(y)`, with a comment citing the C line and the range.
-- **NaN.** NaN inputs return `x + x`, as in the C. Where the C returns `0./0.`
-  (platform-dependent sign) return `f64::NAN`. Tests compare NaN with any NaN.
+- **NaN.** Where the C returns `x + x` for a NaN argument (or for an
+  infinity or a zero on the same path) return `quieted(x)`; where it returns
+  `0./0.`, `x - x` or another invalid operation's NaN return `DEFAULT_NAN`
+  (`src/nan.rs`, and "NaN results" above). Never `f64::NAN` or arithmetic on
+  a NaN for a result: their bits are the target's. The oracle checks the bits.
 - **Dropped.** `errno`, the raising of floating-point exception flags in the
   hardware (`NAME_status` returns IEEE 754's flags as a value instead; see
   Exception status), `volatile` overflow and

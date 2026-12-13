@@ -24,7 +24,7 @@ controls_log1p() {
     control log1p-tiny-positive-step-wrong-way modes::log1p::toward_zero_matches_core_math src/log1p/mod.rs 'f64::from_bits(x.to_bits() - 1)' 'f64::from_bits(x.to_bits() + 1)'
     # The special cases of every mode.
     control log1p-minus-one-positive-infinity modes::log1p::upward_matches_core_math src/log1p/mod.rs 'return f64::NEG_INFINITY;' 'return f64::INFINITY;'
-    control log1p-below-minus-one-is-zero modes::log1p::toward_zero_matches_core_math src/log1p/mod.rs 'return f64::NAN;' 'return 0.0;'
+    control log1p-below-minus-one-is-zero modes::log1p::toward_zero_matches_core_math src/log1p/mod.rs 'return DEFAULT_NAN;' 'return 0.0;'
     control log1p-infinity-is-x-plus-x modes::log1p::downward_matches_core_math src/log1p/mod.rs 'if ix == 0x7ff0000000000000 {' 'if ix == 0x7ff0000000000001 {'
     # The exception flags: each decision made wrong in one mode must be caught by the comparison with
     # the flags the C raises: division by zero reported as invalid, the argument -1 as invalid, a

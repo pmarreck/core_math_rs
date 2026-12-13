@@ -22,6 +22,7 @@ use super::accurate::{sin_large_accurate_with, sin_small_accurate_with};
 use super::approx::{self, EPS_LARGE, EPS_MODERATE};
 use super::sin;
 use crate::b;
+use crate::nan::{DEFAULT_NAN, quieted};
 use crate::rounding::{Downward, Rounding, RoundingMode, TowardZero, Upward, round_pair_scaled};
 
 /// The correctly rounded sine of `x` in the rounding mode `R`: the result of
@@ -87,8 +88,11 @@ fn sin_in<R: Rounding>(x: f64) -> f64 {
         return sin_large_accurate_with::<R>(x);
     }
     if e == 0x7ff {
-        // NaN, +Inf and -Inf.
-        return b(0x7ff8000000000000);
+        // NaN, +Inf and -Inf: an infinity is invalid, a NaN quieted (nan.rs).
+        if t << 1 == 0x7ffu64 << 53 {
+            return DEFAULT_NAN; // +Inf or -Inf
+        }
+        return quieted(x); // NaN
     }
     sin_large_in::<R>(x)
 }

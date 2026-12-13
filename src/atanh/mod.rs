@@ -34,6 +34,7 @@ mod tables;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use refine::{as_atanh_refine, as_atanh_zero};
 use tables::{B, L1, L2, R1, R2};
 
@@ -122,7 +123,7 @@ pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 /// CORE-MATH).
 ///
 /// For |x| > 1 the C returns the platform's NaN (`sqrt(-1.0)`); this returns
-/// the canonical `f64::NAN`.
+/// `DEFAULT_NAN` (`nan.rs`), and a NaN argument quieted.
 pub fn atanh(x: f64) -> f64 {
     let ax = x.abs();
     // The first test compares |x| as a double, the later ones its bits as
@@ -136,9 +137,9 @@ pub fn atanh(x: f64) -> f64 {
             return 1.0f64.copysign(x) / 0.0;
         }
         if ax.is_nan() {
-            return x + x; // nan
+            return quieted(x); // nan
         }
-        return f64::NAN;
+        return DEFAULT_NAN;
     }
 
     let aix = ax.to_bits();

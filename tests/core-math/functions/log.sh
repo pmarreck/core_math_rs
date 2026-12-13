@@ -33,7 +33,7 @@ controls_log_modes() {
     # The exact case, and the special cases of every mode.
     control log-one-negative-zero modes::log::downward_matches_core_math src/log/directed.rs 'return 0.0;' 'return -0.0;'
     control log-zero-positive-infinity modes::log::upward_matches_core_math src/log/directed.rs 'f64::NEG_INFINITY' 'f64::INFINITY'
-    control log-negative-is-zero modes::log::toward_zero_matches_core_math src/log/directed.rs 'if x < 0.0 { f64::NAN }' 'if x < 0.0 { 0.0 }'
+    control log-negative-is-zero modes::log::toward_zero_matches_core_math src/log/directed.rs 'return Some(DEFAULT_NAN); // x < 0' 'return Some(0.0); // x < 0'
     # The exception flags: each decision made wrong in one mode must be caught by the comparison with
     # the flags the C raises: division by zero for a zero, invalid for a negative number (infinity
     # included), log(1) as inexact, log(+inf) as inexact, invalid dropped for a signaling NaN, the

@@ -27,7 +27,7 @@ controls_rsqrt() {
     # the zero of +inf.
     control rsqrt-zero-negative-infinity modes::rsqrt::upward_matches_core_math src/rsqrt/mod.rs 'return f64::INFINITY;' 'return f64::NEG_INFINITY;'
     control rsqrt-negative-zero-positive-infinity modes::rsqrt::downward_matches_core_math src/rsqrt/mod.rs 'return f64::NEG_INFINITY;' 'return f64::INFINITY;'
-    control rsqrt-negative-is-zero modes::rsqrt::toward_zero_matches_core_math src/rsqrt/mod.rs 'return f64::NAN;' 'return 0.0;'
+    control rsqrt-negative-is-zero modes::rsqrt::toward_zero_matches_core_math src/rsqrt/mod.rs 'return DEFAULT_NAN;' 'return 0.0;'
     control rsqrt-infinity-is-one modes::rsqrt::nearest_matches_core_math src/rsqrt/mod.rs '        return 0.0;' '        return 1.0;'
     # The exception flags: each decision made wrong in one mode must be caught by the comparison with
     # the flags the C raises: division by zero reported as invalid, a negative zero as exact, -inf as

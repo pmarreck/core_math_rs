@@ -56,6 +56,7 @@ mod tables_tacc;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::quieted;
 use accurate::cr_erfc_accurate;
 use asympt::erfc_asympt_fast;
 use erf::{cr_erf_fast, fast_two_sum};
@@ -119,7 +120,7 @@ pub fn erfc(x: f64) -> f64 {
                 if t == 0xfff0000000000000 {
                     return 2.0; // -Inf
                 }
-                return x + x; // NaN
+                return quieted(x); // NaN
             }
             return 2.0 - b(0x3c90000000000000); // rounds to 2 or below(2); 0x1p-54
         }
@@ -138,7 +139,7 @@ pub fn erfc(x: f64) -> f64 {
                 if at == 0x7ff0000000000000 {
                     return 0.0; // +Inf
                 }
-                return x + x; // NaN
+                return quieted(x); // NaN
             }
             return b(0x0000000000000001) * 0.25; // 0 or 2^-1074 wrt rounding
         }

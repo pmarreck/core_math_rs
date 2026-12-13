@@ -7,7 +7,9 @@ use super::adjudicate::{
 use super::cases::case_named;
 use super::giveup::{continues, mpfr_nearest, mpfr_reference};
 use super::inputs::Inputs;
-use super::run::{BAILED, environment, hex_float, is_nan, oracle_slot, run_oracle_words, same};
+use super::run::{
+    BAILED, environment, hex_float, is_nan, nan_rule, oracle_slot, run_oracle_words, same,
+};
 use super::{Case, Port};
 use core_math_rs::HARDWARE_FMA;
 use std::collections::HashMap;
@@ -88,9 +90,17 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
         let y = || f64::from_bits(inputs[k * stride + 1]);
         // BAILED where the port reports an unproven rounding, as the oracle
         // writes it where the C gives up.
-        let got = match case.port {
-            Port::One(port) => port(x).to_bits(),
-            Port::Two(port) => port(x, y()).to_bits(),
+        // With it, the values the port returned (the total form's too), for
+        // the NaN rule.
+        let (got, returned) = match case.port {
+            Port::One(port) => {
+                let got = port(x).to_bits();
+                (got, [Some(got), None])
+            }
+            Port::Two(port) => {
+                let got = port(x, y()).to_bits();
+                (got, [Some(got), None])
+            }
             Port::TryTwo(fallible, total) => {
                 let (got, value) = match fallible(x, y()) {
                     Ok(value) => (value.to_bits(), value.to_bits()),
@@ -104,9 +114,18 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
                         arguments(k)
                     ));
                 }
-                got
+                (got, [Some(value), Some(total)])
             }
         };
+        for result in returned.into_iter().flatten() {
+            if let Some(required) = nan_rule(&inputs[k * stride..(k + 1) * stride], result) {
+                mismatch(format!(
+                    "NAN BITS {}: x={} port={result:#018x} the rule's={required:#018x}",
+                    case.name,
+                    arguments(k)
+                ));
+            }
+        }
         if want == BAILED {
             // The C gave up on this input (see oracle.c): the port must
             // report it where the C gives up, and nowhere else, unless

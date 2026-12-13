@@ -35,6 +35,7 @@ mod tables;
 pub use status::exp2_status;
 
 use crate::exp_family::{as_ldexp, as_todenormal, fasttwosum, muldd};
+use crate::nan::quieted;
 use crate::rounding::{
     Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, c_test, overflow, round_pair,
     round_sum, underflow,
@@ -232,7 +233,7 @@ fn cr_exp2_in<R: Rounding>(x: f64) -> f64 {
         // |x| >= 1024
         if ax > 0xffe0000000000000 {
             // nan
-            return x + x;
+            return quieted(x);
         }
         if ax == 0xffe0000000000000 {
             // +/-inf

@@ -34,6 +34,7 @@ pub use status::cbrt_status;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::quieted;
 use crate::rounding::{Rounding, RoundingMode, round_sum, round_sum_biased};
 
 /// The correctly rounded cube root of `x` (`cr_cbrt` of CORE-MATH, in
@@ -109,8 +110,9 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
     if (e.wrapping_add(1) & 0x7ff) < 2 {
         let ix = hx & (!0u64 >> 1);
         if e == 0x7ff || ix == 0 {
-            // 0, inf, nan: x + x, so that a signaling NaN is invalid.
-            return x + x;
+            // 0, inf, nan: the C's x + x (a signaling NaN is invalid, a flag
+            // cbrt_status computes), with the NaN's bits fixed.
+            return quieted(x);
         }
         let nz = ix.leading_zeros() - 11; // subnormal
         mant <<= nz;

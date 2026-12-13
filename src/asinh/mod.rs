@@ -35,6 +35,7 @@ mod tables;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::quieted;
 use refine::{as_asinh_refine, as_asinh_zero};
 use tables::{B, L1, L2, R1, R2};
 
@@ -213,7 +214,7 @@ pub fn asinh(x: f64) -> f64 {
     } else {
         // |x| >= 0x1p+52
         if u >= 0x7ff0000000000000 {
-            return x + x; // +-inf or nan
+            return quieted(x); // +-inf or nan
         }
         off = 0x3fe;
         ah = ax;

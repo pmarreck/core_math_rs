@@ -44,6 +44,7 @@ mod tables_sc_4;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use accurate::tan_accurate;
 use reduce::reduce_fast;
 use tables::{PCFAST, PSFAST};
@@ -198,9 +199,9 @@ pub fn tan(x: f64) -> f64 {
     if !x.is_finite() {
         // NaN, +Inf and -Inf.
         if x.is_infinite() {
-            return f64::NAN; // `x - x` of the C: the invalid exception is dropped
+            return DEFAULT_NAN; // `x - x` of the C: the invalid exception is dropped
         }
-        return x + x; // NaN
+        return quieted(x); // NaN
     }
 
     // Now x is a regular number. For |x| <= 0x1.d12ed0af1a27ep-27, tan(x)

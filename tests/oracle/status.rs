@@ -28,7 +28,7 @@ use super::adjudicate::{
 use super::cases::case_named;
 use super::giveup::{mpfr_nearest, mpfr_reference};
 use super::inputs::Inputs;
-use super::run::{BAILED, environment, hex_float, oracle_slot, run_oracle_words, same};
+use super::run::{BAILED, environment, hex_float, nan_rule, oracle_slot, run_oracle_words, same};
 use core_math_rs::{HARDWARE_FMA, Status};
 
 #[path = "../support/status_table.rs"]
@@ -152,6 +152,17 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
             Ok((result, status)) => (result.to_bits(), word(status)),
             Err(_) => (BAILED, 0),
         };
+        // The NaN rule (BAILED, a NaN, is no result).
+        if got != BAILED
+            && let Some(required) = nan_rule(arguments, got)
+        {
+            count += 1;
+            if mismatches.len() < 10 {
+                mismatches.push(format!(
+                    "NAN BITS {name} mode={mode}: x={shown} port={got:#018x} the rule's={required:#018x}"
+                ));
+            }
+        }
         for (n, (_, bit, _)) in FLAG_BITS.iter().enumerate() {
             raised[n] += usize::from(want_flags & bit != 0);
         }

@@ -29,6 +29,7 @@
 //! Correctly rounded tan(pi x) of a binary64 value.
 
 use crate::b;
+use crate::nan::{DEFAULT_NAN, quieted};
 
 mod accurate;
 mod small;
@@ -140,9 +141,9 @@ pub(crate) fn tanpi_in<R: Rounding>(x: f64) -> f64 {
             if ax >= (0x7ff << 52) {
                 // NaN, Inf
                 if ax > (0x7ff << 52) {
-                    return x + x; // NaN
+                    return quieted(x); // NaN
                 }
-                return b(0x7ff8000000000000); // x = Inf (the C raises the invalid exception)
+                return DEFAULT_NAN; // x = Inf (the C raises the invalid exception)
             }
             let e = (ax >> 52) as i32;
             let s = e - 1069;

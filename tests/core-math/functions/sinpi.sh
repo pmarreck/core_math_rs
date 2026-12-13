@@ -54,7 +54,7 @@ controls_sinpi() {
     control sinpi-half-integer-sign modes::sinpi::upward_matches_core_math src/sinpi/mod.rs 'return if t == 0 {' 'return if t != 0 {'
     control sinpi-large-integer-bound modes::sinpi::downward_matches_core_math src/sinpi/mod.rs 'if s > 10 {' 'if s > 9 {'
     control sinpi-zero-not-itself modes::sinpi::nearest_matches_core_math src/sinpi/mod.rs 'if ax == 0 {' 'if ix == 0 {'
-    control sinpi-infinity-not-nan modes::sinpi::upward_matches_core_math src/sinpi/mod.rs 'return b(0x7ff8000000000000);' 'return x;'
+    control sinpi-infinity-not-nan modes::sinpi::upward_matches_core_math src/sinpi/mod.rs 'return DEFAULT_NAN;' 'return x;'
     # The exception flags of sinpi (src/sinpi/status.rs): each decision made wrong in one mode must be
     # caught by the comparison with the flags the C raises under fesetround of that mode. Invalid
     # dropped for an infinity and for a signaling NaN, the zero taken as inexact, the exact integers

@@ -41,6 +41,11 @@ controls_general() {
     keep_log "$log" "$out/controls/chatty-stdout.txt"
     grep -qE '^test chatty_c_does_not_disturb_the_results \.\.\. FAILED$' "$log" || { cat "$log" >&2; die 'control chatty-stdout failed, but not in the chatty-C test'; }
     printf 'control chatty-stdout fails as it should: %s\n' "$(grep -m1 -E 'partial word|changed the result|left == right' "$log")"
+    # The NaN rule (src/nan.rs), which the comparison with the C cannot see (it takes any NaN for
+    # any NaN): the default NaN given x86-64's sign (acos of |x| > 1 shows it), and a NaN argument
+    # returned as the default NaN, its payload dropped (exp of a NaN shows it).
+    control nan-default-negative acos_matches_core_math src/nan.rs 'f64::from_bits(0x7ff8_0000_0000_0000);' 'f64::from_bits(0xfff8_0000_0000_0000);' 'NAN BITS'
+    control nan-payload-dropped exp_matches_core_math src/nan.rs 'f64::from_bits(bits | QUIET)' 'DEFAULT_NAN' 'NAN BITS'
     # The rounding helpers against the exact sum and product as integers: a helper that moves the wrong way
     # downward, an emulated fused multiply-add without the low part of the product, and a sum rounded to
     # odd that is even.

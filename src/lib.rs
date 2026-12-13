@@ -31,6 +31,7 @@ mod log;
 mod log10;
 mod log1p;
 mod log2;
+mod nan;
 mod pow;
 #[cfg(test)]
 mod proof_vectors;

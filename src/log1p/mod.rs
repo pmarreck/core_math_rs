@@ -37,6 +37,7 @@ pub use status::log1p_status;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use crate::rounding::{Rounding, RoundingMode, round_pair_scaled, round_sum};
 use refine::as_log1p_refine;
 use tables::{LF, RF};
@@ -207,7 +208,7 @@ pub fn log1p_with<R: Rounding>(x: f64) -> f64 {
         } else {
             if ax > 0xffe0000000000000 {
                 // nan
-                return x + x;
+                return quieted(x);
             }
             if ix == 0x7ff0000000000000 {
                 // +inf
@@ -218,7 +219,7 @@ pub fn log1p_with<R: Rounding>(x: f64) -> f64 {
                 return f64::NEG_INFINITY;
             }
             // < -1
-            return f64::NAN;
+            return DEFAULT_NAN;
         }
         let j = t.to_bits().wrapping_sub(0x3fe6a00000000000) as i64;
         let j1 = ((j >> (52 - 6)) & 0x3f) as usize;

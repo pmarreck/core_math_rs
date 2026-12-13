@@ -38,6 +38,7 @@ mod tables;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::quieted;
 use accurate::{as_exp_accurate, as_tanh_database, as_tanh_zero};
 use tables::{T0, T1};
 
@@ -108,7 +109,7 @@ pub fn tanh(x: f64) -> f64 {
     #[allow(clippy::neg_cmp_op_on_partial_ord)]
     if !(ax < b(0x40330fc1931f09ca)) {
         if ax.is_nan() {
-            return x + x; // nan
+            return quieted(x); // nan
         }
         let f = 1.0f64.copysign(x);
         if ax == f64::INFINITY {

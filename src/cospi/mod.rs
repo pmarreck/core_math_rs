@@ -29,6 +29,7 @@
 //! Correctly rounded cos(pi x) of a binary64 value.
 
 use crate::b;
+use crate::nan::{DEFAULT_NAN, quieted};
 
 mod refine;
 mod status;
@@ -59,9 +60,9 @@ pub(crate) fn cospi_in<R: Rounding>(x: f64) -> f64 {
             // NaN or Inf
             if ix << 12 == 0 {
                 // x is an infinity (the C raises the invalid exception).
-                return b(0x7ff8000000000000);
+                return DEFAULT_NAN;
             }
-            return x + x; // NaN
+            return quieted(x); // NaN
         }
         s = -s - 1; // now 2^(41+s) <= |x| < 2^(42+s)
         if s > 11 {

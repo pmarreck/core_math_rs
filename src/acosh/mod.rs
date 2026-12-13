@@ -35,6 +35,7 @@ mod tables;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use refine::{as_acosh_one, as_acosh_refine};
 use tables::{B, L1, L2, R1, R2};
 
@@ -114,8 +115,8 @@ pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 /// The correctly rounded inverse hyperbolic cosine of `x` (`cr_acosh` of
 /// CORE-MATH).
 ///
-/// For x < 1 the C returns the platform's NaN (`0.0 / 0.0`); this returns the
-/// canonical `f64::NAN`.
+/// For x < 1 the C returns the platform's NaN (`0.0 / 0.0`); this returns
+/// `DEFAULT_NAN` (`nan.rs`), and a NaN argument quieted.
 pub fn acosh(x: f64) -> f64 {
     // x+c[0]*x^2+c[1]*x^3+...+c[4]*x^6 is a degree-6 approximation of log(1+x),
     // with absolute error bounded by 2^-85.878 for |x| < 2^-11.296
@@ -133,9 +134,9 @@ pub fn acosh(x: f64) -> f64 {
         // x<0 or NaN/Inf
         let aix = ix << 1;
         if ix == 0x7ff0000000000000 || aix > 0x7ff_u64 << 53 {
-            return x + x; // +inf or nan
+            return quieted(x); // +inf or nan
         }
-        return f64::NAN;
+        return DEFAULT_NAN;
     }
 
     if (ix as i64) <= 0x3ff0000000000000 {
@@ -143,7 +144,7 @@ pub fn acosh(x: f64) -> f64 {
         if ix == 0x3ff0000000000000 {
             return 0.0; // x=1
         }
-        return f64::NAN;
+        return DEFAULT_NAN;
     }
     // now x > 1
     let g;

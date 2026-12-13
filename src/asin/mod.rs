@@ -33,6 +33,7 @@ mod refine_tables;
 mod tables;
 
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use crate::{b, nearest_i64};
 use refine::as_asin_refine;
 use tables::CC;
@@ -71,8 +72,8 @@ pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 
 /// The correctly rounded arc sine of `x` (`cr_asin` of CORE-MATH).
 ///
-/// The C returns the platform's NaN for |x| > 1; this returns the canonical
-/// positive quiet NaN.
+/// The C returns the platform's NaN for |x| > 1; this returns `DEFAULT_NAN`
+/// (`nan.rs`), and a NaN argument quieted.
 pub fn asin(x: f64) -> f64 {
     let ix = x.to_bits();
     let ax = ix << 1;
@@ -97,10 +98,10 @@ pub fn asin(x: f64) -> f64 {
             }
             if ax > 0xffe0000000000000 {
                 // nan
-                return x + x;
+                return quieted(x);
             }
             // |x|>1
-            return f64::NAN;
+            return DEFAULT_NAN;
         }
         // for |x|>0.5 we use range reduction for double angle formula
         // asin(x) = pi/2 - 2*asin(sqrt((1-x)/2)) and for x<-0.5 acos(x) = -pi/2 +

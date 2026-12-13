@@ -39,6 +39,7 @@ mod tables_u2_1;
 mod tables_u2_2;
 
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use crate::{b, nearest_i64};
 use accurate::cos_large_accurate;
 use tables::T;
@@ -191,9 +192,12 @@ pub fn cos(x: f64) -> f64 {
     }
     if e == 0x7ff {
         // NaN, +Inf and -Inf (the C raises the invalid exception for Inf and
-        // a signaling NaN; the flags are dropped): a quiet NaN, the argument
-        // itself if it is one.
-        return f64::from_bits(x.to_bits() | (1 << 51));
+        // a signaling NaN; the flags are dropped): an infinity is invalid,
+        // a NaN quieted (nan.rs).
+        if t == 0x7ffu64 << 52 {
+            return DEFAULT_NAN; // +Inf or -Inf
+        }
+        return quieted(x); // NaN
     }
     // Now z >= 2^31.
     cos_large(z)

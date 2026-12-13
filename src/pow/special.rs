@@ -36,6 +36,7 @@ use super::pow_h::is_int;
 use super::status::Flags;
 use super::{CS, is_signaling};
 use crate::b;
+use crate::nan::{DEFAULT_NAN, quieted};
 use crate::status::Status;
 
 /// What the special cases leave to the rest of `cr_pow`.
@@ -73,7 +74,7 @@ pub(super) fn special_cases<F: Flags>(x: f64, y: f64, flags: &mut F) -> Special 
             if F::ON && is_signaling(x) {
                 flags.raise(Status::INVALID); // x a signaling NaN
             }
-            return Special::Done(x + x);
+            return Special::Done(quieted(x));
         }
 
         if y.is_nan() {
@@ -86,7 +87,7 @@ pub(super) fn special_cases<F: Flags>(x: f64, y: f64, flags: &mut F) -> Special 
             if F::ON && is_signaling(y) {
                 flags.raise(Status::INVALID); // y a signaling NaN, x not
             }
-            return Special::Done(y + y);
+            return Special::Done(quieted(y));
         }
 
         match xu {
@@ -252,7 +253,7 @@ pub(super) fn special_cases<F: Flags>(x: f64, y: f64, flags: &mut F) -> Special 
             if F::ON {
                 flags.raise(Status::INVALID); // x < 0, y not an integer
             }
-            return Special::Done(f64::NAN);
+            return Special::Done(DEFAULT_NAN);
         }
 
         // Set the sign to 1 for y even, to -1 for y odd.

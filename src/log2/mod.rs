@@ -33,6 +33,7 @@ mod tables;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use refine::as_log2_refine;
 use tables::{B, L1, L2, R1, R2};
 
@@ -79,8 +80,8 @@ pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 
 /// The correctly rounded base-2 logarithm of `x` (`cr_log2` of CORE-MATH).
 ///
-/// The C returns the platform's NaN for a negative `x`; this returns the
-/// canonical positive quiet NaN (a NaN argument returns `x + x`, as in C).
+/// The C returns the platform's NaN for a negative `x`; this returns
+/// `DEFAULT_NAN` (`nan.rs`), and a NaN argument quieted.
 pub fn log2(x: f64) -> f64 {
     // BEGIN GENERATED C4 from log2/log2.c c (tools/tables)
     const C4: [f64; 4] = [
@@ -111,11 +112,11 @@ pub fn log2(x: f64) -> f64 {
         }
         if (t << 1) > (0x7ffu64 << 53) {
             // nan
-            return x + x;
+            return quieted(x);
         }
         if (t >> 63) != 0 {
             // < 0
-            return f64::NAN;
+            return DEFAULT_NAN;
         }
         // inf
         return x;

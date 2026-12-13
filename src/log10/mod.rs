@@ -38,6 +38,7 @@ mod tables;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use accurate::cr_log10_accurate;
 use log_tables::LOG_INV;
 use tables::{INVERSE, P};
@@ -105,8 +106,8 @@ fn cr_log10_fast(e: i32, v: u64) -> (f64, f64) {
 
 /// The correctly rounded base-10 logarithm of `x` (`cr_log10` of CORE-MATH).
 ///
-/// The C returns the platform's NaN for a negative `x`; this returns the
-/// canonical positive quiet NaN (a NaN argument returns `x + x`, as in C).
+/// The C returns the platform's NaN for a negative `x`; this returns
+/// `DEFAULT_NAN` (`nan.rs`), and a NaN argument quieted.
 pub fn log10(x: f64) -> f64 {
     let mut v = x.to_bits();
     // The C's `int e = (v.u >> 52) - 0x3ff`: the 64-bit difference truncated to int.
@@ -116,11 +117,11 @@ pub fn log10(x: f64) -> f64 {
         const MINF: u64 = 0xfffu64 << 52;
         if e == 0x400 || (e == 0xc00 && x != b(MINF)) {
             // +Inf or NaN
-            return x + x;
+            return quieted(x);
         }
         if x <= 0.0 {
             if x < 0.0 {
-                return f64::NAN;
+                return DEFAULT_NAN;
             } else {
                 return f64::NEG_INFINITY;
             }

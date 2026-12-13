@@ -35,7 +35,7 @@ controls_tanpi() {
     control tanpi-quarter-sign modes::tanpi::upward_matches_core_math src/tanpi/mod.rs 'return 1.0f64.copysign(x);' 'return -1.0f64.copysign(x);'
     control tanpi-three-quarters-sign modes::tanpi::downward_matches_core_math src/tanpi/mod.rs 'return -1.0f64.copysign(x);' 'return 1.0f64.copysign(x);'
     control tanpi-large-integer-bound modes::tanpi::toward_zero_matches_core_math src/tanpi/mod.rs 'if s > 6 {' 'if s > 5 {'
-    control tanpi-infinity-not-nan modes::tanpi::upward_matches_core_math src/tanpi/mod.rs 'return b(0x7ff8000000000000); // x = Inf' 'return x; // x = Inf'
+    control tanpi-infinity-not-nan modes::tanpi::upward_matches_core_math src/tanpi/mod.rs 'return DEFAULT_NAN; // x = Inf' 'return x; // x = Inf'
     # The exception flags of tanpi (src/tanpi/status.rs): invalid dropped, the zero, the integers, the
     # half-integers (division by zero) and the quarters wrong, the underflow threshold, a result that is
     # not tanpi_with's.

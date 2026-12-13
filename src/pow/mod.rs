@@ -63,6 +63,7 @@ mod ziv2;
 mod ziv3;
 
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use crate::rounding::{Nearest, Rounding, round_sum};
 use crate::status::Status;
 use crate::{RoundingUnproven, b};
@@ -133,8 +134,9 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
                 return Ok(1.0);
             }
 
-            // pow(sNaN, y) = qNaN: x + x quiets the signaling NaN.
-            return Ok(x + x);
+            // pow(sNaN, y) = qNaN: the C's x + x quiets the signaling NaN
+            // (and its bits are the target's; nan.rs).
+            return Ok(quieted(x));
         }
 
         if y.is_nan() {
@@ -144,7 +146,7 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
             }
 
             // pow(x, sNaN) = qNaN.
-            return Ok(y + y);
+            return Ok(quieted(y));
         }
 
         match xu {
@@ -295,7 +297,7 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
         // x < 0 (or NaN, which returned above): y must be an integer.
         if !is_int(y) {
             // The invalid exception.
-            return Ok(f64::NAN);
+            return Ok(DEFAULT_NAN);
         }
 
         // Set the sign to 1 for y even, to -1 for y odd.

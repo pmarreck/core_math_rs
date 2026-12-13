@@ -34,6 +34,7 @@ mod tables;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::quieted;
 use refine::as_atan_refine2;
 use tables::{A, C};
 
@@ -149,7 +150,7 @@ pub fn atan(x: f64) -> f64 {
             // |x| >= 0x1.d02967c31cdb5p+53
             if at > (0x7ffu64 << 52) {
                 // NaN
-                return x + x;
+                return quieted(x);
             }
             return ah + al;
         }

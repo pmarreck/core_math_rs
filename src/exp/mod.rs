@@ -36,6 +36,7 @@ pub use status::exp_status;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::quieted;
 use crate::rounding::{
     Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, c_test, overflow, round_fma,
     round_pair, round_product, round_sum, underflow,
@@ -321,7 +322,7 @@ fn cr_exp_in<R: Rounding>(x: f64) -> f64 {
         // |x| >= 0x1.62e42fefa39fp+9
         if aix > 0x7ff0000000000000 {
             // nan
-            return x + x;
+            return quieted(x);
         }
         if aix == 0x7ff0000000000000 {
             // |x| = inf

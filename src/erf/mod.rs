@@ -45,6 +45,7 @@ mod tables_exceptions_2;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::quieted;
 use accurate::cr_erf_accurate;
 use tables_c::C;
 
@@ -187,7 +188,7 @@ pub fn erf(x: f64) -> f64 {
         // the encoding of +Inf
         const MASK: u64 = 0x7ff0000000000000;
         if ux > MASK {
-            return x + x; // NaN
+            return quieted(x); // NaN
         }
         if ux == MASK {
             return os; // +/-Inf

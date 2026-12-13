@@ -43,6 +43,7 @@ mod tables_u2_1;
 mod tables_u2_2;
 
 use crate::fma::fma;
+use crate::nan::{DEFAULT_NAN, quieted};
 use crate::{b, nearest_i64};
 use accurate::{sin_large_accurate, sin_small_accurate};
 pub use modes::sin_with;
@@ -206,8 +207,12 @@ pub fn sin(x: f64) -> f64 {
     }
     if e == 0x7ff {
         // NaN, +Inf and -Inf (the C raises the invalid exception for Inf and
-        // a signaling NaN; the flags are dropped).
-        return b(0x7ff8000000000000);
+        // a signaling NaN; the flags are dropped). The C returns its
+        // 0x7ff8000000000000 for a NaN too; this quiets the NaN (nan.rs).
+        if t << 1 == 0x7ffu64 << 53 {
+            return DEFAULT_NAN; // +Inf or -Inf
+        }
+        return quieted(x); // NaN
     }
     // Now |x| >= 2^31.
     sin_large(x)

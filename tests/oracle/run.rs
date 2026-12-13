@@ -251,6 +251,51 @@ pub fn same(a: u64, b: u64) -> bool {
     a == b || (is_nan(a) && is_nan(b))
 }
 
+/// The NaN rule of the port (src/nan.rs, owner 2026-12-12), which the C does
+/// not follow (its NaN bits are the target's), so that the comparison with
+/// the C, which takes any NaN for any NaN, cannot check it: a NaN result is
+/// the first NaN argument with its quiet bit set, its sign and payload kept,
+/// or, when no argument is a NaN, the positive quiet NaN with zero payload.
+/// `None` where `result` follows the rule, or the bits the rule requires.
+/// The bits are written out here, not taken from the crate, so that a change
+/// to the crate's constant or its quieting fails here.
+pub fn nan_rule(arguments: &[u64], result: u64) -> Option<u64> {
+    if !is_nan(result) {
+        return None;
+    }
+    let required = arguments
+        .iter()
+        .find(|&&argument| is_nan(argument))
+        .map_or(0x7ff8_0000_0000_0000, |&argument| argument | (1 << 51));
+    (result != required).then_some(required)
+}
+
+#[test]
+fn the_nan_rule_takes_the_first_nan_argument_quieted_or_the_default_nan() {
+    let default = 0x7ff8_0000_0000_0000;
+    // An invalid operation: only the default NaN passes.
+    assert_eq!(nan_rule(&[0xbff0_0000_0000_0000], default), None);
+    assert_eq!(
+        nan_rule(&[0xbff0_0000_0000_0000], 0xfff8_0000_0000_0000),
+        Some(default)
+    );
+    // A NaN argument: itself, quieted, sign and payload kept.
+    let signaling = 0xfff0_0000_0000_0123;
+    assert_eq!(nan_rule(&[signaling], 0xfff8_0000_0000_0123), None);
+    assert_eq!(nan_rule(&[signaling], default), Some(0xfff8_0000_0000_0123));
+    // Two NaN arguments: the first.
+    assert_eq!(
+        nan_rule(&[0x7ff8_0000_0000_0001, signaling], 0x7ff8_0000_0000_0001),
+        None
+    );
+    assert_eq!(
+        nan_rule(&[0x7ff8_0000_0000_0001, signaling], 0xfff8_0000_0000_0123),
+        Some(0x7ff8_0000_0000_0001)
+    );
+    // A number is not a NaN result, whatever the arguments.
+    assert_eq!(nan_rule(&[signaling], 0x3ff0_0000_0000_0000), None);
+}
+
 #[test]
 fn words_reach_the_oracle_in_native_order() {
     let words = [0x0123_4567_89ab_cdef, 0];

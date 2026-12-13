@@ -34,6 +34,7 @@ mod tables;
 
 use crate::b;
 use crate::fma::fma;
+use crate::nan::quieted;
 use accurate::{as_exp_accurate, as_sinh_database, as_sinh_zero};
 use tables::{T0, T1};
 
@@ -132,7 +133,7 @@ pub fn sinh(x: f64) -> f64 {
     if aix > 0x408633ce8fb9f87d {
         // |x| >~ 710.47586
         if aix >= 0x7ff0000000000000 {
-            return x + x; // nan Inf
+            return quieted(x); // nan Inf
         }
         // overflow (the C's copysign(0x1p1023, x)*2.0)
         return if x < 0.0 {
