@@ -30,7 +30,7 @@ notice() {
 # lib.rs, fma.rs, the rounding helpers, the NaN rule (nan.rs), the exception status type (status.rs) and each
 # function's flags (NAME/status.rs), the tests of an accurate path (NAME/accurate/tests.rs), atan2's table of known inputs and the vectors of the proofs (proof_vectors.rs), which are ours),
 # one per line, sorted.
-translations() { find src -name '*.rs' -type f ! -path src/lib.rs ! -path src/fma.rs ! -path src/rounding.rs ! -path 'src/rounding/*' ! -path src/status.rs ! -path src/nan.rs ! -path 'src/*/status.rs' ! -path src/sin/modes.rs ! -path src/cos/modes.rs ! -path src/cos/modes/tests.rs ! -path 'src/*/accurate/tests.rs' ! -path src/atan2/known.rs ! -path src/proof_vectors.rs | LC_ALL=C sort; }
+translations() { find src -name '*.rs' -type f ! -path src/lib.rs ! -path src/fma.rs ! -path src/rounding.rs ! -path 'src/rounding/*' ! -path src/status.rs ! -path src/nan.rs ! -path 'src/*/status.rs' ! -path src/sin/modes.rs ! -path src/cos/modes.rs ! -path src/cos/modes/tests.rs ! -path src/tan/modes.rs ! -path src/tan/modes/tests.rs ! -path src/tan/dint/tests.rs ! -path 'src/*/accurate/tests.rs' ! -path src/atan2/known.rs ! -path src/proof_vectors.rs | LC_ALL=C sort; }
 
 # notice_file: the NOTICE of the crate in the current directory. Each distinct
 # copyright notice of the translations' headers appears once, as its first

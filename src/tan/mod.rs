@@ -24,7 +24,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/tan/tan.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `a_mul`, `s_mul`, `d_mul` and `fast_two_sum` are tan.c lines 1403-1437, `eval_ps_fast` is `evalPSfast` (lines 1439-1456), `eval_pc_fast` is `evalPCfast` (lines 1458-1471), `fast_div` is lines 1884-1942, `tan_fast` is lines 1944-2081 and `tan` is cr_tan (lines 2246-2298, without `errno`). The argument reduction of the fast path is in reduce.rs, the accurate path in accurate.rs and accurate_reduce.rs, the `dint64_t` arithmetic in dint.rs.
+// Source map: `a_mul`, `s_mul`, `d_mul` and `fast_two_sum` are tan.c lines 1403-1437, `eval_ps_fast` is `evalPSfast` (lines 1439-1456), `eval_pc_fast` is `evalPCfast` (lines 1458-1471), `fast_div` is lines 1884-1942, `tan_fast` is lines 1944-2081 and `tan` is cr_tan (lines 2246-2298, without `errno`). The argument reduction of the fast path is in reduce.rs, the accurate path in accurate.rs and accurate_reduce.rs, the `dint64_t` arithmetic in dint.rs. Rounding modes (`tan_with`): `tan` and `tan_fast` are round-to-nearest and stay as they are; the directed modes' functions (modes.rs) call `tan_fast` and decide with the shared `decide`.
 
 //! Correctly rounded tangent of a binary64 value: the fast path.
 
@@ -32,7 +32,9 @@ mod accurate;
 mod accurate_reduce;
 mod dint;
 mod dint_tables;
+mod modes;
 mod reduce;
+mod status;
 mod tables;
 mod tables_c;
 mod tables_s;
@@ -45,8 +47,11 @@ mod tables_sc_4;
 use crate::b;
 use crate::fma::fma;
 use crate::nan::{DEFAULT_NAN, quieted};
+use crate::rounding::Nearest;
 use accurate::tan_accurate;
+pub use modes::tan_with;
 use reduce::reduce_fast;
+pub use status::tan_status;
 use tables::{PCFAST, PSFAST};
 use tables_sc::SC;
 
@@ -220,5 +225,5 @@ pub fn tan(x: f64) -> f64 {
     if left == right {
         return left;
     }
-    tan_accurate(x)
+    tan_accurate::<Nearest>(x)
 }

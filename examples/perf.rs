@@ -25,7 +25,7 @@
 
 use core_math_rs::{
     RoundingUnproven, Status, acos, acosh, asin, asinh, atan, atan2, atanh, cosh, erf, erfc, log2,
-    log10, pow, sinh, tan, tanh,
+    log10, pow, sinh, tanh,
 };
 use std::cell::Cell;
 use std::hint::black_box;
@@ -299,7 +299,6 @@ fn main() {
                 "log10" => run::<1>(|x, _| log10(x), mode, &inputs, repeat, samples),
                 "erf" => run::<1>(|x, _| erf(x), mode, &inputs, repeat, samples),
                 "erfc" => run::<1>(|x, _| erfc(x), mode, &inputs, repeat, samples),
-                "tan" => run::<1>(|x, _| tan(x), mode, &inputs, repeat, samples),
                 "pow" => run::<2>(pow, mode, &inputs, repeat, samples),
                 _ => panic!("unknown function {name}"),
             },

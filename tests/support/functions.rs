@@ -35,6 +35,7 @@ macro_rules! for_each_function {
             rsqrt: One(rsqrt_with), One(rsqrt_status);
             sin: One(sin_with), One(sin_status);
             cos: One(cos_with), One(cos_status);
+            tan: One(tan_with), One(tan_status);
             sinpi: One(sinpi_with), One(sinpi_status);
             cospi: One(cospi_with), One(cospi_status);
             tanpi: One(tanpi_with), One(tanpi_status);

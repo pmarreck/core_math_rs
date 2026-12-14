@@ -74,7 +74,7 @@ pub use sin::{sin, sin_status, sin_with};
 pub use sinh::sinh;
 pub use sinpi::{sinpi, sinpi_status, sinpi_with};
 pub use status::Status;
-pub use tan::tan;
+pub use tan::{tan, tan_status, tan_with};
 pub use tanh::tanh;
 pub use tanpi::{tanpi, tanpi_status, tanpi_with};
 

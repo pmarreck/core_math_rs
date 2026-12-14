@@ -24,7 +24,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/tan/tan.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `eval_ps` is `evalPS` (tan.c lines 1473-1495), `eval_pc` is `evalPC` (lines 1497-1512) and `tan_accurate` is lines 2083-2244. The argument reduction is in accurate_reduce.rs.
+// Source map: `eval_ps` is `evalPS` (tan.c lines 1473-1495), `eval_pc` is `evalPC` (lines 1497-1512) and `tan_accurate` is lines 2083-2244. The argument reduction is in accurate_reduce.rs. Rounding modes (`tan_with`): `tan_accurate` is generic over the mode; its integer arithmetic does not depend on it, and the C's two sums of the table of exceptions are `round_sum::<R>` (see dint.rs for `dint_tod`).
 
 //! Correctly rounded tangent of a binary64 value: the accurate path.
 
@@ -35,10 +35,12 @@ use super::tables::{PC, PS};
 use super::tables_c::C;
 use super::tables_s::S;
 use crate::b;
+use crate::rounding::{Rounding, round_sum};
 
 /// `evalPS` of CORE-MATH: an approximation of sin2pi(X) for 0 <= X < 2^-11,
 /// where `x2` approximates X^2; absolute error < 2^-132.999 and relative error
 /// < 2^-124.648.
+#[inline(always)]
 fn eval_ps(x: &Dint, x2: &Dint) -> Dint {
     let mut y = mul_dint_21(x2, &PS[5]); // degree 11
     y = add_dint(&y, &PS[4]); // degree 9
@@ -55,6 +57,7 @@ fn eval_ps(x: &Dint, x2: &Dint) -> Dint {
 
 /// `evalPC` of CORE-MATH: an approximation of cos2pi(X) for 0 <= X < 2^-11,
 /// where `x2` approximates X^2; absolute and relative error < 2^-125.999.
+#[inline(always)]
 fn eval_pc(x2: &Dint) -> Dint {
     let mut y = mul_dint_21(x2, &PC[5]); // degree 10
     y = add_dint(&y, &PC[4]); // degree 8
@@ -68,10 +71,18 @@ fn eval_pc(x2: &Dint) -> Dint {
     add_dint(&y, &PC[0]) // degree 0
 }
 
-/// `tan_accurate` of CORE-MATH, for a regular number `x` with
+/// `tan_accurate` of CORE-MATH in the mode `R`, for a regular number `x` with
 /// |x| > 0x1.d12ed0af1a27ep-27.
+///
+/// The integer arithmetic does not depend on the mode. The C's operations that
+/// do are the two sums of the table of exceptions (a double plus a tiny one,
+/// added under `fesetround`) and the conversion `dint_tod`; they are
+/// `round_sum::<R>` and `dint_tod::<R>`. The test of the 54 upper bits is
+/// the same in every mode (it is an integer test: if the interval of the 86
+/// ulps lies in one cell between a double and a midpoint, the result is
+/// the same for each mode that rounds that cell).
 #[inline(never)]
-pub(super) fn tan_accurate(x: f64) -> f64 {
+pub(super) fn tan_accurate<R: Rounding>(x: f64) -> f64 {
     let absx = if x > 0.0 { x } else { -x };
 
     let mut xx = dint_fromd(absx);
@@ -157,7 +168,13 @@ pub(super) fn tan_accurate(x: f64) -> f64 {
         ];
         for e in &exceptions {
             if x.abs() == e[0] {
-                return if x > 0.0 { e[1] + e[2] } else { -e[1] - e[2] };
+                // The C adds the two doubles in the mode: e[1] is a double
+                // and e[2] a tiny amount that decides the direction.
+                return if x > 0.0 {
+                    round_sum::<R>(e[1], e[2])
+                } else {
+                    round_sum::<R>(-e[1], -e[2])
+                };
             }
         }
         // Otherwise this is a hard-to-round case, but all of them are known
@@ -168,12 +185,14 @@ pub(super) fn tan_accurate(x: f64) -> f64 {
         u.sgn = 1 - u.sgn;
     }
 
-    dint_tod(&u)
+    dint_tod::<R>(&u)
 }
 
 #[cfg(test)]
 mod tests {
     use super::tan_accurate;
+    use crate::rounding::Nearest;
+    use crate::tan;
 
     /// The two arguments of the table of exceptions: the accurate path alone
     /// must round them (and their negatives) as `tan` does. The oracle comparison
@@ -183,8 +202,8 @@ mod tests {
         for bits in [0x3e9dffffffffff1fu64, 0x3eadfffffffffc7c] {
             for x in [f64::from_bits(bits), -f64::from_bits(bits)] {
                 assert_eq!(
-                    tan_accurate(x).to_bits(),
-                    crate::tan(x).to_bits(),
+                    tan_accurate::<Nearest>(x).to_bits(),
+                    tan(x).to_bits(),
                     "the accurate path of tan rounds {x:e} wrongly"
                 );
             }

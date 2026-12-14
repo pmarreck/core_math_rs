@@ -1,0 +1,90 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of tan that IEEE 754-2019 requires, written by hand from
+# the standard and from tan's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - tan(x) is transcendental for every nonzero algebraic x (Lindemann), so no
+#    finite nonzero argument has a representable result: those calls are
+#    inexact, in every mode.
+#  - tan(+-0) = +-0 is exact. tan(+-inf) has no value: invalid, and a NaN. A
+#    quiet NaN argument gives a quiet NaN silently; a signaling NaN is
+#    invalid. tan never divides by zero: no double is a multiple of pi/2, so
+#    no argument is a pole.
+#  - tan never overflows. The tangent is large only near an odd multiple of
+#    pi/2, and no double is within 2^-60.888 of a multiple of pi/2 (CORE-MATH's
+#    comment on its reduction; the closest is 6381956970095103 * 2^797, below),
+#    so |tan(x)| is below 2^61 (MPFR: 2^60.888 for the closest double), far below 2^1024.
+#  - For a nonzero x with |x| <= 0x1.d12ed0af1a27ep-27 (and much beyond), tan(x)
+#    = x (1 + x^2/3 + ...) lies just beyond |x|, away from zero (by less than
+#    half a gap there), so every mode rounds it to x or to the double next to x
+#    away from zero. Round to nearest and toward zero give x. Upward gives the
+#    neighbor for a positive x and x for a negative one; downward the other way
+#    round.
+#  - Underflow is signaled when the result rounded to 53 bits with an
+#    unbounded exponent range is below 2^-1022 in magnitude (tininess after
+#    rounding, the x86-64 convention) and inexact (IEEE 754-2019, 7.5). For a
+#    subnormal x that value is x or the double beyond it on the 53-bit grid
+#    below 2^-1022, so it is tiny in every mode: underflow, even for the
+#    largest subnormal rounded up, whose result 2^-1022 is a normal number.
+#    For |x| = 2^-1022 the value is 2^-1022 or the double above it: not tiny,
+#    in every mode. Beyond it no result is subnormal.
+#
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  I   I   I   I
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+one                  0x3ff0000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+half-pi              0x3ff921fb54442d18  X   X   X   X
+minus-half-pi        0xbff921fb54442d18  X   X   X   X
+pi                   0x400921fb54442d18  X   X   X   X
+minus-pi             0xc00921fb54442d18  X   X   X   X
+two-pi               0x401921fb54442d18  X   X   X   X
+two-pow-31           0x41e0000000000000  X   X   X   X
+below-two-pow-31     0x41dfffffffffffff  X   X   X   X
+two-pow-minus-26     0x3e50000000000000  X   X   X   X
+last-tiny            0x3e4d12ed0af1a27e  X   X   X   X
+above-last-tiny      0x3e4d12ed0af1a27f  X   X   X   X
+minus-last-tiny      0xbe4d12ed0af1a27e  X   X   X   X
+two-pow-minus-100    0x39b0000000000000  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+minus-largest-double 0xffefffffffffffff  X   X   X   X
+one-e300             0x7e37e43c8800759c  X   X   X   X
+closest-to-half-pi-multiple 0x7506ac5b262ca1ff X X X X
+minus-closest-to-half-pi-multiple 0xf506ac5b262ca1ff X X X X
+exception-case-1     0x3e9dffffffffff1f  X   X   X   X
+exception-case-2     0x3eadfffffffffc7c  X   X   X   X
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+mid-subnormal        0x0008000000000000  UX  UX  UX  UX
+minus-mid-subnormal  0x8008000000000000  UX  UX  UX  UX
+largest-subnormal    0x000fffffffffffff  UX  UX  UX  UX
+minus-largest-subnormal 0x800fffffffffffff UX UX UX UX
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   X   X   X
+above-least-normal   0x0010000000000001  X   X   X   X
+minus-above-least-normal 0x8010000000000001 X X X X
+two-pow-minus-1000   0x0170000000000000  X   X   X   X

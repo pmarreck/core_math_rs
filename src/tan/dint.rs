@@ -24,13 +24,14 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/tan/tan.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `Dint` is `dint64_t` (lines 49-78); `fast_extract` is lines 105-113; `cmp_dint_abs` is lines 134-147 (with `dint_zero_p`, `cmp` and `cmpu128`, lines 115-123); `cp_dint` (lines 149-154) is a copy of the value; `add_dint` is lines 156-259; `mul_dint` is lines 261-294; `mul_dint_21` is lines 296-319; `inv_dint` is lines 331-427; `div_dint` is lines 429-441; `dint_fromd` is lines 443-455; `subnormalize_dint` is lines 457-487 and `dint_tod` is lines 489-537. `ZERO`, `ONE`, `MAGIC` and `Tinv` are in dint_tables.rs.
+// Source map: `Dint` is `dint64_t` (lines 49-78); `fast_extract` is lines 105-113; `cmp_dint_abs` is lines 134-147 (with `dint_zero_p`, `cmp` and `cmpu128`, lines 115-123); `cp_dint` (lines 149-154) is a copy of the value; `add_dint` is lines 156-259; `mul_dint` is lines 261-294; `mul_dint_21` is lines 296-319; `inv_dint` is lines 331-427; `div_dint` is lines 429-441; `dint_fromd` is lines 443-455; `subnormalize_dint` is lines 457-487 and `dint_tod` is lines 489-537. `ZERO`, `ONE`, `MAGIC` and `Tinv` are in dint_tables.rs. Rounding modes (`tan_with`): `subnormalize_dint` and `dint_tod` are generic over the mode (the C switches on `fegetround()` and rounds under `fesetround`); the sum `r + rd` and the final product are `round_sum::<R>` and `round_product::<R>`.
 
 //! The `dint64_t` arithmetic of `cr_tan` ("code copied from dint.h and
 //! pow.[ch]" in the C): a 128-bit significand, an exponent and a sign.
 
 use super::dint_tables::{ONE, TINV, ZERO};
 use crate::b;
+use crate::rounding::{Rounding, RoundingMode, round_product, round_sum};
 
 /// `dint64_t`: the number `(-1)^sgn * (hi/2^64 + lo/2^128) * 2^ex`.
 #[derive(Clone, Copy)]
@@ -261,9 +262,9 @@ pub(super) fn dint_fromd(x: f64) -> Dint {
     }
 }
 
-/// `subnormalize_dint` of CORE-MATH, in the default rounding mode (the C
-/// switches on `fegetround()`; the other modes are dropped).
-fn subnormalize_dint(a: &Dint) -> Dint {
+/// `subnormalize_dint` of CORE-MATH in the mode `R` (the C switches on
+/// `fegetround()`): rounds the 64 upper bits to the precision of a subnormal.
+fn subnormalize_dint<R: Rounding>(a: &Dint) -> Dint {
     if a.ex > -1023 {
         return *a;
     }
@@ -273,8 +274,23 @@ fn subnormalize_dint(a: &Dint) -> Dint {
     let hi = sh(a.hi, ex);
     let md = sh(a.hi, ex.wrapping_sub(1)) & 0x1;
     let lo = u64::from((a.hi & sh(!0u64, ex)) != 0 || a.lo != 0);
-    // FE_TONEAREST
-    let hi = hi.wrapping_add(if lo != 0 { md } else { hi & md });
+    let inexact = md | lo;
+    let hi = hi.wrapping_add(match R::MODE {
+        // FE_TONEAREST
+        RoundingMode::Nearest => {
+            if lo != 0 {
+                md
+            } else {
+                hi & md
+            }
+        }
+        // FE_DOWNWARD: a negative value goes away from zero.
+        RoundingMode::Downward => a.sgn & inexact,
+        // FE_UPWARD
+        RoundingMode::Upward => (a.sgn ^ 1) & inexact,
+        // FE_TOWARDZERO: the C adds nothing.
+        RoundingMode::TowardZero => 0,
+    });
     let mut r = *a;
     r.hi = hi.wrapping_shl(ex as u32);
     r.lo = 0;
@@ -285,9 +301,15 @@ fn subnormalize_dint(a: &Dint) -> Dint {
     r
 }
 
-/// `dint_tod` of CORE-MATH: converts a `dint64_t` value to a double.
-pub(super) fn dint_tod(a: &Dint) -> f64 {
-    let a = subnormalize_dint(a);
+/// `dint_tod` of CORE-MATH in the mode `R`: converts a `dint64_t` value to a
+/// double. The C's two roundings under `fesetround`, the sum `r + rd` (a
+/// double in [1, 2) and the round and sticky bits as a small signed double) and
+/// the final product by a power of two, which rounds only for a subnormal
+/// result, are [`round_sum`] and [`round_product`]; the subnormal rounding of
+/// the integer part is [`subnormalize_dint`]. With [`Nearest`](crate::Nearest) they are the
+/// plain operations.
+pub(super) fn dint_tod<R: Rounding>(a: &Dint) -> f64 {
+    let a = subnormalize_dint::<R>(a);
 
     let mut r = (a.hi >> 11) | (0x3ffu64 << 52);
     let mut rd = 0.0f64;
@@ -301,7 +323,7 @@ pub(super) fn dint_tod(a: &Dint) -> f64 {
         rd = -rd;
     }
     r |= a.sgn << 63;
-    let mut rf = f64::from_bits(r) + rd;
+    let mut rf = round_sum::<R>(f64::from_bits(r), rd);
 
     let e;
     if a.ex > -1022 {
@@ -328,5 +350,8 @@ pub(super) fn dint_tod(a: &Dint) -> f64 {
     } else {
         e = f64::from_bits(1u64 << (a.ex + 1073));
     }
-    rf * e
+    round_product::<R>(rf, e)
 }
+
+#[cfg(test)]
+mod tests;

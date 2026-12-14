@@ -94,7 +94,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `sincos` | not yet ported |  |  |  |  |
 | `sinh` | ported | yes | - | - | - |
 | `sinpi` | ported | yes | yes | yes | - |
-| `tan` | ported | yes | - | - | - |
+| `tan` | ported | yes | yes | yes | - |
 | `tanh` | ported | yes | - | - | - |
 | `tanpi` | ported | yes | yes | yes | - |
 | `tgamma` | not yet ported |  |  |  |  |
@@ -421,6 +421,26 @@ the table. For |x| < 2^-27 the C computes `fma(x, -x, 1.0)`; that range is
 `round_fma::<R>(x, -x, 1.0)`, which gives 1 to nearest and upward and the double
 just below 1 downward and toward zero (and 1 for the zeros).
 
+`tan` has a division, which the directed modes do not need to emulate. Its fast
+path (`tan_fast`) ends with the C's quotient of double-doubles and returns it
+with a bound on the error of the whole computation, quotient included, so the
+fast path is not copied: the directed modes call it unchanged, in
+round-to-nearest arithmetic (the arithmetic that bound was proved for), and
+replace only the C's test `left == right` with `decide` (the shared test of
+`sin` and `cos`, called with the absolute value of the bound). The accurate
+path is integer arithmetic including its division (`div_dint`), so it needs
+no emulation either; its last operations, `dint_tod` (a sum of the 53 upper
+bits and a small double for the round and sticky bits, and a product by a power
+of two) and the two sums of its table of exceptions, are `round_sum::<R>` and
+`round_product::<R>`. The first exception (0x1.dffffffffff1fp-22) reaches the table in
+round-to-nearest only: in a directed mode its tangent is far from every double
+and the fast path decides it. The second (0x1.dfffffffffc7cp-21, a tangent
+2^-146 below a double) reaches it in the directed modes only: to nearest the
+fast path decides it, and in a directed mode it cannot. For |x| <= 0x1.d12ed0af1a27ep-27 the C computes
+`fma(x, 0x1p-54, x)`, which is `round_fma::<R>(x, 0x1p-54, x)` here, exact for
+every argument (the helper has its own edge path below 2^-969): `x` or the double
+next to it away from zero.
+
 For `pow`, the accurate phases are integer arithmetic, so only the conversions
 to a double depend on the mode (`dint_tod`, `qint_tod`, the exact cases of
 `exact_pow` with its integer-to-double conversion and its scaling by a power of
@@ -519,8 +539,13 @@ neighbor toward zero, decided exactly in each mode (`src/expm1/mod.rs`, `tiny`).
 argument (a sine of one is never exact), invalid for an infinity or a
 signaling NaN, underflow for a subnormal result, and never overflow or
 division by zero. `cos_status` is the same without the underflow (and with
-no flag for the zeros, whose cosine is exactly 1). The result is the same on every
-platform. `exp`, `exp_with`, `sin`, `sin_with`, `cos` and `cos_with` are untouched: they compile to the same machine
+no flag for the zeros, whose cosine is exactly 1). `tan_status` has `sin_status`'s
+flags with the underflow decided from the argument (every nonzero subnormal
+argument, and no other: the result is `x` or the double beyond it, which is tiny
+after rounding even where the mode rounds the largest subnormal up to 2^-1022),
+and never an overflow (no double is within 2^-60.888 of a multiple of pi/2, so
+|tan(x)| < 2^61) or a division by zero. The result is the same on every
+platform. `exp`, `exp_with`, `sin`, `sin_with`, `cos`, `cos_with`, `tan` and `tan_with` are untouched: they compile to the same machine
 code as before the status existed (the status has a function of its own), and
 a caller that ignores the flags pays nothing.
 
@@ -569,11 +594,11 @@ rounding-mode comparison (about 13.7 million per mode: the worst cases, the
 special values, random inputs), in the run with the FMA instruction and in the
 run with `libm::fma` (`oracle-compare-status` lines, with a digest that includes
 the flags). Neither side is taken on trust: a table of the flags IEEE 754
-requires (`tests/support/exp_status.txt`, `exp2_status.txt`, `exp10_status.txt`, `expm1_status.txt`, `sin_status.txt` and `cos_status.txt`: zeros, infinities, quiet and
+requires (`tests/support/exp_status.txt`, `exp2_status.txt`, `exp10_status.txt`, `expm1_status.txt`, `sin_status.txt`, `cos_status.txt` and `tan_status.txt`: zeros, infinities, quiet and
 signaling NaNs, the overflow and underflow thresholds and their neighbors,
 for all four modes), written by hand and independent of both, holds the C
 (in the oracle) and the port (`tests/status_tables.rs`). The check has controls
-that change one flag decision in `src/exp/status.rs`, `src/exp2/status.rs`, `src/exp10/status.rs`, `src/expm1/status.rs`, `src/sin/status.rs` and `src/cos/status.rs`, one row of the table,
+that change one flag decision in `src/exp/status.rs`, `src/exp2/status.rs`, `src/exp10/status.rs`, `src/expm1/status.rs`, `src/sin/status.rs`, `src/cos/status.rs` and `src/tan/status.rs`, one row of the table,
 and the oracle's reading of the flags, and requires each to fail.
 
 ## NaN results

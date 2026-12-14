@@ -52,6 +52,7 @@ pub(super) fn normalize(x: &mut Dint) {
 /// `reduce` of CORE-MATH: approximates X/(2pi) mod 1. If `x` is the input
 /// value and `y` the output, |y - (x/(2pi) mod 1)| < 2^-126.67 |y|. `x` is
 /// normalized at input and at output.
+#[inline(always)]
 pub(super) fn reduce(x: &mut Dint) {
     let mut e = x.ex as i32;
 
