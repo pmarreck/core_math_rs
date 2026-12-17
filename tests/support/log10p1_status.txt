@@ -1,0 +1,93 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I Z U X
+#! never O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of log10p1 (log10(1+x)) that IEEE 754-2019 requires, written by hand from the
+# standard and from the mathematics of the function, not taken from CORE-MATH's C or from this
+# crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - log10p1(+-0) = +-0 is exact. log10p1(+inf) = +inf is exact. A quiet NaN
+#    argument gives a quiet NaN silently; a signaling NaN is invalid.
+#  - log10p1(-1) = -inf is an exact infinite result from a finite operand:
+#    division by zero. log10p1(x) for x < -1, -inf included, has no real value:
+#    invalid.
+#  - log10p1(x) is exact (an integer, no flag) when 1+x is a power of ten that is a double
+#    minus one: x = 10^n - 1 for n from 1 to 15 (9, 99, ..., 999999999999999; 10^16 - 1 needs
+#    54 bits). Powers of ten below 1 are not doubles, so no negative argument is exact. Every
+#    other argument is inexact in every mode, as log10(1+x) is transcendental for every
+#    algebraic x not of that form (Lindemann-Weierstrass).
+#  - The result is about x / log(10), 0.4343 x, for a tiny x. It is below 2^-1022 in magnitude,
+#    and inexact, so underflow, for the arguments below 2.3026 * 2^-1022 (the subnormals and the
+#    doubles up to 2.3 times the least normal: IEEE 754's tininess after rounding to 53 bits with
+#    an unbounded exponent). Above, the result is a normal double and only inexact. At the
+#    boundary: for 0x1.26bb1bbb55515p-1021 (bits 0x00226bb1bbb55515) the exact result is
+#    2^-1022 minus 0.444 of the least subnormal. The double just below 2^-1022 (and above its
+#    half-gap neighbor) is 2^-1022 in rounding to nearest, which rounds the exact result up to
+#    2^-1022, but rounded to 53 bits with an unbounded exponent it is a double below 2^-1022 (the
+#    exact result is closer to 2^-1022 minus half a least subnormal than to 2^-1022): tiny,
+#    UX. Rounding up gives 2^-1022 for both the 53-bit rounding and the subnormal one: not
+#    tiny, X. Rounding down and toward zero give the double below, UX. The next double above
+#    (bits 0x00226bb1bbb55516) has the exact result 2^-1022 plus 0.425 of the least subnormal:
+#    normal, X in every mode. For the negative arguments upward and downward swap.
+#  - |log10p1(x)| is at most 308.3 for every double above -1 and at most 15.96 for the doubles
+#    just above -1: no overflow.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  I   I   I   I
+minus-one            0xbff0000000000000  Z   Z   Z   Z
+below-minus-one      0xbff0000000000001  I   I   I   I
+minus-two            0xc000000000000000  I   I   I   I
+minus-largest-double 0xffefffffffffffff  I   I   I   I
+above-minus-one      0xbfefffffffffffff  X   X   X   X
+minus-one-half       0xbfe0000000000000  X   X   X   X
+minus-nine-tenths    0xbfeccccccccccccd  X   X   X   X
+minus-0.99           0xbfefae147ae147ae  X   X   X   X
+one                  0x3ff0000000000000  X   X   X   X
+eight                0x4020000000000000  X   X   X   X
+nine                 0x4022000000000000  -   -   -   -
+ten                  0x4024000000000000  X   X   X   X
+ninety-nine          0x4058c00000000000  -   -   -   -
+nine-hundred-ninety-nine 0x408f380000000000 - - - -
+ten-pow-15-minus-one 0x430c6bf52633fff8  -   -   -   -
+ten-pow-16-minus-two 0x4341c37937e07fff  X   X   X   X
+two-pow-53           0x4340000000000000  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+one-tenth            0x3fb999999999999a  X   X   X   X
+two-pow-minus-5      0x3fa0000000000000  X   X   X   X
+minus-two-pow-minus-5 0xbfa0000000000000 X   X   X   X
+two-pow-minus-900    0x07b0000000000000  X   X   X   X
+tiny-positive        0x3000000000000000  X   X   X   X
+tiny-negative        0xb000000000000000  X   X   X   X
+least-normal         0x0010000000000000  UX  UX  UX  UX
+minus-least-normal   0x8010000000000000  UX  UX  UX  UX
+above-least-normal   0x0010000000000001  UX  UX  UX  UX
+below-least-normal   0x000fffffffffffff  UX  UX  UX  UX
+four-least-normal    0x0040000000000000  X   X   X   X
+subnormal-at-tiny-bound 0x00226bb1bbb55515 UX X UX UX
+minus-subnormal-at-tiny-bound 0x80226bb1bbb55515 UX UX X UX
+subnormal-above-tiny-bound 0x00226bb1bbb55516 X X X X
+minus-subnormal-above-tiny-bound 0x80226bb1bbb55516 X X X X
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I

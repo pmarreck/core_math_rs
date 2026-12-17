@@ -1,0 +1,89 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I Z U X
+#! never O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of log2p1 (log2(1+x)) that IEEE 754-2019 requires, written by hand from the
+# standard and from the mathematics of the function, not taken from CORE-MATH's C or from this
+# crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - log2p1(+-0) = +-0 is exact. log2p1(+inf) = +inf is exact. A quiet NaN
+#    argument gives a quiet NaN silently; a signaling NaN is invalid.
+#  - log2p1(-1) = -inf is an exact infinite result from a finite operand:
+#    division by zero. log2p1(x) for x < -1, -inf included, has no real value:
+#    invalid.
+#  - log2p1(x) is exact (an integer, no flag) when 1+x is a power of two: x = 2^n - 1
+#    for n from 1 to 53 (n = 0 is the zero) and x = 2^-k - 1 for k from 1 to 53 (-0.5, -0.75,
+#    -1 + 2^-53 and so on). Every other argument is inexact in every mode, as log2(1+x) is
+#    transcendental for every algebraic x not of that form (Lindemann-Weierstrass).
+#  - The result is about x / log(2), 1.4427 x, for a tiny x. It is below 2^-1022 in magnitude,
+#    and inexact, so underflow, for the arguments below 0.6931 * 2^-1022 (the subnormals
+#    up to 0x0.b17217f7d1cf7p-1022, in every mode: IEEE 754's tininess after rounding to 53
+#    bits with an unbounded exponent). Above, the result is a normal double and
+#    only inexact. The exact result for 0x0.b17217f7d1cf7p-1022 is 2^-1022 minus 0.872 of the least
+#    subnormal: rounded to 53 bits (half the gap below 2^-1022) it is below 2^-1022 in every
+#    mode, so upward, whose result is 2^-1022 itself, still raises underflow. The next double,
+#    0x0.b17217f7d1cf8p-1022, gives 2^-1022 plus 0.571 of the least subnormal: not tiny.
+#    The sign changes nothing but which directed mode rounds away from zero.
+#  - |log2p1(x)| is at most 1024 for every double above -1 and at most 53 for the doubles just
+#    above -1: no overflow.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  I   I   I   I
+minus-one            0xbff0000000000000  Z   Z   Z   Z
+below-minus-one      0xbff0000000000001  I   I   I   I
+minus-two            0xc000000000000000  I   I   I   I
+minus-largest-double 0xffefffffffffffff  I   I   I   I
+above-minus-one      0xbfefffffffffffff  -   -   -   -
+minus-one-half       0xbfe0000000000000  -   -   -   -
+minus-three-quarters 0xbfe8000000000000  -   -   -   -
+minus-one-quarter    0xbfd0000000000000  X   X   X   X
+minus-one-sixteenth  0xbfb0000000000000  X   X   X   X
+minus-two-pow-minus-5 0xbfa0000000000000 X   X   X   X
+one                  0x3ff0000000000000  -   -   -   -
+three                0x4008000000000000  -   -   -   -
+seven                0x401c000000000000  -   -   -   -
+two-pow-53-minus-one 0x433fffffffffffff  -   -   -   -
+two-pow-53-minus-two 0x433ffffffffffffe  X   X   X   X
+two-pow-53           0x4340000000000000  X   X   X   X
+two-pow-54           0x4350000000000000  X   X   X   X
+one-half             0x3fe0000000000000  X   X   X   X
+one-and-a-half       0x3ff8000000000000  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+two-pow-minus-5      0x3fa0000000000000  X   X   X   X
+two-pow-minus-105    0x3960000000000000  X   X   X   X
+tiny-positive        0x3000000000000000  X   X   X   X
+tiny-negative        0xb000000000000000  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   X   X   X
+above-least-normal   0x0010000000000001  X   X   X   X
+below-least-normal   0x000fffffffffffff  X   X   X   X
+subnormal-above-tiny-bound 0x000b17217f7d1cf8 X X X X
+minus-subnormal-above-tiny-bound 0x800b17217f7d1cf8 X X X X
+subnormal-at-tiny-bound 0x000b17217f7d1cf7 UX UX UX UX
+minus-subnormal-at-tiny-bound 0x800b17217f7d1cf7 UX UX UX UX
+subnormal-below-tiny-bound 0x000b17217f7d1cf6 UX UX UX UX
+exceptional-subnormal 0x0002c316a14459d8 UX UX UX UX
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I

@@ -91,6 +91,8 @@ declare -A domain=(
     [cbrt]='c024000000000000 4024000000000000'
     [rsqrt]='3ff0000000000000 4010000000000000'
     [log1p]='bfd92e9a0720d3ec 3fe4c2531c3c0d38'
+    [log2p1]='bfd92e9a0720d3ec 3fe4c2531c3c0d38'
+    [log10p1]='bfd92e9a0720d3ec 3fe4c2531c3c0d38'
 )
 
 work=$(mktemp -d) || exit

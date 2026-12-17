@@ -1,6 +1,8 @@
 //! What is particular to each function: where the C changes branch, where the
 //! results change character, and where the random inputs should go.
 
+mod logp1;
+
 use super::extras::{
     acos_extra, acosh_extra, asin_extra, asinh_extra, atan2_extra, atanh_extra, cbrt_extra,
     cosh_extra, erf_extra, erfc_extra, exp_range, exp2_extra, exp10_extra, expm1_extra,
@@ -13,6 +15,7 @@ use core_math_rs::{
     exp10, expm1, log, log1p, log2, log10, pow, rsqrt, sin, sinh, sinpi, tan, tanh, tanpi,
     try_atan2, try_pow,
 };
+use logp1::LOGP1_CASES;
 use std::f64::consts::PI;
 
 pub const CASES: [Case; 29] = [
@@ -542,6 +545,7 @@ pub const CASES: [Case; 29] = [
 pub fn case_named(name: &str) -> &'static Case {
     CASES
         .iter()
+        .chain(LOGP1_CASES.iter())
         .find(|case| case.name == name)
         .unwrap_or_else(|| panic!("tests/oracle/cases.rs has no case for {name}"))
 }

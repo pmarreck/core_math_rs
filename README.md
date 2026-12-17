@@ -44,16 +44,16 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 | Format | Ported |
 | --- | --- |
-| binary64 (double precision) | 29 of 41 |
+| binary64 (double precision) | 31 of 41 |
 | binary32 (single precision) | 0 of 42 |
 | binary16 (half precision) | 0 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 29 of 195 |
+| all formats | 31 of 195 |
 
 <details open>
-<summary>binary64 (double precision): 29 of 41 functions ported</summary>
+<summary>binary64 (double precision): 31 of 41 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -84,10 +84,10 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `lgamma` | not yet ported |  |  |  |  |
 | `log` | ported | yes | yes | yes | - |
 | `log10` | ported | yes | - | - | - |
-| `log10p1` | not yet ported |  |  |  |  |
+| `log10p1` | ported | yes | yes | yes | - |
 | `log1p` | ported | yes | yes | yes | - |
 | `log2` | ported | yes | - | - | - |
-| `log2p1` | not yet ported |  |  |  |  |
+| `log2p1` | ported | yes | yes | yes | - |
 | `pow` | ported | yes | yes | yes | yes |
 | `rsqrt` | ported | yes | yes | yes | - |
 | `sin` | ported | yes | yes | yes | - |
@@ -393,6 +393,39 @@ accurate path) plus a closed form for |x| < 2^-53, where the C computes `fma(|x|
 -2^-54, x)`, whose product is below the 2^-969 the helpers handle: the result is
 `x`, or the double just below `x` downward (and toward zero for a positive `x`).
 
+`log2p1` and `log10p1` have `log`'s fast path (`round_pair_scaled`, then `c_test`,
+the C's own test as the C runs it, where that declines) and an accurate path of
+two parts. Its exact `dint64_t` arithmetic is integer arithmetic and takes the
+mode only in its last sum, as `log`'s does. Its polynomial for 2^-105
+(`log2p1`) or 2^-900 (`log10p1`) <= |x| < 2^-5 runs in the mode in the C (`fma`,
+`fast_two_sum`, `a_mul` and `s_mul` each round in it) and is emulated operation
+by operation (`round_fma`, `round_sum` and `round_product`): with
+round-to-nearest intermediates and the mode's last sum, one or two arguments
+per directed mode in the oracle's input set (about 16 million rows per function
+and mode, duplicates not removed) were rounded one unit away from the C, and
+MPFR's result was the C's (MPFR was run on those arguments). Below the
+polynomial's range the C scales `x` by 2^106, forms a double-double product with
+`s_mul`, rounds it, and corrects the result by a fused multiply-add whose
+product falls below 2^-969 and whose result may be subnormal. That range
+(`tiny`) is the same emulation: each operation of the C is `round_sum`,
+`round_product` or `round_fma` in the mode, all exact for every input (the
+helpers' fallback is integer arithmetic where their fast form does not apply),
+so there is no rounding shortcut there. The closed form the port used before
+(the mode's rounding of the exact position of the product, from integers) is
+kept in the tests only, as an independent reference: a unit test holds `tiny`
+equal to it in the four modes on subnormal and normal arguments of the range.
+`log2p1` has the C's special value `0x0.2c316a14459d8p-1022` (the C returns
+`fma(+-2^-600, 2^-600, +-c)`, which is `round_fma` too). The status functions
+decide underflow at the least normal result from the exact position of the
+product (`tiny_after_rounding`), checked against MPFR in the status tables. The
+results are exact where `1 + x` is a power of two (`log2p1`: `x = 2^n - 1` for
+n up to 53, and `2^-k - 1`) or ten (`log10p1`: `10^n - 1` for n up to 15), in
+every mode. `log2p1`'s accurate path would return a wrong value for a negative
+power of two (`-0.25` to `-2^-5`; by reading the C, which counts the sign bit in the
+exponent of a power of two it takes for exact; not run). A unit test shows that the
+fast path's own test decides each of these four arguments in all four modes, so they
+do not reach that line.
+
 `sin` in a directed mode keeps the approximation of its fast paths in
 round-to-nearest and replaces CORE-MATH's rounding test with the same
 `round_pair_scaled` as `log`; where that refuses (the sum leaves the binade of
@@ -518,6 +551,18 @@ inexact for the rest. `log1p_status` raises division by zero for -1, invalid
 below -1 and for a signaling NaN, nothing for `+-0` and `+inf`, and inexact for
 the rest, with underflow for |x| < 2^-1022 (and for +2^-1022 where the mode
 steps below `x`).
+
+`log2p1_status` and `log10p1_status` raise division by zero for -1, invalid
+below -1 and for a signaling NaN, nothing for `+-0`, `+inf` and the exact
+results (`log2p1`: `2^n - 1` and `2^-k - 1`; `log10p1`: `10^n - 1` for n up to
+15), and inexact for the rest. Their underflow is IEEE 754's tininess after
+rounding to 53 bits with an unbounded exponent, which differs from "the result
+is below 2^-1022" at the least normal: for `log2p1` at `0x0.b17217f7d1cf7p-1022`
+the exact result is 2^-1022 minus 0.872 of the least subnormal, so upward
+returns 2^-1022 and raises underflow, and for `log10p1` at
+`0x1.26bb1bbb55515p-1021` round-to-nearest returns 2^-1022 and raises it while
+upward returns the same and does not. MPFR and the C's own comment agree; the
+tables `tests/support/log2p1_status.txt` and `log10p1_status.txt` hold both.
 
 `log_status` raises division by zero for `log(+-0)`, invalid for a negative
 argument, `-inf` and a signaling NaN, nothing for `log(1)`, `log(+inf)` and a

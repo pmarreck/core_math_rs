@@ -30,6 +30,9 @@ end
 -- starts on the line of the token before it (a trailing comment).
 function M.tokenize(text)
   local tokens, pos, line, n = {}, 1, 1, #text
+  -- The `#define NAME number` lines, in order, so that an array declared with
+  -- such a name (`exceptions[EXCEPTIONS][2]`) has its size.
+  tokens.defines = {}
   local pending, last_line = {}, 0
   local function push(kind, value)
     tokens[#tokens + 1] = { t = kind, v = value, line = line, comments = pending }
@@ -60,6 +63,8 @@ function M.tokenize(text)
       -- A preprocessor line, with its continuation lines.
       while true do
         local eol = text:find("\n", pos, true) or n + 1
+        local name, value = text:sub(pos, eol - 1):match("^#%s*define%s+([%a_][%w_]*)%s+(%d+)%s*$")
+        if name then tokens.defines[#tokens.defines + 1] = { name = name, value = tonumber(value), line = line } end
         local continued = text:sub(pos, eol - 1):match("\\%s*$")
         pos = eol + 1
         line = line + 1
@@ -315,6 +320,14 @@ function M.find_array(tokens, name, nth, what)
       local j, dims, declaration = i + 1, {}, true
       while tokens[j] and tokens[j].v == "[" do
         local size = tokens[j + 1].v
+        if tokens[j + 1].t == "id" then
+          -- A size written as a macro: the latest `#define` of it above the declaration.
+          local name, value = size, nil
+          for _, define in ipairs(tokens.defines) do
+            if define.name == name and define.line < tok.line then value = define.value end
+          end
+          if value then size = tostring(value) end
+        end
         if size == "]" then
           dims[#dims + 1] = false
           j = j + 2

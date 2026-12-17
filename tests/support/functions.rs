@@ -32,6 +32,8 @@ macro_rules! for_each_function {
             log: One(log_with), One(log_status);
             pow: Two(pow_with), TryTwo(pow_status);
             log1p: One(log1p_with), One(log1p_status);
+            log2p1: One(log2p1_with), One(log2p1_status);
+            log10p1: One(log10p1_with), One(log10p1_status);
             rsqrt: One(rsqrt_with), One(rsqrt_status);
             sin: One(sin_with), One(sin_status);
             cos: One(cos_with), One(cos_status);

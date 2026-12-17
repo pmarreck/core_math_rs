@@ -67,7 +67,7 @@ mod ports;
 mod run;
 mod status;
 
-use cases::CASES;
+use cases::case_named;
 use compare::compare;
 pub use inputs::{MANTISSA, Rng, SIGN, around};
 pub use ports::{Port, StatusPort};
@@ -126,7 +126,7 @@ macro_rules! oracle_tests {
         #[test]
         fn $name() {
             let name = stringify!($name).strip_suffix("_matches_core_math").unwrap();
-            compare(CASES.iter().find(|case| case.name == name).unwrap());
+            compare(case_named(name));
         }
     )*};
 }
@@ -134,6 +134,8 @@ macro_rules! oracle_tests {
 oracle_tests!(
     cbrt_matches_core_math,
     log1p_matches_core_math,
+    log2p1_matches_core_math,
+    log10p1_matches_core_math,
     rsqrt_matches_core_math,
     pow_matches_core_math,
     sinpi_matches_core_math,
