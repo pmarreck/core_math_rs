@@ -13,15 +13,17 @@ solvers=(bitwuzla cvc5)
 # incremental mode, the one the lemmas were first proven in, except for a file
 # with a line "; cvc5: not incremental (REASON)" (the mode slows some single
 # queries by hours, and speeds others); and in its experimental mode for
-# binary128 (--fp-exp: its standard mode takes only Float32 and Float64) only
-# for a file that uses that format.
+# binary128 and the 129-bit format of round_scaled's specification (--fp-exp:
+# its standard mode takes only Float32 and Float64) only for a file that uses
+# one of them. Bitwuzla has no format of 129 bits of precision, so a file that
+# uses it is solved by cvc5 alone (solvers_of).
 solve() {
     case $1 in
         bitwuzla) bitwuzla "$2" ;;
         cvc5)
             local options=()
             grep -q '^; cvc5: not incremental (.*)$' "$2" || options+=(--incremental)
-            grep -q 'FloatingPoint 15 113' "$2" && options+=(--fp-exp)
+            grep -qE 'FloatingPoint 15 113|15 129' "$2" && options+=(--fp-exp)
             cvc5 "${options[@]}" "$2"
             ;;
     esac
@@ -40,6 +42,12 @@ spawn() {
     fi
 }
 
+# solvers_of FILE: the solvers FILE is solved by, one per line: cvc5 alone for a
+# file that uses the format of 129 bits of precision, which Bitwuzla lacks
+solvers_of() {
+    if grep -q '15 129' "$1"; then echo cvc5; else printf '%s\n' "${solvers[@]}"; fi
+}
+
 # answer FILE SOLVER: the solver's answers on FILE, into FILE.SOLVER
 answer() {
     solve "$2" "$1" >"$1.$2" 2>&1 || true
@@ -49,16 +57,16 @@ answer() {
 solve_all() {
     local file solver
     for file in "$@"; do
-        for solver in "${solvers[@]}"; do spawn answer "$file" "$solver"; done
+        for solver in $(solvers_of "$file"); do spawn answer "$file" "$solver"; done
     done
     wait
     running=0
 }
 
-# expect ANSWER FILE WHAT: both solvers answered ANSWER (alone) on FILE
+# expect ANSWER FILE WHAT: the solvers of FILE (solvers_of) answered ANSWER (alone)
 expect() {
     local solver
-    for solver in "${solvers[@]}"; do
+    for solver in $(solvers_of "$2"); do
         [[ $(cat "$2.$solver") == "$1" ]] ||
             die "$3: $solver answered $(head -c 300 "$2.$solver"), not $1"
     done

@@ -1090,6 +1090,28 @@ formats with the same code, and on sampled binary64 operands. Whether any
 caller passed it such operands is not shown; the comparisons with the C found
 no difference.
 
+`round_div` (the quotient rounded in a directed mode, from integers) is
+proven in part. Machine-checked, for each directed mode: a NaN, an infinite or
+a zero operand gives the division to nearest, which is the division in every
+mode (`round_div_special_*.smt2`, both solvers); the significand quotient `q`
+of the integer division lies in [2^73, 2^127) and the exponent in
+[-2300, 2200] (`round_div_range.smt2`, both solvers); `round_scaled` returns
+the exact value `m 2^e` rounded once in the mode, with overflow and the
+subnormal range (`round_scaled_*.smt2`, cvc5 alone: the specification needs a
+binary format of 129 bits of precision, which Bitwuzla lacks); the rounding of
+that value equals the rounding of the end of the quotient's cell `[q, q + 1) 2^E`
+that the mode takes (`round_div_cell_*.smt2`, cvc5); and `round_div_*.smt2`
+joins them by a chain whose glue a solver checks. Not machine-checked: that
+the quotient lies in that cell and that the rounding of the cell's end is
+the solvers' own `fp.div` for finite nonzero operands. Every route to it timed
+out (the query for operands of 53 bits, a bracket by products, and one on the
+reals), and an analog in half precision is proven in 234 s, which shows the
+statement but not the double-precision case. That step rests on the unit
+tests (`src/rounding/divide/tests.rs`: 400,000 pairs per mode against an
+independent reference, and the edges) and on the vectors, which have the
+solvers' division confirm the code's result at 524 lines per mode
+(docs/plan_context/proofs.md).
+
 `round_pair` has lemmas of its own (`round_pair_*.smt2`: where it gives
 `Some(r)`, the C's test in the mode gives `r`). exp2's rounding step is proven
 in the same way (`exp2_eps_*.smt2` and `exp2_fast_*.smt2`). exp2 asks

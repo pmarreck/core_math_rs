@@ -15,6 +15,7 @@ use crate::rounding::{
 };
 use crate::{cbrt, rsqrt};
 
+mod divide;
 mod exp2;
 mod round2;
 mod scaled;
@@ -473,4 +474,5 @@ fn write_vectors() {
     }
     scaled::write(&modes);
     exp2::write(&modes);
+    divide::write(&modes);
 }

@@ -124,7 +124,7 @@ control=$work/control.smt2
 solve_all "${queries[@]}" "${witnesses[@]}" "$control"
 for mode in $(printf '%s\n' "${!counts[@]}" | sort); do
     query=$work/$(key "$mode").smt2
-    for solver in "${solvers[@]}"; do
+    for solver in $(solvers_of "$query"); do
         answers=$(grep -c '^unsat$' "$query.$solver" || true)
         others=$(grep -vc '^unsat$' "$query.$solver" || true)
         [[ $answers == "${counts[$mode]}" && $others == 0 ]] ||
@@ -134,7 +134,7 @@ for mode in $(printf '%s\n' "${!counts[@]}" | sort); do
         [[ $answers == "${counts[$mode]}" && $others == 0 ]] ||
             die "vectors $(key "$mode"): $solver gave the code's values at $answers of ${counts[$mode]} lines ($others other answers: $(grep -v '^sat$' "$query.witness.smt2.$solver" | head -3 | tr '\n' ' '))"
     done
-    printf 'vectors %s: at %s lines the definitions give the code'"'"'s values, and only those, in bitwuzla and cvc5\n' "$(key "$mode")" "${counts[$mode]}"
+    printf 'vectors %s: at %s lines the definitions give the code'"'"'s values, and only those, in %s\n' "$(key "$mode")" "${counts[$mode]}" "$(solvers_of "$query" | paste -sd' ' - | sed 's/ / and /')"
 done | tee "$out/vectors.txt"
 expect sat "$control" "control vector-altered-$family"
-printf 'control vector-altered-%s fails as it should: sat in bitwuzla and cvc5\n' "$family" | tee "$out/control.txt"
+printf 'control vector-altered-%s fails as it should: sat in %s\n' "$family" "$(solvers_of "$control" | paste -sd' ' - | sed 's/ / and /')" | tee "$out/control.txt"

@@ -853,3 +853,73 @@ taken: round_pair's code is unchanged.
 - `c_test` is `round_sum` in each addition, and round_sum_MODE states that this
   is the addition rounded in the mode; the lemmas here use the rounded addition
   itself, as round_pair_MODE does, and their anchors name c_test's lines.
+
+## round_div and round_scaled: what is proven and what is not (2026-12-13)
+
+round_div's directed modes divide through integers (divide_exactly): the
+significands' quotient `q` and remainder `r` (`numerator / mb`, `numerator %
+mb`), `m = 2 q + sticky`, then round_scaled rounds `m 2^e` once. The claim is
+that this is IEEE's quotient in the mode. Per directed mode, in tests/proofs:
+
+- `round_div_special_MODE.smt2`: for a NaN, an infinite or a zero operand,
+  `fp.div RNE a b = fp.div MODE a b` (the code returns `a / b` there). Both
+  solvers, under a second. The nearest branch is the hardware's division and
+  has nothing to prove.
+- `round_div_range.smt2`: for finite nonzero operands and the quotient and
+  remainder modeled by their defining property (numerator = q mb + r, r < mb,
+  the product in 192 bits; the code's `/` and `%` on u128 satisfy it and it
+  determines them), q is in [2^73, 2^127) (74 bits or more: the code's "at
+  least 73 bits" is true with one to spare) and e is in [-2300, 2200]. Both
+  solvers, 0.2 s and 3 s. This is the range round_scaled's lemmas are stated
+  for, so the caller stays in it.
+- `round_scaled_MODE.smt2`: for every nonzero m and e in [-2300, 2200], the
+  integer model equals the exact value `(-1)^negative m 2^e` rounded in the mode
+  to binary64, the value held in a format of 15 exponent bits and 129 of
+  precision. cvc5 alone (--fp-exp): unsat in 203, 173 and 80 s (upward,
+  downward, toward zero) at the first runs, 186, 183 and 86 s through
+  lemma.sh. Bitwuzla has no floating-point format of 129 bits of precision.
+  The flags round_scaled also returns are not in the claim.
+- `round_div_cell_MODE.smt2`: with m = 2 q + sticky, e = E - 1 and q in the
+  range, the rounding of `m 2^e` equals the rounding of the end of the cell
+  `[q, q + 1) 2^E` the mode takes: q 2^E, or (q + 1) 2^E for a magnitude
+  rounded up from a remainder that is not zero. cvc5: unsat in 169, 216 and
+  11 s.
+- `round_div_MODE.smt2` (chain): the code's result is `a / b` to nearest for a
+  special operand and the cell rounding otherwise; it follows from the four
+  lemmas above, with `prod`, `divrne`, `divrm`, `rscaled` and `rcell`
+  uninterpreted (so no multiplier, divider or wide format is in the glue).
+  The glue is unsat in cvc5 (187 s upward) and in Bitwuzla (0.07 s).
+- Vectors (`round_scaled` 432 lines and `round_div` 524 lines per mode,
+  src/proof_vectors/divide.rs): the definitions give the code's values, in
+  cvc5. A `round_div` line also gives `ieee`, the solvers' own `fp.div` in the
+  mode at those operands, and it equals the code's result at every line.
+
+What is not proven: that the quotient lies in the cell (`q mb <= N <
+(q + 1) mb`, which is the division's defining property) and that the rounding
+of the cell's end is `fp.div` for finite nonzero operands. These rest on the
+unit tests (400,000 random pairs per mode against a reference built from the
+hardware quotient, its exact remainder from one fused multiply-add and
+round_sum, plus the edges) and on the vectors above. Why the solvers do not
+get there, measured:
+
+- The query itself (normal operands, free or fixed exponents, the model with
+  `q`, `r` hypotheses against `fp.div`): Bitwuzla timed out at 10 minutes.
+  The same query in half precision (11-bit significands, 16-bit quotient
+  width) is unsat in 234 s, and in single precision (24 bits) it timed out
+  at 10 minutes; so the statement is the right one, and only its size is out
+  of reach.
+- Uniqueness of quotient and remainder alone (two pairs with q y + r = x):
+  45 s at 16 bits, more than 100 s at 24. Monotonicity of the product,
+  `x <= q` implies `x y <= q y`: more than 90 s at 16 by 8 bits, and
+  `(x + t) y >= x y` for a free `t` more than 60 s at 75 by 53 bits (only
+  distribution over a constant is rewritten). So a bracket by exact products
+  (route a) meets the multiplier, and cvc5's `fp.to_real` bracket (route b,
+  `fp.div RTZ` against the reals) gave no answer in 5 minutes.
+- The two solvers share SymFPU's divider, a long division; relating it to a
+  second formulation of the division is the same obstacle as the multipliers
+  of exact_fma, without the structure that let those be rewritten to one
+  `bvmul`.
+
+The attempts are staged for a night in .evidence/proof-rounddiv/night.sh
+(not tracked), and a result there would let the chain's claim be restated as
+`fp.div`. Until then the chain's claim is the cell rounding.

@@ -558,4 +558,266 @@
     old = "(assert (bvult (bvand xb #x7FF0000000000000) #x3E40000000000000))";
     new = "(assert (bvult (bvand xb #x7FF0000000000000) #x3E80000000000000))";
   }
+  # round_div and round_scaled (round_div_*.smt2, round_scaled_*.smt2): each control alters a
+  # definition or a hypothesis the lemma needs; those with rejects alter a chain lemma's use of the
+  # lemmas it follows from, and lemma.sh must refuse it.
+  # round_scaled: an exponent field of 2047 not taken as the overflow.
+  {
+    name = "round-scaled-overflow-boundary-upward";
+    lemma = "round_scaled_upward.smt2";
+    old = "(bvsge field (_ bv2047 64))";
+    new = "(bvsgt field (_ bv2047 64))";
+  }
+  # round_scaled: the exponent's range dropped (the specification's power of two wraps).
+  {
+    name = "round-scaled-e-unbounded-upward";
+    lemma = "round_scaled_upward.smt2";
+    old = "(assert (bvsle e (_ bv2200 64)))";
+    new = "(assert true)";
+  }
+  # round_scaled: the rounding away from zero never taken.
+  {
+    name = "round-scaled-no-goes-up-upward";
+    lemma = "round_scaled_upward.smt2";
+    old = "(define-fun goes-up () Bool (and (not negative) (distinct rem (_ bv0 128))))";
+    new = "(define-fun goes-up () Bool false)";
+  }
+  # cell: q below 2^73, where doubles lie inside the cell.
+  {
+    name = "round-div-cell-small-q-upward";
+    lemma = "round_div_cell_upward.smt2";
+    old = "(assert (bvuge q (bvshl (_ bv1 128) (_ bv73 128))))";
+    new = "(assert true)";
+  }
+  # cell: the lower end taken for a magnitude rounded up.
+  {
+    name = "round-div-cell-units-upward";
+    lemma = "round_div_cell_upward.smt2";
+    old = "(bvadd cq (_ bv1 128)) cq)))";
+    new = "cq cq)))";
+  }
+  # special operands: the operands of the division in the mode swapped.
+  {
+    name = "round-div-special-swapped-upward";
+    lemma = "round_div_special_upward.smt2";
+    old = "(fp.div RTP x y))";
+    new = "(fp.div RTP y x))";
+  }
+  # special operands: the restriction to them dropped (a finite quotient differs between modes).
+  {
+    name = "round-div-special-finite-upward";
+    lemma = "round_div_special_upward.smt2";
+    old = "(assert special)";
+    new = "(assert true)";
+  }
+  # round_div: the specification's exponent one off (solved whole, at operands, where the code's result differs).
+  {
+    name = "round-div-chain-spec-shifted-upward";
+    lemma = "round_div_upward.smt2";
+    old = "(rcell negative q r ecell)))";
+    new = "(rcell negative q r (bvadd ecell (_ bv1 64)))))";
+    assume = "(and (= ab #x3f831b3225fb67ac) (= bb #x3fc33a2e37569df8) (= q #x00000000000003f98dd455e856e593e6) (= r #x000000000000000000101666eca0ab30))";
+  }
+  # round_div: the same, through the chain: the glue is sat, which lemma.sh refuses.
+  {
+    name = "round-div-chain-spec-shifted-glue-upward";
+    lemma = "round_div_upward.smt2";
+    old = "(rcell negative q r ecell)))";
+    new = "(rcell negative q r (bvadd ecell (_ bv1 64)))))";
+    rejects = "the glue of its chain";
+  }
+  # round_div: without the cell lemma the glue is sat.
+  {
+    name = "round-div-chain-cell-missing-upward";
+    lemma = "round_div_upward.smt2";
+    old = "; by round_div_cell_upward ((nb nb) (q q) (r r) (E ecell))";
+    new = "";
+    rejects = "the glue of its chain";
+  }
+  # round_div: without the special operands' lemma the glue is sat.
+  {
+    name = "round-div-chain-special-missing-upward";
+    lemma = "round_div_upward.smt2";
+    old = "; by round_div_special_upward ((ab ab) (bb bb))";
+    new = "";
+    rejects = "the glue of its chain";
+  }
+  # round_scaled: an exponent field of 2047 not taken as the overflow.
+  {
+    name = "round-scaled-overflow-boundary-downward";
+    lemma = "round_scaled_downward.smt2";
+    old = "(bvsge field (_ bv2047 64))";
+    new = "(bvsgt field (_ bv2047 64))";
+  }
+  # round_scaled: the exponent's range dropped (the specification's power of two wraps).
+  {
+    name = "round-scaled-e-unbounded-downward";
+    lemma = "round_scaled_downward.smt2";
+    old = "(assert (bvsle e (_ bv2200 64)))";
+    new = "(assert true)";
+  }
+  # round_scaled: the rounding away from zero never taken.
+  {
+    name = "round-scaled-no-goes-up-downward";
+    lemma = "round_scaled_downward.smt2";
+    old = "(define-fun goes-up () Bool (and negative (distinct rem (_ bv0 128))))";
+    new = "(define-fun goes-up () Bool false)";
+  }
+  # cell: q below 2^73, where doubles lie inside the cell.
+  {
+    name = "round-div-cell-small-q-downward";
+    lemma = "round_div_cell_downward.smt2";
+    old = "(assert (bvuge q (bvshl (_ bv1 128) (_ bv73 128))))";
+    new = "(assert true)";
+  }
+  # cell: the lower end taken for a magnitude rounded up.
+  {
+    name = "round-div-cell-units-downward";
+    lemma = "round_div_cell_downward.smt2";
+    old = "(bvadd cq (_ bv1 128)) cq)))";
+    new = "cq cq)))";
+  }
+  # special operands: the operands of the division in the mode swapped.
+  {
+    name = "round-div-special-swapped-downward";
+    lemma = "round_div_special_downward.smt2";
+    old = "(fp.div RTN x y))";
+    new = "(fp.div RTN y x))";
+  }
+  # special operands: the restriction to them dropped (a finite quotient differs between modes).
+  {
+    name = "round-div-special-finite-downward";
+    lemma = "round_div_special_downward.smt2";
+    old = "(assert special)";
+    new = "(assert true)";
+  }
+  # round_div: the specification's exponent one off (solved whole, at operands, where the code's result differs).
+  {
+    name = "round-div-chain-spec-shifted-downward";
+    lemma = "round_div_downward.smt2";
+    old = "(rcell negative q r ecell)))";
+    new = "(rcell negative q r (bvadd ecell (_ bv1 64)))))";
+    assume = "(and (= ab #x3f831b3225fb67ac) (= bb #x3fc33a2e37569df8) (= q #x00000000000003f98dd455e856e593e6) (= r #x000000000000000000101666eca0ab30))";
+  }
+  # round_div: the same, through the chain: the glue is sat, which lemma.sh refuses.
+  {
+    name = "round-div-chain-spec-shifted-glue-downward";
+    lemma = "round_div_downward.smt2";
+    old = "(rcell negative q r ecell)))";
+    new = "(rcell negative q r (bvadd ecell (_ bv1 64)))))";
+    rejects = "the glue of its chain";
+  }
+  # round_div: without the cell lemma the glue is sat.
+  {
+    name = "round-div-chain-cell-missing-downward";
+    lemma = "round_div_downward.smt2";
+    old = "; by round_div_cell_downward ((nb nb) (q q) (r r) (E ecell))";
+    new = "";
+    rejects = "the glue of its chain";
+  }
+  # round_div: without the special operands' lemma the glue is sat.
+  {
+    name = "round-div-chain-special-missing-downward";
+    lemma = "round_div_downward.smt2";
+    old = "; by round_div_special_downward ((ab ab) (bb bb))";
+    new = "";
+    rejects = "the glue of its chain";
+  }
+  # round_scaled: an exponent field of 2047 not taken as the overflow.
+  {
+    name = "round-scaled-overflow-boundary-towardzero";
+    lemma = "round_scaled_towardzero.smt2";
+    old = "(bvsge field (_ bv2047 64))";
+    new = "(bvsgt field (_ bv2047 64))";
+  }
+  # round_scaled: the exponent's range dropped (the specification's power of two wraps).
+  {
+    name = "round-scaled-e-unbounded-towardzero";
+    lemma = "round_scaled_towardzero.smt2";
+    old = "(assert (bvsle e (_ bv2200 64)))";
+    new = "(assert true)";
+  }
+  # cell: q below 2^73, where doubles lie inside the cell.
+  {
+    name = "round-div-cell-small-q-towardzero";
+    lemma = "round_div_cell_towardzero.smt2";
+    old = "(assert (bvuge q (bvshl (_ bv1 128) (_ bv73 128))))";
+    new = "(assert true)";
+  }
+  # cell: the upper end taken for a magnitude rounded down.
+  {
+    name = "round-div-cell-units-towardzero";
+    lemma = "round_div_cell_towardzero.smt2";
+    old = "(let ((units (ite (and false (distinct cr (_ bv0 128))) (bvadd cq (_ bv1 128)) cq)))";
+    new = "(let ((units (bvadd cq (_ bv1 128))))";
+  }
+  # special operands: the operands of the division in the mode swapped.
+  {
+    name = "round-div-special-swapped-towardzero";
+    lemma = "round_div_special_towardzero.smt2";
+    old = "(fp.div RTZ x y))";
+    new = "(fp.div RTZ y x))";
+  }
+  # special operands: the restriction to them dropped (a finite quotient differs between modes).
+  {
+    name = "round-div-special-finite-towardzero";
+    lemma = "round_div_special_towardzero.smt2";
+    old = "(assert special)";
+    new = "(assert true)";
+  }
+  # round_div: the specification's exponent one off (solved whole, at operands, where the code's result differs).
+  {
+    name = "round-div-chain-spec-shifted-towardzero";
+    lemma = "round_div_towardzero.smt2";
+    old = "(rcell negative q r ecell)))";
+    new = "(rcell negative q r (bvadd ecell (_ bv1 64)))))";
+    assume = "(and (= ab #x3f831b3225fb67ac) (= bb #x3fc33a2e37569df8) (= q #x00000000000003f98dd455e856e593e6) (= r #x000000000000000000101666eca0ab30))";
+  }
+  # round_div: the same, through the chain: the glue is sat, which lemma.sh refuses.
+  {
+    name = "round-div-chain-spec-shifted-glue-towardzero";
+    lemma = "round_div_towardzero.smt2";
+    old = "(rcell negative q r ecell)))";
+    new = "(rcell negative q r (bvadd ecell (_ bv1 64)))))";
+    rejects = "the glue of its chain";
+  }
+  # round_div: without the cell lemma the glue is sat.
+  {
+    name = "round-div-chain-cell-missing-towardzero";
+    lemma = "round_div_towardzero.smt2";
+    old = "; by round_div_cell_towardzero ((nb nb) (q q) (r r) (E ecell))";
+    new = "";
+    rejects = "the glue of its chain";
+  }
+  # round_div: without the special operands' lemma the glue is sat.
+  {
+    name = "round-div-chain-special-missing-towardzero";
+    lemma = "round_div_towardzero.smt2";
+    old = "; by round_div_special_towardzero ((ab ab) (bb bb))";
+    new = "";
+    rejects = "the glue of its chain";
+  }
+  # range: the division's defining property dropped (q may be small).
+  {
+    name = "round-div-range-no-division";
+    lemma = "round_div_range.smt2";
+    old = "(assert divided)";
+    new = "(assert true)";
+  }
+  # range: the exponent's upper bound lowered below 1970, the value at the largest dividend and the least divisor.
+  {
+    name = "round-div-range-e-bound";
+    lemma = "round_div_range.smt2";
+    old = "(bvsle e (_ bv2200 64))";
+    new = "(bvsle e (_ bv1900 64))";
+    assume = "(and (= ab #x7FE0000000000000) (= bb #x0000000000000001) (= q #x40000000000000000000000000000000) (= r #x00000000000000000000000000000000))";
+  }
+  # range: the quotient's lower bound raised by a bit.
+  {
+    name = "round-div-range-q-bound";
+    lemma = "round_div_range.smt2";
+    old = "(_ bv73 128)";
+    new = "(_ bv74 128)";
+    assume = "(and (= ab #x3FF0000000000000) (= bb #x7FEFFFFFFFFFFFFF) (= q #x00000000000002000000000000100000) (= r #x00000000000000000000000000100000))";
+  }
 ]

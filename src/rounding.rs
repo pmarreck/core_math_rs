@@ -32,6 +32,8 @@ pub(crate) use biased::{c_test, round_pair, round_tail};
 pub(crate) use biased_sum::{below_half_gap, round_sum_biased};
 pub(crate) use decide::decide;
 pub(crate) use divide::round_div;
+#[cfg(test)]
+pub(crate) use scale::round_scaled;
 pub(crate) use scale::{int_to_f64, scale_pow2, sqrt, square};
 pub(crate) use scaled::round_pair_scaled;
 

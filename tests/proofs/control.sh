@@ -47,4 +47,4 @@ if [[ -n ${assume:-} ]]; then
 fi
 solve_all "$query"
 expect sat "$query" "control $name"
-printf 'control %s fails as it should: sat in bitwuzla and cvc5%s\n' "$name" "$at" | tee "$out/summary.txt"
+printf 'control %s fails as it should: sat in %s%s\n' "$name" "$(solvers_of "$query" | paste -sd' ' - | sed 's/ / and /')" "$at" | tee "$out/summary.txt"
