@@ -1,0 +1,89 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I Z X
+#! never O U
+#! min_random 10000000
+#! min_rows 40
+#
+# The exception flags of log10 that IEEE 754-2019 requires, written by hand from the
+# standard and from log10's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - log10(10^n) = n is an integer, exact, so it raises nothing in any mode.
+#    10^n is a double exactly for n from 0 to 22 (10^22 = 2^22 * 5^22 with
+#    5^22 < 2^53), and log10(1) = +0.
+#  - For any other positive finite x, log10(x) is irrational (log10(x) = p/q
+#    would make x^q = 10^p, so a double, a dyadic rational, would be a
+#    rational power of 10, which is rational only for an integer power; 10^-k
+#    is not dyadic and 10^n for n > 22 is not a double), so it is never a
+#    double: those calls are inexact, in every mode. That includes 1e23 (the
+#    double nearest 10^23, which is not 10^23), the neighbors of 10^n, and the
+#    arguments next to 1, whose result is tiny but still not a double.
+#  - log10(+-0) = -inf is an exact infinite result from finite operands: division
+#    by zero.
+#  - log10 of a negative number (infinities included) has no real value: invalid.
+#  - log10(+inf) = +inf is exact. A quiet NaN argument gives a quiet NaN
+#    silently; a signaling NaN is invalid.
+#  - |log10(x)| is at most 323.4 for every positive double, and at least
+#    4.8e-17 for x other than 1, so the result is never beyond the range of
+#    the doubles and never subnormal: neither overflow nor underflow is
+#    possible.
++zero                0x0000000000000000  Z   Z   Z   Z
+-zero                0x8000000000000000  Z   Z   Z   Z
+one                  0x3ff0000000000000  -   -   -   -
+minus-one            0xbff0000000000000  I   I   I   I
+ten                  0x4024000000000000  -   -   -   -
+hundred              0x4059000000000000  -   -   -   -
+thousand             0x408f400000000000  -   -   -   -
+one-million          0x412e848000000000  -   -   -   -
+ten-to-21            0x444b1ae4d6e2ef50  -   -   -   -
+ten-to-22            0x4480f0cf064dd592  -   -   -   -
+after-ten            0x4024000000000001  X   X   X   X
+before-ten           0x4023ffffffffffff  X   X   X   X
+after-hundred        0x4059000000000001  X   X   X   X
+before-hundred       0x4058ffffffffffff  X   X   X   X
+after-ten-to-22      0x4480f0cf064dd593  X   X   X   X
+before-ten-to-22     0x4480f0cf064dd591  X   X   X   X
+ten-to-23-as-double  0x44b52d02c7e14af6  X   X   X   X
+one-tenth            0x3fb999999999999a  X   X   X   X
+one-hundredth        0x3f847ae147ae147b  X   X   X   X
+one-hundred-thousandth 0x3ee4f8b588e368f1 X X   X   X
+two                  0x4000000000000000  X   X   X   X
+three                0x4008000000000000  X   X   X   X
+nine                 0x4022000000000000  X   X   X   X
+eleven               0x4026000000000000  X   X   X   X
+ninety-nine          0x4058c00000000000  X   X   X   X
+euler-number         0x4005bf0a8b145769  X   X   X   X
+one-half             0x3fe0000000000000  X   X   X   X
+square-root-of-two   0x3ff6a09e667f3bcd  X   X   X   X
+after-one            0x3ff0000000000001  X   X   X   X
+before-one           0x3fefffffffffffff  X   X   X   X
+least-subnormal      0x0000000000000001  X   X   X   X
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+minus-least-subnormal 0x8000000000000001 I   I   I   I
+minus-least-normal   0x8010000000000000  I   I   I   I
+minus-largest-double 0xffefffffffffffff  I   I   I   I
+minus-ten            0xc024000000000000  I   I   I   I
+minus-one-half       0xbfe0000000000000  I   I   I   I
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I

@@ -5,7 +5,7 @@ use super::adjudicate::{
     Verdict, judge, mode_index, reference as mpfr_reference_all, require_recorded,
 };
 use super::cases::case_named;
-use super::giveup::{continues, mpfr_nearest, mpfr_reference};
+use super::giveup::{continues, mpfr_reference, mpfr_results};
 use super::inputs::Inputs;
 use super::run::{
     BAILED, environment, hex_float, is_nan, nan_rule, oracle_slot, run_oracle_words, same,
@@ -48,9 +48,9 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
         None => run_oracle_words(&oracle, &["eval", case.name], &inputs),
         Some(mode) => run_oracle_words(&oracle, &["evalm", mode, case.name], &inputs),
     };
-    // MPFR's result for the inputs the C gave up on.
+    // MPFR's result, in the mode, for the inputs the C gave up on.
     let reference = if mpfr_reference(case.name) {
-        mpfr_nearest(&inputs, &expected)
+        mpfr_results(&inputs, &expected, mode_index(mode.unwrap_or("nearest")))
     } else {
         HashMap::new()
     };

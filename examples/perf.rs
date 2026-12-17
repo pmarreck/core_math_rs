@@ -23,10 +23,7 @@
 //! of the inputs (FNV-1a over the bits of every result) and one ns per call
 //! for each sample, after a warm-up sample.
 
-use core_math_rs::{
-    RoundingUnproven, Status, acos, acosh, asin, asinh, atan, atan2, atanh, cosh, erf, erfc, log2,
-    log10, pow, sinh, tanh,
-};
+use core_math_rs::{RoundingUnproven, Status, atan2, pow};
 use std::cell::Cell;
 use std::hint::black_box;
 use std::time::Instant;
@@ -285,20 +282,7 @@ fn main() {
         match run_registered(name, rounding, mode, &inputs, repeat, samples, &seen) {
             Some(result) => result,
             None => match name.as_str() {
-                "acos" => run::<1>(|x, _| acos(x), mode, &inputs, repeat, samples),
-                "asin" => run::<1>(|x, _| asin(x), mode, &inputs, repeat, samples),
-                "atan" => run::<1>(|x, _| atan(x), mode, &inputs, repeat, samples),
                 "atan2" => run::<2>(atan2, mode, &inputs, repeat, samples),
-                "log2" => run::<1>(|x, _| log2(x), mode, &inputs, repeat, samples),
-                "sinh" => run::<1>(|x, _| sinh(x), mode, &inputs, repeat, samples),
-                "cosh" => run::<1>(|x, _| cosh(x), mode, &inputs, repeat, samples),
-                "tanh" => run::<1>(|x, _| tanh(x), mode, &inputs, repeat, samples),
-                "atanh" => run::<1>(|x, _| atanh(x), mode, &inputs, repeat, samples),
-                "asinh" => run::<1>(|x, _| asinh(x), mode, &inputs, repeat, samples),
-                "acosh" => run::<1>(|x, _| acosh(x), mode, &inputs, repeat, samples),
-                "log10" => run::<1>(|x, _| log10(x), mode, &inputs, repeat, samples),
-                "erf" => run::<1>(|x, _| erf(x), mode, &inputs, repeat, samples),
-                "erfc" => run::<1>(|x, _| erfc(x), mode, &inputs, repeat, samples),
                 "pow" => run::<2>(pow, mode, &inputs, repeat, samples),
                 _ => panic!("unknown function {name}"),
             },

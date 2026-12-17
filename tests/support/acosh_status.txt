@@ -1,0 +1,72 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I X
+#! never Z O U
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of acosh that IEEE 754-2019 requires, written by hand from the
+# standard and from the mathematics of the function, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - acosh(1) = +0 is exact, so it raises nothing in any mode (and is +0, not
+#    -0, downward). acosh(+inf) = +inf is exact. A quiet NaN argument gives a
+#    quiet NaN silently; a signaling NaN is invalid.
+#  - acosh(x) for x < 1 has no real value: invalid. That is every negative
+#    argument (-inf and -0 included) and every double in [+0, 1).
+#  - acosh(x) is transcendental for every algebraic x > 1 (Lindemann-Weierstrass),
+#    so no finite argument above 1 has a representable result: those calls are
+#    inexact, in every mode. That includes the argument next to 1, whose
+#    result (about 2^-25.5) is tiny but not a double.
+#  - For a finite double above 1 the result is between 2^-26 and 710.5: a
+#    normal number far from the largest double, so neither overflow nor
+#    underflow is possible. There is no division by zero.
++zero                0x0000000000000000  I   I   I   I
+-zero                0x8000000000000000  I   I   I   I
+least-subnormal      0x0000000000000001  I   I   I   I
+largest-subnormal    0x000fffffffffffff  I   I   I   I
+least-normal         0x0010000000000000  I   I   I   I
+one-half             0x3fe0000000000000  I   I   I   I
+before-one           0x3fefffffffffffff  I   I   I   I
+one                  0x3ff0000000000000  -   -   -   -
+after-one            0x3ff0000000000001  X   X   X   X
+two-ulps-above-one   0x3ff0000000000002  X   X   X   X
+two                  0x4000000000000000  X   X   X   X
+euler-number         0x4005bf0a8b145769  X   X   X   X
+first-split          0x3ff1e83e425aee62  X   X   X   X
+second-split         0x3ff1e83e425aee63  X   X   X   X
+branch-111-75        0x405bf00000000000  X   X   X   X
+branch-738           0x4087100000000000  X   X   X   X
+branch-32896         0x40e0100000000000  X   X   X   X
+branch-two-pow-32    0x41ea000000000000  X   X   X   X
+two-pow-26           0x4190000000000000  X   X   X   X
+two-pow-52           0x4330000000000000  X   X   X   X
+two-pow-1000         0x7e70000000000000  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+database-first       0x3ff5bff041b260fe  X   X   X   X
+database-last        0x40f3bf8009648dc0  X   X   X   X
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  I   I   I   I
+minus-one            0xbff0000000000000  I   I   I   I
+minus-two            0xc000000000000000  I   I   I   I
+minus-least-subnormal 0x8000000000000001 I   I   I   I
+minus-least-normal   0x8010000000000000  I   I   I   I
+minus-largest-double 0xffefffffffffffff  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I

@@ -5,7 +5,9 @@
 # The counts are those of the inputs of the comparison (a fixed seed), so they
 # change only if the C, the port or the inputs change.
 #
-# No function has a deviation at the pin. pow had a wrong result in two
+# No function has a wrong result at the pin, and atan2 alone has wrong flags (a
+# spurious underflow, in the second stage of its fast path, on a few inputs of
+# the comparison: docs/plan_context/atan2-upstream-report.md). pow had a wrong result in two
 # directed modes and four classes of wrong flags until CORE-MATH revision
 # b438e5e4, which fixed them as reported (docs/plan_context/pow-upstream-report.md
 # describes each class): its lines stay, empty (every count zero), so that a
@@ -18,3 +20,11 @@ pow status nearest
 pow status upward
 pow status downward
 pow status towardzero
+atan2 rounding nearest
+atan2 rounding upward
+atan2 rounding downward
+atan2 rounding towardzero
+atan2 status nearest c_wrong_flags=3 c_extra_underflow=3
+atan2 status upward c_wrong_flags=4 c_extra_underflow=4
+atan2 status downward c_wrong_flags=3 c_extra_underflow=3
+atan2 status towardzero c_wrong_flags=3 c_extra_underflow=3

@@ -24,17 +24,23 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/acos/acos.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: the helpers are acos.c lines 88-136 and `acos` is cr_acos, lines 140-291.
+// Source map: the helpers are acos.c lines 88-136 and `acos_in` is cr_acos, lines 140-291, with the mode of `fesetround` as the type `R` (`acos` is `acos_in::<Nearest>`). Rounding modes: the operations of the C that the mode decides are the sum for |x| = 1 (line 222) and the two rounding tests of the fast path (lines 256-258 and 287-289: `lb` and `ub`); in refine.rs every operation of the accurate path (lines 292-431) is rounded in the mode (see modes.rs); everything else the C computes in the fast path stays in round-to-nearest here.
 
 //! Correctly rounded arc cosine of a binary64 value: the fast path.
 
+mod modes;
 mod refine;
+mod status;
 mod tables;
 
 use crate::fma::fma;
 use crate::nan::{DEFAULT_NAN, quieted};
+use crate::rounding::{Nearest, Rounding, RoundingMode, round_sum};
 use crate::{b, nearest_i64};
+pub use modes::acos_with;
+use modes::{ends, ends_directed, fast_form};
 use refine::as_acos_refine;
+pub use status::acos_status;
 use tables::CC;
 
 /// `fasttwosum` of CORE-MATH: the sum and its rounding error, for |x| >= |y|.
@@ -44,26 +50,10 @@ pub(super) fn fasttwosum(x: f64, y: f64) -> (f64, f64) {
     (s, y - z)
 }
 
-/// `twosum` of CORE-MATH (Handbook of Floating-Point Arithmetic, Algorithm 4.4).
-pub(super) fn twosum(a: f64, b: f64) -> (f64, f64) {
-    let s = a + b;
-    let a_prime = s - b;
-    let b_prime = s - a_prime;
-    let delta_a = a - a_prime;
-    let delta_b = b - b_prime;
-    (s, delta_a + delta_b)
-}
-
 /// `fastsum` of CORE-MATH.
 pub(super) fn fastsum(xh: f64, xl: f64, yh: f64, yl: f64) -> (f64, f64) {
     let (sh, sl) = fasttwosum(xh, yh);
     (sh, (xl + yl) + sl)
-}
-
-/// `sum` of CORE-MATH.
-pub(super) fn sum(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let (sh, sl) = twosum(xh, ch);
-    (sh, (xl + cl) + sl)
 }
 
 /// `muldd` of CORE-MATH.
@@ -72,24 +62,17 @@ pub(super) fn muldd(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
     (ahhh, (xh * cl + xl * ch) + fma(xh, ch, -ahhh))
 }
 
-/// `polydd` of CORE-MATH; `l` is the C's `*l` on entry.
-pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
-    let mut i = c.len() - 1;
-    let (mut ch, l) = fasttwosum(c[i][0], l);
-    let mut cl = c[i][1] + l;
-    while i > 0 {
-        i -= 1;
-        (ch, cl) = muldd(xh, xl, ch, cl);
-        (ch, cl) = fastsum(c[i][0], c[i][1], ch, cl);
-    }
-    (ch, cl)
-}
-
 /// The correctly rounded arc cosine of `x` (`cr_acos` of CORE-MATH).
 ///
 /// The C returns the platform's NaN for |x| > 1; this returns `DEFAULT_NAN`
 /// (`nan.rs`), and a NaN argument quieted.
 pub fn acos(x: f64) -> f64 {
+    acos_in::<Nearest>(x)
+}
+
+/// `cr_acos` of CORE-MATH in the mode `R`.
+#[inline(always)]
+fn acos_in<R: Rounding>(x: f64) -> f64 {
     let ix = x.to_bits();
     let ax = ix << 1;
     let (f0h, f0l, t, jd, ji, z, zl, eps);
@@ -108,7 +91,7 @@ pub fn acos(x: f64) -> f64 {
             // |x| >= 1
             if ax == 0x7fe0000000000000 {
                 // |x| = 1
-                return f0h + f0l;
+                return round_sum::<R>(f0h, f0l);
             }
             if ax > 0xffe0000000000000 {
                 // nan
@@ -147,10 +130,16 @@ pub fn acos(x: f64) -> f64 {
             let (h, w) = fasttwosum(f0h, -x);
             let l = v + (w + f0l);
             const EPS1: f64 = b(0x3b03400000000000);
-            let lb = h + (l - EPS1);
-            let ub = h + (l + EPS1);
+            if let Some(result) = fast_form::<R>(h, l, EPS1) {
+                return result;
+            }
+            let (ub, lb) = if R::MODE == RoundingMode::Nearest {
+                ends::<R>(h, l, EPS1)
+            } else {
+                ends_directed::<R>(h, l, EPS1)
+            };
             if lb != ub {
-                return as_acos_refine(x, lb);
+                return as_acos_refine::<R>(x, lb);
             }
             return lb;
         }
@@ -178,10 +167,18 @@ pub fn acos(x: f64) -> f64 {
     let fl = c[1] + d;
     let (fh, fl) = muldd(z, zl, fh, fl);
     let (fh, fl) = fastsum(f0h, f0l, fh, fl);
-    let lb = fh + (fl - eps);
-    let ub = fh + (fl + eps);
+    // `eps` has the sign of `z * t`, negative for some arguments: the C's test
+    // is the same pair of sums, `ub` and `lb` swapped.
+    if let Some(result) = fast_form::<R>(fh, fl, eps.abs()) {
+        return result;
+    }
+    let (ub, lb) = if R::MODE == RoundingMode::Nearest {
+        ends::<R>(fh, fl, eps)
+    } else {
+        ends_directed::<R>(fh, fl, eps)
+    };
     if lb != ub {
-        return as_acos_refine(x, lb);
+        return as_acos_refine::<R>(x, lb);
     }
     lb
 }

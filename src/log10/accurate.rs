@@ -34,6 +34,7 @@ use super::dint::{Dint, add_dint, mul_dint, mul_dint_2};
 use super::dint_log_tables::LOG_INV_2;
 use super::dint_tables::{INVERSE_2, LOG2, M_ONE, ONE_OVER_LOG10, P_2};
 use crate::b;
+use crate::rounding::{Nearest, Rounding, round_sum};
 
 /// `p_2`: the approximation for the second iteration.
 #[inline(always)]
@@ -98,7 +99,7 @@ fn dint_fromd(x: f64) -> Dint {
 /// `dint_tod`: a `dint64_t` value as a double, assuming the input is not in
 /// the subnormal range.
 #[inline(always)]
-fn dint_tod(a: &Dint) -> f64 {
+fn dint_tod<R: Rounding>(a: &Dint) -> f64 {
     let mut r = (a.hi >> 11) | (0x3ffu64 << 52);
     // the trailing bits after the rounding bit are always non zero,
     // since there is no hard-to-round input with 74 identical bits
@@ -110,7 +111,11 @@ fn dint_tod(a: &Dint) -> f64 {
     }
 
     r |= a.sgn << 63;
-    let rf = b(r) + if a.sgn == 0 { rd } else { -rd };
+    // The one operation of the accurate path whose result depends on the
+    // rounding mode (everything before it is integer arithmetic): `rd` is
+    // always taken to be inexact, as the C does, so in a directed mode the sum
+    // rounds the truncated significand `r` away from zero or not by the sign.
+    let rf = round_sum::<R>(b(r), if a.sgn == 0 { rd } else { -rd });
 
     // For log, the result is always in the normal range, thus a.ex > -1023.
     // Similarly, we cannot have a.ex > 1023.
@@ -124,8 +129,21 @@ fn dint_tod(a: &Dint) -> f64 {
 /// register saves and a stack frame on every call.
 #[inline(never)]
 pub(super) fn cr_log10_accurate(x: f64) -> f64 {
+    accurate_in::<Nearest>(x)
+}
+
+/// `cr_log10_accurate` for the other rounding modes: a function of its own,
+/// so that the round-to-nearest one stays as it was.
+#[inline(never)]
+pub(super) fn cr_log10_accurate_with<R: Rounding>(x: f64) -> f64 {
+    accurate_in::<R>(x)
+}
+
+/// The body of both, with the rounding mode `R`.
+#[inline(always)]
+fn accurate_in<R: Rounding>(x: f64) -> f64 {
     let xd = dint_fromd(x);
     let y = accurate_log(&xd);
     let y = mul_dint(&ONE_OVER_LOG10, &y);
-    dint_tod(&y)
+    dint_tod::<R>(&y)
 }

@@ -1,0 +1,77 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of asinh that IEEE 754-2019 requires, written by hand from the
+# standard and from the mathematics of the function, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - asinh(+-0) = +-0 and asinh(+-inf) = +-inf are exact. A quiet NaN argument
+#    gives a quiet NaN silently; a signaling NaN is invalid.
+#  - asinh(x) is transcendental for every algebraic x other than 0
+#    (Lindemann-Weierstrass), so every other call is inexact, in every mode.
+#  - asinh(x) = x - x^3/6 + ... for a tiny x is just below |x| in magnitude: the
+#    result is |x| or, in a mode that rounds the magnitude down, the double
+#    just below it. So it is below 2^-1022 and inexact (underflow) for every x
+#    below 2^-1022 in magnitude, including the subnormals, in every mode. For
+#    |x| = 2^-1022 the exact result is just below it: round-to-nearest and the
+#    modes that round the magnitude up give 2^-1022 (with an unbounded exponent
+#    range: not tiny), and the modes that round it down give the double below
+#    it and so raise underflow: toward zero, downward for +2^-1022, upward for
+#    -2^-1022. The doubles just above 2^-1022 have a result that is at least
+#    2^-1022 in every mode.
+#  - |asinh(x)| is at most 710.48 for every finite double: no overflow, and
+#    no division by zero.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  -   -   -   -
+one                  0x3ff0000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+one-half             0x3fe0000000000000  X   X   X   X
+quarter              0x3fd0000000000000  X   X   X   X
+just-below-quarter   0x3fcfffffffffffff  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+minus-largest-double 0xffefffffffffffff  X   X   X   X
+two-pow-26           0x4190000000000000  X   X   X   X
+two-pow-52           0x4330000000000000  X   X   X   X
+below-two-pow-52     0x432fffffffffffff  X   X   X   X
+first-branch-edge    0x3fbb000000000000  X   X   X   X
+below-first-branch   0x3fbaffffffffffff  X   X   X   X
+two-pow-minus-12     0x3f30000000000000  X   X   X   X
+last-tiny            0x3e57137449123ef6  X   X   X   X
+first-not-tiny       0x3e57137449123ef7  X   X   X   X
+two-pow-minus-53     0x3ca0000000000000  X   X   X   X
+tiny-positive        0x3000000000000000  X   X   X   X
+tiny-negative        0xb000000000000000  X   X   X   X
+least-normal         0x0010000000000000  X   X   UX  UX
+minus-least-normal   0x8010000000000000  X   UX  X   UX
+above-least-normal   0x0010000000000001  X   X   X   X
+minus-above-least-normal 0x8010000000000001 X X X X
+below-least-normal   0x000fffffffffffff  UX  UX  UX  UX
+minus-below-least-normal 0x800fffffffffffff UX UX UX UX
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+database-first       0x3fd00f9476450863  X   X   X   X
+database-last        0x4170fbc6c02b1c90  X   X   X   X
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I

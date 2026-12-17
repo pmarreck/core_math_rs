@@ -1,0 +1,94 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of erf that IEEE 754-2019 requires, written by hand from
+# the standard and from erf's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - erf(x) is transcendental for every nonzero algebraic x (Lindemann), so no
+#    finite nonzero argument has a representable result: those calls are
+#    inexact, in every mode. This includes the large arguments, whose value
+#    lies strictly between the double before 1 and 1.
+#  - erf(+-0) = +-0 and erf(+-inf) = +-1 are exact. A quiet NaN argument gives
+#    a quiet NaN silently; a signaling NaN is invalid. (erf has no argument
+#    for which the operation is invalid otherwise.) erf never divides by zero
+#    and never overflows: |erf(x)| < 1.
+#  - Underflow is signaled when the result rounded to 53 bits with an
+#    unbounded exponent range is below 2^-1022 in magnitude (tininess after
+#    rounding, the x86-64 convention) and inexact (IEEE 754-2019, 7.5). For a
+#    tiny x, erf(x) = 2 x / sqrt(pi) (1 - x^2/3 + ...), 1.128 |x| to a relative
+#    2^-123, so it is below 2^-1022 for every subnormal x up to X0 =
+#    0x1.c5bf891b4ef6ap-1023 = 0x000e2dfc48da77b5 (the nearest double to
+#    sqrt(pi)/2 * 2^-1022). MPFR (3000 bits), in steps of 2^-1075, the gap of
+#    the 53-bit grid below 2^-1022: erf(X0) is 0.7388 steps below 2^-1022, the
+#    double before X0 gives 2.996 below, the one after gives 1.518 above. So:
+#    every argument below X0 is tiny in every mode; every argument above X0 is
+#    not; at X0 the value is rounded to the grid, to the step below 2^-1022 to
+#    nearest (0.74 away from 2^-1022, 0.26 from the step) and toward zero
+#    (tiny: underflow), and to 2^-1022 itself when rounded away from zero
+#    (upward for a positive argument, downward for a negative one: no
+#    underflow).
+#
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  -   -   -   -
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+one                  0x3ff0000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+half                 0x3fe0000000000000  X   X   X   X
+two                  0x4000000000000000  X   X   X   X
+three                0x4008000000000000  X   X   X   X
+minus-three          0xc008000000000000  X   X   X   X
+five                 0x4014000000000000  X   X   X   X
+cutoff               0x4017afb48dc96626  X   X   X   X
+minus-cutoff         0xc017afb48dc96626  X   X   X   X
+above-cutoff         0x4017afb48dc96627  X   X   X   X
+minus-above-cutoff   0xc017afb48dc96627  X   X   X   X
+six                  0x4018000000000000  X   X   X   X
+twenty-seven         0x403b000000000000  X   X   X   X
+one-e300             0x7e37e43c8800759c  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+minus-largest-double 0xffefffffffffffff  X   X   X   X
+sixteenth            0x3fb0000000000000  X   X   X   X
+eighth               0x3fc0000000000000  X   X   X   X
+two-pow-minus-61     0x3c20000000000000  X   X   X   X
+below-two-pow-minus-61 0x3c1fffffffffffff X X X X
+minus-below-two-pow-minus-61 0xbc1fffffffffffff X X X X
+two-pow-minus-100    0x39b0000000000000  X   X   X   X
+two-pow-minus-1000   0x0170000000000000  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   X   X   X
+above-least-normal   0x0010000000000001  X   X   X   X
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+minus-largest-subnormal 0x800fffffffffffff X X X X
+above-x0             0x000e2dfc48da77b6  X   X   X   X
+minus-above-x0       0x800e2dfc48da77b6  X   X   X   X
+x0                   0x000e2dfc48da77b5  UX  X   UX  UX
+minus-x0             0x800e2dfc48da77b5  UX  UX  X   UX
+below-x0             0x000e2dfc48da77b4  UX  UX  UX  UX
+minus-below-x0       0x800e2dfc48da77b4  UX  UX  UX  UX
+mid-subnormal        0x0008000000000000  UX  UX  UX  UX
+minus-mid-subnormal  0x8008000000000000  UX  UX  UX  UX
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX

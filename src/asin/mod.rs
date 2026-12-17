@@ -24,18 +24,24 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/asin/asin.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: the helpers are asin.c lines 84-111 and `asin` is cr_asin, lines 116-248.
+// Source map: the helpers are asin.c lines 84-111 and `asin_in` is cr_asin, lines 116-248, with the mode of `fesetround` as the type `R` (`asin` is `asin_in::<Nearest>`). Rounding modes: the operations of the C that the mode decides are the tiny argument (line 225, `fma(2^-55, x, x)`), the sum for |x| = 1 (line 202), the rounding test of the fast path (line 245: `lb` and `ub`) and, in refine.rs, the last sum (line 342) and the sums of the table of exceptions (line 392); everything else the C computes stays in round-to-nearest here (see modes.rs).
 
 //! Correctly rounded arc sine of a binary64 value: the fast path.
 
+mod modes;
 mod refine;
 mod refine_tables;
+mod status;
 mod tables;
 
 use crate::fma::fma;
 use crate::nan::{DEFAULT_NAN, quieted};
+use crate::rounding::{Nearest, Rounding, RoundingMode, round_fma, round_sum};
 use crate::{b, nearest_i64};
+pub use modes::asin_with;
+use modes::{ends, ends_directed, fast_form};
 use refine::as_asin_refine;
+pub use status::asin_status;
 use tables::CC;
 
 /// `fasttwosum` of CORE-MATH: the sum and its rounding error, for |x| >= |y|.
@@ -57,24 +63,17 @@ pub(super) fn muldd(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
     (ahhh, (cl * xh + ch * xl) + fma(ch, xh, -ahhh))
 }
 
-/// `polydd` of CORE-MATH; `l` is the C's `*l` on entry.
-pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
-    let mut i = c.len() - 1;
-    let (mut ch, l) = fasttwosum(c[i][0], l);
-    let mut cl = c[i][1] + l;
-    while i > 0 {
-        i -= 1;
-        (ch, cl) = muldd(xh, xl, ch, cl);
-        (ch, cl) = fastsum(c[i][0], c[i][1], ch, cl);
-    }
-    (ch, cl)
-}
-
 /// The correctly rounded arc sine of `x` (`cr_asin` of CORE-MATH).
 ///
 /// The C returns the platform's NaN for |x| > 1; this returns `DEFAULT_NAN`
 /// (`nan.rs`), and a NaN argument quieted.
 pub fn asin(x: f64) -> f64 {
+    asin_in::<Nearest>(x)
+}
+
+/// `cr_asin` of CORE-MATH in the mode `R`.
+#[inline(always)]
+fn asin_in<R: Rounding>(x: f64) -> f64 {
     let ix = x.to_bits();
     let ax = ix << 1;
     let (f0h, f0l, t, jd, ji, z, zl, eps);
@@ -94,7 +93,7 @@ pub fn asin(x: f64) -> f64 {
             // |x| >= 1
             if ax == 0x7fe0000000000000 {
                 // |x| = 1
-                return f0h + f0l;
+                return round_sum::<R>(f0h, f0l);
             }
             if ax > 0xffe0000000000000 {
                 // nan
@@ -119,7 +118,9 @@ pub fn asin(x: f64) -> f64 {
         // |x|<=0.5
         // for |x| < 0x1.7137449123ef6p-26 |asin(x) - x| is less than half of ulp of asin(x)
         if ax < 0x7cae26e892247dec {
-            return fma(b(0x3c80000000000000), x, x);
+            // The C's fma in the mode: x (1 + 2^-55), exactly, even for a
+            // subnormal x (the helper has its own path for such products).
+            return round_fma::<R>(b(0x3c80000000000000), x, x);
         }
         f0h = 0.0;
         f0l = 0.0;
@@ -145,10 +146,16 @@ pub fn asin(x: f64) -> f64 {
     let fl = c[1] + d;
     let (fh, fl) = muldd(z, zl, fh, fl);
     let (fh, fl) = fastsum(f0h, f0l, fh, fl);
-    let lb = fh + (fl - eps);
-    let ub = fh + (fl + eps);
+    if let Some(result) = fast_form::<R>(fh, fl, eps) {
+        return result;
+    }
+    let (ub, lb) = if R::MODE == RoundingMode::Nearest {
+        ends::<R>(fh, fl, eps)
+    } else {
+        ends_directed::<R>(fh, fl, eps)
+    };
     if lb != ub {
-        return as_asin_refine(x, lb);
+        return as_asin_refine::<R>(x, lb);
     }
     lb
 }

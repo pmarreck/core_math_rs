@@ -26,9 +26,10 @@ pub fn mpfr_reference(name: &str) -> bool {
     name == "atan2"
 }
 
-/// MPFR's atan2 in round-to-nearest, as bits, for each input on which the C
-/// gave up (`expected` is `BAILED`), by the index of the input.
-pub fn mpfr_nearest(inputs: &[u64], expected: &[u64]) -> HashMap<usize, u64> {
+/// MPFR's atan2 in the rounding mode of the column (`mode_index` of the mode:
+/// nearest, upward, downward, toward zero), as bits, for each input on which
+/// the C gave up (`expected` is `BAILED`), by the index of the input.
+pub fn mpfr_results(inputs: &[u64], expected: &[u64], column: usize) -> HashMap<usize, u64> {
     let bailed: Vec<usize> = (0..expected.len())
         .filter(|&k| expected[k] == BAILED)
         .collect();
@@ -45,14 +46,37 @@ pub fn mpfr_nearest(inputs: &[u64], expected: &[u64]) -> HashMap<usize, u64> {
     let output = child.wait_with_output().unwrap();
     assert!(output.status.success(), "the MPFR program failed");
     let text = String::from_utf8(output.stdout).unwrap();
-    let nearest: Vec<u64> = text
+    let results: Vec<u64> = text
         .lines()
-        .map(|line| u64::from_str_radix(line.split_whitespace().nth(2).unwrap(), 16).unwrap())
+        .map(|line| {
+            u64::from_str_radix(line.split_whitespace().nth(2 + 2 * column).unwrap(), 16).unwrap()
+        })
         .collect();
     assert_eq!(
-        nearest.len(),
+        results.len(),
         bailed.len(),
         "the MPFR program answered a different count"
     );
-    bailed.into_iter().zip(nearest).collect()
+    bailed.into_iter().zip(results).collect()
+}
+
+/// The columns of the MPFR program are the modes: nearest, upward, downward,
+/// toward zero. The pair of atan2.wc below has four distinct results, one of
+/// its table of known inputs (src/atan2/known.rs), and none of the oracle's
+/// inputs is one the C gives up on, so this is what reads the column.
+#[test]
+fn mpfr_results_are_read_from_the_mode_column() {
+    let inputs = [0x3cc8_0000_0000_0003u64, 0x3ff0_0000_0000_0003];
+    let expected = [BAILED];
+    // nearest, upward, downward, toward zero
+    let results = [
+        0x3cc7_ffff_ffff_ffffu64,
+        0x3cc7_ffff_ffff_ffff,
+        0x3cc7_ffff_ffff_fffe,
+        0x3cc7_ffff_ffff_fffe,
+    ];
+    for (column, &want) in results.iter().enumerate() {
+        let got = mpfr_results(&inputs, &expected, column);
+        assert_eq!(got.get(&0), Some(&want), "column {column}");
+    }
 }

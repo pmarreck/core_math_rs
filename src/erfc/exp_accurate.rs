@@ -29,8 +29,8 @@
 
 //! `exp_accurate` of `cr_erfc`: exp(x) with a target accuracy of 104 bits.
 
-use super::erf::{a_mul, fast_two_sum, two_sum};
-use crate::fma::fma;
+use crate::rounding::dd::{fasttwosum, twosum};
+use crate::rounding::{Rounding, a_mul_in, round_fma, round_product, round_sum};
 use crate::{b, nearest_i64};
 
 /// A degree-19 polynomial approximating exp(x) for 1/sqrt(2) <= x <= sqrt(2)
@@ -72,13 +72,16 @@ const E2: [f64; 28] = [
 
 /// `exp_accurate`: `(h, l, e)` with 2^e*(h+l) an approximation of exp(xh+xl)
 /// for -742 <= xh+xl <= -2.92, with target accuracy 104 bits.
-pub(super) fn exp_accurate(xh: f64, xl: f64) -> (f64, f64, i32) {
+///
+/// Every operation is the C's in the mode `R`.
+pub(super) fn exp_accurate<R: Rounding>(xh: f64, xl: f64) -> (f64, f64, i32) {
     // first reduce argument: xh + xl ~ k*log(2) + yh + yl
     // approximates 1/log(2)
     const INVLOG2ACC: f64 = b(0x3ff71547652b82fe); // 0x1.71547652b82fep+0
     // The C's `int k = roundeven_finite(xh * INVLOG2acc)` (erfc.c line 733):
-    // |xh * INVLOG2acc| < 2^11, so nearest_i64 is exact.
-    let k = nearest_i64(xh * INVLOG2ACC) as i32;
+    // |xh * INVLOG2acc| < 2^11, so nearest_i64 is exact. The product is the
+    // C's, rounded in the mode.
+    let k = nearest_i64(round_product::<R>(xh, INVLOG2ACC)) as i32;
     // since |xh| <= 742, |k| <= round(742/log(2)) = 1070
     // subtract k*log(2), where LOG2H+LOG2L approximates log(2)
     const LOG2HACC: f64 = b(0x3fe62e42fefa39ef); // 0x1.62e42fefa39efp-1
@@ -86,15 +89,15 @@ pub(super) fn exp_accurate(xh: f64, xl: f64) -> (f64, f64, i32) {
     // k*LOG2Lacc is exact (k has at most 11 bits)
     const LOG2LACC: f64 = b(0x3c7abc9e3b398000); // 0x1.abc9e3b398p-56
     const LOG2TINY: f64 = b(0x398f97b57a079a19); // 0x1.f97b57a079a19p-103
-    let mut yh = fma(-k as f64, LOG2HACC, xh);
+    let mut yh = round_fma::<R>(-k as f64, LOG2HACC, xh);
     // since |xh+xl| >= 2.92 we have |k| >= 4;
     // (|k|-1/2)*log(2) <= |x| <= (|k|+1/2)*log(2) thus
     // 1-1/(2|k|) <= |x/(k*log(2))| <= 1+1/(2|k|) thus by Sterbenz theorem
     // yh is exact too
-    let (th, tl) = two_sum(-(k as f64) * LOG2LACC, xl);
+    let (th, tl) = twosum::<R>(-(k as f64) * LOG2LACC, xl);
     let mut yl;
-    (yh, yl) = fast_two_sum(yh, th);
-    yl = fma(-k as f64, LOG2TINY, yl + tl);
+    (yh, yl) = fasttwosum::<R>(yh, th);
+    yl = round_fma::<R>(-k as f64, LOG2TINY, round_sum::<R>(yl, tl));
     // now yh+yl approximates xh + xl - k*log(2), and we approximate p(yh+yl)
     // in h + l
     // Since |xh| <= 742, we assume |xl| <= ulp(742) = 2^-43. Then since
@@ -105,33 +108,33 @@ pub(super) fn exp_accurate(xh: f64, xl: f64) -> (f64, f64, i32) {
     let mut h = E2[19 + 8]; // degree 19
     let mut i = 18;
     while i >= 16 {
-        h = fma(h, yh, E2[i + 8]); // degree i
+        h = round_fma::<R>(h, yh, E2[i + 8]); // degree i
         i -= 1;
     }
     // degree 15: h*(yh+yl)+E2[15 + 8]
-    let (th, mut tl) = a_mul(h, yh);
-    tl = fma(h, yl, tl);
+    let (th, mut tl) = a_mul_in::<R>(h, yh);
+    tl = round_fma::<R>(h, yl, tl);
     let mut l;
-    (h, l) = fast_two_sum(E2[15 + 8], th);
-    l += tl;
+    (h, l) = fasttwosum::<R>(E2[15 + 8], th);
+    l = round_sum::<R>(l, tl);
     let mut i = 14;
     while i >= 8 {
         // degree i: (h+l)*(yh+yl)+E2[i+8]
-        let (th, mut tl) = a_mul(h, yh);
-        tl = fma(h, yl, tl);
-        tl = fma(l, yh, tl);
-        (h, l) = fast_two_sum(E2[i + 8], th);
-        l += tl;
+        let (th, mut tl) = a_mul_in::<R>(h, yh);
+        tl = round_fma::<R>(h, yl, tl);
+        tl = round_fma::<R>(l, yh, tl);
+        (h, l) = fasttwosum::<R>(E2[i + 8], th);
+        l = round_sum::<R>(l, tl);
         i -= 1;
     }
     let mut i: i32 = 7;
     while i >= 0 {
         // degree i: (h+l)*(yh+yl)+E2[2i]+E2[2i+1]
-        let (th, mut tl) = a_mul(h, yh);
-        tl = fma(h, yl, tl);
-        tl = fma(l, yh, tl);
-        (h, l) = fast_two_sum(E2[2 * i as usize], th);
-        l += tl + E2[2 * i as usize + 1];
+        let (th, mut tl) = a_mul_in::<R>(h, yh);
+        tl = round_fma::<R>(h, yl, tl);
+        tl = round_fma::<R>(l, yh, tl);
+        (h, l) = fasttwosum::<R>(E2[2 * i as usize], th);
+        l = round_sum::<R>(l, round_sum::<R>(tl, E2[2 * i as usize + 1]));
         i -= 1;
     }
     // we have to multiply h,l by 2^k

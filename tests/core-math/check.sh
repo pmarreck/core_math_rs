@@ -87,14 +87,15 @@ for mode in fma libm; do
     log=$work/logs/tests-$mode.txt
     run_tests "$work/crate" "$flags" "$work/target-$mode" "$log" || { cat "$log" >&2; die "the tests failed with fma=$mode"; }
     # The unit tests that need the MPFR program, which a plain cargo test leaves
-    # out (ignored) so that the unit tests run alone: both by name, both must pass,
+    # out (ignored) so that the unit tests run alone: all four by name, all must pass,
     # and their lines join the log (verify_atan2 reads them).
     mpfr_log=$work/logs/tests-$mode-mpfr.txt
     run_tests "$work/crate" "$flags" "$work/target-$mode" "$mpfr_log" --lib -- --ignored --exact \
-        atan2::known::tests::the_table_matches_mpfr atan2::known::tests::upstreams_exceptional_families_give_mpfrs_result ||
+        atan2::known::tests::the_table_matches_mpfr atan2::known::tests::upstreams_exceptional_families_give_mpfrs_result \
+        atan2::modes::tests::atan2_matches_mpfr_in_every_mode atan2::modes::tests::the_give_ups_are_the_cs_in_every_mode ||
         { cat "$mpfr_log" >&2; die "the unit tests that need MPFR failed with fma=$mode"; }
-    grep -qE '^test result: ok\. 2 passed; 0 failed; 0 ignored' "$mpfr_log" ||
-        die "the unit tests that need MPFR did not both run with fma=$mode: $(grep -E '^test result' "$mpfr_log")"
+    grep -qE '^test result: ok\. 4 passed; 0 failed; 0 ignored' "$mpfr_log" ||
+        die "the unit tests that need MPFR or the C did not all run with fma=$mode: $(grep -E '^test result' "$mpfr_log")"
     cat "$mpfr_log" >>"$log"
     keep_log "$log" "$out/tests-$mode.txt" parallel
     grep -qE '^test chatty_c_does_not_disturb_the_results \.\.\. ok$' "$log" || die "the chatty-C control did not pass with fma=$mode"

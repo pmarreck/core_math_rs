@@ -30,13 +30,17 @@
 
 use super::tables_c2::C2;
 use super::tables_exceptions::EXCEPTIONS;
-use super::{a_mul, fast_two_sum, two_sum};
 use crate::b;
-use crate::fma::fma;
+use crate::rounding::dd::{fasttwosum, twosum};
+use crate::rounding::{Rounding, a_mul_in, round_fma, round_product, round_sum};
 
 /// `cr_erf_accurate_tiny`: for |z| < 1/8, assuming z >= 2^-61, thus no
 /// underflow can occur. Returns `(h, l)`.
-fn cr_erf_accurate_tiny(z: f64) -> (f64, f64) {
+///
+/// Every operation is the C's in the mode `R` (the accurate path of the C runs
+/// under the caller's `fesetround`): the helpers of `src/rounding.rs`, which are
+/// the plain operations in round-to-nearest.
+fn cr_erf_accurate_tiny<R: Rounding>(z: f64) -> (f64, f64) {
     // Warning: the list of exceptional cases (EXCEPTIONS) should be sorted by
     // increasing values.
     // use dichotomy
@@ -78,48 +82,48 @@ fn cr_erf_accurate_tiny(z: f64) -> (f64, f64) {
         b(0x3e6c0acc2502e94e), // degree 21
     ];
     // END GENERATED P
-    let z2 = z * z;
+    let z2 = round_product::<R>(z, z);
     let mut h = P[21 / 2 + 4]; // degree 21
     let mut a = 19;
     while a > 11 {
-        h = fma(h, z2, P[a / 2 + 4]); // degree j
+        h = round_fma::<R>(h, z2, P[a / 2 + 4]); // degree j
         a -= 2;
     }
     let mut l = 0.0;
     let mut a = 11;
     while a > 7 {
         // multiply h+l by z^2
-        let (th, mut tl) = a_mul(h, z);
-        tl = fma(l, z, tl);
-        (h, l) = a_mul(th, z);
-        l = fma(tl, z, l);
+        let (th, mut tl) = a_mul_in::<R>(h, z);
+        tl = round_fma::<R>(l, z, tl);
+        (h, l) = a_mul_in::<R>(th, z);
+        l = round_fma::<R>(tl, z, l);
         // add p[j] to h + l
-        (h, tl) = fast_two_sum(P[a / 2 + 4], h);
-        l += tl;
+        (h, tl) = fasttwosum::<R>(P[a / 2 + 4], h);
+        l = round_sum::<R>(l, tl);
         a -= 2;
     }
     let mut a: i64 = 7;
     while a >= 1 {
         // multiply h+l by z^2
-        let (th, mut tl) = a_mul(h, z);
-        tl = fma(l, z, tl);
-        (h, l) = a_mul(th, z);
-        l = fma(tl, z, l);
-        (h, tl) = fast_two_sum(P[(a - 1) as usize], h);
-        l += P[a as usize] + tl;
+        let (th, mut tl) = a_mul_in::<R>(h, z);
+        tl = round_fma::<R>(l, z, tl);
+        (h, l) = a_mul_in::<R>(th, z);
+        l = round_fma::<R>(tl, z, l);
+        (h, tl) = fasttwosum::<R>(P[(a - 1) as usize], h);
+        l = round_sum::<R>(l, round_sum::<R>(P[a as usize], tl));
         a -= 2;
     }
     // multiply by z
     let tl;
-    (h, tl) = a_mul(h, z);
-    l = fma(l, z, tl);
+    (h, tl) = a_mul_in::<R>(h, z);
+    l = round_fma::<R>(l, z, tl);
     (h, l)
 }
 
 /// `cr_erf_accurate`: assuming 0 <= z <= 0x1.7afb48dc96626p+2, `(h, l)`
 /// is an accurate approximation of erf(z). Assumes z >= 2^-61, thus no
-/// underflow can occur.
-pub(super) fn cr_erf_accurate(z: f64) -> (f64, f64) {
+/// underflow can occur. In the mode `R`, as `cr_erf_accurate_tiny`.
+pub(super) fn cr_erf_accurate<R: Rounding>(z: f64) -> (f64, f64) {
     // BEGIN GENERATED EXCEPTIONS from erf/erf.c exceptions (tools/tables)
     const EXCEPTIONS: [[f64; 3]; 5] = [
         [
@@ -165,7 +169,7 @@ pub(super) fn cr_erf_accurate(z: f64) -> (f64, f64) {
     //   the interval, namely i/8+1/16
     if z < b(0x3fc0000000000000) {
         // z < 1/8
-        return cr_erf_accurate_tiny(z);
+        return cr_erf_accurate_tiny::<R>(z);
     }
     let v = (8.0 * z).floor();
     let i = (8.0 * z) as u32;
@@ -175,31 +179,31 @@ pub(super) fn cr_erf_accurate(z: f64) -> (f64, f64) {
     let mut h = p[26]; // degree-18
     let mut j = 17;
     while j > 10 {
-        h = fma(h, z, p[8 + j]); // degree j
+        h = round_fma::<R>(h, z, p[8 + j]); // degree j
         j -= 1;
     }
     let mut l = 0.0;
     let mut j = 10;
     while j > 7 {
         // multiply h+l by z
-        let (th, mut tl) = a_mul(h, z);
-        tl = fma(l, z, tl);
+        let (th, mut tl) = a_mul_in::<R>(h, z);
+        tl = round_fma::<R>(l, z, tl);
         // add p[8+j] to th + tl
-        (h, l) = two_sum(p[8 + j], th);
-        l += tl;
+        (h, l) = twosum::<R>(p[8 + j], th);
+        l = round_sum::<R>(l, tl);
         j -= 1;
     }
     let mut j: i32 = 7;
     while j >= 0 {
         // multiply h+l by z
-        let (th, mut tl) = a_mul(h, z);
-        tl = fma(l, z, tl);
+        let (th, mut tl) = a_mul_in::<R>(h, z);
+        tl = round_fma::<R>(l, z, tl);
         // add p[2*j] + p[2*j+1] to th + tl: we use two_sum() instead of
         // fast_two_sum because for example for i=3, the coefficient of
         // degree 7 is tiny (0x1.060b78c935b8ep-13) with respect to that
         // of degree 8 (0x1.678b51a9c4b0ap-7)
-        (h, l) = two_sum(p[2 * j as usize], th);
-        l += p[2 * j as usize + 1] + tl;
+        (h, l) = twosum::<R>(p[2 * j as usize], th);
+        l = round_sum::<R>(l, round_sum::<R>(p[2 * j as usize + 1], tl));
         j -= 1;
     }
     (h, l)

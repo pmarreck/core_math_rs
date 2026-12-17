@@ -25,7 +25,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/erfc/erfc.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `cr_erfc_fast` is lines 923-985 and `erfc` is `cr_erfc` (lines 1202-1256) of erfc.c; `roundeven_finite` (lines 62-94) is `f64::round_ties_even`, not needed by the code here (`exp_1` and `exp_accurate` use `nearest_i64`).
+// Source map: `cr_erfc_fast` is lines 923-985 and `erfc` is `cr_erfc` (lines 1202-1256) of erfc.c; `roundeven_finite` (lines 62-94) is `f64::round_ties_even`, not needed by the code here (`exp_1` and `exp_accurate` use `nearest_i64`). Rounding modes (`erfc_with`): `erfc`, `cr_erfc_fast` and `erfc_asympt_fast` are round-to-nearest and stay as they are; the directed modes' function (modes.rs) calls them and decides with the shared `decide`, and the accurate paths (`cr_erfc_accurate`, `cr_erf_accurate`, `erfc_asympt_accurate`, `exp_accurate`) are generic over the mode, each operation the C's under `fesetround`.
 
 //! Correctly rounded complementary error function of a binary64 value: the
 //! fast path.
@@ -35,7 +35,9 @@ mod asympt;
 mod asympt_accurate;
 mod erf;
 mod exp_accurate;
+mod modes;
 mod pow;
+mod status;
 mod tables_c;
 mod tables_c2;
 mod tables_c2_1;
@@ -57,13 +59,17 @@ mod tables_tacc;
 use crate::b;
 use crate::fma::fma;
 use crate::nan::quieted;
+use crate::rounding::Nearest;
 use accurate::cr_erfc_accurate;
 use asympt::erfc_asympt_fast;
 use erf::{cr_erf_fast, fast_two_sum};
+pub use modes::erfc_with;
+pub use status::erfc_status;
 
 /// `cr_erfc_fast`: given -0x1.7744f8f74e94bp2 < x < 0x1.b39dc41e48bfdp+4,
 /// `(h, l, err)` with `h + l` a double-double approximation of erfc(x), with
 /// *absolute* error bounded by `err`.
+#[inline(always)]
 fn cr_erfc_fast(x: f64) -> (f64, f64, f64) {
     if x < 0.0 {
         // erfc(x) = 1 - erf(x) = 1 + erf(-x)
@@ -160,5 +166,5 @@ pub fn erfc(x: f64) -> f64 {
         return left;
     }
 
-    cr_erfc_accurate(x)
+    cr_erfc_accurate::<Nearest>(x)
 }

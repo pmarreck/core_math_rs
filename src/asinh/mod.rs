@@ -28,14 +28,22 @@
 
 //! Correctly rounded inverse hyperbolic sine of a binary64 value: the fast path.
 
+mod exact;
+mod fast;
 mod log_tables;
+mod modes;
 mod refine;
 mod refine_tables;
+mod status;
 mod tables;
+
+pub use modes::asinh_with;
+pub use status::asinh_status;
 
 use crate::b;
 use crate::fma::fma;
 use crate::nan::quieted;
+use crate::rounding::Nearest;
 use refine::{as_asinh_refine, as_asinh_zero};
 use tables::{B, L1, L2, R1, R2};
 
@@ -44,51 +52,6 @@ pub(super) fn fasttwosum(x: f64, y: f64) -> (f64, f64) {
     let s = x + y;
     let z = s - x;
     (s, y - z)
-}
-
-/// `adddd` of CORE-MATH: the sum of two double-doubles.
-pub(super) fn adddd(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let s = xh + ch;
-    let d = s - xh;
-    (s, ((ch - d) + (xh + (d - s))) + (xl + cl))
-}
-
-/// `muldd_acc` of CORE-MATH: the product of two double-doubles, normalized.
-pub(super) fn muldd_acc(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let ahlh = ch * xl;
-    let alhh = cl * xh;
-    let ahhh = ch * xh;
-    let mut ahhl = fma(ch, xh, -ahhh);
-    ahhl += alhh + ahlh;
-    let ch = ahhh + ahhl;
-    (ch, (ahhh - ch) + ahhl)
-}
-
-/// `mulddd` of CORE-MATH: the product of a double-double and a double.
-pub(super) fn mulddd(xh: f64, xl: f64, ch: f64) -> (f64, f64) {
-    let ahlh = ch * xl;
-    let ahhh = ch * xh;
-    let mut ahhl = fma(ch, xh, -ahhh);
-    ahhl += ahlh;
-    let ch = ahhh + ahhl;
-    (ch, (ahhh - ch) + ahhl)
-}
-
-/// `polydd` of CORE-MATH; `l` is the C's `*l` on entry, and the second result
-/// is its value on return.
-pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
-    let mut i = c.len() - 1;
-    let mut ch = c[i][0] + l;
-    let mut cl = ((c[i][0] - ch) + l) + c[i][1];
-    while i > 0 {
-        i -= 1;
-        (ch, cl) = muldd_acc(xh, xl, ch, cl);
-        let th = ch + c[i][0];
-        let tl = (c[i][0] - th) + ch;
-        ch = th;
-        cl += tl + c[i][1];
-    }
-    (ch, cl)
 }
 
 /// The correctly rounded inverse hyperbolic sine of `x` (`cr_asinh` of
@@ -180,7 +143,7 @@ pub fn asinh(x: f64) -> f64 {
         if lb == ub {
             return lb;
         }
-        return as_asinh_zero(x, x2h, x2l);
+        return as_asinh_zero::<Nearest>(x, x2h, x2l);
     }
     // |x| >= 0x1.bp-4
     let mut x2h = 0.0;
@@ -255,7 +218,7 @@ pub fn asinh(x: f64) -> f64 {
         return lb;
     }
     if ax < b(0x3fd0000000000000) {
-        return as_asinh_zero(x, x2h, x2l);
+        return as_asinh_zero::<Nearest>(x, x2h, x2l);
     }
-    as_asinh_refine(x, ah, al, b(0x3ff71547652b82fe) * lb.abs())
+    as_asinh_refine::<Nearest>(x, ah, al, b(0x3ff71547652b82fe) * lb.abs())
 }

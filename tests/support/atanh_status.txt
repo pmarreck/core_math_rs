@@ -1,0 +1,79 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I Z U X
+#! never O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of atanh that IEEE 754-2019 requires, written by hand from the
+# standard and from the mathematics of the function, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - atanh(+-0) = +-0 is exact. A quiet NaN argument gives a quiet NaN
+#    silently; a signaling NaN is invalid.
+#  - atanh(+-1) = +-inf is an exact infinite result from a finite operand:
+#    division by zero. atanh(x) for |x| > 1, the infinities included, has no
+#    real value: invalid.
+#  - atanh(x) is transcendental for every algebraic x other than 0
+#    (Lindemann-Weierstrass), so every other call is inexact, in every mode.
+#  - atanh(x) = x + x^3/3 + ... for a tiny x is just beyond |x|: the result is
+#    |x| or, in a mode that rounds the magnitude up, the double just beyond it.
+#    With an unbounded exponent range that value is below 2^-1022 in magnitude
+#    for every x below 2^-1022 in magnitude (the doubles below 2^-1022 are the
+#    subnormals; the largest subnormal rounded upward is the normal 2^-1022
+#    only with the exponent range bounded), so each such call is inexact with
+#    underflow, in every mode, the subnormals included. For |x| = 2^-1022 and
+#    above the exact result is at least 2^-1022 and no mode rounds it below.
+#  - |atanh(x)| is at most 18.72 for |x| < 1 (the doubles just below 1): no
+#    overflow.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
+one                  0x3ff0000000000000  Z   Z   Z   Z
+minus-one            0xbff0000000000000  Z   Z   Z   Z
+above-one            0x3ff0000000000001  I   I   I   I
+below-minus-one      0xbff0000000000001  I   I   I   I
+two                  0x4000000000000000  I   I   I   I
+minus-two            0xc000000000000000  I   I   I   I
+largest-double       0x7fefffffffffffff  I   I   I   I
+minus-largest-double 0xffefffffffffffff  I   I   I   I
++inf                 0x7ff0000000000000  I   I   I   I
+-inf                 0xfff0000000000000  I   I   I   I
+below-one            0x3fefffffffffffff  X   X   X   X
+minus-below-one      0xbfefffffffffffff  X   X   X   X
+one-half             0x3fe0000000000000  X   X   X   X
+minus-one-half       0xbfe0000000000000  X   X   X   X
+quarter              0x3fd0000000000000  X   X   X   X
+just-below-quarter   0x3fcfffffffffffff  X   X   X   X
+minus-quarter        0xbfd0000000000000  X   X   X   X
+last-tiny            0x3e4d12ed0af1a27e  X   X   X   X
+first-not-tiny       0x3e4d12ed0af1a27f  X   X   X   X
+two-pow-minus-53     0x3ca0000000000000  X   X   X   X
+tiny-positive        0x3000000000000000  X   X   X   X
+tiny-negative        0xb000000000000000  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   X   X   X
+above-least-normal   0x0010000000000001  X   X   X   X
+below-least-normal   0x000fffffffffffff  UX  UX  UX  UX
+minus-below-least-normal 0x800fffffffffffff UX UX UX UX
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+database-first       0x3fd2dbb7b1c91363  X   X   X   X
+database-last        0x3fdc493dc899e4a5  X   X   X   X
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I

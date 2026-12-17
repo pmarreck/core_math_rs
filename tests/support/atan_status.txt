@@ -1,0 +1,87 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of atan that IEEE 754-2019 requires, written by hand from
+# the standard and from atan's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - atan(x) is transcendental for every nonzero algebraic x (Lindemann), so no
+#    finite nonzero argument has a representable result: those calls are
+#    inexact, in every mode. atan(+-inf) = +-pi/2 is not a double either: an
+#    exact infinite argument with an inexact result raises inexact only (the
+#    operation is defined at infinity, so not invalid).
+#  - atan(+-0) = +-0 is exact. A quiet NaN argument gives a quiet NaN
+#    silently; a signaling NaN is invalid. atan has no pole and no overflow:
+#    |atan(x)| < pi/2.
+#  - For a nonzero x with |x| < 2^-27 (and much beyond), atan(x) = x - x^3/3 +
+#    ... lies just below |x| in magnitude, toward zero (by less than half a
+#    gap there), so every mode rounds it to x or to the double next to x
+#    toward zero. Round to nearest gives x. Upward gives x for a positive x
+#    and the neighbor toward zero for a negative one; downward the other way
+#    round; toward zero gives the neighbor for both signs.
+#  - Underflow is signaled when the result rounded to 53 bits with an
+#    unbounded exponent range is below 2^-1022 in magnitude (tininess after
+#    rounding, the x86-64 convention) and inexact (IEEE 754-2019, 7.5). For a
+#    subnormal x that value is x or the double toward zero from it, below
+#    2^-1022 in every mode: underflow. For |x| = 2^-1022 the value is just
+#    below 2^-1022 in magnitude: a mode that does not move toward zero rounds it
+#    to 2^-1022 (not tiny), and a mode that does moves it to the double below
+#    2^-1022 on the grid of the binade under it (tiny): toward zero in both
+#    signs, downward for the positive argument, upward for the negative one.
+#    For the double above 2^-1022 the value lies between 2^-1022 and that
+#    double, so no mode gives a tiny result.
+#
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  X   X   X   X
+-inf                 0xfff0000000000000  X   X   X   X
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+one                  0x3ff0000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+two                  0x4000000000000000  X   X   X   X
+half                 0x3fe0000000000000  X   X   X   X
+largest-double       0x7fefffffffffffff  X   X   X   X
+minus-largest-double 0xffefffffffffffff  X   X   X   X
+first-pi-half-pair   0x434d02967c31cdb5  X   X   X   X
+below-first-pi-half-pair 0x434d02967c31cdb4 X X X X
+minus-first-pi-half-pair 0xc34d02967c31cdb5 X X X X
+two-pow-53           0x4340000000000000  X   X   X   X
+one-e300             0x7e37e43c8800759c  X   X   X   X
+central-limit        0x4062ded8e34a9035  X   X   X   X
+above-central-limit  0x4062ded8e34a9036  X   X   X   X
+small-limit          0x3f7b21c475e6362a  X   X   X   X
+below-small-limit    0x3f7b21c475e63629  X   X   X   X
+two-pow-minus-27     0x3e40000000000000  X   X   X   X
+below-two-pow-minus-27 0x3e3fffffffffffff X X X X
+minus-two-pow-minus-27 0xbe40000000000000 X X X X
+two-pow-minus-100    0x39b0000000000000  X   X   X   X
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+mid-subnormal        0x0008000000000000  UX  UX  UX  UX
+minus-mid-subnormal  0x8008000000000000  UX  UX  UX  UX
+largest-subnormal    0x000fffffffffffff  UX  UX  UX  UX
+minus-largest-subnormal 0x800fffffffffffff UX UX UX UX
+least-normal         0x0010000000000000  X   X   UX  UX
+minus-least-normal   0x8010000000000000  X   UX  X   UX
+above-least-normal   0x0010000000000001  X   X   X   X
+minus-above-least-normal 0x8010000000000001 X X X X

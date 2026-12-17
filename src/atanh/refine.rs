@@ -28,13 +28,17 @@
 
 //! The accurate paths of `cr_atanh`.
 
+use super::exact::{adddd, horner, muldd_acc, mulddd, polydd};
 use super::refine_tables::{DB, LL, T1, T2, T3, T4};
-use super::{adddd, fasttwosum, muldd_acc, mulddd, polydd};
 use crate::b;
-use crate::fma::fma;
+use crate::rounding::dd::{add, fasttwosum, mul, sub};
+use crate::rounding::round_fma;
+use crate::rounding::{Rounding, round_sum};
 
-/// `as_atanh_zero` of CORE-MATH: atanh(x) for |x| < 1/4.
-pub(super) fn as_atanh_zero(x: f64) -> f64 {
+/// `as_atanh_zero` of CORE-MATH: atanh(x) for |x| < 1/4. The arithmetic is
+/// round-to-nearest, as in `as_atanh_refine`; the mode `R` decides only the
+/// last sum.
+pub(super) fn as_atanh_zero<R: Rounding>(x: f64) -> f64 {
     // BEGIN GENERATED CH from atanh/atanh.c ch (tools/tables)
     const CH: [[f64; 2]; 13] = [
         [b(0x3fd5555555555555), b(0x3c75555555555555)], // degree 3
@@ -62,16 +66,16 @@ pub(super) fn as_atanh_zero(x: f64) -> f64 {
     ];
     // END GENERATED CL
 
-    let x2 = x * x;
-    let x2l = fma(x, x, -x2);
-    let mut y2 = x2 * (CL[0] + x2 * (CL[1] + x2 * (CL[2] + x2 * (CL[3] + x2 * (CL[4])))));
+    let x2 = mul::<R>(x, x);
+    let x2l = round_fma::<R>(x, x, -x2);
+    let mut y2 = mul::<R>(x2, horner::<R>(x2, &CL));
     let mut y1;
-    (y1, y2) = polydd(x2, x2l, &CH, y2);
-    (y1, y2) = mulddd(y1, y2, x);
-    (y1, y2) = muldd_acc(x2, x2l, y1, y2);
+    (y1, y2) = polydd::<R>(x2, x2l, &CH, y2);
+    (y1, y2) = mulddd::<R>(y1, y2, x);
+    (y1, y2) = muldd_acc::<R>(x2, x2l, y1, y2);
     let y0;
-    (y0, y1) = fasttwosum(x, y1);
-    (y1, y2) = fasttwosum(y1, y2);
+    (y0, y1) = fasttwosum::<R>(x, y1);
+    (y1, y2) = fasttwosum::<R>(y1, y2);
     // We have 22 failures (only for RNDN, 11 up to sign) if we disable this
     // check, all with 53 or 54 identical bits after the round bit.
     // For example x=0x1.cc7092205cfafp-10 we have y0=0x1.cc70b12857108p-10
@@ -86,12 +90,13 @@ pub(super) fn as_atanh_zero(x: f64) -> f64 {
         }
         y1 = f64::from_bits(t);
     }
-    y0 + y1
+    round_sum::<R>(y0, y1)
 }
 
 /// `as_atanh_database` of CORE-MATH: the exceptional cases, by binary search;
-/// `f` is returned for any other argument.
-fn as_atanh_database(x: f64, mut f: f64) -> f64 {
+/// `f` is returned for any other argument. The C's `sgn*db[m][1] +
+/// sgn*db[m][2]` is rounded in the mode (the products by +-1 are exact).
+fn as_atanh_database<R: Rounding>(x: f64, mut f: f64) -> f64 {
     let ax = x.abs();
     let sgn = 1.0f64.copysign(x);
     let mut a: i32 = 0;
@@ -103,7 +108,7 @@ fn as_atanh_database(x: f64, mut f: f64) -> f64 {
         if entry[0] < ax {
             a = m + 1;
         } else if entry[0] == ax {
-            f = sgn * entry[1] + sgn * entry[2];
+            f = round_sum::<R>(sgn * entry[1], sgn * entry[2]);
             break;
         } else {
             hi = m - 1;
@@ -114,8 +119,10 @@ fn as_atanh_database(x: f64, mut f: f64) -> f64 {
 }
 
 /// `as_atanh_refine` of CORE-MATH: the accurate path, from the quotient
-/// `zh + zl` of (1+|x|)/(1-|x|) and an approximation `a` of its logarithm.
-pub(super) fn as_atanh_refine(x: f64, zh: f64, zl: f64, a: f64) -> f64 {
+/// `zh + zl` of (1+|x|)/(1-|x|) and an approximation `a` of its logarithm. Its
+/// arithmetic is round-to-nearest, as the error analysis of the C is; the mode
+/// `R` decides the last sum, the exceptional cases' sums included.
+pub(super) fn as_atanh_refine<R: Rounding>(x: f64, zh: f64, zl: f64, a: f64) -> f64 {
     // BEGIN GENERATED CH#2 from atanh/atanh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0x3fe0000000000000), b(0x39024b67ee516e3b)],
@@ -136,7 +143,7 @@ pub(super) fn as_atanh_refine(x: f64, zh: f64, zl: f64, a: f64) -> f64 {
     let mut t = zbits & (!0u64 >> 12);
     t |= 0x3ff_u64 << 52;
     let ed = f64::from(e);
-    let v = (a - ed + b(0x3ff0000800000000)).to_bits();
+    let v = add::<R>(sub::<R>(a, ed), b(0x3ff0000800000000)).to_bits();
     let i = (v - (0x3ff_u64 << 52)) >> (52 - 16);
     let i1 = (i >> 12) as usize;
     let i2 = ((i >> 8) & 0xf) as usize;
@@ -145,35 +152,39 @@ pub(super) fn as_atanh_refine(x: f64, zh: f64, zl: f64, a: f64) -> f64 {
     const L20: f64 = b(0x3fd62e42fefa3a00);
     const L21: f64 = -b(0x3cd0ca86c3898d00);
     const L22: f64 = b(0x397f97b57a079a00);
-    let el2 = L22 * ed;
-    let el1 = L21 * ed;
-    let el0 = L20 * ed;
-    let mut l = [0.0f64; 3];
-    l[0] = LL[0][i1][0] + LL[1][i2][0] + (LL[2][i3][0] + LL[3][i4][0]) + el0;
-    l[1] = LL[0][i1][1] + LL[1][i2][1] + (LL[2][i3][1] + LL[3][i4][1]);
-    l[2] = LL[0][i1][2] + LL[1][i2][2] + (LL[2][i3][2] + LL[3][i4][2]);
-    let t12 = T1[i1] * T2[i2];
-    let t34 = T3[i3] * T4[i4];
-    let th = t12 * t34;
-    let tl = fma(t12, t34, -th);
+    let el2 = mul::<R>(L22, ed);
+    let el1 = mul::<R>(L21, ed);
+    let el0 = mul::<R>(L20, ed);
+    // the C's sums, (a + b) + (c + d), each rounded in the mode
+    let sum4 = |k: usize| {
+        add::<R>(
+            add::<R>(LL[0][i1][k], LL[1][i2][k]),
+            add::<R>(LL[2][i3][k], LL[3][i4][k]),
+        )
+    };
+    let l = [add::<R>(sum4(0), el0), sum4(1), sum4(2)];
+    let t12 = mul::<R>(T1[i1], T2[i2]);
+    let t34 = mul::<R>(T3[i3], T4[i4]);
+    let th = mul::<R>(t12, t34);
+    let tl = round_fma::<R>(t12, t34, -th);
     let tf = f64::from_bits(t);
-    let dh = th * tf;
-    let dl = fma(th, tf, -dh);
-    let mut sh = tl * tf;
-    let mut sl = fma(tl, tf, -sh);
-    let (mut xh, mut xl) = fasttwosum(dh - 1.0, dl);
+    let dh = mul::<R>(th, tf);
+    let dl = round_fma::<R>(th, tf, -dh);
+    let mut sh = mul::<R>(tl, tf);
+    let mut sl = round_fma::<R>(tl, tf, -sh);
+    let (xh, mut xl) = fasttwosum::<R>(sub::<R>(dh, 1.0), dl);
     // t.f = zl; t.u -= (int64_t)e<<52;
     let tf = f64::from_bits(zl.to_bits().wrapping_sub((i64::from(e) << 52) as u64));
-    xl += th * tf;
-    (xh, xl) = adddd(xh, xl, sh, sl);
-    sl = xh * (CL[0] + xh * (CL[1] + xh * CL[2]));
-    (sh, sl) = polydd(xh, xl, &CH, sl);
-    (sh, sl) = muldd_acc(xh, xl, sh, sl);
-    (sh, sl) = adddd(sh, sl, el1, el2);
-    (sh, sl) = adddd(sh, sl, l[1], l[2]);
-    let (mut v0, v2) = fasttwosum(l[0], sh);
+    xl = add::<R>(xl, mul::<R>(th, tf));
+    let (xh, xl) = adddd::<R>(xh, xl, sh, sl);
+    sl = mul::<R>(xh, horner::<R>(xh, &CL));
+    (sh, sl) = polydd::<R>(xh, xl, &CH, sl);
+    (sh, sl) = muldd_acc::<R>(xh, xl, sh, sl);
+    (sh, sl) = adddd::<R>(sh, sl, el1, el2);
+    (sh, sl) = adddd::<R>(sh, sl, l[1], l[2]);
+    let (mut v0, v2) = fasttwosum::<R>(l[0], sh);
     // (the C's second fasttwosum also writes v2, which is not read again)
-    let (mut v1, _) = fasttwosum(v2, sl);
+    let (mut v1, _) = fasttwosum::<R>(v2, sl);
     let mut t = v1.to_bits();
     if t & (!0u64 >> 12) == 0 {
         // is v1 a power of 2?
@@ -192,9 +203,9 @@ pub(super) fn as_atanh_refine(x: f64, zh: f64, zl: f64, a: f64) -> f64 {
     let de = ((t0 >> 52) & 0x7ff).wrapping_sub((t >> 52) & 0x7ff);
     v0 *= 1.0f64.copysign(x);
     v1 *= 1.0f64.copysign(x);
-    let res = v0 + v1;
+    let res = round_sum::<R>(v0, v1);
     if de > 104 || er < 3 {
-        return as_atanh_database(x, res);
+        return as_atanh_database::<R>(x, res);
     }
     res
 }

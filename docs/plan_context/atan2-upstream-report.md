@@ -81,9 +81,10 @@ for 76 pairs and for the pairs with the same significands and both exponents
 shifted alike, either sign. The typo was fixed in 6df0cd74. The port took both
 with the pin move to b438e5e4: all 25 reported pairs are in upstream's
 families, and y/x to nearest equals MPFR's correctly rounded atan2 on each,
-with y positive and negated (src/atan2/known.rs is now that test). Whether
-y/x is atan2's correct rounding in the directed modes is not checked yet: the
-port's atan2 has no rounding modes so far.
+with y positive and negated (src/atan2/known.rs is now that test). In the
+directed modes y/x, rounded in the mode, is atan2's correct rounding too (the
+same test, with the port's `atan2_with` in each mode: MPFR agrees on all 50
+pairs and, below, on the 87,572 inputs of the families).
 
 ## Upstream's exceptions checked against MPFR (2026-12-10)
 
@@ -114,3 +115,33 @@ the owner. The port, which follows the C, gives up on the same 32 inputs to
 nearest (RoundingUnproven, with MPFR's result as its closest);
 known.rs's upstreams_exceptional_families_give_mpfrs_result holds it to that
 on 87,572 of the inputs.
+
+## Spurious underflow in the second stage (2026-12-13, not yet reported)
+
+Found with the rounding modes and flags of atan2 (`atan2_status`, compared with
+the C under `fesetround` of each mode). Not sent: the owner decides.
+
+`cr_atan2` raises underflow, besides inexact, for a few inputs whose result is
+a normal number, where IEEE 754 raises inexact only. Only the flags are wrong;
+the results are the correctly rounded ones. The first input found, to nearest:
+
+    cr_atan2(-0x1.80c546cceff09p-970, 0x1.8ac3a9d80d4e5p-918) = -0x1.f309d521b4281p-53
+    flags: underflow inexact   (IEEE 754: inexact)
+
+The operation is line 578 of atan2.c at the pin, in the second stage of the fast
+path:
+
+    double zl = rdh * (__builtin_fma(dh, -zh, nh) + (nl - (nh*rdh)*dl));
+
+With `y` about 2^-970 and `x` about 2^-918 the residual `nh` is about 2^-1000 and
+the error terms of the products fall below 2^-1022 and are not representable;
+the fused multiply-add rounds them and raises underflow. The guard before it
+(`if (x < 0x1p-920) { x *= 0x1p920; y *= 0x1p920; }`) looks at `x` only, while
+the products involve `y` (about 2^-52 `x` when the second stage is reached
+with `|x/y|` just under 2^53). The oracle's comparison counts them as
+`c_wrong_flags` with `c_extra_underflow`: 3 of about 22.7 million inputs to nearest,
+downward and toward zero and 4 upward, the other flags and every result
+agreeing (`tests/oracle/deviations.txt`; an instrumented copy of the C
+shows the flag raised at that line). MPFR
+(`tests/mpfr/atan2.c`, the flags as IEEE 754 defines them) confirms the
+port's flags on each of them.

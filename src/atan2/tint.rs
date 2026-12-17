@@ -28,8 +28,9 @@
 
 //! The 192-bit arithmetic of the accurate path of `cr_atan2`.
 
+use super::quotient::quotient;
 use crate::b;
-use crate::fma::fma;
+use crate::rounding::{Nearest, Rounding, overflow, round_fma, round_product};
 
 /// `tint_t` of CORE-MATH: (-1)^sgn * (h/2^64 + m/2^128 + l/2^192) * 2^ex.
 /// Either h = m = l = 0 (a zero) or the most significant bit of h is 1. In the
@@ -435,14 +436,17 @@ pub(super) const T: [[f64; 2]; 76] = [
 /// value. (The C's comment: all these cases have y/x near zero, thus maybe the
 /// correct rounding is simply y/x.) A pair matches an entry when, signs
 /// aside, its significands are the entry's and its two exponents differ from
-/// the entry's by the same amount.
-fn exceptions(y: f64, x: f64) -> f64 {
+/// the entry's by the same amount. The answer is the C's `y / x` in the mode,
+/// which for every pair that matches (the quotient is about 2^-48 whatever the
+/// scaling) is the correctly rounded atan2 in each of the four modes (the
+/// tests hold it to MPFR).
+fn exceptions<R: Rounding>(y: f64, x: f64) -> f64 {
     let (vy, vx) = (y.to_bits(), x.to_bits());
     for t in &T {
         let (yi, xi) = (t[0].to_bits(), t[1].to_bits());
         let (dy, dx) = (vy.wrapping_sub(yi), vx.wrapping_sub(xi));
         if (dy << 12) == 0 && (dx << 12) == 0 && (dy << 1) == (dx << 1) {
-            return y / x;
+            return quotient::<R>(y, x);
         }
     }
     0.0
@@ -457,25 +461,31 @@ fn exceptions(y: f64, x: f64) -> f64 {
 /// them and exits; this finishes the conversion of `a` and returns it as the
 /// error: the closest result the accurate path reached. With err=0 the
 /// conversion is exact and never an error.
-pub(super) fn tint_tod(a: &Tint, err: u64, y: f64, x: f64) -> Result<f64, f64> {
+///
+/// The mode `R` is the C's rounding mode: the C never reads it, and its
+/// operations here round in it. They are the overflow (`0x1p1023 + 0x1p1023`),
+/// the two products of the least subnormal that underflow, the fused
+/// multiply-add `h + l` of the significand and its rounding term (which
+/// rounds to an integer for a normal result) and the final product by a power
+/// of two (which rounds only for a subnormal result). The decisions on the
+/// bits of `a` (which rounding cannot be established, the rounding term) do not
+/// depend on it.
+pub(super) fn tint_tod<R: Rounding>(a: &Tint, err: u64, y: f64, x: f64) -> Result<f64, f64> {
     if a.ex >= 1025 {
         // overflow: |a| >= 2^1024 (the C's 0x1p1023 + 0x1p1023)
-        return Ok(if a.sgn != 0 {
-            f64::NEG_INFINITY
-        } else {
-            f64::INFINITY
-        });
+        return Ok(overflow::<R>(a.sgn != 0));
     }
     if a.ex <= -1074 {
         // underflow: |a| < 2^-1074
+        let least = if a.sgn != 0 { -b(1) } else { b(1) };
         if a.ex < -1074 {
             // |a| < 2^-1075
-            return Ok((if a.sgn != 0 { -b(1) } else { b(1) }) * 0.5);
+            return Ok(round_product::<R>(least, 0.5));
         }
         // 2^-1075 <= |a| < 2^-1074
         let mid = a.h == (1u64 << 63) && a.m == 0 && a.l == 0;
         // if mid, |a| = 2^-1075
-        return Ok((if a.sgn != 0 { -b(1) } else { b(1) }) * (if mid { 0.5 } else { 0.75 }));
+        return Ok(round_product::<R>(least, if mid { 0.5 } else { 0.75 }));
     }
     let mut hh = a.h;
     let mut mm = a.m;
@@ -493,7 +503,7 @@ pub(super) fn tint_tod(a: &Tint, err: u64, y: f64, x: f64) -> Result<f64, f64> {
         && ((mm == 0 && (low == 0 || low == 0x400) && ll < err)
             || (!mm == 0 && (low == 0x3ff || low == 0x7ff) && !ll < err));
     if undecided {
-        let ret = exceptions(y, x);
+        let ret = exceptions::<R>(y, x);
         if ret != 0.0 {
             return Ok(ret);
         }
@@ -525,24 +535,33 @@ pub(super) fn tint_tod(a: &Tint, err: u64, y: f64, x: f64) -> Result<f64, f64> {
     const S: [f64; 2] = [b(0x3ff0000000000000), b(0xbff0000000000000)];
     // END GENERATED S
     let s = S[a.sgn as usize];
-    h = fma(l, s, s * h);
+    // h + l rounded in the mode. For a normal result h has 53 bits and this
+    // rounds to an integer, the conversion's rounding; for a subnormal one h
+    // has fewer, the sum is exact, and the product below rounds instead.
+    h = round_fma::<R>(l, s, s * h);
     h *= b(0x3cb0000000000000);
-    // now -1021 <= ex <= 1024, thus 2^(ex-1) does not underflow/overflow
-    let r = h * as_ldexp(1.0, i64::from(ex - 1));
+    // now -1021 <= ex <= 1024, thus 2^(ex-1) does not underflow/overflow. The
+    // product rounds only for a subnormal result (the least subnormal grid
+    // cuts h + l), and then in the mode.
+    let r = round_product::<R>(h, as_ldexp(1.0, i64::from(ex - 1)));
     if undecided { Err(r) } else { Ok(r) }
 }
 
 /// Returns an approximation of 1/A, assuming A is not zero. Assuming
 /// 1 <= r <= 2, the absolute error is bounded by 2^-103.9. In terms of ulp,
 /// it is bounded by 2^87.1 * ulp(r).
-fn inv_tint(a_in: &Tint) -> Tint {
-    let (Ok(mut a) | Err(mut a)) = tint_tod(a_in, 0, 0.0, 0.0); // exact (err=0 never fails)
+///
+/// The one operation whose rounding the mode changes is the first
+/// approximation `1.0 / a`: the bounds hold in every mode, and the low bits of
+/// the result, which the give-up of `tint_tod` reports, are the mode's.
+fn inv_tint<R: Rounding>(a_in: &Tint) -> Tint {
+    let (Ok(mut a) | Err(mut a)) = tint_tod::<Nearest>(a_in, 0, 0.0, 0.0); // exact (err=0 never fails)
     // To simplify the error analysis, we assume 0.5 <= a < 1
     let subnormal = a.abs() < b(0x0010000000000000);
     if subnormal {
         a *= b(0x4340000000000000);
     }
-    let mut r = tint_fromd(1.0 / a); // accurate to about 53 bits
+    let mut r = tint_fromd(quotient::<R>(1.0, a)); // accurate to about 53 bits
     if subnormal {
         r.ex += 53;
     }
@@ -574,9 +593,9 @@ fn inv_tint(a_in: &Tint) -> Tint {
 
 /// Returns an approximation of b/a, assuming a is not zero, with relative
 /// error bounded by 2^-185.53.
-pub(super) fn div_tint(b: &Tint, a: &Tint) -> Tint {
+pub(super) fn div_tint<R: Rounding>(b: &Tint, a: &Tint) -> Tint {
     // to simplify the error analysis, we assume 0.5 <= a, b < 1
-    let y = inv_tint(a); // |Y - 1/a| < 2^-103.9, with Y <= 2
+    let y = inv_tint::<R>(a); // |Y - 1/a| < 2^-103.9, with Y <= 2
     let r = mul_tint(&y, b); // r approximates b/a
     // The rounding error of mul_tint is at most 10 ulps, thus since r <= 2
     // this corresponds to < 2^187: |r - Y*b| < 2^187. Now |Y - 1/a|,
@@ -609,57 +628,11 @@ pub(super) fn div_tint(b: &Tint, a: &Tint) -> Tint {
 }
 
 /// The same as div_tint, taking doubles, same relative error bound of 2^185.53.
-pub(super) fn div_tint_d(b: f64, a: f64) -> Tint {
+pub(super) fn div_tint_d<R: Rounding>(b: f64, a: f64) -> Tint {
     let a = tint_fromd(a);
     let b = tint_fromd(b);
-    div_tint(&b, &a)
+    div_tint::<R>(&b, &a)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{Tint, tint_tod};
-
-    /// The give-up of the conversion, reached directly (the known inputs of
-    /// atan2 that reach it, 32 with a subnormal `y`, are held to MPFR in
-    /// known.rs).
-    /// Each value is in [1, 2) (`ex` = 1), a tiny distance from a double or a
-    /// midpoint, so that the error bound 2 leaves the rounding undecided. Where
-    /// the inputs are none of the exceptional cases (y = x = 0), the
-    /// conversion must report it and return the value correctly rounded to
-    /// nearest as the closest result; where they are one, y/x.
-    #[test]
-    fn the_give_up_reports_the_closest_result() {
-        let one = 1u64 << 63;
-        // h, m, l, and the double nearest to the value they hold
-        let cases = [
-            // 1 + 2^-191, just above 1
-            (one, 0, 1, 1.0),
-            // just above 1 + 2^-53, the midpoint after 1
-            (one | 0x400, 0, 1, 1.0 + f64::EPSILON),
-            // just below 1 + 2^-52
-            (one | 0x7ff, u64::MAX, u64::MAX, 1.0 + f64::EPSILON),
-            // just below the midpoint
-            (one | 0x3ff, u64::MAX, u64::MAX, 1.0),
-        ];
-        let (y, x) = (
-            f64::from_bits(0x3cc8000000000003),
-            f64::from_bits(0x3ff0000000000003),
-        );
-        for sgn in [0, 1] {
-            for &(h, m, l, nearest) in &cases {
-                let a = Tint::new(h, m, l, 1, sgn);
-                let want = if sgn == 1 { -nearest } else { nearest };
-                assert_eq!(
-                    tint_tod(&a, 2, 0.0, 0.0).map_err(f64::to_bits),
-                    Err(want.to_bits()),
-                    "the give-up of {h:#x} {m:#x} {l:#x}, sign {sgn}"
-                );
-                assert_eq!(tint_tod(&a, 2, y, x), Ok(y / x), "an exceptional case");
-            }
-        }
-        println!(
-            "atan2 give-up: {} undecided values report the closest result",
-            2 * cases.len()
-        );
-    }
-}
+mod tests;

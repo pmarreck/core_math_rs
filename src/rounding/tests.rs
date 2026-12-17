@@ -508,3 +508,50 @@ fn next_up_and_down_cross_every_boundary() {
 }
 
 mod fma;
+
+/// `a + b` rounded in the mode by the integer reference, `None` where the
+/// operands do not fit in an `i128` or the sum is zero (the helpers' unit
+/// tests below draw operands that fit).
+pub(crate) fn xadd(a: f64, b: f64, mode: RoundingMode) -> Option<f64> {
+    let ((ma, qa), (mb, qb)) = (split(a), split(b));
+    let q = qa.min(qb);
+    if !fits(&[(ma, qa), (mb, qb)], q) {
+        return None;
+    }
+    let m = (ma << (qa - q)) + (mb << (qb - q));
+    (m != 0).then(|| reference(m, q, mode))
+}
+
+/// `a * b` rounded in the mode by the integer reference (`None` for a zero).
+pub(crate) fn xmul(a: f64, b: f64, mode: RoundingMode) -> Option<f64> {
+    let ((ma, qa), (mb, qb)) = (split(a), split(b));
+    (ma != 0 && mb != 0).then(|| reference(ma * mb, qa + qb, mode))
+}
+
+/// `a * b + c` rounded once in the mode by the integer reference (`None`
+/// where the operands do not fit or the result is zero).
+pub(crate) fn xfma(a: f64, b: f64, c: f64, mode: RoundingMode) -> Option<f64> {
+    let ((ma, qa), (mb, qb), (mc, qc)) = (split(a), split(b), split(c));
+    let q = (qa + qb).min(qc);
+    if ma == 0 || mb == 0 {
+        return None;
+    }
+    let product = ma.checked_mul(mb)?;
+    if !fits(&[(product, qa + qb), (mc, qc)], q) {
+        return None;
+    }
+    let m = (product << (qa + qb - q)) + (mc << (qc - q));
+    (m != 0).then(|| reference(m, q, mode))
+}
+
+/// A double-double operand `(h, l)` as the accurate paths see them: `h` a
+/// normal double in [2^-3, 2^3) of either sign, `l` a tail of up to half a
+/// unit of `h`'s last place.
+pub(crate) fn dd_operand(rng: &mut Rng) -> (f64, f64) {
+    let exponent = 0x3fc + rng.next() % 8;
+    let h = f64::from_bits(exponent << 52 | rng.next() & ((1 << 52) - 1) | (rng.next() & 1) << 63);
+    let l = f64::from_bits(
+        (exponent - 54) << 52 | rng.next() & ((1 << 52) - 1) | (rng.next() & 1) << 63,
+    );
+    (h, l)
+}

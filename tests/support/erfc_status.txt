@@ -1,0 +1,82 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of erfc that IEEE 754-2019 requires, written by hand from
+# the standard and from erfc's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - erfc(x) is transcendental for every nonzero algebraic x (Lindemann), so no
+#    finite nonzero argument has a representable result: those calls are
+#    inexact, in every mode. This includes the arguments whose value is within
+#    half a unit of 1 (tiny x), of 2 (very negative x) and of 0 (very large x).
+#  - erfc(+-0) = 1, erfc(+inf) = 0 and erfc(-inf) = 2 are exact. A quiet NaN
+#    argument gives a quiet NaN silently; a signaling NaN is invalid. erfc never
+#    divides by zero and never overflows: 0 < erfc(x) < 2 for finite x.
+#  - Underflow is signaled when the result rounded to 53 bits with an
+#    unbounded exponent range is below 2^-1022 in magnitude (tininess after
+#    rounding, the x86-64 convention) and inexact (IEEE 754-2019, 7.5). erfc
+#    decreases, so that holds from a threshold on. MPFR (3000 bits), in steps
+#    of 2^-1075, the gap of the 53-bit grid below 2^-1022: for X =
+#    0x1.a8b12fc6e4892p+4 (0x403a8b12fc6e4892), erfc(X) is 63.46 steps below
+#    2^-1022; for the double before X it is 1636.5 steps above. So the value
+#    is tiny at X and above it in every mode (rounding up leaves it 62 steps
+#    below), and not at the double before X. Beyond 0x1.b39dc41e48bfdp+4 erfc
+#    is below 2^-1075 (the value of the C's special case), which is the same
+#    case: the result is 0 or the least subnormal.
+#
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  -   -   -   -
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+one                  0x3ff0000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+half                 0x3fe0000000000000  X   X   X   X
+minus-half           0xbfe0000000000000  X   X   X   X
+two                  0x4000000000000000  X   X   X   X
+five                 0x4014000000000000  X   X   X   X
+ten                  0x4024000000000000  X   X   X   X
+twenty               0x4034000000000000  X   X   X   X
+minus-three          0xc008000000000000  X   X   X   X
+minus-five           0xc014000000000000  X   X   X   X
+cutoff-near-two      0xc017744f8f74e94b  X   X   X   X
+beyond-cutoff-near-two 0xc017744f8f74e94c X X X X
+minus-ten            0xc024000000000000  X   X   X   X
+minus-largest-double 0xffefffffffffffff  X   X   X   X
+tiny-positive        0x3c8c5bf891b4ef6a  X   X   X   X
+tiny-negative        0xbc9c5bf891b4ef6a  X   X   X   X
+least-subnormal      0x0000000000000001  X   X   X   X
+minus-least-subnormal 0x8000000000000001 X   X   X   X
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+two-pow-minus-1000   0x0170000000000000  X   X   X   X
+twenty-five          0x4039000000000000  X   X   X   X
+last-normal          0x403a8b12fc6e4891  X   X   X   X
+first-tiny           0x403a8b12fc6e4892  UX  UX  UX  UX
+above-first-tiny     0x403a8b12fc6e4893  UX  UX  UX  UX
+special-subnormal    0x403a8f7bfbd15495  UX  UX  UX  UX
+twenty-seven         0x403b000000000000  UX  UX  UX  UX
+below-cutoff-zero    0x403b39dc41e48bfc  UX  UX  UX  UX
+cutoff-zero          0x403b39dc41e48bfd  UX  UX  UX  UX
+twenty-eight         0x403c000000000000  UX  UX  UX  UX
+one-e300             0x7e37e43c8800759c  UX  UX  UX  UX
+largest-double       0x7fefffffffffffff  UX  UX  UX  UX

@@ -18,9 +18,9 @@
 //! (`mpfr_atan2` at 53 bits in each rounding mode, with the binary64 exponent
 //! range), produced by `tests/mpfr/atan2.c`, the program `./test` builds and
 //! compares this table with bit for bit: the test `the_table_matches_mpfr`
-//! below, on every input in all four rounding modes. The directed results
-//! wait for atan2's rounding modes: whether y/x rounded in a directed mode is
-//! atan2's correct rounding there is not yet checked.
+//! below, on every input in all four rounding modes. The tests of the
+//! exceptional cases then hold `atan2_with` in each mode (the C's `y / x`
+//! rounded in the mode, `quotient.rs`) to the same values.
 //!
 //! The pairs have a positive `y`. atan2(-y, x) is -atan2(y, x), and
 //! [`correctly_rounded`] answers for the pairs with `y` negated too: the
@@ -293,19 +293,46 @@ pub(super) fn correctly_rounded(y: f64, x: f64, mode: RoundingMode) -> Option<f6
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::{KNOWN, correctly_rounded};
     use crate::RoundingMode::{self, Downward, Nearest, TowardZero, Upward};
+    use crate::atan2::atan2;
+    use crate::atan2::modes::atan2_result;
     use crate::atan2::refine::atan2_accurate;
+    use crate::rounding::{Downward as D, Nearest as N, Rounding, TowardZero as Z, Upward as U};
     use std::io::Write;
     use std::path::PathBuf;
     use std::process::{Command, Stdio};
 
     const SIGN: u64 = 1 << 63;
     /// The modes in the order of the MPFR program's columns.
-    const MODES: [RoundingMode; 4] = [Nearest, Upward, Downward, TowardZero];
+    pub(crate) const MODES: [RoundingMode; 4] = [Nearest, Upward, Downward, TowardZero];
 
-    fn environment(name: &str) -> PathBuf {
+    /// `atan2` in the mode: the result, or the closest result as the error
+    /// where the C gives up (`atan2_result::<R>`, the mode as a value).
+    pub(crate) fn in_mode(mode: RoundingMode, y: f64, x: f64) -> Result<f64, f64> {
+        match mode {
+            Nearest => atan2_result::<N>(y, x),
+            Upward => atan2_result::<U>(y, x),
+            Downward => atan2_result::<D>(y, x),
+            TowardZero => atan2_result::<Z>(y, x),
+        }
+    }
+
+    /// `atan2_accurate` in the mode, as the exceptional cases reach it.
+    fn accurate_in(mode: RoundingMode, y: f64, x: f64) -> Result<f64, f64> {
+        fn run<R: Rounding>(y: f64, x: f64) -> Result<f64, f64> {
+            atan2_accurate::<R>(y, x)
+        }
+        match mode {
+            Nearest => run::<N>(y, x),
+            Upward => run::<U>(y, x),
+            Downward => run::<D>(y, x),
+            TowardZero => run::<Z>(y, x),
+        }
+    }
+
+    pub(crate) fn environment(name: &str) -> PathBuf {
         match std::env::var_os(name) {
             Some(value) => PathBuf::from(value),
             None => panic!("{name} is not set: run these tests through tests/core-math/check.sh"),
@@ -323,7 +350,7 @@ mod tests {
 
     /// The MPFR program's results for each pair: nearest, upward, downward
     /// and toward zero, as bits.
-    fn mpfr(pairs: &[(u64, u64)]) -> Vec<[u64; 4]> {
+    pub(crate) fn mpfr(pairs: &[(u64, u64)]) -> Vec<[u64; 4]> {
         let mut child = Command::new(environment("CORE_MATH_MPFR_ATAN2"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -348,8 +375,13 @@ mod tests {
                     .split_whitespace()
                     .map(|word| u64::from_str_radix(word, 16).unwrap())
                     .collect();
-                assert_eq!(words.len(), 6, "an MPFR line has the pair and four results");
-                [words[2], words[3], words[4], words[5]]
+                assert_eq!(
+                    words.len(),
+                    10,
+                    "an MPFR line has the pair and four results with their flags"
+                );
+                // the flags (decimal) are in between
+                [words[2], words[4], words[6], words[8]]
             })
             .collect();
         assert_eq!(
@@ -405,39 +437,43 @@ mod tests {
     }
 
     /// The C's exceptional cases (`exceptions` in tint.h, ported in tint.rs)
-    /// answer every pair, with `y` positive and negated, through the accurate
-    /// path and the public function alike, and the answer is MPFR's
-    /// correctly rounded result (round-to-nearest, atan2's only mode so far).
+    /// answer every pair, with `y` positive and negated, in each of the four
+    /// rounding modes, through the accurate path, the function of the mode and
+    /// (to nearest) the public function alike, and the answer is the table's:
+    /// MPFR's correctly rounded result in the mode (`y / x` in the mode, the
+    /// directed ones included: `quotient.rs`).
     #[test]
     fn the_exceptional_cases_give_mpfrs_result() {
         let pairs = pairs();
         for &(y, x) in &pairs {
             let (yf, xf) = (f64::from_bits(y), f64::from_bits(x));
+            for mode in MODES {
+                let want = correctly_rounded(yf, xf, mode).map(f64::to_bits);
+                let accurate = accurate_in(mode, yf, xf).map(f64::to_bits).ok();
+                let result = in_mode(mode, yf, xf).map(f64::to_bits).ok();
+                assert!(
+                    accurate == want && result == want,
+                    "atan2({y:#018x}, {x:#018x}) {mode:?}: accurate path {accurate:x?}, atan2 {result:x?}, MPFR {want:x?}"
+                );
+            }
+            let public = Some(atan2(yf, xf).to_bits());
             let want = correctly_rounded(yf, xf, Nearest).map(f64::to_bits);
-            let accurate = atan2_accurate(yf, xf).map(f64::to_bits).ok();
-            let public = Some(crate::atan2::atan2(yf, xf).to_bits());
-            assert!(
-                accurate == want && public == want,
-                "atan2({y:#018x}, {x:#018x}): accurate path {accurate:x?}, atan2 {public:x?}, MPFR {want:x?}"
+            assert_eq!(
+                public, want,
+                "atan2({y:#018x}, {x:#018x}), the public function"
             );
         }
         println!(
-            "atan2 exceptions: {} pairs give MPFR's correctly rounded result",
+            "atan2 exceptions: {} pairs give MPFR's correctly rounded result in 4 modes",
             pairs.len()
         );
     }
 
-    /// Upstream's exceptional cases (`T` in tint.rs, from tint.h) as the C
-    /// matches them: each entry with the four sign combinations, scaled by 2^k
-    /// for every seventh k that keeps both operands normal (and the largest),
-    /// and scaled until y is subnormal wherever it stays exact. The port's
-    /// atan2 (to nearest) must be MPFR's correctly rounded result on each. It
-    /// gives up only where the C does: on the 32 inputs with a subnormal y on
-    /// which upstream's match fails (it compares encodings), where its closest
-    /// result must still be MPFR's.
-    #[test]
-    #[ignore = "needs the MPFR program (CORE_MATH_MPFR_ATAN2): tests/core-math/check.sh runs it by name"]
-    fn upstreams_exceptional_families_give_mpfrs_result() {
+    /// The inputs of upstream's exceptional cases as the C matches them: each
+    /// entry of `T` with the four sign combinations, scaled by 2^k for every
+    /// seventh k that keeps both operands normal (and the largest), and scaled
+    /// until y is subnormal wherever it stays exact (the flag is true there).
+    pub(crate) fn family_inputs() -> Vec<(u64, u64, bool)> {
         use crate::atan2::tint::T;
         let mut inputs: Vec<(u64, u64, bool)> = Vec::new();
         for entry in &T {
@@ -469,29 +505,66 @@ mod tests {
                 }
             }
         }
+        inputs
+    }
+
+    /// Upstream's exceptional cases (`T` in tint.rs, from tint.h) as the C
+    /// matches them: each entry with the four sign combinations, scaled by 2^k
+    /// for every seventh k that keeps both operands normal (and the largest),
+    /// and scaled until y is subnormal wherever it stays exact. The port's
+    /// atan2 in each mode must be MPFR's correctly rounded result on each. It
+    /// gives up only where the C does: on the inputs with a subnormal y on
+    /// which upstream's match fails (it compares encodings; the C gives up on
+    /// 32 of them to nearest and on 164 in each directed mode, which the
+    /// test requires), where its closest result must be MPFR's, or in a
+    /// directed mode may be the double next to it: the conversion that gave up
+    /// cannot tell which side of a double the exact value is on, and where it
+    /// guesses the other side the directed result is one double off (4 inputs
+    /// of the 164, with `y` of either sign, downward and toward zero; the C run
+    /// to completion gives the same).
+    #[test]
+    #[ignore = "needs the MPFR program (CORE_MATH_MPFR_ATAN2): tests/core-math/check.sh runs it by name"]
+    fn upstreams_exceptional_families_give_mpfrs_result() {
+        let inputs = family_inputs();
         let pairs: Vec<(u64, u64)> = inputs.iter().map(|&(y, x, _)| (y, x)).collect();
         let reference = mpfr(&pairs);
-        let (mut wrong, mut gave_up) = (Vec::new(), 0usize);
+        let subnormal = inputs.iter().filter(|input| input.2).count();
+        let (mut wrong, mut gave_up, mut adjacent) = (Vec::new(), [0usize; 4], [0usize; 4]);
         for (&(y, x, subnormal), results) in inputs.iter().zip(&reference) {
-            let want = results[0];
-            match crate::atan2::try_atan2(f64::from_bits(y), f64::from_bits(x)) {
-                Ok(r) if r.to_bits() == want => {}
-                Err(e) if subnormal && e.approximation().to_bits() == want => gave_up += 1,
-                other => wrong.push(format!(
-                    "atan2({y:#018x}, {x:#018x}): {other:?}, MPFR {want:#018x}"
-                )),
+            for (n, mode) in MODES.into_iter().enumerate() {
+                let want = results[n];
+                match in_mode(mode, f64::from_bits(y), f64::from_bits(x)) {
+                    Ok(r) if r.to_bits() == want => {}
+                    Err(e) if subnormal && e.to_bits() == want => gave_up[n] += 1,
+                    // the double next to MPFR's, in a directed mode only
+                    Err(e) if subnormal && n > 0 && e.to_bits().abs_diff(want) == 1 => {
+                        gave_up[n] += 1;
+                        adjacent[n] += 1;
+                    }
+                    other => wrong.push(format!(
+                        "atan2({y:#018x}, {x:#018x}) {mode:?}: {other:x?}, MPFR {want:#018x}"
+                    )),
+                }
             }
         }
-        let subnormal = inputs.iter().filter(|input| input.2).count();
         println!(
-            "atan2 exception families: inputs={} subnormal_y={subnormal} gave_up={gave_up} wrong={}",
+            "atan2 exception families: inputs={} subnormal_y={subnormal} gave_up={},{},{},{} next_to_mpfr={},{},{},{} wrong={}",
             inputs.len(),
+            gave_up[0],
+            gave_up[1],
+            gave_up[2],
+            gave_up[3],
+            adjacent[0],
+            adjacent[1],
+            adjacent[2],
+            adjacent[3],
             wrong.len()
         );
         assert_eq!(wrong, Vec::<String>::new(), "results that are not MPFR's");
         assert_eq!(
-            gave_up, 32,
-            "the give-ups (subnormal y) are not the 32 known"
+            gave_up,
+            [32, 164, 164, 164],
+            "the give-ups (subnormal y) are not the known ones"
         );
     }
 }

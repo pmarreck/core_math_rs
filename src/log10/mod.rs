@@ -34,11 +34,16 @@ mod dint;
 mod dint_log_tables;
 mod dint_tables;
 mod log_tables;
+mod modes;
+mod status;
 mod tables;
+
+pub use status::log10_status;
 
 use crate::b;
 use crate::fma::fma;
 use crate::nan::{DEFAULT_NAN, quieted};
+use crate::rounding::{Downward, Rounding, RoundingMode, TowardZero, Upward};
 use accurate::cr_log10_accurate;
 use log_tables::LOG_INV;
 use tables::{INVERSE, P};
@@ -71,6 +76,14 @@ fn d_mul(ah: f64, al: f64, bh: f64, bl: f64) -> (f64, f64) {
 /// double-double approximation `(h, l)` of log10(2^e*x), with absolute error
 /// bounded by 2^-69.14.
 fn cr_log10_fast(e: i32, v: u64) -> (f64, f64) {
+    fast_approximate(e, v)
+}
+
+/// The body of `cr_log10_fast`, which the directed modes call too: the
+/// wrapper keeps the inlining decision of the compiler (it was one function
+/// with one caller), so `log10` stays the code it was.
+#[inline(always)]
+fn fast_approximate(e: i32, v: u64) -> (f64, f64) {
     let m = v & 0xfffffffffffff;
     let c = (m >= 0x6a09e667f3bcd) as u64;
     let v = ((0x3ffu64 - c) << 52) + m;
@@ -104,32 +117,17 @@ fn cr_log10_fast(e: i32, v: u64) -> (f64, f64) {
     d_mul(h, l, ONE_OVER_LOG10_H, ONE_OVER_LOG10_L)
 }
 
-/// The correctly rounded base-10 logarithm of `x` (`cr_log10` of CORE-MATH).
-///
-/// The C returns the platform's NaN for a negative `x`; this returns
-/// `DEFAULT_NAN` (`nan.rs`), and a NaN argument quieted.
-pub fn log10(x: f64) -> f64 {
-    let mut v = x.to_bits();
-    // The C's `int e = (v.u >> 52) - 0x3ff`: the 64-bit difference truncated to int.
-    let mut e = (v >> 52).wrapping_sub(0x3ff) as i32;
-    if e >= 0x400 || e == -0x3ff {
-        // x <= 0 or NaN/Inf or subnormal
-        const MINF: u64 = 0xfffu64 << 52;
-        if e == 0x400 || (e == 0xc00 && x != b(MINF)) {
-            // +Inf or NaN
-            return quieted(x);
-        }
-        if x <= 0.0 {
-            if x < 0.0 {
-                return DEFAULT_NAN;
-            } else {
-                return f64::NEG_INFINITY;
-            }
-        }
-        // e is always -0x3ff here (subnormal case)
-        v = (x * b(0x4330000000000000)).to_bits(); // 0x1p52
-        e = (v >> 52).wrapping_sub(0x3ff).wrapping_sub(52) as i32;
-    }
+/// The error bound of the fast path, the C's `err` of `cr_log10`: the maximal
+/// absolute error from `cr_log10_fast` is 2^-68.98 < 1.04p-69. The bound is
+/// relatively tight, since for 0x1.59p-70 it fails for x=0x1.8301ae420f027p+864
+/// (rndz).
+const ERR: f64 = b(0x3ba0400000000000); // 0x1.04p-69
+
+/// The exact case of `cr_log10`: `Some(n)` when `v` is the bits of 10^n for
+/// 0 <= n <= 22, whose logarithm is exact and must be returned without a
+/// spurious inexact exception. `e` is the exponent of `v`.
+#[inline(always)]
+fn exact_power_of_ten(e: i32, v: u64) -> Option<f64> {
     // The bits of 10^n for 0 <= n <= 22 and zeros. For x = 10^n for
     // 0 <= n <= 22 we should return n without a spurious inexact exception.
     // BEGIN GENERATED POW10 from log10/log10.c pow10 (tools/tables)
@@ -170,17 +168,82 @@ pub fn log10(x: f64) -> f64 {
     // END GENERATED POW10
     let n = (0x267cfa2u32.wrapping_mul((e as u32).wrapping_add(1)) >> 27) as usize;
     if v == POW10[n] {
-        return n as f64;
+        return Some(n as f64);
+    }
+    None
+}
+
+/// The correctly rounded base-10 logarithm of `x` (`cr_log10` of CORE-MATH).
+///
+/// The C returns the platform's NaN for a negative `x`; this returns
+/// `DEFAULT_NAN` (`nan.rs`), and a NaN argument quieted.
+pub fn log10(x: f64) -> f64 {
+    let mut v = x.to_bits();
+    // The C's `int e = (v.u >> 52) - 0x3ff`: the 64-bit difference truncated to int.
+    let mut e = (v >> 52).wrapping_sub(0x3ff) as i32;
+    if e >= 0x400 || e == -0x3ff {
+        // x <= 0 or NaN/Inf or subnormal
+        const MINF: u64 = 0xfffu64 << 52;
+        if e == 0x400 || (e == 0xc00 && x != b(MINF)) {
+            // +Inf or NaN
+            return quieted(x);
+        }
+        if x <= 0.0 {
+            if x < 0.0 {
+                return DEFAULT_NAN;
+            } else {
+                return f64::NEG_INFINITY;
+            }
+        }
+        // e is always -0x3ff here (subnormal case)
+        v = (x * b(0x4330000000000000)).to_bits(); // 0x1p52
+        e = (v >> 52).wrapping_sub(0x3ff).wrapping_sub(52) as i32;
+    }
+    if let Some(n) = exact_power_of_ten(e, v) {
+        return n;
     }
     let (h, l) = cr_log10_fast(e, v);
     // Maximal absolute error from cr_log10_fast: 2^-68.98 < 1.04p-69.
     // This bound is relatively tight, since for 0x1.59p-70 it fails
     // for x=0x1.8301ae420f027p+864 (rndz).
-    const ERR: f64 = b(0x3ba0400000000000); // 0x1.04p-69
     let left = h + (l - ERR);
     let right = h + (l + ERR);
     if left == right {
         return left;
     }
     cr_log10_accurate(x)
+}
+
+/// The correctly rounded base-10 logarithm of `x` in the rounding mode `R`:
+/// the result of CORE-MATH's `cr_log10` run under `fesetround` of that mode,
+/// bit for bit, with the mode chosen by the type `R` ([`Nearest`], [`Upward`],
+/// [`Downward`] or [`TowardZero`]) and never by the hardware.
+///
+/// The result is the double that mode rounds the exact log10(`x`) to. It is
+/// exact, in every mode, for 10^n with 0 <= n <= 22 (the integer n; +0 for
+/// `x = 1`, never -0). `log10(+-0)` is -inf, the logarithm of a negative
+/// number or of -inf is NaN, and `log10(+inf)` is +inf, in every mode.
+pub fn log10_with<R: Rounding>(x: f64) -> f64 {
+    // One function for each mode (see `log_with`): `log10` stays the code it was.
+    match R::MODE {
+        RoundingMode::Nearest => log10(x),
+        RoundingMode::Upward => log10_upward(x),
+        RoundingMode::Downward => log10_downward(x),
+        RoundingMode::TowardZero => log10_toward_zero(x),
+    }
+}
+
+#[inline]
+fn log10_upward(x: f64) -> f64 {
+    modes::log10_in::<Upward>(x)
+}
+
+#[inline]
+fn log10_downward(x: f64) -> f64 {
+    modes::log10_in::<Downward>(x)
+}
+
+#[inline]
+fn log10_toward_zero(x: f64) -> f64 {
+    modes::log10_in::<TowardZero>(x)
 }

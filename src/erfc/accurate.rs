@@ -30,40 +30,42 @@
 //! The accurate path of `cr_erfc`.
 
 use super::asympt_accurate::erfc_asympt_accurate;
-use super::erf::{cr_erf_accurate, fast_two_sum};
+use super::erf::cr_erf_accurate;
 use super::tables_exceptions_negative::EXCEPTIONS_NEGATIVE;
 use super::tables_exceptions_positive::EXCEPTIONS_POSITIVE;
 use crate::b;
+use crate::rounding::dd::fasttwosum;
+use crate::rounding::{Rounding, round_sum};
 
-/// `cr_erfc_accurate`: the accurate path.
-pub(super) fn cr_erfc_accurate(x: f64) -> f64 {
+/// `cr_erfc_accurate`: the accurate path, every operation the C's in the mode `R`.
+pub(super) fn cr_erfc_accurate<R: Rounding>(x: f64) -> f64 {
     if x < 0.0 {
         let mut i = 0;
         while i < 17 {
             if x == EXCEPTIONS_NEGATIVE[i][0] {
-                return EXCEPTIONS_NEGATIVE[i][1] + EXCEPTIONS_NEGATIVE[i][2];
+                return round_sum::<R>(EXCEPTIONS_NEGATIVE[i][1], EXCEPTIONS_NEGATIVE[i][2]);
             }
             i += 1;
         }
-        let (h, l) = cr_erf_accurate(-x);
-        let (h, t) = fast_two_sum(1.0, h);
-        let l = t + l;
-        h + l
+        let (h, l) = cr_erf_accurate::<R>(-x);
+        let (h, t) = fasttwosum::<R>(1.0, h);
+        let l = round_sum::<R>(t, l);
+        round_sum::<R>(h, l) // erfc(x) = 1 + erf(-x)
     } else if x <= b(0x3ffb59ffb450828c) {
         // 0x1.b59ffb450828cp+0: erfc(x) >= 2^-6
         let mut i = 0;
         while i < 29 {
             if x == EXCEPTIONS_POSITIVE[i][0] {
-                return EXCEPTIONS_POSITIVE[i][1] + EXCEPTIONS_POSITIVE[i][2];
+                return round_sum::<R>(EXCEPTIONS_POSITIVE[i][1], EXCEPTIONS_POSITIVE[i][2]);
             }
             i += 1;
         }
-        let (h, l) = cr_erf_accurate(x);
-        let (h, t) = fast_two_sum(1.0, -h);
-        let l = t - l;
-        h + l
+        let (h, l) = cr_erf_accurate::<R>(x);
+        let (h, t) = fasttwosum::<R>(1.0, -h);
+        let l = round_sum::<R>(t, -l);
+        round_sum::<R>(h, l) // erfc(x) = 1 - erf(x)
     } else {
         // now 0x1.b59ffb450828cp+0 < x < 0x1.b39dc41e48bfdp+4
-        erfc_asympt_accurate(x)
+        erfc_asympt_accurate::<R>(x)
     }
 }

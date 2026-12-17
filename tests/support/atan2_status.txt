@@ -1,0 +1,121 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; see
+# tests/support/exp_status.txt for what they mean.
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 60
+#
+# The exception flags of atan2 that IEEE 754-2019 (9.2.1, and Annex F of C) requires,
+# written by hand from the standard and from atan2's mathematics, not taken from
+# CORE-MATH's C or from this crate. One row per pair of arguments, in the order
+# of the function (y, then x):
+#
+#   NAME  Y_BITS  X_BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# Y_BITS and X_BITS are the binary64 patterns of the two arguments. Each of the
+# four columns is the flags a call raises in that rounding mode: letters from
+# I (invalid), Z (division by zero), O (overflow), U (underflow), X (inexact),
+# or - for none.
+#
+# The reasoning, in short:
+#  - A NaN argument gives a NaN: a signaling one raises invalid, even beside a
+#    quiet one or a zero; a quiet NaN raises nothing.
+#  - atan2(+-0, x) for x positive (+inf included) or +0 is +-0, and
+#    atan2(y, +inf) for a finite y is +-0: exact, nothing raised.
+#  - atan2(+-0, x) for x negative (-inf included) or -0 is +-pi, atan2(y, +-0)
+#    for a nonzero y is +-pi/2, atan2(+-inf, x) is +-pi/2 for a finite x, and
+#    atan2(+-inf, +-inf) is +-pi/4 or +-3pi/4: pi is not a double, so each is
+#    inexact in every mode.
+#  - For finite nonzero y and x the angle is a transcendental number (the
+#    Lindemann-Weierstrass theorem: it is the argument of a complex number with
+#    algebraic parts, so its tangent y/x is algebraic and it is not), so it is
+#    never a double: every such call is inexact, in every mode. The angle is at
+#    most pi in magnitude: nothing overflows. Nothing divides by zero.
+#  - Underflow is signaled when the result rounded with an unbounded exponent
+#    range is below 2^-1022 in magnitude and inexact (tininess after rounding,
+#    IEEE 754-2019, 7.5). For a positive x and y/x tiny the angle is y/x less
+#    its cube over 3, just under the quotient (a relative 2^-2000 or so). So
+#    with y/x about 2^-1022:
+#      * y/x below the largest subnormal: tiny in every mode.
+#      * y/x = 2^-1022 exactly (y = 2^-1022, x = 1): the angle is just under
+#        2^-1022. Rounded up with the unbounded range it is 2^-1022 itself
+#        (nearest and upward: not tiny), and rounded down or toward zero it is
+#        the double below (tiny). For a negative y, upward and toward zero
+#        round toward zero (tiny) and nearest and downward away (not tiny).
+#      * y/x = 2^-1022 (1 - 2^-53), a double in the unbounded range (the
+#        double just below 2^-1022 there; y = 0x1.fffffffffffffp-971, x = 2^52):
+#        the angle is just under it: tiny in every mode, though upward rounds
+#        the subnormal grid's result up to 2^-1022.
+#
+# The two NaN bit patterns used: 0x7ff8000000000000 (quiet) and
+# 0x7ff4000000000000 (signaling, its quiet bit clear).
+zero-atan2-plus-zero                            0x0000000000000000  0x0000000000000000  -   -   -   -
+minus-zero-atan2-plus-zero                      0x8000000000000000  0x0000000000000000  -   -   -   -
+zero-atan2-minus-zero                           0x0000000000000000  0x8000000000000000  X   X   X   X
+minus-zero-atan2-minus-zero                     0x8000000000000000  0x8000000000000000  X   X   X   X
+zero-atan2-one                                  0x0000000000000000  0x3ff0000000000000  -   -   -   -
+minus-zero-atan2-one                            0x8000000000000000  0x3ff0000000000000  -   -   -   -
+zero-atan2-minus-one                            0x0000000000000000  0xbff0000000000000  X   X   X   X
+minus-zero-atan2-minus-one                      0x8000000000000000  0xbff0000000000000  X   X   X   X
+zero-atan2-plus-inf                             0x0000000000000000  0x7ff0000000000000  -   -   -   -
+minus-zero-atan2-plus-inf                       0x8000000000000000  0x7ff0000000000000  -   -   -   -
+zero-atan2-minus-inf                            0x0000000000000000  0xfff0000000000000  X   X   X   X
+minus-zero-atan2-minus-inf                      0x8000000000000000  0xfff0000000000000  X   X   X   X
+one-atan2-plus-zero                             0x3ff0000000000000  0x0000000000000000  X   X   X   X
+one-atan2-minus-zero                            0x3ff0000000000000  0x8000000000000000  X   X   X   X
+minus-one-atan2-plus-zero                       0xbff0000000000000  0x0000000000000000  X   X   X   X
+minus-one-atan2-minus-zero                      0xbff0000000000000  0x8000000000000000  X   X   X   X
+one-atan2-plus-inf                              0x3ff0000000000000  0x7ff0000000000000  -   -   -   -
+minus-one-atan2-plus-inf                        0xbff0000000000000  0x7ff0000000000000  -   -   -   -
+one-atan2-minus-inf                             0x3ff0000000000000  0xfff0000000000000  X   X   X   X
+minus-one-atan2-minus-inf                       0xbff0000000000000  0xfff0000000000000  X   X   X   X
+plus-inf-atan2-one                              0x7ff0000000000000  0x3ff0000000000000  X   X   X   X
+minus-inf-atan2-one                             0xfff0000000000000  0x3ff0000000000000  X   X   X   X
+plus-inf-atan2-minus-one                        0x7ff0000000000000  0xbff0000000000000  X   X   X   X
+plus-inf-atan2-zero                             0x7ff0000000000000  0x0000000000000000  X   X   X   X
+minus-inf-atan2-minus-zero                      0xfff0000000000000  0x8000000000000000  X   X   X   X
+plus-inf-atan2-plus-inf                         0x7ff0000000000000  0x7ff0000000000000  X   X   X   X
+plus-inf-atan2-minus-inf                        0x7ff0000000000000  0xfff0000000000000  X   X   X   X
+minus-inf-atan2-plus-inf                        0xfff0000000000000  0x7ff0000000000000  X   X   X   X
+minus-inf-atan2-minus-inf                       0xfff0000000000000  0xfff0000000000000  X   X   X   X
+quiet-nan-atan2-one                             0x7ff8000000000000  0x3ff0000000000000  -   -   -   -
+one-atan2-quiet-nan                             0x3ff0000000000000  0x7ff8000000000000  -   -   -   -
+quiet-nan-atan2-quiet-nan                       0x7ff8000000000000  0x7ff8000000000000  -   -   -   -
+quiet-nan-atan2-zero                            0x7ff8000000000000  0x0000000000000000  -   -   -   -
+zero-atan2-quiet-nan                            0x0000000000000000  0x7ff8000000000000  -   -   -   -
+quiet-nan-atan2-plus-inf                        0x7ff8000000000000  0x7ff0000000000000  -   -   -   -
+signaling-nan-atan2-one                         0x7ff4000000000000  0x3ff0000000000000  I   I   I   I
+one-atan2-signaling-nan                         0x3ff0000000000000  0x7ff4000000000000  I   I   I   I
+signaling-nan-atan2-quiet-nan                   0x7ff4000000000000  0x7ff8000000000000  I   I   I   I
+quiet-nan-atan2-signaling-nan                   0x7ff8000000000000  0x7ff4000000000000  I   I   I   I
+signaling-nan-atan2-zero                        0x7ff4000000000000  0x0000000000000000  I   I   I   I
+zero-atan2-signaling-nan                        0x0000000000000000  0x7ff4000000000000  I   I   I   I
+signaling-nan-atan2-plus-inf                    0x7ff4000000000000  0x7ff0000000000000  I   I   I   I
+one-atan2-one                                   0x3ff0000000000000  0x3ff0000000000000  X   X   X   X
+one-atan2-minus-one                             0x3ff0000000000000  0xbff0000000000000  X   X   X   X
+minus-one-atan2-one                             0xbff0000000000000  0x3ff0000000000000  X   X   X   X
+minus-one-atan2-minus-one                       0xbff0000000000000  0xbff0000000000000  X   X   X   X
+one-atan2-two                                   0x3ff0000000000000  0x4000000000000000  X   X   X   X
+two-atan2-one                                   0x4000000000000000  0x3ff0000000000000  X   X   X   X
+three-atan2-minus-two                           0x4008000000000000  0xc000000000000000  X   X   X   X
+largest-atan2-largest                           0x7fefffffffffffff  0x7fefffffffffffff  X   X   X   X
+largest-atan2-minus-largest                     0x7fefffffffffffff  0xffefffffffffffff  X   X   X   X
+least-subnormal-atan2-least-subnormal           0x0000000000000001  0x0000000000000001  X   X   X   X
+least-subnormal-atan2-minus-one                 0x0000000000000001  0xbff0000000000000  X   X   X   X
+minus-least-subnormal-atan2-minus-one           0x8000000000000001  0xbff0000000000000  X   X   X   X
+largest-atan2-least-subnormal                   0x7fefffffffffffff  0x0000000000000001  X   X   X   X
+least-subnormal-atan2-largest                   0x0000000000000001  0x7fefffffffffffff  UX  UX  UX  UX
+one-atan2-largest                               0x3ff0000000000000  0x7fefffffffffffff  UX  UX  UX  UX
+least-subnormal-atan2-one                       0x0000000000000001  0x3ff0000000000000  UX  UX  UX  UX
+minus-least-subnormal-atan2-one                 0x8000000000000001  0x3ff0000000000000  UX  UX  UX  UX
+largest-subnormal-atan2-one                     0x000fffffffffffff  0x3ff0000000000000  UX  UX  UX  UX
+minus-largest-subnormal-atan2-one               0x800fffffffffffff  0x3ff0000000000000  UX  UX  UX  UX
+least-normal-atan2-one                          0x0010000000000000  0x3ff0000000000000  X   X   UX  UX
+minus-least-normal-atan2-one                    0x8010000000000000  0x3ff0000000000000  X   UX  X   UX
+least-normal-atan2-two                          0x0010000000000000  0x4000000000000000  UX  UX  UX  UX
+just-above-least-normal-atan2-one               0x0010000000000001  0x3ff0000000000000  X   X   X   X
+double-below-least-normal-in-unbounded-range    0x034fffffffffffff  0x4330000000000000  UX  UX  UX  UX
+minus-double-below-least-normal-in-unbounded-range 0x834fffffffffffff 0x4330000000000000  UX  UX  UX  UX
+one-atan2-two-pow-1022                          0x3ff0000000000000  0x7fe0000000000000  UX  UX  UX  UX

@@ -24,11 +24,13 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/erf/erf.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `CH` and `CL` are lines 42-43; `fast_two_sum` is lines 215-221; `two_sum` is lines 224-231; `a_mul` is lines 234-237; `cr_erf_fast` is lines 242-332; `erf` is `cr_erf` (lines 647-710). The tables `C` (lines 52-147), `C2` (lines 156-204) and the exceptional cases of `cr_erf_accurate_tiny` (lines 340-422) are in the `tables_*` files, each in parts joined at compile time; the accurate path (`cr_erf_accurate_tiny`, lines 335-578, and `cr_erf_accurate`, lines 583-644) is in `accurate.rs`.
+// Source map: `CH` and `CL` are lines 42-43; `fast_two_sum` is lines 215-221; `two_sum` is lines 224-231 (now `two_sum_in` of src/rounding/dd.rs, used by the accurate path); `a_mul` is lines 234-237; `cr_erf_fast` is lines 242-332; `erf` is `cr_erf` (lines 647-710). The tables `C` (lines 52-147), `C2` (lines 156-204) and the exceptional cases of `cr_erf_accurate_tiny` (lines 340-422) are in the `tables_*` files, each in parts joined at compile time; the accurate path (`cr_erf_accurate_tiny`, lines 335-578, and `cr_erf_accurate`, lines 583-644) is in `accurate.rs`. Rounding modes (`erf_with`): `erf` and `cr_erf_fast` are round-to-nearest and stay as they are; the directed modes' function (modes.rs) calls `cr_erf_fast` and decides with the shared `decide`, and the accurate path (`cr_erf_accurate`) is generic over the mode, each operation the C's under `fesetround`.
 
 //! Correctly rounded error function of a binary64 value: the fast path.
 
 mod accurate;
+mod modes;
+mod status;
 mod tables_c;
 mod tables_c2;
 mod tables_c2_1;
@@ -46,7 +48,10 @@ mod tables_exceptions_2;
 use crate::b;
 use crate::fma::fma;
 use crate::nan::quieted;
+use crate::rounding::Nearest;
 use accurate::cr_erf_accurate;
+pub use modes::erf_with;
+pub use status::erf_status;
 use tables_c::C;
 
 /// `CH + CL` is a double-double approximation of 2/sqrt(pi) to nearest.
@@ -62,17 +67,6 @@ pub(super) fn fast_two_sum(a: f64, b: f64) -> (f64, f64) {
     (hi, lo)
 }
 
-/// `two_sum` of CORE-MATH (reference: <https://hal.science/hal-01351529v3/document>).
-#[inline(always)]
-pub(super) fn two_sum(a: f64, b: f64) -> (f64, f64) {
-    let hi = a + b;
-    let aa = hi - b;
-    let bb = hi - aa;
-    let da = a - aa;
-    let db = b - bb;
-    (hi, da + db)
-}
-
 /// `a_mul` of CORE-MATH: multiplies exactly `a` and `b`, such that `hi + lo = a * b`.
 #[inline(always)]
 pub(super) fn a_mul(a: f64, b: f64) -> (f64, f64) {
@@ -83,6 +77,7 @@ pub(super) fn a_mul(a: f64, b: f64) -> (f64, f64) {
 /// `cr_erf_fast`: assuming 0 <= z <= 0x1.7afb48dc96626p+2, `(h, l, err)` with
 /// `h + l` an approximation of erf(z) and `err` the maximal relative error:
 /// |(h + l)/erf(z) - 1| < err*|h+l|.
+#[inline(always)]
 fn cr_erf_fast(z: f64) -> (f64, f64, f64) {
     // we split [0,0x1.7afb48dc96626p+2] into intervals i/16 <= z < (i+1)/16,
     // and for each interval, we use a minimax polynomial:
@@ -224,7 +219,7 @@ pub fn erf(x: f64) -> f64 {
         return left;
     }
 
-    let (h, l) = cr_erf_accurate(z);
+    let (h, l) = cr_erf_accurate::<Nearest>(z);
 
     if x >= 0.0 { h + l } else { (-h) + (-l) }
 }

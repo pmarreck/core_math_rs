@@ -148,6 +148,41 @@ pub fn atan2_extra(inputs: &mut Vec<u64>) {
             pair(y, x);
         }
     }
+    // Quotients next to the least normal number 2^-1022, where whether the
+    // result underflows (tininess after rounding) depends on the exact quotient
+    // and the mode: y = 2^-1022 x moved down by k units of 2^-56 relative (the
+    // rounding thresholds of the modes are 2^-53 and 2^-54 below 2^-1022), with
+    // the neighbors of y. x is a power of two or random, from 1 to 2^1023.
+    let mut windows = |x: f64| {
+        let scaled = x * f64::from_bits(0x0010_0000_0000_0000);
+        for k in 0..=20u32 {
+            let y = scaled.mul_add(-f64::from(k) * pow2(-56), scaled).to_bits();
+            for delta in 0..5u64 {
+                pair(y.wrapping_add(delta).wrapping_sub(2), x.to_bits());
+            }
+        }
+    };
+    for e in 0..=1023 {
+        windows(pow2(e));
+    }
+    for _ in 0..3000 {
+        windows(f64::from_bits(
+            (0x3ff + rng.next_u64() % 1024) << 52 | rng.next_u64() & MANTISSA,
+        ));
+    }
+    // The same for x below 1, where y = 2^-1022 x is a subnormal of j units of
+    // 2^-1074 and the quotient takes values that normal operands cannot reach
+    // (between the double below 2^-1022 and 2^-1022).
+    for _ in 0..4000 {
+        let x = f64::from_bits((971 + rng.next_u64() % 52) << 52 | rng.next_u64() & MANTISSA);
+        for k in 0..=20u32 {
+            let big = x * pow2(52);
+            let j = (big - big * (f64::from(k) * pow2(-56))).round() as u64;
+            for delta in 0..5u64 {
+                pair(j.wrapping_add(delta).wrapping_sub(2).max(1), x.to_bits());
+            }
+        }
+    }
 }
 
 mod algebraic;

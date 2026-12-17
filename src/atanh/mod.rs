@@ -28,13 +28,21 @@
 
 //! Correctly rounded inverse hyperbolic tangent of a binary64 value: the fast path.
 
+mod exact;
+mod fast;
+mod modes;
 mod refine;
 mod refine_tables;
+mod status;
 mod tables;
+
+pub use modes::atanh_with;
+pub use status::atanh_status;
 
 use crate::b;
 use crate::fma::fma;
 use crate::nan::{DEFAULT_NAN, quieted};
+use crate::rounding::Nearest;
 use refine::{as_atanh_refine, as_atanh_zero};
 use tables::{B, L1, L2, R1, R2};
 
@@ -52,41 +60,6 @@ fn fasttwosub(x: f64, y: f64) -> (f64, f64) {
     (s, z - y)
 }
 
-/// `adddd` of CORE-MATH: the sum of two double-doubles.
-pub(super) fn adddd(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let s = xh + ch;
-    let d = s - xh;
-    (s, ((ch - d) + (xh + (d - s))) + (xl + cl))
-}
-
-// Note: in revision 085972b, we replaced the last two lines
-// ch = ahhh + ahhl and *l = (ahhh - ch) + ahhl by fasttwosum (ahhh, ahhl, l).
-// Indeed, these last two lines did emulate a FastTwoSum.
-// However, they did emulate another variant of fasttwosum, with
-// z = x - s and e = z + y.
-// Note that these two variants differ when the fasttwosum condition
-// |x| >= |y| is not satisfied.
-// Take for example with precision 3 and rounding upwards, x=-7 and
-// y=28. Then s = RU(x + y) = 24. With the first variant, z = RU(s-x) = 32
-// and e = RU(y - z) = -4, thus s + e = 20. With the second variant,
-// z = RU(x-s) = -28 and e = RU(z + y) = 0, thus s + e = 24. In this case,
-// the first variant is closer to the sum x + y = 21.
-// Still with precision 3 and rounding upwards, now take x=7 and
-// y=-28. Then s = RU(x + y) = -20. With the first variant, z = RU(s-x) = -24
-// and e = RU(y - z) = -4, thus s + e = -28. With the second variant,
-// z = RU(x-s) = 28 and e = RU(z + y) = 0, thus s + e = -20. In this case,
-// the second variant is closer to the sum x + y = -21.
-
-/// `muldd_acc` of CORE-MATH: the product of two double-doubles, normalized.
-pub(super) fn muldd_acc(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let ahlh = ch * xl;
-    let alhh = cl * xh;
-    let ahhh = ch * xh;
-    let mut ahhl = fma(ch, xh, -ahhh);
-    ahhl += alhh + ahlh;
-    fasttwosum(ahhh, ahhl)
-}
-
 /// `muldd` of CORE-MATH: the same as muldd_acc, but without the fasttwosum()
 /// normalization.
 fn muldd(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
@@ -95,28 +68,6 @@ fn muldd(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
     let ahhh = ch * xh;
     let ahhl = fma(ch, xh, -ahhh);
     (ahhh, ahhl + (alhh + ahlh))
-}
-
-/// `mulddd` of CORE-MATH: the product of a double-double and a double.
-pub(super) fn mulddd(xh: f64, xl: f64, ch: f64) -> (f64, f64) {
-    let hh = xh * ch;
-    (hh, fma(ch, xh, -hh) + xl * ch)
-}
-
-/// `polydd` of CORE-MATH; `l` is the C's `*l` on entry, and the second result
-/// is its value on return.
-pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
-    let mut i = c.len() - 1;
-    let (mut ch, mut cl) = fasttwosum(c[i][0], l);
-    cl += c[i][1];
-    while i > 0 {
-        i -= 1;
-        (ch, cl) = muldd_acc(xh, xl, ch, cl);
-        let (th, tl) = fasttwosum(c[i][0], ch);
-        ch = th;
-        cl += tl + c[i][1];
-    }
-    (ch, cl)
 }
 
 /// The correctly rounded inverse hyperbolic tangent of `x` (`cr_atanh` of
@@ -197,7 +148,7 @@ pub fn atanh(x: f64) -> f64 {
         if lb == ub {
             return lb;
         }
-        return as_atanh_zero(x);
+        return as_atanh_zero::<Nearest>(x);
     }
 
     // We have performed an exhaustive search of branch |x| >= 0.25 on 221543c
@@ -258,5 +209,5 @@ pub fn atanh(x: f64) -> f64 {
         return lb;
     }
     (th, tl) = fasttwosum(th, tl);
-    as_atanh_refine(x, th, tl, b(0x40071547652b82fe) * (lh + ll).abs())
+    as_atanh_refine::<Nearest>(x, th, tl, b(0x40071547652b82fe) * (lh + ll).abs())
 }

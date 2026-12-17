@@ -24,21 +24,29 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502.
-// Source map: the constants are atan2.c lines 55-65; `fasttwosum` and `fastsum` are lines 403-415; `as_atan2_special` is lines 417-465 and `atan2_rounded` is cr_atan2, lines 467-592, with `atan2` and `try_atan2` its two public forms. The accurate path atan2_accurate (lines 205-401) is in refine.rs and its helpers (tint.h) in tint.rs.
+// Source map: the constants are atan2.c lines 55-65; `fasttwosum` and `fastsum` are lines 403-415; `as_atan2_special` is lines 417-465 and `atan2_in` is cr_atan2, lines 467-592, with `atan2` and `try_atan2` its two public forms. The accurate path atan2_accurate (lines 205-401) is in refine.rs and its helpers (tint.h) in tint.rs. Rounding modes (`atan2_with`, `atan2_status`): the arithmetic stays in round-to-nearest, as in the C when it runs to nearest, and the operations whose rounding the C leaves to the hardware's mode are the mode's (see modes.rs); `quotient.rs` and `status.rs` are ours.
 
 //! Correctly rounded atan2 of two binary64 values: the fast path.
 
 #[cfg(test)]
+mod exact;
+#[cfg(test)]
 mod known;
+mod modes;
+mod quotient;
 mod refine;
 mod refine_tables;
+mod status;
 mod tables;
 mod tint;
 
 use crate::fma::fma;
 use crate::nan::quieted_of_two;
+use crate::rounding::{Nearest, Rounding, RoundingMode, decide, round_sum};
 use crate::{RoundingUnproven, b};
+pub use modes::atan2_with;
 use refine::atan2_accurate;
+pub use status::atan2_status;
 use tables::{F2, O, T2};
 
 const MASK: u64 = 0x7fffffffffffffff; // 2^63-1 (mask the sign bit)
@@ -63,8 +71,31 @@ fn fastsum(xh: f64, xl: f64, yh: f64, yl: f64) -> (f64, f64) {
     (sh, (xl + yl) + sl)
 }
 
-/// `as_atan2_special` of CORE-MATH: the zeros, the infinities and the NaNs.
-fn as_atan2_special(y0: f64, x0: f64) -> f64 {
+/// The C's `PI_H + PI_L` (or `-PI_H - PI_L` for a negative result) in the
+/// mode: pi rounded as the mode does.
+#[inline(always)]
+fn signed_pi<R: Rounding>(negative: bool) -> f64 {
+    if negative {
+        round_sum::<R>(-PI_H, -PI_L)
+    } else {
+        round_sum::<R>(PI_H, PI_L)
+    }
+}
+
+/// The same for pi/2.
+#[inline(always)]
+fn signed_half_pi<R: Rounding>(negative: bool) -> f64 {
+    if negative {
+        round_sum::<R>(-PI_OVER2_H, -PI_OVER2_L)
+    } else {
+        round_sum::<R>(PI_OVER2_H, PI_OVER2_L)
+    }
+}
+
+/// `as_atan2_special` of CORE-MATH: the zeros, the infinities and the NaNs. Its
+/// sums of the two parts of a multiple of pi (an inexact result) are the
+/// mode's; every other result is exact.
+fn as_atan2_special<R: Rounding>(y0: f64, x0: f64) -> f64 {
     let iy = y0.to_bits();
     let ix = x0.to_bits();
     let aiy = iy << 1;
@@ -88,13 +119,13 @@ fn as_atan2_special(y0: f64, x0: f64) -> f64 {
             // END GENERATED FINF
             // atan2 (+/-Inf,-Inf) = +/-3pi/4
             // atan2 (+/-Inf,+Inf) = +/-pi/4
-            return FINF[(ix >> 63) as usize][1].copysign(y0)
-                + FINF[(ix >> 63) as usize][0].copysign(y0);
+            let [low, high] = FINF[(ix >> 63) as usize];
+            return round_sum::<R>(high.copysign(y0), low.copysign(y0));
         }
         // now only one of y and x is +/-Inf
         if aix == 0x7ff_u64 << 53 {
             if x0 < 0.0 {
-                return PI_H.copysign(y0) + PI_L.copysign(y0);
+                return signed_pi::<R>(y0.is_sign_negative());
             }
             // atan2(+/-0,x) = +/-0 for x > 0
             // atan2(+/-y,+Inf) = +/-0 for finite y>0
@@ -102,7 +133,7 @@ fn as_atan2_special(y0: f64, x0: f64) -> f64 {
         }
         // now y = +/-Inf
         // atan2(+/-Inf,x) = +/-pi/2 for finite x
-        return PI_OVER2_H.copysign(y0) + PI_OVER2_L.copysign(y0);
+        return signed_half_pi::<R>(y0.is_sign_negative());
     }
 
     if aiy == 0 || aix == 0 {
@@ -112,7 +143,7 @@ fn as_atan2_special(y0: f64, x0: f64) -> f64 {
                 return y0;
             }
             // atan2(+/-0, -0) = +/-pi
-            return if iy == 0 { PI_H + PI_L } else { -PI_H - PI_L };
+            return signed_pi::<R>(iy != 0);
         }
         // only one of y and x is zero
         if aiy == 0 {
@@ -121,20 +152,12 @@ fn as_atan2_special(y0: f64, x0: f64) -> f64 {
                 return y0 / x0;
             }
             // atan2(+/-0,x) = +/-pi for x<0
-            return if iy >> 63 == 0 {
-                PI_H + PI_L
-            } else {
-                -PI_H - PI_L
-            };
+            return signed_pi::<R>(iy >> 63 != 0);
         }
         // now only x is zero
         // atan2(y,+/-0) = -pi/2 for y<0
         // atan2(y,+/-0) = +pi/2 for y>0
-        return if y0 > 0.0 {
-            PI_OVER2_H + PI_OVER2_L
-        } else {
-            -PI_OVER2_H - PI_OVER2_L
-        };
+        return signed_half_pi::<R>(y0 <= 0.0);
     }
     0.0
 }
@@ -149,7 +172,7 @@ fn as_atan2_special(y0: f64, x0: f64) -> f64 {
 /// gives up, this is the closest result it reached: the correctly rounded
 /// result or a double next to it. [`try_atan2`] reports those inputs.
 pub fn atan2(y0: f64, x0: f64) -> f64 {
-    let (Ok(r) | Err(r)) = atan2_rounded(y0, x0);
+    let (Ok(r) | Err(r)) = atan2_in::<Nearest>(y0, x0);
     r
 }
 
@@ -160,13 +183,34 @@ pub fn atan2(y0: f64, x0: f64) -> f64 {
 /// cases with a subnormal `y`, which its match of encodings misses; on each
 /// the closest result is the correctly rounded one.
 pub fn try_atan2(y0: f64, x0: f64) -> Result<f64, RoundingUnproven> {
-    atan2_rounded(y0, x0).map_err(RoundingUnproven::new)
+    atan2_in::<Nearest>(y0, x0).map_err(RoundingUnproven::new)
 }
 
-/// `cr_atan2`: the result, or the closest result as the error where the C
-/// gives up. Both public forms inline it, so neither pays for the other.
+/// The two ends of the rounding test of the fast path, which agree when it
+/// decides, and then are the result. To nearest they are the C's own,
+/// `h + (l - eps)` and `h + (l + eps)`, so that the control flow of `atan2` is
+/// the C's; in a directed mode the result of [`decide`] (the exact test of the
+/// sums, or the tail of `h + l` against `eps`: the value is never a double) is
+/// both, and where it does not decide they are two numbers that differ.
 #[inline(always)]
-fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
+fn bounds<R: Rounding>(h: f64, l: f64, eps: f64) -> (f64, f64) {
+    if R::MODE == RoundingMode::Nearest {
+        let lb = h + (l - eps);
+        let ub = h + (l + eps);
+        (lb, ub)
+    } else {
+        match decide::<R>(h, l, eps) {
+            Some(r) => (r, r),
+            None => (0.0, 1.0),
+        }
+    }
+}
+
+/// `cr_atan2` in the mode `R`: the result, or the closest result as the error
+/// where the C gives up. Every public form inlines it into a function of its
+/// own, so none pays for another.
+#[inline(always)]
+fn atan2_in<R: Rounding>(y0: f64, x0: f64) -> Result<f64, f64> {
     // BEGIN GENERATED ASGN from atan2/atan2.c asgn (tools/tables)
     const ASGN: [f64; 2] = [b(0x0000000000000000), b(0x8000000000000000)];
     // END GENERATED ASGN
@@ -175,11 +219,11 @@ fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
     let ix = x0.to_bits();
     let aiy = iy & MASK;
     if aiy == 0 || aiy >= 0x7ff_u64 << 52 {
-        return Ok(as_atan2_special(y0, x0));
+        return Ok(as_atan2_special::<R>(y0, x0));
     }
     let aix = ix & MASK;
     if aix == 0 || aix >= 0x7ff_u64 << 52 {
-        return Ok(as_atan2_special(y0, x0));
+        return Ok(as_atan2_special::<R>(y0, x0));
     }
     let ax = x0.abs();
     let ay = y0.abs();
@@ -190,7 +234,7 @@ fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
     let gt = u64::from(aix < aiy);
     let dxy = aix.wrapping_sub(aiy) ^ gt.wrapping_neg();
     if dxy >= 53_u64 << 52 {
-        return atan2_accurate(y0, x0);
+        return atan2_accurate::<R>(y0, x0);
     }
     let sgn = ASGN[(gt ^ sx ^ sy) as usize];
     let kw = (sx << 2 | sy << 1 | gt) as usize;
@@ -228,8 +272,7 @@ fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
     let rh;
     (rh, z) = fasttwosum(fh, z);
     let rl = (fl + dz) + z;
-    let mut lb = rh + (rl - eps);
-    let mut ub = rh + (rl + eps);
+    let (mut lb, mut ub) = bounds::<R>(rh, rl, eps);
     if lb != ub {
         let mut dh = y * t0;
         let mut dl = fma(y, t0, -dh);
@@ -264,10 +307,9 @@ fn atan2_rounded(y0: f64, x0: f64) -> Result<f64, f64> {
         zl *= 1.0f64.copysign(sgn);
         eps = b(0x3cd4000000000000) * (zh.abs() * z2 + b(0x3cc0000000000000));
         (fh, fl) = fastsum(fh, fl, zh, zl);
-        lb = fh + (fl - eps);
-        ub = fh + (fl + eps);
+        (lb, ub) = bounds::<R>(fh, fl, eps);
         if lb != ub {
-            return atan2_accurate(y0, x0);
+            return atan2_accurate::<R>(y0, x0);
         }
     }
     Ok(ub)

@@ -39,6 +39,7 @@ use crate::fma::fma;
 /// using the asymptotic formula erfc(x) = exp(-x^2) * p(1/x), where p(x) is
 /// computed with Sollya (files asympt[0-5].sollya). Returns `(h, l, err)`,
 /// `err` a bound on the absolute error.
+#[inline(always)]
 pub(super) fn erfc_asympt_fast(x: f64) -> (f64, f64, f64) {
     // for x >= 0x1.9db1bb14e15cap+4, erfc(x) < 2^-970, and we might encounter
     // underflow issues in the computation of l, thus we delegate this case

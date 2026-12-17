@@ -1,0 +1,76 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I O X
+#! never Z U
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of cosh that IEEE 754-2019 requires, written by hand from the
+# standard and from cosh's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - cosh(x) = 1 + x^2/2 + ... is transcendental for every nonzero algebraic x
+#    (Lindemann-Weierstrass), so no finite nonzero argument has a representable
+#    result: those calls are inexact, in every mode, including the tiny
+#    arguments whose result rounds to 1.
+#  - cosh(+-0) = 1 and cosh(+-inf) = +inf are exact. A quiet NaN argument gives
+#    a quiet NaN silently; a signaling NaN is invalid.
+#  - The result is at least 1, so it never underflows. Overflow is signaled
+#    when the result rounded with an unbounded exponent range exceeds the
+#    largest double, in every mode (also where the mode returns the largest
+#    double). cosh(x) is e^|x| / 2 to within 2^-1000 for large |x|, so
+#    cosh(x) = 2^1024 at |x| = 1025 ln 2 = 710.47586007394...: the double
+#    0x1.633ce8fb9f87dp+9 has a cosh below 2^1024 by a relative 7.9e-14 (so
+#    below the largest double, with no mode rounding it up to infinity), and
+#    the next double has a cosh above 2^1024 by 3.5e-14 (MPFR at 2000
+#    bits). No double has a cosh between the largest double and
+#    2^1024.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
+one                  0x3ff0000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+least-subnormal      0x0000000000000001  X   X   X   X
+minus-least-subnormal 0x8000000000000001 X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+two-pow-minus-27     0x3e40000000000000  X   X   X   X
+two-pow-minus-26     0x3e50000000000000  X   X   X   X
+minus-two-pow-minus-26 0xbe50000000000000 X X X X
+one-eighth           0x3fc0000000000000  X   X   X   X
+below-one-eighth     0x3fbfffffffffffff  X   X   X   X
+one-half             0x3fe0000000000000  X   X   X   X
+five                 0x4014000000000000  X   X   X   X
+minus-five           0xc014000000000000  X   X   X   X
+thirty-six-point-seven 0x40425e4f7b2737fa X  X   X   X
+one-hundred          0x4059000000000000  X   X   X   X
+seven-hundred        0x4085e00000000000  X   X   X   X
+minus-seven-hundred  0xc085e00000000000  X   X   X   X
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  -   -   -   -
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+below-overflow       0x408633ce8fb9f87d  X   X   X   X
+minus-below-overflow 0xc08633ce8fb9f87d  X   X   X   X
+overflow-threshold   0x408633ce8fb9f87e  OX  OX  OX  OX
+minus-overflow-threshold 0xc08633ce8fb9f87e OX OX OX OX
+seven-hundred-ten    0x4086300000000000  X   X   X   X
+seven-hundred-eleven 0x4086380000000000  OX  OX  OX  OX
+one-thousand         0x408f400000000000  OX  OX  OX  OX
+largest-double       0x7fefffffffffffff  OX  OX  OX  OX
+minus-largest-double 0xffefffffffffffff  OX  OX  OX  OX
+one-e300             0x7e37e43c8800759c  OX  OX  OX  OX

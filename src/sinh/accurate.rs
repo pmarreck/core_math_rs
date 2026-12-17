@@ -24,18 +24,53 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/sinh/sinh.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `as_exp_accurate` is sinh.c lines 82-98, `as_sinh_zero` is lines 100-122 and `as_sinh_database` is lines 124-191.
+// Source map: `muldd` is sinh.c lines 56-60, `mulddd` lines 62-66, `polydd` lines 68-80, `as_exp_accurate` lines 82-98, `as_sinh_zero` is lines 100-122 and `as_sinh_database` is lines 124-191. Rounding modes: every operation of the accurate paths and the database sum are `round_sum` or `round_product`, so that they round as the C does under `fesetround`.
 
 //! The accurate paths of `cr_sinh`.
 
 use super::accurate_tables::DB;
-use super::{fasttwosum, muldd, mulddd, polydd};
 use crate::b;
+use crate::exp_family::fasttwosum;
 use crate::fma::fma;
+use crate::rounding::{Rounding, round_product, round_sum};
 
-/// `as_exp_accurate` of CORE-MATH: exp(x) as a double-double, where x = t*log(2)/2^12 + dx
-/// and `th + tl` is the caller's approximation of 2^(t/2^12).
-pub(super) fn as_exp_accurate(x: f64, t: f64, th: f64, tl: f64) -> (f64, f64) {
+/// `muldd` of CORE-MATH: the product of two double-doubles, each operation
+/// rounded in the mode `R`.
+///
+/// The fused multiply-add of `ch`, `xh` and `-h` is the error of the product
+/// `h` rounded in the mode, so it is exact in every mode and is the same
+/// fused multiply-add.
+#[inline(always)]
+pub(super) fn muldd<R: Rounding>(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
+    let h = round_product::<R>(xh, ch);
+    let l = round_sum::<R>(
+        round_sum::<R>(fma(xh, ch, -h), round_product::<R>(xh, cl)),
+        round_product::<R>(xl, ch),
+    );
+    (h, l)
+}
+
+/// `polydd` of CORE-MATH; `l` is the C's `*l` on entry, and the second result
+/// is its value on return.
+#[inline(always)]
+pub(super) fn polydd<R: Rounding>(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
+    let mut i = c.len() - 1;
+    let (mut ch, mut cl) = fasttwosum::<R>(c[i][0], l);
+    cl = round_sum::<R>(cl, c[i][1]);
+    while i > 0 {
+        i -= 1;
+        (ch, cl) = muldd::<R>(xh, xl, ch, cl);
+        let e;
+        (ch, e) = fasttwosum::<R>(c[i][0], ch);
+        cl = round_sum::<R>(round_sum::<R>(cl, c[i][1]), e);
+    }
+    (ch, cl)
+}
+
+/// `as_exp_accurate` of CORE-MATH: exp(x) as a double-double, where x =
+/// t*log(2)/2^12 + dx and `th + tl` is the caller's approximation of
+/// 2^(t/2^12); every operation rounded in the mode `R`.
+pub(super) fn as_exp_accurate<R: Rounding>(x: f64, t: f64, th: f64, tl: f64) -> (f64, f64) {
     // BEGIN GENERATED CH from sinh/sinh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0x3ff0000000000000), b(0x3a16c16bd194535d)],
@@ -46,28 +81,44 @@ pub(super) fn as_exp_accurate(x: f64, t: f64, th: f64, tl: f64) -> (f64, f64) {
     const L2H: f64 = b(0x3f262e42ff000000);
     const L2L: f64 = b(0x3d0718432a1b0e26);
     const L2LL: f64 = b(0x3999ff0342542fc3);
-    let dx = x - L2H * t;
-    let mut dxl = L2L * t;
-    let dxll = L2LL * t + fma(L2L, t, -dxl);
-    let dxh = dx + dxl;
-    dxl = ((dx - dxh) + dxl) + dxll;
-    let mut fl =
-        dxh * (b(0x3fa5555555555555) + dxh * (b(0x3f811111113e93e9) + dxh * b(0x3f56c16c169400a7)));
-    let mut fh;
-    (fh, fl) = polydd(dxh, dxl, &CH, fl);
-    (fh, fl) = muldd(dxh, dxl, fh, fl);
-    (fh, fl) = muldd(th, tl, fh, fl);
-    let zh = th + fh;
-    let zl = (th - zh) + fh;
-    let uh = zh + tl;
-    let ul = ((zh - uh) + tl) + zl;
-    let vh = uh + fl;
-    let vl = ((uh - vh) + fl) + ul;
+    // l2h has 29 bits and |t| < 2^23, so l2h*t is exact in every mode.
+    let dx = round_sum::<R>(x, -(L2H * t));
+    let dxl = round_product::<R>(L2L, t);
+    let dxll = round_sum::<R>(round_product::<R>(L2LL, t), fma(L2L, t, -dxl));
+    let dxh = round_sum::<R>(dx, dxl);
+    let dxl = round_sum::<R>(round_sum::<R>(round_sum::<R>(dx, -dxh), dxl), dxll);
+    let inner = round_sum::<R>(
+        b(0x3f811111113e93e9),
+        round_product::<R>(dxh, b(0x3f56c16c169400a7)),
+    );
+    let inner = round_sum::<R>(b(0x3fa5555555555555), round_product::<R>(dxh, inner));
+    let fl = round_product::<R>(dxh, inner);
+    let (fh, fl) = polydd::<R>(dxh, dxl, &CH, fl);
+    let (fh, fl) = muldd::<R>(dxh, dxl, fh, fl);
+    let (fh, fl) = muldd::<R>(th, tl, fh, fl);
+    let zh = round_sum::<R>(th, fh);
+    let zl = round_sum::<R>(round_sum::<R>(th, -zh), fh);
+    let uh = round_sum::<R>(zh, tl);
+    let ul = round_sum::<R>(round_sum::<R>(round_sum::<R>(zh, -uh), tl), zl);
+    let vh = round_sum::<R>(uh, fl);
+    let vl = round_sum::<R>(round_sum::<R>(round_sum::<R>(uh, -vh), fl), ul);
     (vh, vl)
 }
 
-/// `as_sinh_zero` of CORE-MATH: sinh(x) for |x| < 1/4.
-pub(super) fn as_sinh_zero(x: f64) -> f64 {
+/// `mulddd` of CORE-MATH: the product of a double-double and a double, each
+/// operation rounded in the mode `R` (the fused multiply-add is the error of
+/// the product `h`, exact in every mode).
+fn mulddd<R: Rounding>(xh: f64, xl: f64, ch: f64) -> (f64, f64) {
+    let h = round_product::<R>(xh, ch);
+    (
+        h,
+        round_sum::<R>(fma(xh, ch, -h), round_product::<R>(xl, ch)),
+    )
+}
+
+/// `as_sinh_zero` of CORE-MATH: sinh(x) for |x| < 1/4, every operation
+/// rounded in the mode `R`.
+pub(super) fn as_sinh_zero<R: Rounding>(x: f64) -> f64 {
     // BEGIN GENERATED CH#2 from sinh/sinh.c ch (tools/tables)
     const CH: [[f64; 2]; 5] = [
         [b(0x3fc5555555555555), b(0x3c6555555555552f)],
@@ -77,17 +128,22 @@ pub(super) fn as_sinh_zero(x: f64) -> f64 {
         [b(0x3e5ae64567f54482), b(0xbaedefcf17a6ab79)],
     ];
     // END GENERATED CH#2
-    let x2 = x * x;
+    let x2 = round_product::<R>(x, x);
+    // The error of the product x2, exact in every mode.
     let x2l = fma(x, x, -x2);
-    let mut y2 =
-        x2 * (b(0x3de6124613aef206) + x2 * (b(0x3d6ae7f36beea815) + x2 * b(0x3ce95785063cd974)));
+    let tail = round_sum::<R>(
+        b(0x3d6ae7f36beea815),
+        round_product::<R>(x2, b(0x3ce95785063cd974)),
+    );
+    let tail = round_sum::<R>(b(0x3de6124613aef206), round_product::<R>(x2, tail));
+    let mut y2 = round_product::<R>(x2, tail);
     let mut y1;
-    (y1, y2) = polydd(x2, x2l, &CH, y2);
-    (y1, y2) = mulddd(y1, y2, x);
-    (y1, y2) = muldd(y1, y2, x2, x2l);
+    (y1, y2) = polydd::<R>(x2, x2l, &CH, y2);
+    (y1, y2) = mulddd::<R>(y1, y2, x);
+    (y1, y2) = muldd::<R>(y1, y2, x2, x2l);
     let y0;
-    (y0, y1) = fasttwosum(x, y1);
-    (y1, y2) = fasttwosum(y1, y2);
+    (y0, y1) = fasttwosum::<R>(x, y1);
+    (y1, y2) = fasttwosum::<R>(y1, y2);
     let mut t = y1.to_bits();
     if t & (!0u64 >> 12) == 0 {
         let w = y2.to_bits();
@@ -98,12 +154,13 @@ pub(super) fn as_sinh_zero(x: f64) -> f64 {
         }
         y1 = f64::from_bits(t);
     }
-    y0 + y1
+    round_sum::<R>(y0, y1)
 }
 
 /// `as_sinh_database` of CORE-MATH: the exceptional cases, by binary search;
-/// `f` is returned for any other argument.
-pub(super) fn as_sinh_database(x: f64, mut f: f64) -> f64 {
+/// `f` is returned for any other argument. The sum of the two parts of an
+/// entry, with the sign of `x`, is rounded in the mode `R`.
+pub(super) fn as_sinh_database<R: Rounding>(x: f64, mut f: f64) -> f64 {
     let mut a: i32 = 0;
     let mut hi: i32 = DB.len() as i32 - 1;
     let mut m = (a + hi) / 2;
@@ -113,7 +170,7 @@ pub(super) fn as_sinh_database(x: f64, mut f: f64) -> f64 {
         if entry[0] < ax {
             a = m + 1;
         } else if entry[0] == ax {
-            f = 1.0f64.copysign(x) * entry[1] + 1.0f64.copysign(x) * entry[2];
+            f = round_sum::<R>(1.0f64.copysign(x) * entry[1], 1.0f64.copysign(x) * entry[2]);
             break;
         } else {
             hi = m - 1;

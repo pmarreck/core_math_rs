@@ -12,7 +12,7 @@
 //!   input (its flags then mean nothing), a port that can give up must give up
 //!   too, and is counted in `aborts=`; a port that answers there is a
 //!   mismatch, unless MPFR is the reference of the function (`giveup.rs`), in
-//!   which case round-to-nearest holds its result to MPFR's;
+//!   which case each mode holds its result to MPFR's in that mode;
 //! - on the rows of `tests/support/NAME_status.txt`, whose flags were written
 //!   by hand from IEEE 754 and from the function's mathematics, the C raises
 //!   exactly the table's flags. The port is held to the same table by
@@ -26,7 +26,7 @@ use super::adjudicate::{
     Verdict, judge, mode_index, reference as mpfr_reference_all, require_recorded,
 };
 use super::cases::case_named;
-use super::giveup::{mpfr_nearest, mpfr_reference};
+use super::giveup::{mpfr_reference, mpfr_results};
 use super::inputs::Inputs;
 use super::run::{BAILED, environment, hex_float, nan_rule, oracle_slot, run_oracle_words, same};
 use core_math_rs::{HARDWARE_FMA, Status};
@@ -120,11 +120,11 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
         2 * inputs.len(),
         "the oracle answered a different count"
     );
-    // MPFR's round-to-nearest result for the inputs the C gave up on, when
-    // that is what the function is held to there.
-    let reference = if mode == "nearest" && mpfr_reference(name) {
+    // MPFR's result in the mode for the inputs the C gave up on, when that is
+    // what the function is held to there.
+    let reference = if mpfr_reference(name) {
         let results: Vec<u64> = answers.chunks(2).map(|pair| pair[0]).collect();
-        mpfr_nearest(&inputs, &results)
+        mpfr_results(&inputs, &results, mode_index(mode))
     } else {
         Default::default()
     };

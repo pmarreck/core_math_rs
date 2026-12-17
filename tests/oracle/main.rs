@@ -23,8 +23,8 @@
 //!
 //! Where the C gives up on an input (atan2 does, on 25 pairs of its own
 //! worst-case file), the port must not: its result must equal MPFR's, the
-//! correctly rounded atan2 in round-to-nearest (`tests/mpfr/atan2.c`, run
-//! through `CORE_MATH_MPFR_ATAN2`). MPFR is an independent reference that
+//! correctly rounded atan2 in the mode of the run (`tests/mpfr/atan2.c`, run
+//! through `CORE_MATH_MPFR_ATAN2`, which gives all four). MPFR is an independent reference that
 //! rounds any input, so it holds the port to the correct result on every
 //! input the C gives up on, including any a random input finds that the
 //! port's table does not know.

@@ -1,0 +1,88 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I O U X
+#! never Z
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of sinh that IEEE 754-2019 requires, written by hand from the
+# standard and from sinh's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - sinh(x) = x + x^3/6 + ... is transcendental for every nonzero algebraic x
+#    (Lindemann-Weierstrass), so no finite nonzero argument has a representable
+#    result: those calls are inexact, in every mode, including the tiny
+#    arguments whose result rounds to x.
+#  - sinh(+-0) = +-0 and sinh(+-inf) = +-inf are exact. A quiet NaN argument
+#    gives a quiet NaN silently; a signaling NaN is invalid.
+#  - sinh(x) is beyond x in magnitude, by far less than half the gap after x,
+#    so the exact result for a subnormal x is not a double and, rounded to 53
+#    bits with an unbounded exponent range (tininess after rounding), is x or
+#    the double beyond it on the grid of the binade below 2^-1022, below
+#    2^-1022: tiny. Underflow is signaled for every nonzero subnormal argument
+#    in every mode, the largest subnormal included (rounded away from zero its
+#    result is the normal number 2^-1022, still tiny before that rounding to
+#    the subnormal grid). For |x| = 2^-1022 and above the value is not below
+#    2^-1022 in any mode: no underflow.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest double in magnitude, in every mode (also where
+#    the mode returns the largest double). sinh(x) is e^|x| / 2 to within
+#    2^-1000 for large |x|, so |sinh(x)| = 2^1024 at |x| = 1025 ln 2 =
+#    710.47586007394...: the double 0x1.633ce8fb9f87dp+9 has a sinh below
+#    2^1024 by a relative 7.9e-14 (so below the largest double, with no mode
+#    rounding it up to infinity), and the next double has a sinh above 2^1024
+#    by 3.5e-14 (MPFR at 2000 bits). No double has a sinh
+#    between the largest double and 2^1024.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
+one                  0x3ff0000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX UX UX UX
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   X   X   X
+largest-subnormal    0x000fffffffffffff  UX  UX  UX  UX
+minus-largest-subnormal 0x800fffffffffffff UX UX UX UX
+subnormal-middle     0x0008000000000000  UX  UX  UX  UX
+two-pow-minus-27     0x3e40000000000000  X   X   X   X
+x0                   0x3e57137449123ef7  X   X   X   X
+two-pow-minus-26     0x3e50000000000000  X   X   X   X
+minus-two-pow-minus-26 0xbe50000000000000 X X X X
+one-quarter          0x3fd0000000000000  X   X   X   X
+below-one-quarter    0x3fcfffffffffffff  X   X   X   X
+one-half             0x3fe0000000000000  X   X   X   X
+five                 0x4014000000000000  X   X   X   X
+minus-five           0xc014000000000000  X   X   X   X
+thirty-six-point-seven 0x40425e4f7b2737fa X  X   X   X
+one-hundred          0x4059000000000000  X   X   X   X
+seven-hundred        0x4085e00000000000  X   X   X   X
+minus-seven-hundred  0xc085e00000000000  X   X   X   X
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  -   -   -   -
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+below-overflow       0x408633ce8fb9f87d  X   X   X   X
+minus-below-overflow 0xc08633ce8fb9f87d  X   X   X   X
+overflow-threshold   0x408633ce8fb9f87e  OX  OX  OX  OX
+minus-overflow-threshold 0xc08633ce8fb9f87e OX OX OX OX
+seven-hundred-ten    0x4086300000000000  X   X   X   X
+seven-hundred-eleven 0x4086380000000000  OX  OX  OX  OX
+one-thousand         0x408f400000000000  OX  OX  OX  OX
+largest-double       0x7fefffffffffffff  OX  OX  OX  OX
+minus-largest-double 0xffefffffffffffff  OX  OX  OX  OX
+one-e300             0x7e37e43c8800759c  OX  OX  OX  OX

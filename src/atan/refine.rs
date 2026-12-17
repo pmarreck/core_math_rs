@@ -25,13 +25,60 @@
 //
 // ExNative translated this file into Rust from src/binary64/atan/atan.c of
 // CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
+// Rounding modes: every operation of the accurate path is rounded in the mode `R`, as the C's under `fesetround` (the helpers `fasttwosum`, `adddd`, `muldd_acc` and `polydd` below are lines 43-72 of the C with each operation a helper of rounding.rs and rounding/dd.rs), and the sums of the table of exceptions `db` (line 218) and the last sum (line 228) are `round_sum`.
 
 //! The accurate path of `cr_atan`.
 
 use super::tables::A;
-use super::{adddd, fasttwosum, muldd_acc, polydd};
 use crate::b;
-use crate::fma::fma;
+use crate::rounding::dd::{add, mul, sub};
+use crate::rounding::{Rounding, round_div, round_fma, round_sum};
+
+/// `fasttwosum` of CORE-MATH: the sum and its rounding error, for |x| >= |y|.
+#[inline(always)]
+fn fasttwosum<R: Rounding>(x: f64, y: f64) -> (f64, f64) {
+    let s = add::<R>(x, y);
+    let z = sub::<R>(s, x);
+    (s, sub::<R>(y, z))
+}
+
+/// `adddd` of CORE-MATH: the sum of two double-doubles.
+#[inline(always)]
+fn adddd<R: Rounding>(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
+    let s = add::<R>(xh, ch);
+    let d = sub::<R>(s, xh);
+    let high = add::<R>(sub::<R>(ch, d), add::<R>(xh, sub::<R>(d, s)));
+    (s, add::<R>(high, add::<R>(xl, cl)))
+}
+
+/// `muldd_acc` of CORE-MATH: the product of two double-doubles.
+#[inline(always)]
+fn muldd_acc<R: Rounding>(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
+    let ahlh = mul::<R>(ch, xl);
+    let alhh = mul::<R>(cl, xh);
+    let ahhh = mul::<R>(ch, xh);
+    let mut ahhl = round_fma::<R>(ch, xh, -ahhh);
+    ahhl = add::<R>(ahhl, add::<R>(alhh, ahlh));
+    fasttwosum::<R>(ahhh, ahhl)
+}
+
+/// `polydd` of CORE-MATH: a double-double polynomial in a double-double
+/// argument, whose last coefficient is added to `l` (the C's `*l`).
+#[inline(always)]
+fn polydd<R: Rounding>(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
+    let mut i = c.len() - 1;
+    let mut ch = add::<R>(c[i][0], l);
+    let mut cl = add::<R>(add::<R>(sub::<R>(c[i][0], ch), l), c[i][1]);
+    while i > 0 {
+        i -= 1;
+        (ch, cl) = muldd_acc::<R>(xh, xl, ch, cl);
+        let th = add::<R>(ch, c[i][0]);
+        let tl = add::<R>(sub::<R>(c[i][0], th), ch);
+        ch = th;
+        cl = add::<R>(cl, add::<R>(tl, c[i][1]));
+    }
+    (ch, cl)
+}
 
 /// Pairs of an input and the results that the accurate path gets wrong.
 // BEGIN GENERATED DB from atan/atan.c db (tools/tables)
@@ -103,7 +150,7 @@ const DB: [[f64; 3]; 12] = [
 /// `a` is the approximation of atan(x) from the fast path
 /// thus 0x1p-27 <= |a| <= pi/2
 /// (`as_atan_refine2` of CORE-MATH).
-pub(super) fn as_atan_refine2(x: f64, a: f64) -> f64 {
+pub(super) fn as_atan_refine2<R: Rounding>(x: f64, a: f64) -> f64 {
     // BEGIN GENERATED CH from atan/atan.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [
         [b(0xbfd5555555555555), b(0xbc75555555555555)],
@@ -119,31 +166,36 @@ pub(super) fn as_atan_refine2(x: f64, a: f64) -> f64 {
         b(0xbfb1107c41ad3253),
     ];
     // END GENERATED CL
-    let phi = (a.abs() * b(0x40545f306dc9c883) + 256.5).to_bits();
+    let phi = add::<R>(mul::<R>(a.abs(), b(0x40545f306dc9c883)), 256.5).to_bits();
     // 256.5 < phi < 384.5; 0 <= i <= 128
     let i = ((phi >> (52 - 8)) & 0xff) as usize;
     let (h, hl) = if i == 128 {
-        let h = -1.0 / x;
-        (h, fma(h, x, 1.0) * h)
+        let h = round_div::<R>(-1.0, x);
+        (h, mul::<R>(round_fma::<R>(h, x, 1.0), h))
     } else {
         let ta = A[i][0].copysign(x);
-        let zta = x * ta;
-        let ztal = fma(x, ta, -zta);
-        let zmta = x - ta;
-        let v = 1.0 + zta;
-        let d = 1.0 - v;
-        let ev = (d + zta) - ((d + v) - 1.0) + ztal;
-        let r = 1.0 / v;
-        let rl = (fma(r, -v, 1.0) - ev * r) * r;
-        let h = r * zmta;
-        (h, fma(r, zmta, -h) + rl * zmta)
+        let zta = mul::<R>(x, ta);
+        let ztal = round_fma::<R>(x, ta, -zta);
+        let zmta = sub::<R>(x, ta);
+        let v = add::<R>(1.0, zta);
+        let d = sub::<R>(1.0, v);
+        let ev = add::<R>(
+            sub::<R>(add::<R>(d, zta), sub::<R>(add::<R>(d, v), 1.0)),
+            ztal,
+        );
+        let r = round_div::<R>(1.0, v);
+        let rl = mul::<R>(sub::<R>(round_fma::<R>(r, -v, 1.0), mul::<R>(ev, r)), r);
+        let h = mul::<R>(r, zmta);
+        (h, add::<R>(round_fma::<R>(r, zmta, -h), mul::<R>(rl, zmta)))
     };
-    let (h2, h2l) = muldd_acc(h, hl, h, hl);
-    let h4 = h2 * h2;
-    let (h3, h3l) = muldd_acc(h, hl, h2, h2l);
-    let fl = h2 * ((CL[0] + h2 * CL[1]) + h4 * (CL[2] + h2 * CL[3]));
-    let (f, fl) = polydd(h2, h2l, &CH, fl);
-    let (f, fl) = muldd_acc(h3, h3l, f, fl);
+    let (h2, h2l) = muldd_acc::<R>(h, hl, h, hl);
+    let h4 = mul::<R>(h2, h2);
+    let (h3, h3l) = muldd_acc::<R>(h, hl, h2, h2l);
+    let low = add::<R>(CL[0], mul::<R>(h2, CL[1]));
+    let high = mul::<R>(h4, add::<R>(CL[2], mul::<R>(h2, CL[3])));
+    let fl = mul::<R>(h2, add::<R>(low, high));
+    let (f, fl) = polydd::<R>(h2, h2l, &CH, fl);
+    let (f, fl) = muldd_acc::<R>(h3, h3l, f, fl);
     let ah;
     let mut al;
     let mut at;
@@ -157,15 +209,15 @@ pub(super) fn as_atan_refine2(x: f64, a: f64) -> f64 {
             df = 1.0f64.copysign(x) * A[i][1];
         }
         let id = (i as f64).copysign(x);
-        ah = b(0x3f8921fb54442d00) * id;
-        al = b(0x3c88469898cc5180) * id;
-        at = b(0xb97fc8f8cbb5bf80) * id;
-        (al, at) = adddd(al, at, df, 0.0);
-        (al, at) = adddd(al, at, h, hl);
-        (al, at) = adddd(al, at, f, fl);
+        ah = mul::<R>(b(0x3f8921fb54442d00), id);
+        al = mul::<R>(b(0x3c88469898cc5180), id);
+        at = mul::<R>(b(0xb97fc8f8cbb5bf80), id);
+        (al, at) = adddd::<R>(al, at, df, 0.0);
+        (al, at) = adddd::<R>(al, at, h, hl);
+        (al, at) = adddd::<R>(al, at, f, fl);
     }
-    let (v0, v2) = fasttwosum(ah, al);
-    let (mut v1, v2) = fasttwosum(v2, at);
+    let (v0, v2) = fasttwosum::<R>(ah, al);
+    let (mut v1, v2) = fasttwosum::<R>(v2, at);
     let ax = x.abs();
     let t0 = v0.to_bits();
     let mut t1 = v1.to_bits();
@@ -174,7 +226,8 @@ pub(super) fn as_atan_refine2(x: f64, a: f64) -> f64 {
     {
         for entry in &DB {
             if ax == entry[0] {
-                return entry[1].copysign(x) + 1.0f64.copysign(x) * entry[2];
+                // The product by plus or minus one is exact.
+                return round_sum::<R>(entry[1].copysign(x), 1.0f64.copysign(x) * entry[2]);
             }
         }
         if t1 & (!0u64 >> 12) == 0 {
@@ -187,5 +240,5 @@ pub(super) fn as_atan_refine2(x: f64, a: f64) -> f64 {
             v1 = f64::from_bits(t1);
         }
     }
-    v1 + v0
+    round_sum::<R>(v1, v0)
 }

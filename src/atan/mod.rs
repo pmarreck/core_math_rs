@@ -25,17 +25,23 @@
 //
 // ExNative translated this file into Rust from src/binary64/atan/atan.c of
 // CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `fasttwosum` is atan.c lines 43-47; `adddd` is lines 49-53; `muldd_acc` is lines 55-59; `polydd` is lines 61-72; `C64` is `c` (lines 147-155, `C` in tables.rs) rotated so that a mask indexes it; `atan` is cr_atan, lines 231-286. The tables are in tables.rs and the accurate path `as_atan_refine2` (lines 160-229) in refine.rs.
+// Source map: `C64` is `c` (lines 147-155, `C` in tables.rs) rotated so that a mask indexes it; `atan_in` is cr_atan, lines 231-286, with the mode of `fesetround` as the type `R`, and `atan` is `atan_in::<Nearest>`. The tables are in tables.rs and the accurate path `as_atan_refine2` (lines 160-229) in refine.rs. Rounding modes: the operations of the C that the mode decides are the tiny argument (line 244, `fma(-2^-54, x, x)`), the two rounding tests (lines 254-255 and 283-284, the sums `ub` and `lb`), the sum of the pair at the top of the range (line 266) and the last sum of the accurate path (line 228) with its table of exceptions (line 218); everything else the C computes stays in round-to-nearest here (see modes.rs).
 
 //! Correctly rounded arctangent of a binary64 value: the fast path.
 
+mod modes;
 mod refine;
+mod status;
 mod tables;
 
 use crate::b;
 use crate::fma::fma;
 use crate::nan::quieted;
+use crate::rounding::{Nearest, Rounding, RoundingMode, round_fma, round_sum};
+pub use modes::atan_with;
+use modes::{ends, ends_directed, fast_form};
 use refine::as_atan_refine2;
+pub use status::atan_status;
 use tables::{A, C};
 
 /// `C` rotated into 64 rows: row `(i + 2030) & 63` holds `C[i]`, so that
@@ -52,49 +58,15 @@ const C64: [[u16; 3]; 64] = {
     rotated
 };
 
-/// `fasttwosum` of CORE-MATH: the sum and its rounding error, for |x| >= |y|.
-pub(super) fn fasttwosum(x: f64, y: f64) -> (f64, f64) {
-    let s = x + y;
-    let z = s - x;
-    (s, y - z)
-}
-
-/// `adddd` of CORE-MATH: the sum of two double-doubles.
-pub(super) fn adddd(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let s = xh + ch;
-    let d = s - xh;
-    (s, ((ch - d) + (xh + (d - s))) + (xl + cl))
-}
-
-/// `muldd_acc` of CORE-MATH: the product of two double-doubles.
-pub(super) fn muldd_acc(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let ahlh = ch * xl;
-    let alhh = cl * xh;
-    let ahhh = ch * xh;
-    let mut ahhl = fma(ch, xh, -ahhh);
-    ahhl += alhh + ahlh;
-    fasttwosum(ahhh, ahhl)
-}
-
-/// `polydd` of CORE-MATH: a double-double polynomial in a double-double
-/// argument, whose last coefficient is added to `l` (the C's `*l`).
-pub(super) fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
-    let mut i = c.len() - 1;
-    let mut ch = c[i][0] + l;
-    let mut cl = ((c[i][0] - ch) + l) + c[i][1];
-    while i > 0 {
-        i -= 1;
-        (ch, cl) = muldd_acc(xh, xl, ch, cl);
-        let th = ch + c[i][0];
-        let tl = (c[i][0] - th) + ch;
-        ch = th;
-        cl += tl + c[i][1];
-    }
-    (ch, cl)
-}
-
-/// The correctly rounded arctangent of `x` (`cr_atan` of CORE-MATH).
+/// The correctly rounded arctangent of `x` (`cr_atan` of CORE-MATH, in
+/// round-to-nearest).
 pub fn atan(x: f64) -> f64 {
+    atan_in::<Nearest>(x)
+}
+
+/// `cr_atan` of CORE-MATH in the mode `R`.
+#[inline(always)]
+fn atan_in<R: Rounding>(x: f64) -> f64 {
     // BEGIN GENERATED CH from atan/atan.c ch (tools/tables)
     const CH: [f64; 4] = [
         b(0x3ff0000000000000),
@@ -124,7 +96,9 @@ pub fn atan(x: f64) -> f64 {
         // END GENERATED CH2
         if at < 0x3e40000000000000 {
             // |x| < 0x1p-27
-            return fma(b(0xbc90000000000000), x, x);
+            // The C's fma in the mode: x (1 - 2^-54), exactly, even for a
+            // subnormal x (the helper has its own path for such products).
+            return round_fma::<R>(b(0xbc90000000000000), x, x);
         }
         let x2 = x * x;
         let x3 = x * x2;
@@ -132,12 +106,13 @@ pub fn atan(x: f64) -> f64 {
         let f = x3 * ((CH2[0] + x2 * CH2[1]) + x4 * (CH2[2] + x2 * CH2[3]));
         let epsp = f * b(0x3cd6000000000000);
         let epsm = f * b(0x3cc6000000000000);
-        let ub = (f + epsp) + x;
-        let lb = (f - epsm) + x;
+        // The two ends are not symmetric about `f` (`epsp` is twice `epsm`),
+        // so the C's own test runs, in every mode.
+        let (ub, lb) = ends::<R>(x, f, epsp, -epsm);
         if ub == lb {
             return ub;
         }
-        return as_atan_refine2(x, ub);
+        return as_atan_refine2::<R>(x, ub);
     }
     let h;
     let ah;
@@ -152,7 +127,7 @@ pub fn atan(x: f64) -> f64 {
                 // NaN
                 return quieted(x);
             }
-            return ah + al;
+            return round_sum::<R>(ah, al);
         }
         h = -1.0 / x;
     } else {
@@ -176,10 +151,16 @@ pub fn atan(x: f64) -> f64 {
     let f = (CH[0] + h2 * CH[1]) + h4 * (CH[2] + h2 * CH[3]);
     al = fma(h, f, al);
     let e = h * b(0x3ccf800000000000);
-    let ub = (al + e) + ah;
-    let lb = (al - e) + ah;
+    if let Some(result) = fast_form::<R>(ah, al, e) {
+        return result;
+    }
+    let (ub, lb) = if R::MODE == RoundingMode::Nearest {
+        ends::<R>(ah, al, e, -e)
+    } else {
+        ends_directed::<R>(ah, al, e, -e)
+    };
     if ub == lb {
         return ub;
     }
-    as_atan_refine2(x, ub)
+    as_atan_refine2::<R>(x, ub)
 }

@@ -304,6 +304,28 @@ because of the consumer's rule):
   overflow), so that the subnormal range and a result of exactly 2^-1022 from
   below need no case of their own.
 
+What atan2 added (`Two(atan2_with)`, `TryTwo(atan2_status)`: pow's shapes, no `try_atan2_with`):
+
+- The C's own rounded quotient `y / x` is part of the exceptional cases. A
+  quotient in the mode is the quotient to nearest and the sign of its error
+  (`src/atan2/quotient.rs`, from one fused multiply-add each way and `directed`),
+  tested against exact integer division. An operation whose rounding matters
+  only to the low bits of an approximation (the first guess of 1/a) still has
+  to be the mode's where a give-up reports those bits: a unit test compares the
+  port's closest results with the C run to completion, in each mode.
+- A conversion that rounds twice (a fused multiply-add to an integer, then a
+  product that rounds for a subnormal result) needs both in the mode;
+  testing the conversion against exact integer rounding over the whole
+  exponent range, subnormal, underflow and overflow included, finds a missing one.
+- The give-up in a directed mode can be a double off the correct rounding:
+  the conversion cannot tell which side of a double the exact value is on. The
+  oracle's MPFR reference is read from the column of the mode (the program
+  prints the result and the flags of each mode), and a test of the reader
+  stands for the inputs the C gives up on that the comparison does not have.
+- Underflow of a result of exactly 2^-1022 from below is decided exactly, in
+  integers, from the quotient (the angle is just under it), for each mode's
+  threshold; the oracle's inputs carry windows around those thresholds.
+
 ### The oracle, per format
 
 - binary16 and bfloat16 have 65,536 inputs: every function is checked

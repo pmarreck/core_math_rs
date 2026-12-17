@@ -385,11 +385,14 @@ const ERF_DATABASE: [u64; 171] = [
     0x3fbef306_7c6cf276,
 ];
 
-/// The exceptional cases of erf, which its accurate path looks up.
+/// The exceptional cases of erf, which its accurate path looks up, and the
+/// subnormal arguments around X0 = 0x1.c5bf891b4ef6ap-1023, where erf(x)
+/// crosses 2^-1022 (the largest argument with underflow in some mode).
 pub fn erf_extra(inputs: &mut Vec<u64>) {
     for bits in ERF_DATABASE {
         around(inputs, bits, 4);
     }
+    around(inputs, 0x000e_2dfc_48da_77b5, 64);
 }
 
 /// The arguments of the three tables of exceptional cases of erfc (negative,
@@ -479,4 +482,8 @@ pub fn erfc_extra(inputs: &mut Vec<u64>) {
     }
     // around 0x1.a8f7bfbd15495p+4, where erfc is subnormal and a special case
     around(inputs, 0x403a_8f7b_fbd1_5495, 2000);
+    // the least argument with an underflow in every mode, and the cutoff beyond which the result is 0 or the
+    // least subnormal
+    around(inputs, 0x403a_8b12_fc6e_4892, 64);
+    around(inputs, 0x403b_39dc_41e4_8bfd, 64);
 }

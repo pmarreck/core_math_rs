@@ -57,23 +57,23 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
-| `acos` | ported | yes | - | - | - |
-| `acosh` | ported | yes | - | - | - |
+| `acos` | ported | yes | yes | yes | - |
+| `acosh` | ported | yes | yes | yes | - |
 | `acospi` | not yet ported |  |  |  |  |
-| `asin` | ported | yes | - | - | - |
-| `asinh` | ported | yes | - | - | - |
+| `asin` | ported | yes | yes | yes | - |
+| `asinh` | ported | yes | yes | yes | - |
 | `asinpi` | not yet ported |  |  |  |  |
-| `atan` | ported | yes | - | - | - |
-| `atan2` | ported | yes | - | - | yes |
+| `atan` | ported | yes | yes | yes | - |
+| `atan2` | ported | yes | yes | yes | yes |
 | `atan2pi` | not yet ported |  |  |  |  |
-| `atanh` | ported | yes | - | - | - |
+| `atanh` | ported | yes | yes | yes | - |
 | `atanpi` | not yet ported |  |  |  |  |
 | `cbrt` | ported | yes | yes | yes | - |
 | `cos` | ported | yes | yes | yes | - |
-| `cosh` | ported | yes | - | - | - |
+| `cosh` | ported | yes | yes | yes | - |
 | `cospi` | ported | yes | yes | yes | - |
-| `erf` | ported | yes | - | - | - |
-| `erfc` | ported | yes | - | - | - |
+| `erf` | ported | yes | yes | yes | - |
+| `erfc` | ported | yes | yes | yes | - |
 | `exp` | ported | yes | yes | yes | - |
 | `exp10` | ported | yes | yes | yes | - |
 | `exp10m1` | not yet ported |  |  |  |  |
@@ -83,19 +83,19 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `hypot` | not yet ported |  |  |  |  |
 | `lgamma` | not yet ported |  |  |  |  |
 | `log` | ported | yes | yes | yes | - |
-| `log10` | ported | yes | - | - | - |
+| `log10` | ported | yes | yes | yes | - |
 | `log10p1` | ported | yes | yes | yes | - |
 | `log1p` | ported | yes | yes | yes | - |
-| `log2` | ported | yes | - | - | - |
+| `log2` | ported | yes | yes | yes | - |
 | `log2p1` | ported | yes | yes | yes | - |
 | `pow` | ported | yes | yes | yes | yes |
 | `rsqrt` | ported | yes | yes | yes | - |
 | `sin` | ported | yes | yes | yes | - |
 | `sincos` | not yet ported |  |  |  |  |
-| `sinh` | ported | yes | - | - | - |
+| `sinh` | ported | yes | yes | yes | - |
 | `sinpi` | ported | yes | yes | yes | - |
 | `tan` | ported | yes | yes | yes | - |
-| `tanh` | ported | yes | - | - | - |
+| `tanh` | ported | yes | yes | yes | - |
 | `tanpi` | ported | yes | yes | yes | - |
 | `tgamma` | not yet ported |  |  |  |  |
 
@@ -366,6 +366,21 @@ binade and sign, and refuses (the C's own test then runs) when the answer is a
 power of two or leaves the binade. `log(1)` is +0 in every mode. `log` itself
 is instruction for instruction the code it was before the modes.
 
+`log10` is `log` over again (the same fast path and integer accurate path, with
+one more exact case), and `log2` has `log`'s rounding test (`round_pair_scaled`,
+then the C's own test with the sums in the mode) on a floating-point accurate
+path, `as_log2_refine`, every floating-point operation of which is rounded in
+the mode as the C's is (`round_sum`, `round_product`, `round_fma` and the
+double-double helpers of `src/rounding/dd.rs`), the table index and the last
+sum included, so that the sign of a tail far below the result is the C's. The exact cases are `log2` of a power of
+two and `log10` of 10^n for n from 0 to 22: an integer in every mode (the C
+returns them before any arithmetic), `+0` for 1, never `-0`, and no flag. They
+are the only exact cases, since the logarithm of any other positive double is
+irrational. The oracle's worst cases are for round-to-nearest, so they do not
+hold inputs where the C's mode test and its plain-sum form differ, or where one
+operation of an accurate path matters; the controls for those, and for the table
+index of `log2`, are unit tests.
+
 `cbrt` and `rsqrt` read the hardware mode in the C (`get_rounding_mode`) and
 otherwise rely on it: both end with a correction `y - dy` whose hardware
 rounding is the mode's. Here that subtraction is `round_sum` (Fast2Sum and a
@@ -474,6 +489,55 @@ fast path decides it, and in a directed mode it cannot. For |x| <= 0x1.d12ed0af1
 every argument (the helper has its own edge path below 2^-969): `x` or the double
 next to it away from zero.
 
+`atan`, `asin` and `acos` keep the fast path in round-to-nearest and make the
+C's rounding test (`ub` and `lb`, two sums each, rounded in the mode) the mode's:
+the shared `round_pair_scaled` where its interval is symmetric (the central range
+of `atan`, the tests of `asin` and `acos`), then the C's own sums, each a
+`round_sum::<R>`, where it declines; the small range of `atan` has the ends
+`f + 0x1.6p-50 f` and `f - 0x1.6p-51 f`, which are not symmetric about `f`, so it
+always runs the C's own sums. The sums at the ends of the range (`atan` of a huge
+argument, `asin(+-1)`, `acos(-1)`) and the tiny arguments of `atan` and `asin`
+(`fma(-2^-54, x, x)`, `fma(2^-55, x, x)`: `round_fma::<R>`) are rounded in the
+mode. The accurate paths are not run in round-to-nearest: every operation of them
+(sums, products, fused multiply-adds, the divisions, the square root) is rounded in
+the mode, as the C's are under `fesetround`, with `round_sum`, `round_product`,
+`round_fma`, `round_div` (new: the quotient from integers, exactly) and `sqrt` and
+the double-double helpers of `src/rounding/dd.rs`. The reason is a finding of the
+oracle: `asin`'s accurate path to nearest, with only its last sum in the mode, gave a
+zero tail (a double-double sum that cancels exactly) for six arguments whose arc
+sine is within 2^-52 units in the last place of a double, and so the wrong result
+in a directed mode; the C's directed arithmetic keeps the tail and its sign, and
+MPFR agrees with the C on all six (`mpfr-dir`, 53 bits, `src/asin/modes/tests.rs`).
+
+`erf` and `erfc` keep their fast paths in round-to-nearest arithmetic and replace
+the C's test with `decide`. For `erf` the C's bound `err` is relative and the test
+is `u + fma(err, -u, v)` against `u + fma(err, u, v)`; the bound given to `decide`
+is `|u| * err * (1 + 2^-48)`, which is above the C's whatever the roundings of the
+products (the tail `v` is far below 2^-48 |u|). For `erfc` the bound is the C's own
+absolute `err`. Their accurate paths are not plain: the C runs them under the
+caller's rounding mode, and where the exact value is within the accuracy of the
+path of a double (about 2^-100 relative, less after the cancellation of 1 - erf(x))
+only the C's own directed arithmetic puts the result on the right side. The oracle
+found one such argument in `erfc` (x = 0x1.7e7a3b51e09b1p+0, upward: the value is 2^-50 of
+a gap above a double, MPFR), where an accurate path computed in round-to-nearest
+arithmetic and rounded exactly at the end gave the double below. So the accurate
+paths of both (`cr_erf_accurate`, the `erfc` branches, `exp_accurate`, the asymptotic
+evaluation) are generic over the mode, every operation `round_sum`, `round_product`
+or `round_fma` (and `a_mul_in` of `src/rounding/a_mul.rs` and `fasttwosum` of
+`src/rounding/dd.rs` for the C's error-free transformations, `round_div` for its `1.0 / x`),
+which compile to the plain operations in round-to-nearest. The C's operations
+before the fast path are the C's in the mode too: for `erf` the saturation
+`os - 0x1p-54 * os` beyond 0x1.7afb48dc96626p+2 and the tiny range (|x| < 2^-61,
+a tentative product, a double-double product and a residual, ending with a fused
+multiply-add in the mode); for `erfc` `2.0 - 0x1p-54`, `fma(-x, 0x1p-54, 1.0)` and
+`0x1p-1074 * 0.25`. In the subnormal range of `erfc` (x from 0x1.a8b12fc6e4892p+4)
+the C's "special rounding" (the sum, the scaling by 2^e and a correction, each in the
+mode) is reproduced operation by operation, and a unit test compares it with the
+exact rounding of `(h + l) 2^e`. One row of `erfc`'s tables of exceptions (for x =
+-0x1.b71f3a10691d9p-37) has a tail on the wrong side of its double in the directed
+modes (it only serves the nearest sum); it is never reached there, because the
+value is half a gap from a double and the fast path decides it.
+
 For `pow`, the accurate phases are integer arithmetic, so only the conversions
 to a double depend on the mode (`dint_tod`, `qint_tod`, the exact cases of
 `exact_pow` with its integer-to-double conversion and its scaling by a power of
@@ -485,6 +549,30 @@ not exact. The fast path decides its rounding test in the mode with
 CORE-MATH's `cr_pow` bit for bit, with the approximation where its last phase
 cannot decide (no known input) as `pow`. `pow` and `try_pow` have their own copy of the body, so that
 their machine code is what it was.
+
+For `atan2`, `atan2_with::<R>(y, x)` is `cr_atan2` in the mode. Its fast path is
+round-to-nearest arithmetic, with the two rounding tests (after the first stage
+and after the second) made in the mode: to nearest the C's own, in a directed
+mode `decide` (the same helper as `sin`, `cos` and `tan`: the result of the mode
+where the sum is further than `eps` from a double, which the angle never is).
+The `eps` of the first stage is CORE-MATH's own measurement (1.1e10 pairs, in
+the round-up mode), not a proof, so there the match with the C rests on their
+bound. The accurate path is integer arithmetic, and the mode enters it in the
+conversion to a double (`tint_tod`: the fused multiply-add of the significand
+and its rounding term, the final product, which rounds for a subnormal result,
+and the overflow and underflow returns), in the sums of the two parts of a multiple
+of pi (the zeros and the infinities, and the quotient that underflows), in the
+tiny exact quotients (`t - 2^-54 t`), in the answer of the exceptional cases (the
+C's `y / x`, rounded in the mode: `src/atan2/quotient.rs`, from the quotient to
+nearest and the sign of its error), and in the first approximation of 1/a of its
+division (`1.0 / a`, which decides only the low bits of the 192-bit result, but
+those are what the give-up reports). Where the C gives up the closest result is
+the one the C finishes with in that mode (a unit test compares all 87,572 inputs
+of upstream's families, in the four modes, with the C run to completion);
+the give-ups are 32 inputs to nearest and 164 in each directed mode, and
+downward and toward zero the closest result (the C's own) is the double next to
+MPFR's on 4 of them, where the conversion that gave up guesses the other side of
+a double.
 
 Where CORE-MATH's C is wrong, the port is right. The comparison with the C
 accepts a difference only when MPFR (the test-only program `tests/mpfr/pow.c`)
@@ -499,6 +587,22 @@ way round), and flags that differed in round-to-nearest too (the next
 section); this port reported them (`docs/plan_context/pow-upstream-report.md`
 describes each, with a reproducer, MPFR's answer and the line of the C that
 caused it), and CORE-MATH fixed them with the patch the report proposed.
+
+`acosh`, `asinh` and `atanh` come with all four modes (`acosh_with::<R>`,
+`asinh_with::<R>`, `atanh_with::<R>`) and their status. Each splits its plain
+function into the fast path up to the C's test (`approximate`, one body that
+the plain and the directed functions share) and the accurate paths, which stay
+in round-to-nearest up to their last sum (CORE-MATH's bounds are stated for
+that arithmetic; the port's answers in the directed modes rest on them, and
+the oracle compares them with the C in every mode). The mode decides: the test
+of the fast path (`round_pair_scaled` with the C's own test of `round_sum`s
+where it declines), the C's
+`eps` where it is itself computed in the mode (a difference in `acosh`, a
+product in `asinh`, an expression in `atanh`), the last sum of each accurate
+path and of the table of exceptional cases, the argument of the index of the
+accurate path (a product and a sum in the mode), and the tiny range, which is
+the C's `fma(-2^-60, x, x)` (`asinh`) or `fma(x, 2^-55, x)` (`atanh`) decided by
+`round_fma`. `acosh(1)` is +0 in every mode.
 
 `sinpi`, `cospi` and `tanpi` (sin, cos and tan of pi x) come with all four modes
 (`sinpi_with::<R>`, `cospi_with::<R>`, `tanpi_with::<R>`) and with their status
@@ -552,6 +656,17 @@ below -1 and for a signaling NaN, nothing for `+-0` and `+inf`, and inexact for
 the rest, with underflow for |x| < 2^-1022 (and for +2^-1022 where the mode
 steps below `x`).
 
+`acosh_status` raises invalid below 1 (the zeros and -inf included) and for a
+signaling NaN, nothing for 1 and `+inf`, and inexact for the rest; `asinh_status`
+nothing for the zeros and the infinities and inexact for the rest, with
+underflow for |x| < 2^-1022 (and for 2^-1022 where the mode rounds the
+magnitude down: the result is just below |x|); `atanh_status` division by zero
+for +-1, invalid beyond 1 (the infinities included) and for a signaling NaN,
+nothing for the zeros, and inexact for the rest, with underflow for every
+nonzero |x| < 2^-1022 (the result is just beyond |x|, and with an unbounded
+exponent range it is below 2^-1022 even where the mode rounds the largest
+subnormal up to 2^-1022). None of the three can overflow.
+
 `log2p1_status` and `log10p1_status` raise division by zero for -1, invalid
 below -1 and for a signaling NaN, nothing for `+-0`, `+inf` and the exact
 results (`log2p1`: `2^n - 1` and `2^-k - 1`; `log10p1`: `10^n - 1` for n up to
@@ -563,6 +678,11 @@ returns 2^-1022 and raises underflow, and for `log10p1` at
 `0x1.26bb1bbb55515p-1021` round-to-nearest returns 2^-1022 and raises it while
 upward returns the same and does not. MPFR and the C's own comment agree; the
 tables `tests/support/log2p1_status.txt` and `log10p1_status.txt` hold both.
+
+`log2_status` and `log10_status` are `log_status` with the exact cases above:
+nothing for a positive power of two (`log2`; subnormal ones included) or for
+10^n with n up to 22 (`log10`), and for `+inf`, and inexact for every other
+positive finite argument.
 
 `log_status` raises division by zero for `log(+-0)`, invalid for a negative
 argument, `-inf` and a signaling NaN, nothing for `log(1)`, `log(+inf)` and a
@@ -590,9 +710,44 @@ argument, and no other: the result is `x` or the double beyond it, which is tiny
 after rounding even where the mode rounds the largest subnormal up to 2^-1022),
 and never an overflow (no double is within 2^-60.888 of a multiple of pi/2, so
 |tan(x)| < 2^61) or a division by zero. The result is the same on every
-platform. `exp`, `exp_with`, `sin`, `sin_with`, `cos`, `cos_with`, `tan` and `tan_with` are untouched: they compile to the same machine
+platform. `erf_status` and `erfc_status` raise inexact for every finite nonzero
+argument (the saturated and the near-one results included), invalid for a signaling
+NaN, nothing for the zeros and infinities; underflow for `erf` where the value is
+below 2^-1022 after rounding (every subnormal argument below 0x1.c5bf891b4ef6ap-1023
+in every mode, that argument itself unless the mode rounds away from zero) and for
+`erfc` from 0x1.a8b12fc6e4892p+4 (MPFR, 3000 bits, places both
+thresholds); never overflow or division by zero. `exp`, `exp_with`, `sin`, `sin_with`, `cos`, `cos_with`, `tan`, `tan_with`, `erf`, `erf_with`, `erfc` and `erfc_with` are untouched: they compile to the same machine
 code as before the status existed (the status has a function of its own), and
 a caller that ignores the flags pays nothing.
+
+`cosh_status`, `sinh_status` and `tanh_status` raise inexact for every nonzero
+finite argument (the results are transcendental), invalid for a signaling NaN,
+and nothing for the zeros, the infinities and a quiet NaN. `cosh` and `sinh`
+overflow, in every mode, from the double after 0x1.633ce8fb9f87dp+9 (the last
+argument whose result is below 2^1024: MPFR puts it 7.9e-14 below, and the next
+double 3.5e-14 above, so no mode rounds either across the largest double);
+`sinh` underflows for every nonzero subnormal argument and no other, `tanh` when
+its result is below 2^-1022 (so also for 2^-1022 itself in the modes that round
+toward zero), and `cosh` never; `tanh` never overflows. The directed modes of
+`cosh`, `sinh` and `tanh` keep the fast path in round-to-nearest, as `exp`'s
+do, and make the C's rounding tests and every operation of its accurate paths
+the mode's (`src/hyperbolic.rs`, `src/tanh/accurate.rs`), the tanh division
+included (`round_quotient`); the rounding test of the large-argument branch of
+`tanh` is the C's two nested differences, computed with `round_sum` each time.
+
+`atan2_status::<R>(y, x)` returns the same `Result<(f64, Status), RoundingUnproven>`.
+It raises inexact for every result but the zeros of `atan2(+-0, x > 0)` and
+`atan2(y, +inf)` (the angle of two nonzero finite numbers is transcendental, and
+a multiple of pi is not a double), invalid for a signaling NaN in either argument,
+and underflow where the result rounded with an unbounded exponent range is below
+2^-1022: for a result below 2^-1022, and for a result of exactly 2^-1022 that the
+mode rounded up from below, which is decided by comparing `|y / x|` exactly (in
+integers) with the threshold of the mode (the angle is just under the quotient).
+The C raises a spurious underflow, in the second stage of its fast path
+(`zl = rdh * (fma(dh, -zh, nh) + ...)` of atan2.c), on 3 to 4 inputs of the
+comparison per mode, where `y` is about 2^-970 and the result is normal; MPFR
+adjudicates them (`tests/mpfr/atan2.c`), and `tests/oracle/deviations.txt` counts them
+(`docs/plan_context/atan2-upstream-report.md`).
 
 `pow_status::<R>(x, y)` returns `Result<(f64, Status), RoundingUnproven>`: the
 same, with the error where the C gives up. Its flags are IEEE 754's, computed
@@ -639,11 +794,11 @@ rounding-mode comparison (about 13.7 million per mode: the worst cases, the
 special values, random inputs), in the run with the FMA instruction and in the
 run with `libm::fma` (`oracle-compare-status` lines, with a digest that includes
 the flags). Neither side is taken on trust: a table of the flags IEEE 754
-requires (`tests/support/exp_status.txt`, `exp2_status.txt`, `exp10_status.txt`, `expm1_status.txt`, `sin_status.txt`, `cos_status.txt` and `tan_status.txt`: zeros, infinities, quiet and
+requires, one per function (`tests/support/NAME_status.txt`: zeros, infinities, quiet and
 signaling NaNs, the overflow and underflow thresholds and their neighbors,
 for all four modes), written by hand and independent of both, holds the C
 (in the oracle) and the port (`tests/status_tables.rs`). The check has controls
-that change one flag decision in `src/exp/status.rs`, `src/exp2/status.rs`, `src/exp10/status.rs`, `src/expm1/status.rs`, `src/sin/status.rs`, `src/cos/status.rs` and `src/tan/status.rs`, one row of the table,
+that change one flag decision in each function's `src/NAME/status.rs`, one row of the table,
 and the oracle's reading of the flags, and requires each to fail.
 
 ## NaN results

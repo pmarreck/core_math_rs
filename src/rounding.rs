@@ -18,15 +18,20 @@
 //! [`Nearest`] is the plain operation (`round_sum::<Nearest>(a, b)` is
 //! `a + b`) and the code of a round-to-nearest function does not change.
 
+mod a_mul;
 mod biased;
 mod biased_sum;
+pub(crate) mod dd;
 mod decide;
+mod divide;
 mod exact_fma;
 mod scale;
 pub(crate) mod scaled;
+pub(crate) use a_mul::a_mul_in;
 pub(crate) use biased::{c_test, round_pair, round_tail};
 pub(crate) use biased_sum::{below_half_gap, round_sum_biased};
 pub(crate) use decide::decide;
+pub(crate) use divide::round_div;
 pub(crate) use scale::{int_to_f64, scale_pow2, sqrt, square};
 pub(crate) use scaled::round_pair_scaled;
 
@@ -164,7 +169,7 @@ pub(crate) fn underflow<R: Rounding>(negative: bool) -> f64 {
 /// to even, did not choose) and when `s` is the largest finite double (the
 /// next one up is infinity, correct for a `v` beyond it).
 #[inline(always)]
-fn directed<R: Rounding>(s: f64, e: f64) -> f64 {
+pub(crate) fn directed<R: Rounding>(s: f64, e: f64) -> f64 {
     let up = match R::MODE {
         RoundingMode::Nearest | RoundingMode::Downward => false,
         RoundingMode::Upward => e > 0.0,
@@ -385,4 +390,4 @@ fn fma_edge<R: Rounding>(a: f64, b: f64, c: f64) -> f64 {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

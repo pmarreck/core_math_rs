@@ -33,10 +33,12 @@ cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/continue" -o "$work/continue/or
     "${objects[@]}" -lm
 export CORE_MATH_CONTINUE_ORACLE=$work/continue/oracle
 # The test-only MPFR program (tests/mpfr/atan2.c): atan2 correctly rounded to binary64 in each
-# rounding mode, the independent reference for atan2's table of the inputs the C gives up on.
+# rounding mode, with the exception flags: the independent reference for atan2's table of the inputs
+# the C gives up on and (as CORE_MATH_ADJUDICATOR_ATAN2) its adjudicator.
 mkdir "$work/mpfr"
 cc -O2 -Wall -Wextra -Werror -o "$work/mpfr/atan2" tests/mpfr/atan2.c -lmpfr -lgmp
 export CORE_MATH_MPFR_ATAN2=$work/mpfr/atan2
+export CORE_MATH_ADJUDICATOR_ATAN2=$work/mpfr/atan2
 # The same for the functions whose C is held to MPFR where the port differs from it
 # (tests/oracle/adjudicate.rs): the result and the exception flags in each rounding mode.
 cc -O2 -Wall -Wextra -Werror -o "$work/mpfr/pow" tests/mpfr/pow.c -lmpfr -lgmp

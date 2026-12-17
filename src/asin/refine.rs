@@ -24,38 +24,41 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/asin/asin.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `as_asin_refine` is asin.c lines 250-345 and `as_asin_database` lines 347-end.
+// Source map: `as_asin_refine` is asin.c lines 250-345 and `as_asin_database` lines 347-end. Rounding modes: the mode `R` decides only the last sum (line 342) and the sums of the table of exceptions (line 392, `round_sum`); everything else stays in round-to-nearest.
 
 //! The accurate path of `cr_asin`.
 
 use super::refine_tables::{DB, S};
-use super::{fastsum, fasttwosum, muldd, polydd};
 use crate::b;
-use crate::fma::fma;
+use crate::rounding::dd::{add, fastsum, fasttwosum, mul, muldd, polydd, sub};
+use crate::rounding::{Rounding, round_div, round_fma, round_sum, sqrt};
 
 /// `as_asin_refine` of CORE-MATH; `phi` is the fast path's approximation.
-pub(super) fn as_asin_refine(x: f64, phi: f64) -> f64 {
+pub(super) fn as_asin_refine<R: Rounding>(x: f64, phi: f64) -> f64 {
     // Consider x as sin(phi) then cos(phi) is ch + cl = sqrt(1-x^2)
     // Using angle rotation formula bring the argument close to zero
     // where the asin Taylor expansion works well.
-    let s2 = x * x;
-    let dx2 = fma(x, x, -s2);
+    let s2 = mul::<R>(x, x);
+    let dx2 = round_fma::<R>(x, x, -s2);
     // s2+dx2 = x^2
-    let (c2h, mut c2l) = fasttwosum(1.0, -s2);
-    c2l -= dx2;
-    let (c2h, c2l) = fasttwosum(c2h, c2l);
+    let (c2h, mut c2l) = fasttwosum::<R>(1.0, -s2);
+    c2l = sub::<R>(c2l, dx2);
+    let (c2h, c2l) = fasttwosum::<R>(c2h, c2l);
     // c2h+c2l approximates 1-x^2
 
-    let ch = c2h.sqrt();
+    let ch = sqrt::<R>(c2h).0;
     // let eps = ch^2-c2h, then c2h + c2l = ch^2 + c2l - eps,
     // thus sqrt(c2h + c2l) = sqrt(ch^2*(1+(c2l-eps)/ch^2))
     // ~ ch*(1 + (c2l-eps)/ch^2/2) = ch + (c2l-eps)/ch/2
-    let cl = (c2l - fma(ch, ch, -c2h)) * (0.5 / ch);
+    let cl = mul::<R>(
+        sub::<R>(c2l, round_fma::<R>(ch, ch, -c2h)),
+        round_div::<R>(0.5, ch),
+    );
     // now ch+cl approximates sqrt(1-x^2)
 
     // jf = round(|phi|*64/pi); 0 <= j <= 32. Not on the hot path (this is the
     // accurate path), so the saturating cast does no harm.
-    let jf = crate::round_ties_even(phi.abs() * b(0x40345f306dc9c883));
+    let jf = crate::round_ties_even(mul::<R>(phi.abs(), b(0x40345f306dc9c883)));
     let j = jf as i64;
     let ch_ = S[(32 - j) as usize][1];
     let cl_ = S[(32 - j) as usize][0];
@@ -63,21 +66,23 @@ pub(super) fn as_asin_refine(x: f64, phi: f64) -> f64 {
     let sl = S[j as usize][0];
 
     let ax = x.abs();
-    let dsh = ax - sh;
+    let dsh = sub::<R>(ax, sh);
     let dsl = -sl;
-    let dch = ch - ch_;
-    let dcl = cl - cl_;
+    let dch = sub::<R>(ch, ch_);
+    let dcl = sub::<R>(cl, cl_);
 
     const MAGIC: f64 = b(0x3fb8000000000000);
-    let sc = fma(sh, dch, MAGIC) - MAGIC;
-    let dsc = fma(sh, dch, -sc);
+    let sc = sub::<R>(round_fma::<R>(sh, dch, MAGIC), MAGIC);
+    let dsc = round_fma::<R>(sh, dch, -sc);
 
-    let cs = fma(ch_, dsh, MAGIC) - MAGIC;
-    let dcs = fma(ch_, dsh, -cs);
+    let cs = sub::<R>(round_fma::<R>(ch_, dsh, MAGIC), MAGIC);
+    let dcs = round_fma::<R>(ch_, dsh, -cs);
 
-    let v = cs - sc;
-    let dv = (ch_ * dsl + cl_ * dsh) - (sh * dcl + sl * dch) - (dsc - dcs);
-    let (mut v, mut dv) = fasttwosum(v, dv);
+    let v = sub::<R>(cs, sc);
+    let ch_part = add::<R>(mul::<R>(ch_, dsl), mul::<R>(cl_, dsh));
+    let sh_part = add::<R>(mul::<R>(sh, dcl), mul::<R>(sl, dch));
+    let dv = sub::<R>(sub::<R>(ch_part, sh_part), sub::<R>(dsc, dcs));
+    let (mut v, mut dv) = fasttwosum::<R>(v, dv);
     let sgn = 1.0f64.copysign(x);
     let jt = jf * sgn;
     // jt is the signed table index: -32 <= jt <= 32
@@ -99,12 +104,13 @@ pub(super) fn as_asin_refine(x: f64, phi: f64) -> f64 {
         b(0x3f8ca8355d39bb67),
     ];
     // END GENERATED CT
-    let (v2, dv2) = muldd(v, dv, v, dv);
+    let (v2, dv2) = muldd::<R>(v, dv, v, dv);
     v *= sgn;
     dv *= sgn;
-    let fl = v2 * (CT[0] + v2 * (CT[1] + v2 * CT[2]));
-    let (fh, fl) = polydd(v2, dv2, &C, fl);
-    let (fh, fl) = muldd(v, dv, fh, fl);
+    let inner = add::<R>(CT[1], mul::<R>(v2, CT[2]));
+    let fl = mul::<R>(v2, add::<R>(CT[0], mul::<R>(v2, inner)));
+    let (fh, fl) = polydd::<R>(v2, dv2, &C, fl);
+    let (fh, fl) = muldd::<R>(v, dv, fh, fl);
 
     const PIH: f64 = b(0x3fa921fb54442d00);
     const PIL: f64 = b(0x3ca8469898cc5180);
@@ -112,15 +118,15 @@ pub(super) fn as_asin_refine(x: f64, phi: f64) -> f64 {
     // pih+pil+pis approximates pi/2^6
     let mut ph = jt * PIH;
     let mut pl = jt * PIL;
-    let mut ps = jt * PIS;
+    let mut ps = mul::<R>(jt, PIS);
     // for every integer jt, the initial ph and pl products are exact
 
-    (pl, ps) = fastsum(fh, fl, pl, ps);
-    (ph, pl) = fasttwosum(ph, pl);
-    (pl, ps) = fasttwosum(pl, ps);
-    (ph, pl) = fasttwosum(ph, pl);
+    (pl, ps) = fastsum::<R>(fh, fl, pl, ps);
+    (ph, pl) = fasttwosum::<R>(ph, pl);
+    (pl, ps) = fasttwosum::<R>(pl, ps);
+    (ph, pl) = fasttwosum::<R>(ph, pl);
     // (the C's last `ps` is not read again)
-    pl = fasttwosum(pl, ps).0;
+    pl = fasttwosum::<R>(pl, ps).0;
 
     let th = ph.to_bits();
     let mut tl = pl.to_bits();
@@ -130,15 +136,15 @@ pub(super) fn as_asin_refine(x: f64, phi: f64) -> f64 {
     // dn=-2 for x=0x1.c373ff4aad79bp-14 (rndn)
     // de=48 for x=0x1.da4e0e6c717a5p-2 (rndz)
     let hard = (gap <= 2) || ((gap >> 52) > 47);
-    let mut res = ph + pl;
+    let mut res = round_sum::<R>(ph, pl);
     if hard {
-        res = as_asin_database(x, res);
+        res = as_asin_database::<R>(x, res);
     }
     res
 }
 
 /// `as_asin_database` of CORE-MATH.
-fn as_asin_database(x: f64, f: f64) -> f64 {
+fn as_asin_database<R: Rounding>(x: f64, f: f64) -> f64 {
     let ax = x.abs();
     let mut lo = 0;
     let mut hi = DB.len();
@@ -153,9 +159,9 @@ fn as_asin_database(x: f64, f: f64) -> f64 {
     }
     if DB[lo][0] == ax {
         if x > 0.0 {
-            DB[lo][1] + DB[lo][2]
+            round_sum::<R>(DB[lo][1], DB[lo][2])
         } else {
-            -DB[lo][1] - DB[lo][2]
+            round_sum::<R>(-DB[lo][1], -DB[lo][2])
         }
     } else {
         f

@@ -1,0 +1,68 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I X
+#! never Z O U
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of acos that IEEE 754-2019 requires, written by hand from
+# the standard and from acos's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - acos(1) = +0 is exact. A quiet NaN argument gives a quiet NaN silently; a
+#    signaling NaN is invalid. An argument with |x| > 1, infinities included,
+#    is outside the domain: invalid, and a NaN.
+#  - acos(x) is transcendental for every algebraic x in [-1, 1) (Lindemann), and
+#    so is not a double: those calls are inexact, in every mode. That includes
+#    the zeros (acos(+-0) = pi/2) and acos(-1) = pi, whose results are not
+#    doubles either.
+#  - acos never overflows (|acos(x)| <= pi) and never divides by zero. It never
+#    underflows either: for x near 1 the result is about sqrt(2 (1 - x)), at
+#    least 1.5e-8 for the doubles below 1, and for subnormal x it is pi/2.
+#
++zero                0x0000000000000000  X   X   X   X
+-zero                0x8000000000000000  X   X   X   X
++inf                 0x7ff0000000000000  I   I   I   I
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+one                  0x3ff0000000000000  -   -   -   -
+minus-one            0xbff0000000000000  X   X   X   X
+above-one            0x3ff0000000000001  I   I   I   I
+minus-above-one      0xbff0000000000001  I   I   I   I
+below-one            0x3fefffffffffffff  X   X   X   X
+minus-below-one      0xbfefffffffffffff  X   X   X   X
+two                  0x4000000000000000  I   I   I   I
+minus-two            0xc000000000000000  I   I   I   I
+largest-double       0x7fefffffffffffff  I   I   I   I
+minus-largest-double 0xffefffffffffffff  I   I   I   I
+half                 0x3fe0000000000000  X   X   X   X
+minus-half           0xbfe0000000000000  X   X   X   X
+above-half           0x3fe0000000000001  X   X   X   X
+one-third            0x3fd5555555555555  X   X   X   X
+two-pow-minus-15     0x3f00000000000000  X   X   X   X
+above-two-pow-minus-15 0x3f00000000000001 X X X X
+minus-two-pow-minus-15 0xbf00000000000000 X X X X
+two-pow-minus-54       0x3c90000000000000  X   X   X   X
+two-pow-minus-100    0x39b0000000000000  X   X   X   X
+least-subnormal      0x0000000000000001  X   X   X   X
+minus-least-subnormal 0x8000000000000001 X   X   X   X
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+minus-largest-subnormal 0x800fffffffffffff X X X X
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   X   X   X

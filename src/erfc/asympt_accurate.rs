@@ -29,21 +29,27 @@
 
 //! The accurate path of `cr_erfc` for large x: the asymptotic formula.
 
-use super::erf::{a_mul, fast_two_sum, two_sum};
 use super::exp_accurate::exp_accurate;
 use super::tables_exceptions_asympt::EXCEPTIONS_ASYMPT;
 use super::tables_tacc::TACC;
 use crate::b;
-use crate::fma::fma;
+use crate::rounding::dd::{fasttwosum, twosum};
+use crate::rounding::{
+    Rounding, RoundingMode, a_mul_in, round_div, round_fma, round_product, round_sum, scale_pow2,
+};
 
 /// `erfc_asympt_accurate`: assume 0x1.b59ffb450828cp+0 < x <
 /// 0x1.b39dc41e48bfdp+4, thus 1.70 < x < 27.3.
-pub(super) fn erfc_asympt_accurate(x: f64) -> f64 {
+///
+/// In the mode `R` the last operations are the mode's: the sums of the
+/// table of exceptions, the fused multiply-add of the special subnormal
+/// argument, and those of [`finish`].
+pub(super) fn erfc_asympt_accurate<R: Rounding>(x: f64) -> f64 {
     // the table of exceptional cases is sorted by ascending values of the 1st entry
     let mut i = 0;
     while i < 22 {
         if x == EXCEPTIONS_ASYMPT[i][0] {
-            return EXCEPTIONS_ASYMPT[i][1] + EXCEPTIONS_ASYMPT[i][2];
+            return round_sum::<R>(EXCEPTIONS_ASYMPT[i][1], EXCEPTIONS_ASYMPT[i][2]);
         }
         i += 1;
     }
@@ -51,18 +57,28 @@ pub(super) fn erfc_asympt_accurate(x: f64) -> f64 {
     // exception which subnormal output which cannot be put in the above table
     if x == b(0x403a8f7bfbd15495) {
         // 0x1.a8f7bfbd15495p+4
-        return fma(b(0x0000000000000001), -0.25, b(0x000667bd620fd95b)); // 0x1p-1074, 0x1.99ef5883f656cp-1024
+        return round_fma::<R>(b(0x0000000000000001), -0.25, b(0x000667bd620fd95b)); // 0x1p-1074, 0x1.99ef5883f656cp-1024
     }
 
+    let (h, l, e) = asympt_value::<R>(x);
+    finish::<R>(h, l, e)
+}
+
+/// The accurate approximation of erfc(x) for 0x1.b59ffb450828cp+0 < x <
+/// 0x1.b39dc41e48bfdp+4 that is not in the tables of exceptions, as `(h, l,
+/// e)` with `(h + l) * 2^e` the value: the C's computation before its last
+/// operations.
+#[inline(always)]
+pub(super) fn asympt_value<R: Rounding>(x: f64) -> (f64, f64, i32) {
     // first approximate exp(-x^2)
-    let (mut uh, mut ul) = a_mul(x, x);
-    let (eh, el, e) = exp_accurate(-uh, -ul);
+    let (mut uh, mut ul) = a_mul_in::<R>(x, x);
+    let (eh, el, e) = exp_accurate::<R>(-uh, -ul);
     // eh+el approximates exp(-x^2), where 2.92 < x^2 < 742
 
     // compute 1/x as double-double
-    let yh = 1.0 / x;
+    let yh = round_div::<R>(1.0, x);
     // Newton's iteration for 1/x is y -> y + y*(1-x*y)
-    let yl = yh * fma(-x, yh, 1.0);
+    let yl = round_product::<R>(yh, round_fma::<R>(-x, yh, 1.0));
     // yh+yl approximates 1/x
     // BEGIN GENERATED THRESHOLD from erfc/erfc.c threshold (tools/tables)
     const THRESHOLD: [f64; 10] = [
@@ -85,8 +101,8 @@ pub(super) fn erfc_asympt_accurate(x: f64) -> f64 {
     // 0 <= i <= 9
     let p = &TACC[i];
     // now evaluate p(yh + yl)
-    (uh, ul) = a_mul(yh, yh);
-    ul = fma(2.0 * yh, yl, ul);
+    (uh, ul) = a_mul_in::<R>(yh, yh);
+    ul = round_fma::<R>(2.0 * yh, yl, ul);
     // uh+ul approximates 1/x^2
     // the polynomial p has degree 29+2i, and its coefficient of largest
     // degree is p[14+6+i]
@@ -96,44 +112,65 @@ pub(super) fn erfc_asympt_accurate(x: f64) -> f64 {
     let mut j = 27 + 2 * i;
     while j >= 13 {
         // degree j: (zh+zl)*(uh+ul)+p[(j-1)/2+6]]
-        (h, l) = a_mul(zh, uh);
-        l = fma(zh, ul, l);
-        l = fma(zl, uh, l);
-        (zh, zl) = two_sum(p[(j - 1) / 2 + 6], h);
-        zl += l;
+        (h, l) = a_mul_in::<R>(zh, uh);
+        l = round_fma::<R>(zh, ul, l);
+        l = round_fma::<R>(zl, uh, l);
+        (zh, zl) = twosum::<R>(p[(j - 1) / 2 + 6], h);
+        zl = round_sum::<R>(zl, l);
         j -= 2;
     }
     let mut j: i64 = 11;
     while j >= 1 {
         // degree j: (zh+zl)*(uh+ul)+p[j-1]+p[j]
-        (h, l) = a_mul(zh, uh);
-        l = fma(zh, ul, l);
-        l = fma(zl, uh, l);
-        (zh, zl) = two_sum(p[(j - 1) as usize], h);
-        zl += l + p[j as usize];
+        (h, l) = a_mul_in::<R>(zh, uh);
+        l = round_fma::<R>(zh, ul, l);
+        l = round_fma::<R>(zl, uh, l);
+        (zh, zl) = twosum::<R>(p[(j - 1) as usize], h);
+        zl = round_sum::<R>(zl, round_sum::<R>(l, p[j as usize]));
         j -= 2;
     }
     // multiply by yh+yl
-    (uh, ul) = a_mul(zh, yh);
-    ul = fma(zh, yl, ul);
-    ul = fma(zl, yh, ul);
+    (uh, ul) = a_mul_in::<R>(zh, yh);
+    ul = round_fma::<R>(zh, yl, ul);
+    ul = round_fma::<R>(zl, yh, ul);
     // now uh+ul approximates p(1/x), i.e., erfc(x)*exp(x^2)
     // now multiply (uh+ul)*(eh+el), after normalizing uh+ul to reduce the
     // number of exceptional cases
-    (uh, ul) = fast_two_sum(uh, ul);
-    (h, l) = a_mul(uh, eh);
-    l = fma(uh, el, l);
-    l = fma(ul, eh, l);
+    (uh, ul) = fasttwosum::<R>(uh, ul);
+    (h, l) = a_mul_in::<R>(uh, eh);
+    l = round_fma::<R>(uh, el, l);
+    l = round_fma::<R>(ul, eh, l);
+    (h, l, e)
+}
+
+/// The C's `ldexp(v, e)` in the mode `R`: `v * 2^e` rounded once (a result in
+/// the subnormal range is the only inexact case).
+#[inline(always)]
+fn ldexp<R: Rounding>(v: f64, e: i32) -> f64 {
+    if R::MODE == RoundingMode::Nearest {
+        return libm::ldexp(v, e);
+    }
+    if v == 0.0 {
+        return v;
+    }
+    scale_pow2::<R>(v, i64::from(e)).0
+}
+
+/// The C's last operations: `(h + l) * 2^e` in the mode `R`. In the
+/// subnormal range the result has been rounded twice (the sum, then the
+/// scaling) and gets a correction, each operation in the mode.
+#[inline(always)]
+pub(super) fn finish<R: Rounding>(h: f64, l: f64, e: i32) -> f64 {
     // multiply by 2^e
-    let mut res = libm::ldexp(h + l, e);
+    let mut res = ldexp::<R>(round_sum::<R>(h, l), e);
     if res < b(0x0010000000000000) {
         // 0x1p-1022
         // for erfc(x) in the subnormal range, we have to perform a special
         // rounding
-        let mut corr = h - libm::ldexp(res, -e);
-        corr += l;
+        let mut corr = round_sum::<R>(h, -ldexp::<R>(res, -e));
+        corr = round_sum::<R>(corr, l);
         // add corr*2^e
-        res += libm::ldexp(corr, e);
+        res = round_sum::<R>(res, ldexp::<R>(corr, e));
     }
     res
 }
