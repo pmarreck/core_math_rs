@@ -34,7 +34,7 @@
                        (feclearexcept) just before each call and read
                        (fetestexcept) just after it, so they are the C's own.
 
-   oracle evalsign NAME OUT
+   oracle evalsign [MODE] NAME OUT
                        the same as eval, but OUT holds, for each input, the value
                        the C left in the global signgam (a 64-bit signed integer,
                        0 where the function does not set it): only lgamma sets
@@ -285,7 +285,12 @@ int main(int argc, char **argv) {
   else if (argc == 5 && strcmp(argv[1], "evalm") == 0) status = eval(argv[2], argv[3], 0);
   else if (argc == 5 && strcmp(argv[1], "evalf") == 0) status = eval(argv[2], argv[3], 1);
   else if (argc == 4 && strcmp(argv[1], "evalsign") == 0) status = eval_sign(argv[2]);
-  else die("usage: oracle parse OUT | oracle parse2 OUT | oracle eval NAME OUT | oracle evalm MODE NAME OUT | oracle evalf MODE NAME OUT | oracle evalsign NAME OUT");
+  else if (argc == 5 && strcmp(argv[1], "evalsign") == 0) {
+    int m = rounding_mode(argv[2]);
+    if (m < 0 || fesetround(m) != 0) die("cannot set the rounding mode");
+    status = eval_sign(argv[3]);
+  }
+  else die("usage: oracle parse OUT | oracle parse2 OUT | oracle eval NAME OUT | oracle evalm MODE NAME OUT | oracle evalf MODE NAME OUT | oracle evalsign [MODE] NAME OUT");
   if (fclose(results) != 0) die("write failed");
   return status;
 }

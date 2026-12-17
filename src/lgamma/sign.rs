@@ -27,8 +27,7 @@
 // Source map: the assignments to `signgam` in `cr_lgamma` (lines 876, 898, 905, 913, 1018 and 1020).
 
 //! The sign of the gamma function that CORE-MATH's `cr_lgamma` stores in the
-//! global `signgam`. It is not exported: how to offer it is the owner's
-//! decision. The oracle compares it with the C's own `signgam`.
+//! global `signgam`. The public pair carries it without mutable state.
 
 use super::tables::UBRD;
 
@@ -40,8 +39,7 @@ use super::tables::UBRD;
 /// and a magnitude below 0.5 (so -1 for `-0`, as the C has it). For a negative
 /// `x` of magnitude 0.5 or more that is not an integer it is the sign of
 /// gamma(x): -1 when the integer part below `x` is odd.
-#[cfg_attr(not(test), allow(dead_code))]
-pub(crate) fn lgamma_sign(x: f64) -> i32 {
+pub(super) fn lgamma_sign(x: f64) -> i32 {
     let t = x.to_bits();
     let nx = t << 1;
     let negative = i32::from(t >> 63 != 0);
@@ -69,7 +67,11 @@ pub(crate) fn lgamma_sign(x: f64) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::lgamma_sign;
+    use crate::{
+        Downward, Nearest, Rounding, TowardZero, Upward, lgamma_r, lgamma_r_status, lgamma_r_with,
+        lgamma_status,
+    };
+    use std::ffi::OsStr;
     use std::io::Write;
     use std::process::{Command, Stdio};
 
@@ -82,6 +84,9 @@ mod tests {
             0x7ff0_0000_0000_0000,
             0xfff0_0000_0000_0000,
             0x7ff8_0000_0000_0000,
+            0xfff0_0000_0000_0001,
+            0xfff8_0000_0000_1234,
+            0xff57_54d9_278b_51a5,
             0x7f57_54d9_278b_51a6,
             0x7f57_54d9_278b_51a7,
             0x7f57_54d9_278b_51a8,
@@ -119,9 +124,17 @@ mod tests {
         let mut inputs = inputs();
         inputs.sort_unstable();
         inputs.dedup();
-        let out = std::env::temp_dir().join(format!("lgamma-sign-{}", std::process::id()));
+        check::<Nearest>(&oracle, "nearest", &inputs);
+        check::<Upward>(&oracle, "upward", &inputs);
+        check::<Downward>(&oracle, "downward", &inputs);
+        check::<TowardZero>(&oracle, "towardzero", &inputs);
+        println!("lgamma-sign distinct_inputs={} mismatches=0", inputs.len());
+    }
+
+    fn check<R: Rounding>(oracle: &OsStr, mode: &str, inputs: &[u64]) {
+        let out = std::env::temp_dir().join(format!("lgamma-sign-{}-{mode}", std::process::id()));
         let mut child = Command::new(oracle)
-            .args(["evalsign", "lgamma"])
+            .args(["evalsign", mode, "lgamma"])
             .arg(&out)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
@@ -134,21 +147,23 @@ mod tests {
         let answers = std::fs::read(&out).unwrap();
         std::fs::remove_file(&out).unwrap();
         assert_eq!(answers.len(), 8 * inputs.len());
-        let mut mismatches = 0;
         for (input, answer) in inputs.iter().zip(answers.chunks(8)) {
             let c = i64::from_ne_bytes(answer.try_into().unwrap());
-            let ours = lgamma_sign(f64::from_bits(*input));
-            if c != i64::from(ours) {
-                mismatches += 1;
-                if mismatches < 10 {
-                    println!("{input:#018x}: the C stores {c}, lgamma_sign gives {ours}");
-                }
+            let x = f64::from_bits(*input);
+            let (value, status) = lgamma_status::<R>(x);
+            let bits = |(v, sign): (f64, i32)| (v.to_bits(), i64::from(sign));
+            let expected = (value.to_bits(), c);
+            assert_eq!(
+                bits(lgamma_r_with::<R>(x)),
+                expected,
+                "{mode} {input:#018x}"
+            );
+            let (pair, flags) = lgamma_r_status::<R>(x);
+            assert_eq!(bits(pair), expected, "{mode} {input:#018x}");
+            assert_eq!(flags, status, "{mode} {input:#018x}");
+            if mode == "nearest" {
+                assert_eq!(bits(lgamma_r(x)), expected, "{input:#018x}");
             }
         }
-        println!(
-            "lgamma-sign distinct_inputs={} mismatches={mismatches}",
-            inputs.len()
-        );
-        assert_eq!(mismatches, 0, "lgamma_sign differs from signgam");
     }
 }

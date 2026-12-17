@@ -84,7 +84,7 @@ pub use exp10m1::{exp10m1, exp10m1_status, exp10m1_with};
 pub use expm1::{expm1, expm1_status, expm1_with};
 pub use fma::HARDWARE_FMA;
 pub use hypot::{hypot, hypot_status, hypot_with};
-pub use lgamma::{lgamma, lgamma_status, lgamma_with};
+pub use lgamma::{lgamma, lgamma_r, lgamma_r_status, lgamma_r_with, lgamma_status, lgamma_with};
 pub use log::{log, log_status, log_with};
 pub use log1p::{log1p, log1p_status, log1p_with};
 pub use log2::{log2, log2_status, log2_with};

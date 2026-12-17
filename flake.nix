@@ -292,7 +292,7 @@
             cmp ${self.packages.${system}.default}/share/doc/core_math_rs/$file ${qualificationSource}/$file
           done
           bash ${./tests/core-math/notices.sh} ${qualificationSource} ${coreMathSource} | tee "$out/notices.txt"
-          bash ${./tests/core-math/check.sh} ${qualificationSource} ${coreMathSource} "$out" | tee "$out/summary.txt"
+          nice -n 19 ${pkgs.util-linux}/bin/ionice -c 3 bash ${./tests/core-math/check.sh} ${qualificationSource} ${coreMathSource} "$out" | tee "$out/summary.txt"
         '';
 
         # The whole check (./test): the oracle's output, with the checks it

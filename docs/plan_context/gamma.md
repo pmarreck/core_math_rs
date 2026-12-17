@@ -124,10 +124,10 @@ below-2^-969 product branch of its `F` for none of the lgamma or tgamma inputs
 ### The sign of gamma
 
 The C stores the sign of gamma(x) in `signgam`. `lgamma_sign`
-(`src/lgamma/sign.rs`) computes it and is crate-private (not exported: its
-public form is the owner's decision). A unit test compares it with the C's
-`signgam` through `oracle evalsign` (a subcommand added to
-`tests/oracle/oracle.c`) on 308,417 distinct inputs: 0 mismatches.
+(`src/lgamma/sign.rs`) computes it for `lgamma_r`, `lgamma_r_with` and
+`lgamma_r_status`. The value-only functions do no sign work. A unit test
+compares the sign with the C's `signgam` through `oracle evalsign` in all
+four modes and compares the logarithm and flags with the value-only API.
 
 ### Findings
 

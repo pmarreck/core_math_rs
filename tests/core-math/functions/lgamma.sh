@@ -2,6 +2,9 @@
 # `unit_control`): each makes lgamma wrong in one way and requires the tests to fail.
 
 controls_lgamma() {
+    unit_control lgamma-r-wrong-mode lgamma::sign::tests::sign_is_the_signgam_of_the_c src/lgamma/mod.rs '(lgamma_with::<R>(x), lgamma_sign(x))' '(lgamma(x), lgamma_sign(x))'
+    unit_control lgamma-r-dropped-flags lgamma::sign::tests::sign_is_the_signgam_of_the_c src/lgamma/mod.rs '((value, lgamma_sign(x)), status)' '((value, lgamma_sign(x)), Status::NONE)'
+    unit_control lgamma-r-wrong-sign lgamma::sign::tests::sign_is_the_signgam_of_the_c src/lgamma/mod.rs 'lgamma_r_with::<Nearest>(x)' '(lgamma(x), 1)'
     # A table constant off by one ulp (or more, where the next step corrects a smaller change): the
     # piecewise approximation of the fast path and its small-argument and asymptotic forms, the
     # tables of its logarithm and of sin(pi x), the accurate path's polynomials, logarithm, sine and

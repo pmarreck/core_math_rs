@@ -743,8 +743,12 @@ through `F<R>` (`src/modefloat.rs`), including the C's runtime probe of the mode
 (`1 + 2^-54 == 1 - 2^-54`). `lgamma(1)` and `lgamma(2)` are +0 in every mode, `lgamma(0)` and
 of a negative integer are +inf, and the overflow limit and the two arguments just below it are
 the C's, decided in the mode. CORE-MATH's `cr_lgamma` also stores the sign of the gamma function in
-`signgam`; it is computed in a crate-private function (`lgamma_sign`, not exported) that a unit
-test holds to the C's `signgam` (`oracle evalsign`).
+`signgam`. Use `lgamma_r(x)` for `(ln(|Γ(x)|), sign)`, `lgamma_r_with::<R>(x)`
+to choose a mode, or `lgamma_r_status::<R>(x)` for `((value, sign), flags)`.
+The sign is an `i32` returned directly, with no shared state. For example,
+`lgamma_r(-0.5).1` is -1 and `lgamma_r(-1.5).1` is +1. At poles and nonfinite
+inputs the sign follows the convention documented on `lgamma_r`. The test
+compares it with the C's `signgam` in every mode.
 
 ## Exception status
 

@@ -49,10 +49,12 @@ use crate::fma::fma;
 use crate::modefloat::{decide, f, fastsum, fasttwosum, muldd, mulddd, polydddfst, sumdd};
 use crate::nan::quieted;
 use crate::rounding::{Nearest, Rounding, round_product, round_sum};
+use crate::status::Status;
 
 use accurate::lgamma_accurate;
 use ch_tables::CH;
 use helpers::{N, as_logd, as_sinpipid};
+use sign::lgamma_sign;
 pub use status::lgamma_status;
 use tables::{ASYM_C, ASYM_Q, C0_SMALL, CL, OFFS, Q_SMALL, UBRD};
 
@@ -68,6 +70,29 @@ pub fn lgamma(x: f64) -> f64 {
     lgamma_with::<Nearest>(x)
 }
 
+/// Returns the nearest value of `ln(|Γ(x)|)` and the sign of `Γ(x)`.
+///
+/// The sign is +1 or -1, even when the magnitude would overflow. At poles
+/// and nonfinite inputs the second component follows CORE-MATH's `signgam`
+/// convention. It is -1 at -0 and at negative integers whose magnitude bits
+/// are below `0x7f57_54d9_278b_51a6`, and +1 at other poles, infinities
+/// and NaNs. These conventions do not assign a mathematical sign at a pole.
+/// Neither component depends on global state.
+pub fn lgamma_r(x: f64) -> (f64, i32) {
+    lgamma_r_with::<Nearest>(x)
+}
+
+/// Like [`lgamma_r`], rounding only the logarithm in mode `R`.
+pub fn lgamma_r_with<R: Rounding>(x: f64) -> (f64, i32) {
+    (lgamma_with::<R>(x), lgamma_sign(x))
+}
+
+/// Returns [`lgamma_r_with`]'s pair and the flags of [`lgamma_status`].
+pub fn lgamma_r_status<R: Rounding>(x: f64) -> ((f64, i32), Status) {
+    let (value, status) = lgamma_status::<R>(x);
+    ((value, lgamma_sign(x)), status)
+}
+
 /// The correctly rounded natural logarithm of the absolute value of the gamma
 /// function of `x` in the rounding mode `R`: the result of CORE-MATH's
 /// `cr_lgamma` run under `fesetround` of that mode, bit for bit, with the mode
@@ -79,7 +104,7 @@ pub fn lgamma(x: f64) -> f64 {
 /// integer are +inf (division by zero), `lgamma(+-inf)` is +inf, and the result
 /// overflows for `x` above about 2.5e305 (and is +inf for a negative `x` of that
 /// magnitude, an integer). The sign of the gamma function, which CORE-MATH
-/// stores in `signgam`, is not part of the result.
+/// stores in `signgam`, is available from [`lgamma_r_with`].
 #[inline]
 pub fn lgamma_with<R: Rounding>(x: f64) -> f64 {
     lgamma_in::<R>(x)

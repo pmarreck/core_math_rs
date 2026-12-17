@@ -179,6 +179,13 @@ local function capabilities(crate, names, format_functions)
     if try then base, kind = try, "try"
     elseif with then base, kind = with, "with"
     elseif status then base, kind = status, "status" end
+    -- The reentrant API also returns cr_lgamma's signgam. Require a
+    -- matching value-only export so it cannot inflate the coverage table.
+    if base == "lgamma_r" then
+      local value = n:gsub("^lgamma_r", "lgamma")
+      if not set[value] then fail("the export %s requires %s", n, value) end
+      base = "lgamma"
+    end
     if not known[base] then
       fail("the export %s has no function %s in the pinned C of the exporting format "
         .. "(add the format's naming to FORMATS if it belongs to another format)", n, base)
