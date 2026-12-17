@@ -90,8 +90,23 @@ cmp -s "$work/control-unstable/kept.txt" "$work/control-unstable/expected.txt" |
     die "control unstable-log: the log was kept as $(cat "$work/control-unstable/kept.txt")"
 printf 'control unstable-log fails as it should: %s lines that change between runs found\n' "$found"
 
-# Controls.
+# Controls. `control` and `unit_control` declare a control and queue it; check.sh declares every
+# function's controls and the general ones, then run_controls runs the queue, several at a time
+# (see there). Each control has its own copy of the crate (control-N, numbered in the order of
+# declaration, or control-NAME for a unit control), its own log and its own kept output; a lane's
+# controls share that lane's target directories.
 control_number=0
+control_queue=()
+declare -gA control_names=()
+# queue_control NAME COMMAND...: COMMAND queued as the control NAME, which must be new (two
+# controls of one name would share a log and a kept output).
+queue_control() {
+    local name=$1
+    shift
+    [[ -z ${control_names[$name]:-} ]] || die "control $name is declared twice"
+    control_names[$name]=1
+    control_queue+=("$(printf '%q ' "$@")")
+}
 # control NAME TEST FILE OLD NEW [MESSAGE [TARGET]]: FILE of a copy of the crate has OLD exactly
 # once; with NEW in its place the test (of the integration test TARGET, `oracle` unless given)
 # must fail with the harness's message (MESSAGE, "differ from CORE-MATH" unless given).
@@ -101,8 +116,13 @@ control_number=0
 # mutation it misses fails the control. TEST runs even when it is #[ignore]d, and a run in
 # which it did not run at all fails the control, as in unit_control.
 control() {
+    queue_control "$1" control_run "$work/control-$((++control_number))" "$@"
+}
+# control_run DIR NAME TEST FILE OLD NEW [MESSAGE [TARGET]]: the control, in the copy DIR.
+control_run() {
+    local dir=$1
+    shift
     local name=$1 test=$2 file=$3 old=$4 new=$5 message=${6:-differ from CORE-MATH} target=${7:-oracle}
-    local dir=$work/control-$((++control_number))
     cp -r "$work/crate" "$dir"
     [[ $(grep -cF -- "$old" "$dir/$file") == 1 ]] || die "control $name: '$old' is not exactly once in $file"
     local mutated
@@ -110,7 +130,7 @@ control() {
     printf '%s\n' "$mutated" >"$dir/$file"
     cmp -s "$dir/$file" "$work/crate/$file" && die "control $name changed nothing"
     local log=$work/logs/control-$name.txt
-    if CORE_MATH_CONTROL_RANDOM=20000 run_tests "$dir" '-C target-feature=+fma' "$work/target-fma" "$log" --test "$target" -- --exact --include-ignored "$test"; then
+    if CORE_MATH_CONTROL_RANDOM=20000 run_tests "$dir" '-C target-feature=+fma' "$work/target-fma${lane:-}" "$log" --test "$target" -- --exact --include-ignored "$test"; then
         grep -qxF "test $test ... ok" "$log" || { cat "$log" >&2; die "control $name: the test $test did not run"; }
         die "control $name: the check passed on a deliberately wrong crate"
     fi
@@ -130,9 +150,14 @@ control() {
 # With a sixth argument `baseline`, the unit test is built for baseline x86-64
 # (without FMA or SSE4.1, as the libm::fma run), not with FMA.
 unit_control() {
-    local name=$1 test=$2 file=$3 old=$4 new=$5 flags='-C target-feature=+fma' target=$work/target-fma
-    if [[ ${6:-} == baseline ]]; then flags='' target=$work/target-libm; fi
-    local dir=$work/control-$name
+    queue_control "$1" unit_control_run "$work/control-$1" "$@"
+}
+# unit_control_run DIR NAME TEST FILE OLD NEW [baseline]: the unit control, in the copy DIR.
+unit_control_run() {
+    local dir=$1
+    shift
+    local name=$1 test=$2 file=$3 old=$4 new=$5 flags='-C target-feature=+fma' target=$work/target-fma${lane:-}
+    if [[ ${6:-} == baseline ]]; then flags='' target=$work/target-libm${lane:-}; fi
     cp -r "$work/crate" "$dir"
     [[ $(grep -cF -- "$old" "$dir/$file") == 1 ]] || die "control $name: '$old' is not exactly once in $file"
     local mutated
@@ -147,3 +172,69 @@ unit_control() {
     grep -qxF "test $test ... FAILED" "$log" || { cat "$log" >&2; die "control $name failed, but not by the unit test $test"; }
     printf 'control %s fails as it should: %s\n' "$name" "$(grep -m1 -E 'wrongly|left == right| is .*, not ' "$log")"
 }
+
+# run_controls JOBS LANES: runs the queued controls in LANES lanes at once, with JOBS (a new
+# directory) for their output. Lane K runs the controls K, K + LANES, K + 2 LANES, ... in that
+# order, each in its own subshell with `set -e` (as check.sh runs) and its output kept in JOBS;
+# a lane has its own target directories (target-fma-lane-K, target-libm-lane-K), so that no two
+# cargo runs share one. The lanes are a fixed number, not the number of cores, so that the kept
+# logs, which name the target directory, are the same from one run to the next. A control that
+# fails stops every lane before its next control; then the first failed control in the order of
+# declaration is reported with what it printed, and run_controls returns 1. Otherwise it prints
+# each control's line in the order of declaration, and every control must have run.
+control_lanes=8
+run_controls() {
+    local jobs=$1 lanes=$2 k i pids=() pid
+    mkdir "$jobs"
+    for ((k = 0; k < lanes; k++)); do
+        (
+            lane=-lane-$k
+            for ((i = k; i < ${#control_queue[@]}; i += lanes)); do
+                [[ ! -e $jobs/stop ]] || exit 0
+                set +e
+                (
+                    set -e
+                    eval "${control_queue[i]}"
+                ) >"$jobs/$i.out" 2>"$jobs/$i.err"
+                local status=$?
+                set -e
+                if ((status != 0)); then
+                    : >"$jobs/$i.failed"
+                    : >"$jobs/stop"
+                    exit 0
+                fi
+                : >"$jobs/$i.ok"
+            done
+        ) &
+        pids+=("$!")
+    done
+    for pid in "${pids[@]}"; do wait "$pid" || die "a lane of controls ended abnormally"; done
+    for ((i = 0; i < ${#control_queue[@]}; i++)); do
+        if [[ -e $jobs/$i.failed ]]; then
+            cat "$jobs/$i.out"
+            cat "$jobs/$i.err" >&2
+            return 1
+        fi
+    done
+    for ((i = 0; i < ${#control_queue[@]}; i++)); do
+        [[ -e $jobs/$i.ok ]] || die "the control queued as number $i did not run"
+        cat "$jobs/$i.out"
+    done
+}
+# Its control: queued commands that end in another order come out in the order of declaration,
+# and a queued command that fails is reported, fails the run and stops its lane, so that the
+# command after it in that lane does not run.
+control_queue=()
+for k in 0 1 2 3 4 5 6; do control_queue+=("sleep 0.$((7 - k)); printf 'job %s\\n' $k"); done
+run_controls "$work/control-lanes-order" 3 >"$work/control-lanes-order.txt" ||
+    die 'control lanes: commands that succeed were reported as failed'
+printf 'job %s\n' 0 1 2 3 4 5 6 | cmp -s - "$work/control-lanes-order.txt" ||
+    die "control lanes: the lines came out as $(tr '\n' ' ' <"$work/control-lanes-order.txt")"
+control_queue=("printf 'job 0\\n'" "printf 'job 1\\n'; die 'job 1 fails'" "sleep 0.5; printf 'job 2\\n'" "printf 'job 3\\n'")
+if run_controls "$work/control-lanes-failure" 2 >"$work/control-lanes-failure.txt" 2>"$work/control-lanes-failure.err"; then
+    die 'control lanes: a failing command was not reported'
+fi
+grep -qF 'job 1 fails' "$work/control-lanes-failure.err" || die 'control lanes: the failure was reported without its message'
+[[ ! -e $work/control-lanes-failure/3.ok ]] || die 'control lanes: the lane went on after its failure'
+control_queue=()
+printf 'control lanes: 7 commands in 3 lanes came out in order; a failure was reported and stopped its lane\n'

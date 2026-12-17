@@ -30,7 +30,9 @@
 #    multiplication and a separate addition, or the libm crate's function in
 #    place of the port, must fail with the harness's own message. Each control runs
 #    only the test it targets, and its output is kept in OUT_DIR/controls. The
-#    controls of each function are in tests/core-math/functions/NAME.sh.
+#    controls of each function are in tests/core-math/functions/NAME.sh. They
+#    run eight at a time, in fixed lanes, and report in the order they are
+#    declared (run_controls in lib.sh).
 # 4. OUT_DIR is the same from one run to the next (so `nix build --rebuild`
 #    can confirm the check reproduces): its logs keep everything cargo and the
 #    tests print except the temporary directory, durations, thread numbers and
@@ -128,10 +130,13 @@ done
 verify_agreement
 printf '%s\n' "${digests[@]}" >"$out/digests.txt"
 
-# Controls.
+# Controls: each function's and the general ones are declared (the general ones that are not a
+# `control` or `unit_control` run as they are declared), then run, control_lanes at a time.
 control_number=0
 for f in "${function_names[@]}"; do "controls_$f"; done
 controls_general
+printf 'controls: %s declared, run in %s lanes\n' "${#control_queue[@]}" "$control_lanes"
+run_controls "$work/control-jobs" "$control_lanes" || die 'a control did not fail as it should (above)'
 # Nothing in the output may change from one run to the next.
 unstable=$(unstable_lines "$out")
 [[ -z $unstable ]] || die "these lines of the output would change from one run to the next: $unstable"

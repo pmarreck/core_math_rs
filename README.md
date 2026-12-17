@@ -959,7 +959,9 @@ and status").
    changes some output), each rounding decision made wrong in a directed
    mode, each flag decision made wrong, and one row of the table of flags
    made wrong, for the port and for the C. Each must fail with the harness's
-   own message, or the check rejects it.
+   own message, or the check rejects it. Each control has its own copy of
+   the crate; the check runs them eight at a time and reports them in the
+   order they are declared, so a control's place in its file is free.
 6. **Speed.** At most 10% slower than the C, throughput and latency, in every
    mode: `./bm --functions NAME --rounding nearest,upward,downward,towardzero`.
    Add the function's domain bits to `benchmarks/math/run.sh` (CORE-MATH's

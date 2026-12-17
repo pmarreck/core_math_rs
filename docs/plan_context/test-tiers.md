@@ -124,3 +124,22 @@ Two routes are not yet qualified, so it is not landed:
   with its own config home and inherits the system feature list, so no
   manifest field or flag is needed; exact-commit Linux CI is the end-to-end
   check once landed.
+
+## Controls in lanes (2026-12-13)
+
+The controls ran one at a time: about 708 of them, each a copy of the crate,
+a 4-second rebuild and one oracle test (single-threaded: one C subprocess),
+for most of the suite's 1.5 to 3 hours. Now `control` and `unit_control`
+queue their run as they are declared, and `run_controls` (lib.sh) runs the
+queue in 8 fixed lanes, each with its own target directories; the lines are
+printed in the order of declaration, and a failure stops every lane before
+its next control and reports the first failure in that order. The lane count
+is fixed, not taken from the cores, because the kept logs name the target
+directory. A control of the runner itself (fake jobs that end out of order,
+and one that fails) runs when lib.sh is sourced.
+
+Measured on a quiet machine with the oracles prebuilt
+(.evidence/par-test/run.sh, the controls of exp, cbrt and rsqrt): 67
+controls, 420 s of control time, 57 s of wall time (7.3 times faster), all
+failing as they should, their lines in the order of declaration. The full
+suite's time with lanes is measured on the night of 2026-12-13.
