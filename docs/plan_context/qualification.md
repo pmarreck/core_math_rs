@@ -718,11 +718,12 @@ margin, 2 to 6 more instructions) are worse; a floating-point half gap
 for upward and downward and was not taken, since it gives up that a zero or
 subnormal `fh` is refused.
 
-The recommendation to the open question stands: accept 1.18 for log's
-directed throughput (latency is 0.93 to 0.95, the results are exact), unless
-the owner wants the C's 10% enforced for throughput as well, in which case the
-work is in log's fast path itself (11 instructions shorter than the C's), not
-in the rounding test.
+The decision on 2026-12-17 keeps the 10% goal for both throughput and
+latency. Repeat the comparison on a quiet machine with CPU time or retired
+instructions for the same verified work. The historical 1.18 throughput
+ratio and 0.93 to 0.95 latency ratio motivate that measurement. If the gap
+persists, investigate the fast path while preserving the rounding check.
+Keep only correctly rounded modes for `exp`.
 
 ## The functions with rounding modes in ./bm and perf (2026-12-09)
 

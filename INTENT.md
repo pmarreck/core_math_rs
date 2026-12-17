@@ -58,6 +58,12 @@ exhaustively checked (every input of a format), and tested (no mismatch in N
 inputs drawn from a stated distribution, so a failure rate below 3/N at 95%
 confidence for that distribution, and nothing about any one input).
 
+The same rule applies to functions of one argument, including binary32,
+binary16 and bfloat16. Exhaustive comparisons supplement exact emulation or
+a proof. For `exp`, offer only correctly rounded modes. Keep the 10% goal
+for `log` in every mode and use CPU time or retired instructions on a quiet
+machine for performance decisions (owner, 2026-12-17).
+
 Where a significant trade-off between two dimensions remains after measuring
 (for example speed against correct rounding), the library's users make it
 themselves by selecting a mode, rather than the library choosing for them
