@@ -116,22 +116,29 @@ function M.is_float(text)
 end
 
 -- hex_float_bits(text): the IEEE binary64 bits of a hexadecimal floating
--- literal as a uint64_t, by integer arithmetic only. The literal must be
--- exactly representable; a literal that the compiler would round is an error.
+-- literal as a uint64_t, by integer arithmetic only. A literal with more than
+-- 53 significant bits is rounded to nearest, ties to even, as a C compiler
+-- does (the digits beyond 64 bits only make the value inexact: a sticky bit);
+-- a result in the subnormal range must be exact.
 local function hex_float_bits(text)
   local int, frac, exp = text:match("^0[xX](%x*)%.?(%x*)[pP]([%+%-]?%d+)$")
   if not int then error("malformed hexadecimal float " .. text) end
   if not text:find("%.") then frac = "" end
   local digits = (int .. frac):gsub("^0+", "")
   local mantissa = 0ULL
+  local dropped, sticky = 0, false
   for i = 1, #digits do
+    local digit = tonumber(digits:sub(i, i), 16)
     if bit.rshift(mantissa, 60) ~= 0ULL then
-      error("hexadecimal float with more than 64 significant bits: " .. text)
+      -- Beyond 64 bits: only whether any lower digit is nonzero matters.
+      dropped = dropped + 1
+      if digit ~= 0 then sticky = true end
+    else
+      mantissa = bit.bor(bit.lshift(mantissa, 4), digit)
     end
-    mantissa = bit.bor(bit.lshift(mantissa, 4), tonumber(digits:sub(i, i), 16))
   end
   if mantissa == 0ULL then return 0ULL end
-  local exp2 = tonumber(exp) - 4 * #frac
+  local exp2 = tonumber(exp) - 4 * #frac + 4 * dropped
   local high = 63
   while bit.band(bit.rshift(mantissa, high), 1ULL) == 0ULL do high = high - 1 end
   local E = high + exp2
@@ -140,13 +147,24 @@ local function hex_float_bits(text)
     local m
     if high > 52 then
       local lost = high - 52
-      if bit.band(mantissa, bit.lshift(1ULL, lost) - 1ULL) ~= 0ULL then error("inexact hexadecimal float: " .. text) end
+      local remainder = bit.band(mantissa, bit.lshift(1ULL, lost) - 1ULL)
+      local half = bit.lshift(1ULL, lost - 1)
       m = bit.rshift(mantissa, lost)
+      if remainder > half or (remainder == half and (sticky or bit.band(m, 1ULL) ~= 0ULL)) then
+        m = m + 1ULL
+        if m == bit.lshift(1ULL, 53) then
+          m = bit.lshift(1ULL, 52)
+          E = E + 1
+          if E > 1023 then error("hexadecimal float out of range: " .. text) end
+        end
+      end
     else
+      if sticky then error("inexact hexadecimal float: " .. text) end
       m = bit.lshift(mantissa, 52 - high)
     end
     return bit.bor(bit.lshift(ffi.cast(U64, E + 1023), 52), bit.band(m, bit.lshift(1ULL, 52) - 1ULL))
   end
+  if sticky then error("inexact subnormal hexadecimal float: " .. text) end
   local shift = exp2 + 1074
   if shift >= 0 then
     if high + shift > 51 then error("hexadecimal float out of range: " .. text) end
@@ -247,6 +265,19 @@ function Parser:value()
     end
     self:fail("identifier '" .. tok.v .. "' where a constant was expected")
   end
+  if tok.v == "~" then
+    -- The one constant expression the tables use: `~0ull>>1`, the largest
+    -- 63-bit value (the last row of asinpi's table of sines).
+    self:take("~")
+    local zero = self:take()
+    self:take(">")
+    self:take(">")
+    local shift = self:take()
+    if zero.t ~= "num" or tonumber((zero.v:gsub("[uUlL]+$", ""))) ~= 0 or shift.t ~= "num" or shift.v ~= "1" then
+      self:fail("only ~0ull>>1 is understood")
+    end
+    return { kind = "num", text = "0x7fffffffffffffff", negative = false }
+  end
   local negative = false
   while tok.v == "-" or tok.v == "+" do
     if tok.v == "-" then negative = not negative end
@@ -320,7 +351,7 @@ function M.find_array(tokens, name, nth, what)
       local j, dims, declaration = i + 1, {}, true
       while tokens[j] and tokens[j].v == "[" do
         local size = tokens[j + 1].v
-        if tokens[j + 1].t == "id" then
+        if tokens[j + 1].t == "id" and tokens[j + 2].v == "]" then
           -- A size written as a macro: the latest `#define` of it above the declaration.
           local name, value = size, nil
           for _, define in ipairs(tokens.defines) do
@@ -334,6 +365,22 @@ function M.find_array(tokens, name, nth, what)
         elseif tonumber(size) and tokens[j + 2].v == "]" then
           dims[#dims + 1] = tonumber(size)
           j = j + 3
+        elseif tokens[j + 1].t == "id" and size:match("^[A-Z][A-Z0-9_]*$") then
+          -- A dimension that is a macro, or a sum of macros and numbers
+          -- (`exceptions[EXCEPTIONS][3]`, `T2[128][DEGREE+LARGE+2]`): the
+          -- length of the initializer gives its value.
+          local k, simple = j + 1, true
+          while tokens[k] and tokens[k].v ~= "]" do
+            local tk = tokens[k]
+            if not ((tk.t == "id" and tk.v:match("^[A-Z][A-Z0-9_]*$")) or tk.t == "num" or tk.v == "+") then simple = false end
+            k = k + 1
+          end
+          if not (simple and tokens[k]) then
+            declaration = false
+            break
+          end
+          dims[#dims + 1] = false
+          j = k + 1
         else
           declaration = false
           break

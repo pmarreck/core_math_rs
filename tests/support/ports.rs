@@ -16,6 +16,9 @@ pub enum Port {
         fn(f64, f64) -> Result<f64, RoundingUnproven>,
         fn(f64, f64) -> f64,
     ),
+    /// A function of one argument with two results (`sincos`: the sine and
+    /// the cosine, as the C writes them through two pointers).
+    Pair(fn(f64) -> (f64, f64)),
 }
 
 impl Port {
@@ -24,15 +27,28 @@ impl Port {
         match self {
             Port::One(_) => 1,
             Port::Two(_) | Port::TryTwo(..) => 2,
+            Port::Pair(_) => 1,
         }
     }
 
-    /// The result on the arguments (the approximation where the function
-    /// gives up), whatever the shape.
-    pub fn total(&self, arguments: &[f64]) -> f64 {
+    /// The number of results of a call: the compared words of each input.
+    pub fn outputs(&self) -> usize {
         match self {
-            Port::One(port) => port(arguments[0]),
-            Port::Two(port) | Port::TryTwo(_, port) => port(arguments[0], arguments[1]),
+            Port::Pair(_) => 2,
+            Port::One(_) | Port::Two(_) | Port::TryTwo(..) => 1,
+        }
+    }
+
+    /// The results on the arguments (the approximation where the function
+    /// gives up), whatever the shape.
+    pub fn totals(&self, arguments: &[f64]) -> Vec<f64> {
+        match self {
+            Port::One(port) => vec![port(arguments[0])],
+            Port::Two(port) | Port::TryTwo(_, port) => vec![port(arguments[0], arguments[1])],
+            Port::Pair(port) => {
+                let (sine, cosine) = port(arguments[0]);
+                vec![sine, cosine]
+            }
         }
     }
 }
@@ -46,13 +62,16 @@ pub enum StatusPort {
     /// closest result the function has.
     TryOne(fn(f64) -> Result<(f64, Status), RoundingUnproven>),
     TryTwo(fn(f64, f64) -> Result<(f64, Status), RoundingUnproven>),
+    /// A function of one argument with two results and their flags: the
+    /// union of the flags of the one call.
+    Pair(fn(f64) -> ((f64, f64), Status)),
 }
 
 impl StatusPort {
     /// The number of arguments.
     pub fn arity(&self) -> usize {
         match self {
-            StatusPort::One(_) | StatusPort::TryOne(_) => 1,
+            StatusPort::One(_) | StatusPort::TryOne(_) | StatusPort::Pair(_) => 1,
             StatusPort::Two(_) | StatusPort::TryTwo(_) => 2,
         }
     }
@@ -62,14 +81,39 @@ impl StatusPort {
         matches!(self, StatusPort::TryOne(_) | StatusPort::TryTwo(_))
     }
 
-    /// The result and flags on the arguments, or the error where the function
-    /// gives up.
-    pub fn call(&self, arguments: &[f64]) -> Result<(f64, Status), RoundingUnproven> {
+    /// The number of results of a call.
+    pub fn outputs(&self) -> usize {
         match self {
-            StatusPort::One(port) => Ok(port(arguments[0])),
-            StatusPort::Two(port) => Ok(port(arguments[0], arguments[1])),
-            StatusPort::TryOne(port) => port(arguments[0]),
-            StatusPort::TryTwo(port) => port(arguments[0], arguments[1]),
+            StatusPort::Pair(_) => 2,
+            StatusPort::One(_)
+            | StatusPort::Two(_)
+            | StatusPort::TryOne(_)
+            | StatusPort::TryTwo(_) => 1,
+        }
+    }
+
+    /// The results and flags on the arguments, or the error where the
+    /// function gives up.
+    pub fn call(&self, arguments: &[f64]) -> Result<(Vec<f64>, Status), RoundingUnproven> {
+        match self {
+            StatusPort::One(port) => {
+                let (result, status) = port(arguments[0]);
+                Ok((vec![result], status))
+            }
+            StatusPort::Two(port) => {
+                let (result, status) = port(arguments[0], arguments[1]);
+                Ok((vec![result], status))
+            }
+            StatusPort::TryOne(port) => {
+                port(arguments[0]).map(|(result, status)| (vec![result], status))
+            }
+            StatusPort::TryTwo(port) => {
+                port(arguments[0], arguments[1]).map(|(result, status)| (vec![result], status))
+            }
+            StatusPort::Pair(port) => {
+                let ((sine, cosine), status) = port(arguments[0]);
+                Ok((vec![sine, cosine], status))
+            }
         }
     }
 }

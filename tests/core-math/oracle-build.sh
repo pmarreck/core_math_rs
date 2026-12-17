@@ -5,13 +5,17 @@
 cflags=(-O2 -ffp-contract=off -fno-fast-math -frounding-math -mfma -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3)
 mkdir "$work/oracle"
 objects=()
-while read -r f arity _; do
+while read -r f arity mark rest; do
     printf 'FUNCTION%s(%s)\n' "$arity" "$f" >>"$work/oracle/functions.h"
+    # A function marked `inexact` is built with -DCORE_MATH_CHECK_INEXACT, the documented way to ask the C to
+    # raise the inexact flag (README of CORE-MATH, "Support of inexact exception"): the C of asinpi and acospi
+    # computes in integers, which raise no flag, and raises it by hand under that macro.
+    extra=(); [[ " $mark $rest " == *" inexact "* ]] && extra=(-DCORE_MATH_CHECK_INEXACT)
     # exit is renamed so that a function that gives up on an input (atan2's
     # "Unexpected worst-case found") returns to the oracle instead of ending
     # it; the oracle writes its results to a file, never to the standard
     # output the C prints on; see tests/oracle/oracle.c.
-    cc "${cflags[@]}" -Dexit=oracle_exit -I"$core_math/src/binary64/$f" -c "$core_math/src/binary64/$f/$f.c" -o "$work/oracle/$f.o"
+    cc "${cflags[@]}" "${extra[@]}" -Dexit=oracle_exit -I"$core_math/src/binary64/$f" -c "$core_math/src/binary64/$f/$f.c" -o "$work/oracle/$f.o"
     objects+=("$work/oracle/$f.o")
 done <tests/oracle/functions.txt
 cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/oracle" -o "$work/oracle/oracle" tests/oracle/oracle.c \
@@ -52,6 +56,14 @@ export CORE_MATH_ADJUDICATOR_LOG10P1=$work/mpfr/log10p1
 # The test-only MPFR program for sinpi, cospi and tanpi (tests/mpfr/trigpi.c): built here so that it keeps
 # compiling; it is the reference for any difference between those ports and the C.
 cc -O2 -Wall -Wextra -Werror -o "$work/mpfr/trigpi" tests/mpfr/trigpi.c -lmpfr -lgmp
+# The test-only MPFR programs of atanpi, asinpi, acospi and atan2pi (tests/mpfr/invpi.c), the adjudicators of
+# the differences between those ports and the C.
+for f in atanpi asinpi acospi; do
+    cc -O2 -Wall -Wextra -Werror -DFUNCTION=$f -o "$work/mpfr/$f" tests/mpfr/invpi.c -lmpfr -lgmp
+done
+cc -O2 -Wall -Wextra -Werror -DFUNCTION=atan2pi -DARITY=2 -o "$work/mpfr/atan2pi" tests/mpfr/invpi.c -lmpfr -lgmp
+export CORE_MATH_ADJUDICATOR_ATANPI=$work/mpfr/atanpi CORE_MATH_ADJUDICATOR_ASINPI=$work/mpfr/asinpi
+export CORE_MATH_ADJUDICATOR_ACOSPI=$work/mpfr/acospi CORE_MATH_ADJUDICATOR_ATAN2PI=$work/mpfr/atan2pi
 # A second oracle whose C prints on standard output and error in every way and
 # gives up on one argument (tests/oracle/chatty.c): the results must be the same.
 mkdir "$work/chatty"

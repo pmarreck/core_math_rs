@@ -28,7 +28,9 @@ use super::adjudicate::{
 use super::cases::case_named;
 use super::giveup::{mpfr_reference, mpfr_results};
 use super::inputs::Inputs;
-use super::run::{BAILED, environment, hex_float, nan_rule, oracle_slot, run_oracle_words, same};
+use super::run::{
+    BAILED, distinct_inputs, environment, hex_float, nan_rule, oracle_slot, run_oracle_words, same,
+};
 use core_math_rs::{HARDWARE_FMA, Status};
 
 #[path = "../support/status_table.rs"]
@@ -102,6 +104,13 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
     let _slot = oracle_slot();
     let case = case_named(name);
     let stride = case.port.arity();
+    // The results of a call: each is compared with the flags of the call.
+    let outputs = port.outputs();
+    assert_eq!(
+        port.outputs(),
+        case.port.outputs(),
+        "the registered function {name} and its case have different numbers of results"
+    );
     assert_eq!(
         port.arity(),
         stride,
@@ -117,9 +126,14 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
     let answers = run_oracle_words(&oracle, &["evalf", mode, name], &inputs);
     assert_eq!(
         answers.len() * stride,
-        2 * inputs.len(),
+        (outputs + 1) * inputs.len(),
         "the oracle answered a different count"
     );
+    // Each result with the flags of its call, as two words: (result, flags).
+    let answers: Vec<u64> = answers
+        .chunks(outputs + 1)
+        .flat_map(|call| (0..outputs).flat_map(move |n| [call[n], call[outputs]]))
+        .collect();
     // MPFR's result in the mode for the inputs the C gave up on, when that is
     // what the function is held to there.
     let reference = if mpfr_reference(name) {
@@ -139,7 +153,7 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
     let mut differing: Vec<Difference> = Vec::new();
     for (k, pair) in answers.chunks(2).enumerate() {
         let (want, want_flags) = (pair[0], pair[1]);
-        let arguments = &inputs[k * stride..(k + 1) * stride];
+        let arguments = &inputs[(k / outputs) * stride..(k / outputs + 1) * stride];
         let shown = arguments
             .iter()
             .map(|&bits| hex_float(bits))
@@ -149,7 +163,7 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
         // BAILED where the port reports an unproven rounding, as the oracle
         // writes it where the C gives up (its flags are then none).
         let (got, got_flags) = match port.call(&floats) {
-            Ok((result, status)) => (result.to_bits(), word(status)),
+            Ok((results, status)) => (results[k % outputs].to_bits(), word(status)),
             Err(_) => (BAILED, 0),
         };
         // The NaN rule (BAILED, a NaN, is no result).
@@ -219,12 +233,12 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
     let mut c_missing = [0usize; 5];
     let inputs_of: Vec<Vec<u64>> = differing
         .iter()
-        .map(|&(k, _, _)| inputs[k * stride..(k + 1) * stride].to_vec())
+        .map(|&(k, _, _)| inputs[(k / outputs) * stride..(k / outputs + 1) * stride].to_vec())
         .collect();
     let adjudicated = mpfr_reference_all(name, &inputs_of);
     let column = mode_index(mode);
     for (n, &(k, port_answer, c_answer)) in differing.iter().enumerate() {
-        let shown = inputs[k * stride..(k + 1) * stride]
+        let shown = inputs[(k / outputs) * stride..(k / outputs + 1) * stride]
             .iter()
             .map(|&bits| hex_float(bits))
             .collect::<Vec<_>>()
@@ -282,11 +296,12 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
         String::new()
     };
     println!(
-        "oracle-compare-status {name} mode={mode} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count}{gave_up} c_wrong_result={c_wrong_result} c_wrong_flags={c_wrong_flags}{classes} invalid={} divide_by_zero={} overflow={} underflow={} inexact={} digest={digest:016x}",
+        "oracle-compare-status {name} mode={mode} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} distinct={} mismatches={count}{gave_up} c_wrong_result={c_wrong_result} c_wrong_flags={c_wrong_flags}{classes} invalid={} divide_by_zero={} overflow={} underflow={} inexact={} digest={digest:016x}",
         worst / stride,
         special / stride,
         random / stride,
-        answers.len() / 2,
+        answers.len() / 2 / outputs,
+        distinct_inputs(&inputs, stride),
         raised[0],
         raised[1],
         raised[2],
@@ -306,6 +321,8 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort) {
 /// modes.
 pub fn check_c_against_table(name: &str) {
     let arity = case_named(name).port.arity();
+    // Words per call: the results and then the flags.
+    let words = case_named(name).port.outputs() + 1;
     let oracle = environment("CORE_MATH_ORACLE");
     let rows = status_table::rows(name, arity);
     let inputs: Vec<u64> = rows.iter().flat_map(|row| row.bits.clone()).collect();
@@ -313,13 +330,14 @@ pub fn check_c_against_table(name: &str) {
     let mut differing = 0usize;
     for (column, mode) in status_table::MODES.iter().enumerate() {
         let answers = run_oracle_words(&oracle, &["evalf", mode, name], &inputs);
-        assert_eq!(answers.len(), 2 * rows.len());
+        assert_eq!(answers.len(), words * rows.len());
         for (k, row) in rows.iter().enumerate() {
             let want = word_of_letters(row.flags[column]);
-            let got = answers[2 * k + 1];
+            let got = answers[words * k + words - 1];
             // The C differs from the table in its flags, or in its result where
             // the table gives one.
-            let wrong_result = row.values[column].is_some_and(|value| !same(answers[2 * k], value));
+            let wrong_result =
+                row.values[column].is_some_and(|value| !same(answers[words * k], value));
             let differs = got != want || wrong_result;
             let known = row.c_differs.contains(mode);
             differing += usize::from(differs);
@@ -334,7 +352,7 @@ pub fn check_c_against_table(name: &str) {
                     row.name,
                     shown.join(","),
                     names(got),
-                    answers[2 * k],
+                    answers[words * k],
                     names(want),
                     row.values[column].map_or("any result".to_string(), |v| format!("{v:#018x}"))
                 ));

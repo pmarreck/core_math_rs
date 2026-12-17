@@ -1,0 +1,75 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I X
+#! never Z O U
+#! min_random 10000000
+#! min_rows 38
+#
+# The exception flags of acospi that IEEE 754-2019 requires, written by hand
+# from the standard and from acospi's mathematics, not taken from CORE-MATH's
+# C or from this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - acosPi(x) = acos(x) / pi is defined for -1 <= x <= 1. It is exact where the
+#    result is a double: acosPi(1) = +0, acosPi(-1) = 1 and acosPi(+-0) = 1/2.
+#    By Niven's theorem acos(x) / pi is irrational for every other rational x,
+#    so it is never a double: inexact, in every mode. The exact results raise
+#    nothing.
+#  - For |x| > 1, and for the infinities, there is no value: invalid, and a
+#    NaN (IEEE 754-2019, 9.2.1). A quiet NaN argument gives a quiet NaN
+#    silently; a signaling NaN is invalid.
+#  - acospi never overflows or divides by zero, and never underflows: its
+#    least nonzero result is acospi(1 - 2^-53), about 2^-26. For a tiny
+#    argument it is 1/2 minus a tail, inexact.
+#
+# Special values.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  I   I   I   I
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+# Exact results: acospi(1) = +0, acospi(-1) = 1.
+one                  0x3ff0000000000000  -   -   -   -
+minus-one            0xbff0000000000000  -   -   -   -
+# Outside the domain.
+above-one            0x3ff0000000000001  I   I   I   I
+minus-above-one      0xbff0000000000001  I   I   I   I
+two                  0x4000000000000000  I   I   I   I
+minus-two            0xc000000000000000  I   I   I   I
+largest-double       0x7fefffffffffffff  I   I   I   I
+minus-largest-double 0xffefffffffffffff  I   I   I   I
+# Inexact results.
+below-one            0x3fefffffffffffff  X   X   X   X
+minus-below-one      0xbfefffffffffffff  X   X   X   X
+half                 0x3fe0000000000000  X   X   X   X
+minus-half           0xbfe0000000000000  X   X   X   X
+three-quarters       0x3fe8000000000000  X   X   X   X
+below-three-quarters 0x3fe7ffffffffffff  X   X   X   X
+minus-three-quarters 0xbfe8000000000000  X   X   X   X
+one-tenth            0x3fb999999999999a  X   X   X   X
+two-pow-minus-12     0x3f30000000000000  X   X   X   X
+two-pow-minus-26     0x3e50000000000000  X   X   X   X
+tiny-edge            0x3c9921fb54442d18  X   X   X   X
+below-tiny-edge      0x3c9921fb54442d17  X   X   X   X
+two-pow-minus-54     0x3c90000000000000  X   X   X   X
+two-pow-minus-100    0x39b0000000000000  X   X   X   X
+two-pow-minus-1000   0x0170000000000000  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+least-subnormal      0x0000000000000001  X   X   X   X
+minus-least-subnormal 0x8000000000000001 X   X   X   X

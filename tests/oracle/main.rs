@@ -141,6 +141,10 @@ oracle_tests!(
     sinpi_matches_core_math,
     cospi_matches_core_math,
     tanpi_matches_core_math,
+    hypot_matches_core_math,
+    exp2m1_matches_core_math,
+    exp10m1_matches_core_math,
+    sincos_matches_core_math,
     tan_matches_core_math,
     cos_matches_core_math,
     sin_matches_core_math,
@@ -163,6 +167,10 @@ oracle_tests!(
     acos_matches_core_math,
     asin_matches_core_math,
     atan2_matches_core_math,
+    atanpi_matches_core_math,
+    asinpi_matches_core_math,
+    acospi_matches_core_math,
+    atan2pi_matches_core_math,
 );
 
 // The tests of the functions with rounding modes and exception status, one

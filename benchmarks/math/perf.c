@@ -13,7 +13,8 @@
    mode needs the program built with -frounding-math (run.sh does).
 
    Built with -DFUNCTION=cr_NAME -DNAME=\"NAME\" and, for a function of two
-   arguments, -DARITY=2 (the second domain is then required). The inputs of a
+   arguments, -DARITY=2 (the second domain is then required), and, for a
+   function of one argument with two results through pointers, -DPAIR. The inputs of a
    function of two arguments are pairs, the first value drawn from the first
    domain and then the second from the second, as perf_bivariate.c of
    CORE-MATH draws them; the latency loop feeds the previous result into the
@@ -21,6 +22,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include <fenv.h>
 #include <inttypes.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,7 +32,20 @@
 #ifndef ARITY
 #define ARITY 1
 #endif
-#if ARITY == 2
+#ifdef PAIR
+/* A function with two results through pointers (sincos): the call returns
+   the greater of the two, which both results feed (CORE-MATH's perf_sincos.c
+   feeds x + y back; a sum would round in the hardware mode of the C and in
+   round-to-nearest in Rust, and the maximum is exact in every mode). */
+void FUNCTION(double, double *, double *);
+static inline double call_pair(double a) {
+  double s, c;
+  FUNCTION(a, &s, &c);
+  return fmax(s, c);
+}
+#define STRIDE 1
+#define CALL(i, first) call_pair(first)
+#elif ARITY == 2
 double FUNCTION(double, double);
 #define STRIDE 2
 /* CALL(i, first): the i-th call, `first` standing for its first argument. */

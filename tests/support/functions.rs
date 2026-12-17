@@ -55,6 +55,14 @@ macro_rules! for_each_function {
             sinpi: One(sinpi_with), One(sinpi_status);
             cospi: One(cospi_with), One(cospi_status);
             tanpi: One(tanpi_with), One(tanpi_status);
+            hypot: Two(hypot_with), Two(hypot_status);
+            exp2m1: One(exp2m1_with), One(exp2m1_status);
+            exp10m1: One(exp10m1_with), One(exp10m1_status);
+            sincos: Pair(sincos_with), Pair(sincos_status);
+            atanpi: One(atanpi_with), One(atanpi_status);
+            asinpi: One(asinpi_with), One(asinpi_status);
+            acospi: One(acospi_with), One(acospi_status);
+            atan2pi: Two(atan2pi_with), TryTwo(atan2pi_status);
         }
     };
 }

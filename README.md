@@ -44,30 +44,30 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 | Format | Ported |
 | --- | --- |
-| binary64 (double precision) | 31 of 41 |
+| binary64 (double precision) | 39 of 41 |
 | binary32 (single precision) | 0 of 42 |
 | binary16 (half precision) | 0 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 31 of 195 |
+| all formats | 39 of 195 |
 
 <details open>
-<summary>binary64 (double precision): 31 of 41 functions ported</summary>
+<summary>binary64 (double precision): 39 of 41 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
 | `acos` | ported | yes | yes | yes | - |
 | `acosh` | ported | yes | yes | yes | - |
-| `acospi` | not yet ported |  |  |  |  |
+| `acospi` | ported | yes | yes | yes | - |
 | `asin` | ported | yes | yes | yes | - |
 | `asinh` | ported | yes | yes | yes | - |
-| `asinpi` | not yet ported |  |  |  |  |
+| `asinpi` | ported | yes | yes | yes | - |
 | `atan` | ported | yes | yes | yes | - |
 | `atan2` | ported | yes | yes | yes | yes |
-| `atan2pi` | not yet ported |  |  |  |  |
+| `atan2pi` | ported | yes | yes | yes | - |
 | `atanh` | ported | yes | yes | yes | - |
-| `atanpi` | not yet ported |  |  |  |  |
+| `atanpi` | ported | yes | yes | yes | - |
 | `cbrt` | ported | yes | yes | yes | - |
 | `cos` | ported | yes | yes | yes | - |
 | `cosh` | ported | yes | yes | yes | - |
@@ -76,11 +76,11 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `erfc` | ported | yes | yes | yes | - |
 | `exp` | ported | yes | yes | yes | - |
 | `exp10` | ported | yes | yes | yes | - |
-| `exp10m1` | not yet ported |  |  |  |  |
+| `exp10m1` | ported | yes | yes | yes | - |
 | `exp2` | ported | yes | yes | yes | - |
-| `exp2m1` | not yet ported |  |  |  |  |
+| `exp2m1` | ported | yes | yes | yes | - |
 | `expm1` | ported | yes | yes | yes | - |
-| `hypot` | not yet ported |  |  |  |  |
+| `hypot` | ported | yes | yes | yes | - |
 | `lgamma` | not yet ported |  |  |  |  |
 | `log` | ported | yes | yes | yes | - |
 | `log10` | ported | yes | yes | yes | - |
@@ -91,7 +91,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `pow` | ported | yes | yes | yes | yes |
 | `rsqrt` | ported | yes | yes | yes | - |
 | `sin` | ported | yes | yes | yes | - |
-| `sincos` | not yet ported |  |  |  |  |
+| `sincos` | ported | yes | yes | yes | - |
 | `sinh` | ported | yes | yes | yes | - |
 | `sinpi` | ported | yes | yes | yes | - |
 | `tan` | ported | yes | yes | yes | - |
@@ -646,6 +646,77 @@ subnormal arguments of `sinpi` and `tanpi`, whose products are below the helpers
 later) that rounds the three functions in each mode: the reference for any
 difference between the port and the C.
 
+`atanpi`, `asinpi`, `acospi` and `atan2pi` (atan, asin, acos and atan2 divided by
+pi) come with all four modes (`atanpi_with::<R>` and so on) and their status
+(`atanpi_status::<R>` and so on). The exact results raise no flag, as IEEE 754
+lists them: `asinpi(+-1)` is +-1/2, `acospi(1)` is +0 and `acospi(-1)` is 1,
+`atanpi(+-inf)` is +-1/2, and `atan2pi` is exact at the zeros, the infinities
+and where |y| = |x| (+-1/4, +-3/4); every other finite argument is inexact, and
+a result below 2^-1022 also raises underflow. `atanpi`, `acospi` and `atan2pi`
+decide the directed modes with the shared `decide` (`src/rounding/decide.rs`) and
+keep round-to-nearest arithmetic in their fast paths (resting on CORE-MATH's
+error bounds); the floating-point accurate paths of `atanpi` and `acospi`, and
+the tiny-argument results of `atanpi` and `asinpi`, run every operation of the C
+in the mode (`round_sum`, `round_product`, `round_fma`, `round_div`). `asinpi` is different: its C is pure 128-bit integer arithmetic and
+reads the rounding mode itself, so the port maps the mode to `R::MODE` and
+translates it operation for operation. `atan2pi` shares the 192-bit
+integer-pair arithmetic of `atan2` (`tint.rs`, with `tint_tod` ending in a fused
+multiply-add of the mode and a product that rounds the subnormal results); its fast path
+uses the same test as `atanpi`.
+On the rows of the oracle's input set (not deduplicated) the C of
+`asinpi` returns a result that MPFR contradicts for a few arguments of its
+generic exceptional case (`docs/plan_context/asinpi-upstream-report.md`; the
+counts per mode are in `tests/oracle/deviations.txt`), and the C of `atan2pi`
+raises an underflow flag that MPFR contradicts, or misses it, on some inputs
+(`docs/plan_context/atan2pi-upstream-report.md`); the port has MPFR's answer in
+each (`tests/mpfr/invpi.c`). None of the four has a `try_` form. The sources of
+`atanpi`, `asinpi` and `acospi` contain no `exit`; that of `atan2pi` has one, in
+`tint_tod`, and the oracle's run met no give-up on any row of its input set
+(`aborts=0`), so no input is known to reach it. `atan2pi_status` returns
+`Result<(f64, Status), RoundingUnproven>` for that path and `atan2pi` the closest
+result.
+
+`hypot` (two arguments: `hypot_with::<R>(x, y)`) has no table: its fast path
+is the C's double-double square root in round-to-nearest, whose sum is rounded
+in the mode where `round_pair_scaled` settles it (the sum `th + tl`, farther
+than 2^-99 `th` from every double) and by the C's own test, each operation
+rounded in the mode, where it does not; and the exact integer path (`src/hypot/accurate.rs`: `as_hypot_hard`
+and, for two subnormal arguments, `as_hypot_denorm`) takes the mode as a type
+where the C reads `1.0 + 0x1p-54` for the hardware mode. A result that the C's
+own test sends there goes to the exact path (in a directed mode the midpoints
+too), and the exact path is also held, by unit tests, to
+exact 128-bit integer arithmetic in every mode, including the roots just under a
+power of two that the oracle's inputs rarely reach. A second argument more than
+27 binades below the first gives the first, or the double after it upward
+(`far`; tests/proofs/hypot_far_*.smt2 prove it equal to the C's fused
+multiply-add in each directed mode). Two NaN arguments give `quieted_of_two`
+of them; an infinity beside a quiet NaN gives `+inf`.
+
+`exp2m1` (`exp2m1_with::<R>(x)`) keeps the C's fast path (a table of 2^(i/64) and a
+polynomial) in round-to-nearest, and tests the rounding in the mode with the pair of
+`round_pair_scaled` and then the C's own sums. The cold accurate path and the
+small-argument path (`src/exp2m1/small.rs`, for |x| up to 2^-51 and the subnormals) do each
+operation in the mode, its fused multiply-adds being `round_fma`, exact for every operand
+(its integer path takes the products below 2^-969). The tables of exceptional arguments are
+the C's (generated).
+
+`exp10m1` (`exp10m1_with::<R>(x)`) is built like `exp2m1`: the C's fast path in
+round-to-nearest with the test made in the mode, the accurate path and the small-argument
+path (`src/exp10m1/small.rs`) with every operation rounded in the mode, and the C's tables of
+exceptional arguments, among them two subnormal arguments of the C's special code whose
+products are `round_fma` of the mode.
+
+`sincos` returns the pair `(sin x, cos x)` (`sincos_with::<R>(x)`, as the C writes
+the two results through pointers). It is its own translation of `sincos.c`, not a call of `sin`
+and `cos`, and a unit test holds both of its results to the port's own `sin_with` and `cos` on
+every range of the function. The fast path stays in round-to-nearest with the test made in
+the mode (the C's own test after `round_pair_scaled`); the accurate path is integer
+arithmetic and only the last conversion (`u128_tod`), the small-argument path of the sine and the
+table of exceptions of the cosine take the mode, and the tiny range (|x| < 2^-27) is
+a closed form that tests/proofs/sincos_tiny_*.smt2 prove equal to the C's two fused
+multiply-adds in each directed mode. The oracle prints two results per input
+(`FUNCTION1P` in `tests/oracle/oracle.c`) and compares each.
+
 ## Exception status
 
 `NAME_status::<R>(x)`, for the functions whose row in the coverage table has a
@@ -692,6 +763,35 @@ returns 2^-1022 and raises underflow, and for `log10p1` at
 `0x1.26bb1bbb55515p-1021` round-to-nearest returns 2^-1022 and raises it while
 upward returns the same and does not. MPFR and the C's own comment agree; the
 tables `tests/support/log2p1_status.txt` and `log10p1_status.txt` hold both.
+
+`hypot_status::<R>(x, y)` raises invalid for a signaling NaN in either
+argument (even beside an infinity, whose result is otherwise +inf and silent),
+nothing for a zero argument, an infinity, and a result that is a double (the
+Pythagorean pairs, subnormal ones included), and inexact for every other result,
+with overflow beyond the largest double (`hypot(MAX, 1)` only upward, where the
+result is infinity) and underflow for two subnormal arguments whose result
+rounded to 53 bits with an unbounded exponent is below 2^-1022
+(`tests/support/hypot_status.txt`; the C's flags are IEEE 754's on every input
+of the oracle).
+
+`exp2m1_status::<R>(x)` raises invalid for a signaling NaN, nothing for a
+zero, an infinity and the integers from -53 to 53 (whose 2^n - 1 is a double), and inexact
+for every other argument; overflow above 1024, and at 1024 only to nearest and upward
+(downward and toward zero return the largest double, inexact only); underflow when the
+result, rounded to 53 bits with an unbounded exponent, is below 2^-1022
+(`tests/support/exp2m1_status.txt`; the C's flags are IEEE 754's on every input of the oracle).
+
+`exp10m1_status::<R>(x)` raises invalid for a signaling NaN, nothing for a
+zero, an infinity and the integers from 1 to 15 (whose 10^n - 1 is a double), and inexact for
+every other argument; overflow above 0x1.34413509f79fep+8 (the same in all four modes); underflow
+for an argument up to 0x1.bcb7b1526e50cp-1024 in magnitude, and when the result is below 2^-1022
+(`tests/support/exp10m1_status.txt`; the C's flags are IEEE 754's on every input of the oracle).
+
+`sincos_status::<R>(x)` returns the pair with the union of the flags of the call, as
+one `fetestexcept` after `cr_sincos` reads them: invalid for an infinity or a signaling NaN (both
+results NaN), nothing for a zero, and inexact for every other argument (sin and cos are
+transcendental there), with underflow when the sine is subnormal
+(`tests/support/sincos_status.txt`; the C's flags are IEEE 754's on every input of the oracle).
 
 `log2_status` and `log10_status` are `log_status` with the exact cases above:
 nothing for a positive power of two (`log2`; subnormal ones included) or for

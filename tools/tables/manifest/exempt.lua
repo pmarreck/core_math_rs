@@ -16,6 +16,12 @@ return {
         .. "rotated so that a mask indexes it; it holds no value of its own.",
     },
     {
+      file = "src/atanpi/mod.rs",
+      names = { "C64" },
+      reason = "computed by constant code from the generated table C (src/atanpi/tables.rs), "
+        .. "rotated so that a mask indexes it; it holds no value of its own.",
+    },
+    {
       file = "src/log1p/refine/tests.rs",
       names = { "C_DIGESTS" },
       reason = "digests of the C's own computation under fesetround (`.evidence`-style harness patched from "

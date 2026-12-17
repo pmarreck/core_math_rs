@@ -124,6 +124,21 @@ fn with_status(seen: &Cell<u8>, (result, status): (f64, Status)) -> f64 {
     result
 }
 
+/// The two results of a function with two (sincos), as the one value the
+/// timing loops feed back and digest: the greater of the two, as
+/// benchmarks/math/perf.c does for the C (a sum would round in the hardware
+/// mode in the C and to nearest here; the maximum is exact in every mode).
+#[inline(always)]
+fn pair_max((first, second): (f64, f64)) -> f64 {
+    first.max(second)
+}
+
+/// [`with_status`] for a function with two results.
+#[inline(always)]
+fn with_pair_status(seen: &Cell<u8>, ((first, second), status): ((f64, f64), Status)) -> f64 {
+    with_status(seen, (pair_max((first, second)), status))
+}
+
 /// [`with_status`] for a function that can give up on an input (its error
 /// carries the closest result it reached, with no flags). Used by the lines of
 /// the registry whose status can give up, if any.
@@ -143,6 +158,7 @@ fn with_try_status(seen: &Cell<u8>, result: Result<(f64, Status), RoundingUnprov
 macro_rules! run_nearest {
     (One, $f:path, $($rest:expr),+) => { run::<1>(|x, _| $f(x), $($rest),+) };
     (Two, $f:path, $($rest:expr),+) => { run::<2>($f, $($rest),+) };
+    (Pair, $f:path, $($rest:expr),+) => { run::<1>(|x, _| pair_max($f(x)), $($rest),+) };
     (TryTwo, $f:path, $($rest:expr),+) => { run::<2>($f, $($rest),+) };
 }
 
@@ -152,6 +168,9 @@ macro_rules! run_mode {
     };
     (Two, ($f:ident), $r:ty, $($rest:expr),+) => {
         run::<2>(core_math_rs::$f::<$r>, $($rest),+)
+    };
+    (Pair, ($f:ident), $r:ty, $($rest:expr),+) => {
+        run::<1>(|x, _| pair_max(core_math_rs::$f::<$r>(x)), $($rest),+)
     };
     (TryTwo, ($try:ident, $f:ident), $r:ty, $($rest:expr),+) => {
         run::<2>(core_math_rs::$f::<$r>, $($rest),+)
@@ -165,6 +184,9 @@ macro_rules! run_status {
     (Two, ($f:ident), $r:ty, $seen:expr, $($rest:expr),+) => {
         run::<2>(|x, y| with_status($seen, core_math_rs::$f::<$r>(x, y)), $($rest),+)
     };
+    (Pair, ($f:ident), $r:ty, $seen:expr, $($rest:expr),+) => {
+        run::<1>(|x, _| with_pair_status($seen, core_math_rs::$f::<$r>(x)), $($rest),+)
+    };
     (TryOne, ($f:ident), $r:ty, $seen:expr, $($rest:expr),+) => {
         run::<1>(|x, _| with_try_status($seen, core_math_rs::$f::<$r>(x)), $($rest),+)
     };
@@ -176,6 +198,9 @@ macro_rules! run_status {
 /// The number of arguments of a shape of the registry.
 macro_rules! shape_arity {
     (One) => {
+        1
+    };
+    (Pair) => {
         1
     };
     (Two) => {

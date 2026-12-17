@@ -1,0 +1,92 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt):
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 47
+#
+# The exception flags of asinpi that IEEE 754-2019 requires, written by hand
+# from the standard and from asinpi's mathematics, not taken from CORE-MATH's
+# C or from this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - asinPi(x) = asin(x) / pi is defined for -1 <= x <= 1. It is exact where the
+#    result is a double: +-0 (a zero of the same sign) and +-1 (+-1/2). By
+#    Niven's theorem asin(x) / pi is irrational for every other rational x,
+#    so it is never a double: inexact, in every mode. The exact results
+#    raise nothing.
+#  - For |x| > 1, and for the infinities, there is no value: invalid, and a
+#    NaN (IEEE 754-2019, 9.2.1). A quiet NaN argument gives a quiet NaN
+#    silently; a signaling NaN is invalid. asinpi never overflows or
+#    divides by zero.
+#  - A tiny argument has the result asin(x) / pi, a little above |x| / pi: it is
+#    tiny, and inexact, so underflow is raised, when that value rounded to 53
+#    bits with an unbounded exponent range is below 2^-1022 (tininess after
+#    rounding). That is every argument below 0x1.921fb54442d18p-1021 =
+#    pi_d 2^-1022 (pi_d is pi rounded down to a double) in every mode, and
+#    that argument itself, for a positive argument, in the downward and
+#    toward-zero modes (its result is 2^-1022 (1 - 2^-54.5), which rounds to
+#    2^-1022 to nearest and upward, but down to 2^-1022 (1 - 2^-53)). The
+#    argument below it, 0x1.921fb54442d17p-1021, is tiny in every mode.
+#
+# Special values.
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
++inf                 0x7ff0000000000000  I   I   I   I
+-inf                 0xfff0000000000000  I   I   I   I
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+signaling-nan-payload 0x7ff0000000000001 I   I   I   I
+negative-signaling-nan 0xfff4000000000000 I  I   I   I
+negative-signaling-nan-payload 0xfff0000000000001 I I I I
+# Exact results: +-1 (+-1/2).
+one                  0x3ff0000000000000  -   -   -   -
+minus-one            0xbff0000000000000  -   -   -   -
+# Outside the domain.
+above-one            0x3ff0000000000001  I   I   I   I
+minus-above-one      0xbff0000000000001  I   I   I   I
+two                  0x4000000000000000  I   I   I   I
+minus-two            0xc000000000000000  I   I   I   I
+largest-double       0x7fefffffffffffff  I   I   I   I
+minus-largest-double 0xffefffffffffffff  I   I   I   I
+# Inexact results.
+below-one            0x3fefffffffffffff  X   X   X   X
+minus-below-one      0xbfefffffffffffff  X   X   X   X
+half                 0x3fe0000000000000  X   X   X   X
+minus-half           0xbfe0000000000000  X   X   X   X
+one-tenth            0x3fb999999999999a  X   X   X   X
+two-pow-minus-6      0x3f90000000000000  X   X   X   X
+below-two-pow-minus-6 0x3f8fffffffffffff X X   X   X
+reduction-edge       0x3f8b000000000000  X   X   X   X
+two-pow-minus-26     0x3e50000000000000  X   X   X   X
+below-two-pow-minus-26 0x3e4fffffffffffff X X  X   X
+two-pow-minus-53     0x3ca0000000000000  X   X   X   X
+below-two-pow-minus-53 0x3c9fffffffffffff X X  X   X
+two-pow-minus-100    0x39b0000000000000  X   X   X   X
+two-pow-minus-900    0x07b0000000000000  X   X   X   X
+# Underflow: every subnormal, and the arguments below pi_d 2^-1022 (see above).
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+mid-subnormal        0x0008000000000000  UX  UX  UX  UX
+largest-subnormal    0x000fffffffffffff  UX  UX  UX  UX
+least-normal         0x0010000000000000  UX  UX  UX  UX
+minus-least-normal   0x8010000000000000  UX  UX  UX  UX
+two-pow-minus-1021   0x0020000000000000  UX  UX  UX  UX
+below-pi-edge        0x002921fb54442d17  UX  UX  UX  UX
+minus-below-pi-edge  0x802921fb54442d17  UX  UX  UX  UX
+pi-edge              0x002921fb54442d18  X   X   UX  UX
+minus-pi-edge        0x802921fb54442d18  X   UX  X   UX
+above-pi-edge        0x002921fb54442d19  X   X   X   X
+minus-above-pi-edge  0x802921fb54442d19  X   X   X   X
+two-pow-minus-1020   0x0030000000000000  X   X   X   X

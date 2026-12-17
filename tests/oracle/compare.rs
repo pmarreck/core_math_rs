@@ -8,7 +8,8 @@ use super::cases::case_named;
 use super::giveup::{continues, mpfr_reference, mpfr_results};
 use super::inputs::Inputs;
 use super::run::{
-    BAILED, environment, hex_float, is_nan, nan_rule, oracle_slot, run_oracle_words, same,
+    BAILED, distinct_inputs, environment, hex_float, is_nan, nan_rule, oracle_slot,
+    run_oracle_words, same,
 };
 use super::{Case, Port};
 use core_math_rs::HARDWARE_FMA;
@@ -38,6 +39,9 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
     let _slot = oracle_slot();
     let oracle = environment("CORE_MATH_ORACLE");
     let stride = case.port.arity();
+    // The results of a call (a function with two results has two, compared
+    // one by one).
+    let outputs = case.port.outputs();
     let Inputs {
         all: inputs,
         worst,
@@ -61,7 +65,7 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
     });
     assert_eq!(
         expected.len() * stride,
-        inputs.len(),
+        inputs.len() * outputs,
         "the oracle answered a different count"
     );
 
@@ -74,7 +78,7 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
         }
     };
     let arguments = |k: usize| -> String {
-        inputs[k * stride..(k + 1) * stride]
+        inputs[(k / outputs) * stride..(k / outputs + 1) * stride]
             .iter()
             .map(|bits| format!("{bits:#018x}"))
             .collect::<Vec<_>>()
@@ -86,8 +90,9 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
     // to MPFR after the loop.
     let mut differing: Vec<(usize, u64, u64)> = Vec::new();
     for (k, &want) in expected.iter().enumerate() {
-        let x = f64::from_bits(inputs[k * stride]);
-        let y = || f64::from_bits(inputs[k * stride + 1]);
+        let input = k / outputs;
+        let x = f64::from_bits(inputs[input * stride]);
+        let y = || f64::from_bits(inputs[input * stride + 1]);
         // BAILED where the port reports an unproven rounding, as the oracle
         // writes it where the C gives up.
         // With it, the values the port returned (the total form's too), for
@@ -99,6 +104,11 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
             }
             Port::Two(port) => {
                 let got = port(x, y()).to_bits();
+                (got, [Some(got), None])
+            }
+            Port::Pair(port) => {
+                let (sine, cosine) = port(x);
+                let got = (if k % outputs == 0 { sine } else { cosine }).to_bits();
                 (got, [Some(got), None])
             }
             Port::TryTwo(fallible, total) => {
@@ -118,7 +128,8 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
             }
         };
         for result in returned.into_iter().flatten() {
-            if let Some(required) = nan_rule(&inputs[k * stride..(k + 1) * stride], result) {
+            if let Some(required) = nan_rule(&inputs[input * stride..(input + 1) * stride], result)
+            {
                 mismatch(format!(
                     "NAN BITS {}: x={} port={result:#018x} the rule's={required:#018x}",
                     case.name,
@@ -131,14 +142,14 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
             // report it where the C gives up, and nowhere else, unless
             // MPFR's result is the reference, which it must return.
             aborts += 1;
-            let group = if k < worst / stride {
+            let group = if input < worst / stride {
                 "worst"
-            } else if k < (worst + special) / stride {
+            } else if input < (worst + special) / stride {
                 "special"
             } else {
                 "random"
             };
-            let args: Vec<String> = inputs[k * stride..(k + 1) * stride]
+            let args: Vec<String> = inputs[input * stride..(input + 1) * stride]
                 .iter()
                 .map(|&bits| hex_float(bits))
                 .collect();
@@ -193,7 +204,7 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
     let mut c_wrong_result = 0usize;
     let inputs_of: Vec<Vec<u64>> = differing
         .iter()
-        .map(|&(k, _, _)| inputs[k * stride..(k + 1) * stride].to_vec())
+        .map(|&(k, _, _)| inputs[(k / outputs) * stride..(k / outputs + 1) * stride].to_vec())
         .collect();
     let adjudicated = mpfr_reference_all(case.name, &inputs_of);
     let column = mode_index(mode.unwrap_or("nearest"));
@@ -238,11 +249,12 @@ pub fn compare_in(case: &Case, mode: Option<&str>) {
         Some(mode) => format!("oracle-compare-rounding {} mode={mode}", case.name),
     };
     println!(
-        "{label} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} mismatches={count} aborts={aborts} mpfr_checked={} continuing_differs={continuing_differs} c_wrong_result={c_wrong_result} digest={digest:016x}",
+        "{label} hardware_fma={HARDWARE_FMA} worst_cases={} special={} random={} total={} distinct={} mismatches={count} aborts={aborts} mpfr_checked={} continuing_differs={continuing_differs} c_wrong_result={c_wrong_result} digest={digest:016x}",
         worst / stride,
         special / stride,
         random / stride,
-        expected.len(),
+        expected.len() / outputs,
+        distinct_inputs(&inputs, stride),
         reference.len()
     );
     assert!(

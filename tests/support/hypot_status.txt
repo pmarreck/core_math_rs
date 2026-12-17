@@ -1,0 +1,79 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; see
+# tests/support/exp_status.txt for what they mean.
+#
+#! reaches I O U X
+#! never Z
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of hypot that IEEE 754-2019 requires, written by hand from the
+# standard and from hypot's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per pair of arguments:
+#
+#   NAME  X_BITS  Y_BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# X_BITS and Y_BITS are the binary64 patterns of the two arguments. Each of the
+# four columns is the flags a call raises in that rounding mode: letters from
+# I (invalid), Z (division by zero), O (overflow), U (underflow), X (inexact),
+# or - for none.
+#
+# The reasoning, in short:
+#  - hypot(x, y) = sqrt(x^2 + y^2) is exact when it is a double: a zero
+#    argument (the result is the absolute value of the other), an infinity
+#    (the result is +inf, even beside a quiet NaN) and the Pythagorean pairs
+#    (3, 4), (5, 12) and their multiples by powers of two, subnormal ones
+#    included. Those raise nothing. Every other finite pair has an
+#    irrational hypot (or one that needs more than 53 bits), so the call is
+#    inexact, in every mode.
+#  - A signaling NaN argument is invalid, beside an infinity too. A quiet NaN
+#    argument gives a quiet NaN silently, unless the other is an infinity.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest double: hypot(MAX, MAX) always, and
+#    hypot(MAX, 1) only where the rounding goes up (the exact value is above
+#    MAX by less than half an ulp, so round-to-nearest returns MAX).
+#  - Underflow needs a tiny inexact result: only two subnormal arguments give
+#    one (the result is at least the larger argument). hypot(2^-1074, 2^-1074)
+#    is sqrt(2) * 2^-1074, tiny and inexact. With the largest subnormal and
+#    the least subnormal the exact value is 2^-1022 - 2^-1074 + 2^-1127...
+#    above the largest subnormal: upward the result is 2^-1022, but rounded
+#    to 53 bits with an unbounded exponent it is still below 2^-1022 (the
+#    53-bit grid there is 2^-1075), so it is tiny.
+#
+# name                 x                   y                   N   U   D   Z
++zero-+zero            0x0000000000000000  0x0000000000000000  -   -   -   -
+-zero-+zero            0x8000000000000000  0x0000000000000000  -   -   -   -
++zero-minus-three      0x0000000000000000  0xc008000000000000  -   -   -   -
+three-four             0x4008000000000000  0x4010000000000000  -   -   -   -
+minus-five-twelve      0xc014000000000000  0x4028000000000000  -   -   -   -
+three-two-pow-1000-four-two-pow-1000 0x7e78000000000000 0x7e80000000000000 - - - -
+one-one                0x3ff0000000000000  0x3ff0000000000000  X   X   X   X
+one-two-pow-minus-60   0x3ff0000000000000  0x3c30000000000000  X   X   X   X
+one-least-subnormal    0x3ff0000000000000  0x0000000000000001  X   X   X   X
+two-pow-1000-one       0x7e70000000000000  0x3ff0000000000000  X   X   X   X
+max-one                0x7fefffffffffffff  0x3ff0000000000000  X   OX  X   X
+max-least-subnormal    0x7fefffffffffffff  0x0000000000000001  X   OX  X   X
+max-max                0x7fefffffffffffff  0x7fefffffffffffff  OX  OX  OX  OX
+two-pow-1023-two-pow-1023 0x7fe0000000000000 0x7fe0000000000000 X X X X
+five-twelve-thirteen-overflow 0x7fd9000000000000 0x7fee000000000000 OX OX OX OX
++inf-one               0x7ff0000000000000  0x3ff0000000000000  -   -   -   -
+one-minus-inf          0x3ff0000000000000  0xfff0000000000000  -   -   -   -
+inf-inf                0x7ff0000000000000  0xfff0000000000000  -   -   -   -
+inf-quiet-nan          0x7ff0000000000000  0x7ff8000000000000  -   -   -   -
+quiet-nan-minus-inf    0x7ff8000000000001  0xfff0000000000000  -   -   -   -
+inf-signaling-nan      0x7ff0000000000000  0x7ff4000000000000  I   I   I   I
+signaling-nan-inf      0x7ff4000000000000  0xfff0000000000000  I   I   I   I
+signaling-nan-one      0x7ff4000000000000  0x3ff0000000000000  I   I   I   I
+one-signaling-nan      0x3ff0000000000000  0xfff4000000000001  I   I   I   I
+quiet-nan-one          0x7ff8000000000000  0x3ff0000000000000  -   -   -   -
+one-quiet-nan          0x3ff0000000000000  0xfff8000000000001  -   -   -   -
+quiet-nan-signaling-nan 0x7ff8000000000000 0x7ff4000000000000  I   I   I   I
+quiet-nan-zero         0x7ff8000000000000  0x0000000000000000  -   -   -   -
+least-subnormal-least-subnormal 0x0000000000000001 0x0000000000000001 UX UX UX UX
+minus-least-subnormal-two-times 0x8000000000000001 0x0000000000000002 UX UX UX UX
+three-four-subnormal   0x0000000000000003  0x0000000000000004  -   -   -   -
+five-twelve-subnormal  0x0000000000000005  0x800000000000000c  -   -   -   -
+largest-subnormal-least-subnormal 0x000fffffffffffff 0x0000000000000001 UX UX UX UX
+largest-subnormal-twice 0x000fffffffffffff 0x000fffffffffffff X X X X
+least-subnormal-least-normal 0x0000000000000001 0x0010000000000000 X X X X
+least-normal-least-normal 0x0010000000000000 0x0010000000000000 X X X X

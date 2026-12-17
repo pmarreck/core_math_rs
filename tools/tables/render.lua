@@ -69,6 +69,18 @@ M.kinds = {
       return hex64(high) .. "_" .. bit.tohex(low, 16)
     end,
   },
+  -- An unsigned 128-bit integer written as the union `u128_u` of the C,
+  -- `{.bl = LOW, .bh = HIGH}` (the low and the high 64-bit words).
+  u128_words = {
+    base = "u128",
+    uses = {},
+    is_element = function(node) return node.kind == "struct" end,
+    leaf = function(node)
+      assert(node.kind == "struct" and node.fields.bl and node.fields.bh, "{.bl = ..., .bh = ...} was expected")
+      local low, high = clex.u64_value(node.fields.bl.text), clex.u64_value(node.fields.bh.text)
+      return hex64(high) .. "_" .. bit.tohex(low, 16)
+    end,
+  },
   u16 = { base = "u16", uses = {}, zero = "0", leaf = verbatim },
   -- An unsigned 64-bit integer as the C writes it (decimal or hexadecimal).
   u64_text = { base = "u64", uses = {}, zero = "0", leaf = verbatim },
@@ -250,6 +262,10 @@ function M.join_item(visibility, name, kind, sizes, part_names)
   local refs = {}
   for i, part in ipairs(part_names) do refs[i] = "&" .. part .. " as &[_]" end
   local prefix = visibility ~= "" and (visibility .. " ") or ""
+  -- clippy's large_const_arrays fires above 16 KiB; the item is only indexed by reference.
+  local bytes = (kind.base == "u128" and 16 or 8)
+  for _, size in ipairs(sizes) do bytes = bytes * size end
+  if bytes > 16384 then prefix = "#[allow(clippy::large_const_arrays)]\n" .. prefix end
   return string.format(
     "%sconst %s: %s = join(&[%s]);",
     prefix,

@@ -1,0 +1,331 @@
+// Correctly-rounded exp2m1 function for binary64 value.
+//
+// Copyright (c) 2022-2025 Paul Zimmermann, Tom Hubrecht and Claude-Pierre Jeannerod
+//
+// This file is part of the CORE-MATH project
+// (https://core-math.gitlabpages.inria.fr/).
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+//
+// ExNative translated these tables into Rust from src/binary64/exp2m1/exp2m1.c of CORE-MATH at the revision pinned in flake.nix.
+
+//! The tables of the port of exp2m1/exp2m1.c.
+
+use crate::b;
+
+/// The table `exceptions` of exp2m1/exp2m1.c.
+// BEGIN GENERATED EXCEPTIONS_TINY from exp2m1/exp2m1.c exceptions (tools/tables)
+pub(super) const EXCEPTIONS_TINY: [[f64; 3]; 59] = [
+    [
+        b(0xbfbf6ec73d3948c3),
+        b(0xbfb4e2d8b0cead45),
+        b(0xb9240f3d5244acff),
+    ],
+    [
+        b(0xbfb9b28778a9a8a3),
+        b(0xbfb134dec3a6324b),
+        b(0xb911acaaac7e1ff7),
+    ],
+    [
+        b(0xbfa6f94484e5e1fd),
+        b(0xbf9f5baee010ccc6),
+        b(0xb8c3298bcde4f9a8),
+    ],
+    [
+        b(0xbf73918e8608bd5b),
+        b(0xbf6b153bf52832f9),
+        b(0xbc0fffffffffffff),
+    ],
+    [
+        b(0xbf68474969f5eb14),
+        b(0xbf60cfafc07a957b),
+        b(0xbc0fffffffffffff),
+    ],
+    [
+        b(0xbf60867d8153350d),
+        b(0xbf56e49b44e387f5),
+        b(0xbbffffffffffffff),
+    ],
+    [
+        b(0xbf5bfb3efcdf2bc4),
+        b(0xbf53623eff91de91),
+        b(0x38acd506bd8d0439),
+    ],
+    [
+        b(0xbf40c3ebbd1a501f),
+        b(0xbf373ccf8ee62819),
+        b(0x3873a3965a926c6d),
+    ],
+    [
+        b(0xbf13c7971b0ee205),
+        b(0xbf0b6b716c4bb87c),
+        b(0x386d7150e84d973d),
+    ],
+    [
+        b(0xbf03dbf41403c0b2),
+        b(0xbefb87c37192e4f7),
+        b(0x384098861b427b13),
+    ],
+    [
+        b(0xbee3b6786a5a9a69),
+        b(0xbedb53dee1a96ca4),
+        b(0xb83282e0781f97f5),
+    ],
+    [
+        b(0xbed7b388eb924102),
+        b(0xbed06dafba21afff),
+        b(0x3b7fffffffffffff),
+    ],
+    [
+        b(0xbec98aae9950914e),
+        b(0xbec1b443a4805f8f),
+        b(0x3b6fffffffffffff),
+    ],
+    [
+        b(0xbec41e4bec9bc547),
+        b(0xbebbe3d238468f35),
+        b(0xbb5fffffffffffff),
+    ],
+    [
+        b(0xbeb0f1c08e43f217),
+        b(0xbea77d66368613b4),
+        b(0x37d0d3de71c269fc),
+    ],
+    [
+        b(0xbeb0d296993d1368),
+        b(0xbea752326c780f68),
+        b(0x37d1cade8dbbd5d8),
+    ],
+    [
+        b(0xbe88288f6bb77d79),
+        b(0xbe80becf6ad924bf),
+        b(0xbb2fffffffffffff),
+    ],
+    [
+        b(0xbe80ee8225c19555),
+        b(0xbe7778e77e8b1e13),
+        b(0xb7e3da14df43e675),
+    ],
+    [
+        b(0xbe7922076a307420),
+        b(0xbe716bba98a001c1),
+        b(0x37ad90eddeada3e4),
+    ],
+    [
+        b(0xbe23b6203ff2cbe6),
+        b(0xbe1b536a7dace8ca),
+        b(0x37607bb47158694f),
+    ],
+    [
+        b(0xbe1e07a2fbc7fd84),
+        b(0xbe14d0a9e634dc35),
+        b(0xbabfffffffffffff),
+    ],
+    [
+        b(0xbddba24ff5dea796),
+        b(0xbdd3278a26ed0162),
+        b(0x371f837135341102),
+    ],
+    [
+        b(0xbdcd091d774b141e),
+        b(0xbdc4203e2685b069),
+        b(0xb70a166cdf05ff79),
+    ],
+    [
+        b(0xbdcbfc1e9b0f73ae),
+        b(0xbdc365ca0d933491),
+        b(0xba6fffffffffffff),
+    ],
+    [
+        b(0xbd66d752e77a9dc2),
+        b(0xbd5faa1cb0d787b3),
+        b(0xb9ffffffffffffff),
+    ],
+    [
+        b(0xbd5a1f242e670d73),
+        b(0xbd521b2c54479c4d),
+        b(0x36948a5d173822e8),
+    ],
+    [
+        b(0xbd366ff2474821a7),
+        b(0xbd2f1accede78f51),
+        b(0xb9cfffffffffffff),
+    ],
+    [
+        b(0xbd33f596b7b1c5e2),
+        b(0xbd2bab64e105226a),
+        b(0xb651a2829f825272),
+    ],
+    [
+        b(0xbd2daaead688f65f),
+        b(0xbd24906541fb8d5c),
+        b(0xb6831de54e6dc4e0),
+    ],
+    [
+        b(0xbd00e5678a7b8ba0),
+        b(0xbcf76c48a7a527b0),
+        b(0xb646fbb13d1e3faa),
+    ],
+    [
+        b(0xbcda6d6a49f2187f),
+        b(0xbcd2516dafdf17ad),
+        b(0xb6285a87dc0b8800),
+    ],
+    [
+        b(0xbcd2716da024f6d9),
+        b(0xbcc9914a112c8dad),
+        b(0x360004287d8393fe),
+    ],
+    [
+        b(0xbcc2c506b0368099),
+        b(0xbcba052e3d5e7910),
+        b(0xb60428e13d1da7ca),
+    ],
+    [
+        b(0x3cc391609b20beaa),
+        b(0x3cbb2078ba8f6835),
+        b(0xb5d85099d92fa919),
+    ],
+    [
+        b(0x3cc4bbbd21c8c721),
+        b(0x3cbcbe169f09f95e),
+        b(0xb61256d63281c5ef),
+    ],
+    [
+        b(0x3cd29d3990338b4e),
+        b(0x3cc9ce011cf5f46e),
+        b(0xb5eba552cb13d27b),
+    ],
+    [
+        b(0x3cdd57070df38af8),
+        b(0x3cd4563f61023f70),
+        b(0xb62ac66c9a5a1900),
+    ],
+    [
+        b(0x3cef6ac7a2928816),
+        b(0x3ce5c6d4854f6b3b),
+        b(0x398fffffffffffff),
+    ],
+    [
+        b(0x3d0c2ff91c241999),
+        b(0x3d0389bb3cfc42c2),
+        b(0xb65023c49dbbc653),
+    ],
+    [
+        b(0x3d7ac65fdb418f72),
+        b(0x3d728f171f05f6fa),
+        b(0xb6d51612679f6f55),
+    ],
+    [
+        b(0x3d9f06778562781f),
+        b(0x3d95814c6c101c70),
+        b(0xb6e333ad12f679a5),
+    ],
+    [
+        b(0x3da02cdc0b0f314c),
+        b(0x3d966c7342a5b89f),
+        b(0xba3fffffffffffff),
+    ],
+    [
+        b(0x3db2162f23d082d5),
+        b(0x3da912cc5483c4bb),
+        b(0xb6e9b93a2f7e5da4),
+    ],
+    [
+        b(0x3db2d664653786ec),
+        b(0x3daa1d414c603907),
+        b(0x3a4fffffffffffff),
+    ],
+    [
+        b(0x3dcb3665a4683510),
+        b(0x3dc2dcbd0c2b922f),
+        b(0xba6fffffffffffff),
+    ],
+    [
+        b(0x3dd3dc2574084694),
+        b(0x3dcb881f93d3d7bc),
+        b(0x3724d32033399826),
+    ],
+    [
+        b(0x3deb988be78bfb6b),
+        b(0x3de320c53ed5fb63),
+        b(0xba8fffffffffffff),
+    ],
+    [
+        b(0x3e4e755f4897c124),
+        b(0x3e451cba0164bed2),
+        b(0xb7916a01564a1359),
+    ],
+    [
+        b(0x3e5e4c5c9414182e),
+        b(0x3e55004cdd3ec269),
+        b(0xb7a411c828b7c78e),
+    ],
+    [
+        b(0x3e81c4baf7475e2d),
+        b(0x3e78a1e1272b4997),
+        b(0x3b1fffffffffffff),
+    ],
+    [
+        b(0x3e93a6de04d8d384),
+        b(0x3e8b3e437cdb56de),
+        b(0x3b30000000000000),
+    ],
+    [
+        b(0x3e94753a08baf7fb),
+        b(0x3e8c5c56aeb3c161),
+        b(0x3b2fffffffffffff),
+    ],
+    [
+        b(0x3efb6275c496a3d5),
+        b(0x3ef2fb5318232c0c),
+        b(0x384666c5e4de0763),
+    ],
+    [
+        b(0x3f202df58d57f81f),
+        b(0x3f166e3866f48983),
+        b(0xb863e42ea0bb96a5),
+    ],
+    [
+        b(0x3f2a949818632705),
+        b(0x3f226ceaaf78e39f),
+        b(0xbbcfffffffffffff),
+    ],
+    [
+        b(0x3f2dcc98bad34bd4),
+        b(0x3f24a82829ba33ef),
+        b(0x3873a222409353fe),
+    ],
+    [
+        b(0x3f68ff59817c7989),
+        b(0x3f615862abd340e8),
+        b(0x38b6ab813a41d504),
+    ],
+    [
+        b(0x3f96a8ee6a3521fd),
+        b(0x3f8fa7ca1e176885),
+        b(0x38e6530cb0e0ba64),
+    ],
+    [
+        b(0x3fbd4a8ebce833a3),
+        b(0x3fb52145769df4fb),
+        b(0xb905d8026da33cab),
+    ],
+];
+// END GENERATED EXCEPTIONS_TINY

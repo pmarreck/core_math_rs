@@ -87,6 +87,14 @@ declare -A domain=(
     [sinpi]='c010000000000000 4010000000000000'
     [cospi]='c010000000000000 4010000000000000'
     [tanpi]='c010000000000000 4010000000000000'
+    [atanpi]='c024000000000000 4024000000000000'
+    [asinpi]='bff0000000000000 3ff0000000000000'
+    [acospi]='bff0000000000000 3ff0000000000000'
+    [atan2pi]='c024000000000000 4024000000000000 c024000000000000 4024000000000000'
+    [hypot]='c024000000000000 4024000000000000 c024000000000000 4024000000000000'
+    [exp2m1]='c024000000000000 4024000000000000'
+    [exp10m1]='c024000000000000 4024000000000000'
+    [sincos]='c00921fb54442d18 400921fb54442d18'
     [log2]='3fd78b56362cef38 4005bf0a8b145769'
     [cbrt]='c024000000000000 4024000000000000'
     [rsqrt]='3ff0000000000000 4010000000000000'
@@ -139,12 +147,16 @@ mapfile -t cpus < <(lscpu -p=CPU,CORE | grep -v '^#' | awk -F, -v allowed="$allo
 many=$(IFS=,; echo "${cpus[*]:0:jobs}")
 one=${cpus[0]}
 
+# A function with two results through pointers (marked 1P in the oracle's table of functions) is
+# timed through its sum (-DPAIR in perf.c).
+pair_flag() { awk -v f="$1" '$1 == f && $2 == "1P" { print "-DPAIR" }' "$crate/tests/oracle/functions.txt"; }
+
 # C, one program per function, as CORE-MATH's perf builds it.
 cflags=(-O3 -march="$cpu" -ffp-contract=off -fno-fast-math)
 mkdir "$work/c"
 for f in "${names[@]}"; do
     read -ra lohi <<<"${domain[$f]}"
-    cc "${cflags[@]}" -I"$core_math/src/binary64/$f" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -DARITY=$((${#lohi[@]} / 2)) \
+    cc "${cflags[@]}" -I"$core_math/src/binary64/$f" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -DARITY=$((${#lohi[@]} / 2)) $(pair_flag "$f") \
         -o "$work/c/$f" "$perf_c" "$core_math/src/binary64/$f/$f.c" -lm
 done
 # With -frounding-math, for the C under fesetround.
@@ -152,7 +164,7 @@ if ((rounding_given)); then
     mkdir "$work/c-rm"
     for f in "${names[@]}"; do
         read -ra lohi <<<"${domain[$f]}"
-        cc "${cflags[@]}" -frounding-math -I"$core_math/src/binary64/$f" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -DARITY=$((${#lohi[@]} / 2)) \
+        cc "${cflags[@]}" -frounding-math -I"$core_math/src/binary64/$f" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -DARITY=$((${#lohi[@]} / 2)) $(pair_flag "$f") \
             -o "$work/c-rm/$f" "$perf_c" "$core_math/src/binary64/$f/$f.c" -lm
     done
 fi

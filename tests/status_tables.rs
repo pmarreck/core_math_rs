@@ -68,25 +68,28 @@ fn wrong_rows(name: &str, column: usize, modes: Port, status: StatusPort) -> Vec
                 row.flags[column]
             ));
         }
-        let nan_as_nan = |want: u64| result.is_nan() && f64::from_bits(want).is_nan();
+        // `#! value` rows give the first result of the function.
+        let first = result[0];
+        let nan_as_nan = |want: u64| first.is_nan() && f64::from_bits(want).is_nan();
         if let Some(want) =
-            row.values[column].filter(|&want| result.to_bits() != want && !nan_as_nan(want))
+            row.values[column].filter(|&want| first.to_bits() != want && !nan_as_nan(want))
         {
             wrong.push(format!(
                 "{} (x={}): returned {:#018x}, IEEE 754 requires {want:#018x}",
                 row.name,
                 shown.join(","),
-                result.to_bits()
+                first.to_bits()
             ));
         }
-        let plain = modes.total(&arguments);
-        if result.to_bits() != plain.to_bits() && !(result.is_nan() && plain.is_nan()) {
-            wrong.push(format!(
-                "{}: the status function's result {:#018x} is not the rounding-mode function's {:#018x}",
-                row.name,
-                result.to_bits(),
-                plain.to_bits()
-            ));
+        for (result, plain) in result.iter().zip(modes.totals(&arguments)) {
+            if result.to_bits() != plain.to_bits() && !(result.is_nan() && plain.is_nan()) {
+                wrong.push(format!(
+                    "{}: the status function's result {:#018x} is not the rounding-mode function's {:#018x}",
+                    row.name,
+                    result.to_bits(),
+                    plain.to_bits()
+                ));
+            }
         }
     }
     wrong

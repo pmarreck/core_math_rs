@@ -28,3 +28,30 @@ atan2 status nearest c_wrong_flags=3 c_extra_underflow=3
 atan2 status upward c_wrong_flags=4 c_extra_underflow=4
 atan2 status downward c_wrong_flags=3 c_extra_underflow=3
 atan2 status towardzero c_wrong_flags=3 c_extra_underflow=3
+#
+# asinpi (docs/plan_context/asinpi-upstream-report.md): the C's exceptional case for x = +-0x1.59af9a1194efe * 2^e
+# (asinpi_tiny, "generic exceptional case") applies the result of a normal argument to the subnormal one
+# 0x0.59af9a1194efep-1022 (both signs, every mode), and rounds twice for e = 1 and 2 (0x1.59af9a1194efep-1022
+# and p-1021, where its fma(l, t.f, h * t.f) rounds h * t.f to the subnormal grid before adding l t.f): one
+# unit off in nearest (e = 2, both signs), upward (e = 1 and 2, positive) and downward (e = 1 and 2, negative).
+asinpi rounding nearest c_wrong_result=4
+asinpi rounding upward c_wrong_result=4
+asinpi rounding downward c_wrong_result=4
+asinpi rounding towardzero c_wrong_result=2
+asinpi status nearest c_wrong_result=4
+asinpi status upward c_wrong_result=4
+asinpi status downward c_wrong_result=4
+asinpi status towardzero c_wrong_result=2
+#
+# atan2pi (docs/plan_context/atan2pi-upstream-report.md): no wrong result, only wrong underflow flags.
+#  - c_missing_underflow: the C does not raise underflow for some results below 2^-1022 (all four modes);
+#  - c_extra_underflow: the C raises underflow for some results that are not tiny (nearest and upward).
+#  The causes suggested in the report are argued from reading the C, not shown.
+atan2pi rounding nearest
+atan2pi rounding upward
+atan2pi rounding downward
+atan2pi rounding towardzero
+atan2pi status nearest c_wrong_flags=35969 c_extra_underflow=26554 c_missing_underflow=9415
+atan2pi status upward c_wrong_flags=31111 c_extra_underflow=26410 c_missing_underflow=4701
+atan2pi status downward c_wrong_flags=4714 c_missing_underflow=4714
+atan2pi status towardzero c_wrong_flags=4362 c_missing_underflow=4362

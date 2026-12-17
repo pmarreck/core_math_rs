@@ -1,0 +1,103 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; see
+# tests/support/exp_status.txt for what they mean.
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 60
+#! c_differs two-pow-minus-1021-over-one nearest downward towardzero
+#
+# The exception flags of atan2pi that IEEE 754-2019 requires, written by hand
+# from the standard (9.2.1: atan2Pi(y, x) = atan2(y, x) / pi) and from atan2pi's
+# mathematics, not taken from CORE-MATH's C or from this crate. One row per pair
+# of arguments:
+#
+#   NAME  Y_BITS  X_BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# Each of the four columns is the flags a call raises in that rounding mode:
+# letters from I (invalid), Z (division by zero), O (overflow), U (underflow),
+# X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - The results at the zeros and the infinities are exact, and raise nothing:
+#    atan2Pi(+-0, +0) = +-0, atan2Pi(+-0, -0) = +-1, atan2Pi(+-0, x) = +-0 for
+#    x > 0 and +-1 for x < 0, atan2Pi(y, +-0) = +-1/2 for y > 0 and < 0,
+#    atan2Pi(+-inf, +inf) = +-1/4, atan2Pi(+-inf, -inf) = +-3/4,
+#    atan2Pi(+-inf, x) = +-1/2 for finite x, atan2Pi(y, +inf) = +-0 and
+#    atan2Pi(y, -inf) = +-1 for finite y (the sign of y).
+#  - |y| = |x|, finite and nonzero: +-1/4 (x > 0) or +-3/4 (x < 0), exact.
+#  - For every other pair y/x is rational and not +-1, so atan2(y, x)/pi is
+#    irrational (Niven's theorem): inexact, in every mode.
+#  - It is tiny, and underflow is raised, when it is below 2^-1022 after
+#    rounding to 53 bits: |y/x| below about pi 2^-1022 (a result of zero or
+#    subnormal).
+#  - A NaN argument gives a NaN: invalid for a signaling NaN in either
+#    argument, silent otherwise. atan2pi never overflows or divides by zero.
+#
+# Special values.
+zero-zero                 0x0000000000000000  0x0000000000000000  -   -   -   -
+minus-zero-zero           0x8000000000000000  0x0000000000000000  -   -   -   -
+zero-minus-zero           0x0000000000000000  0x8000000000000000  -   -   -   -
+minus-zero-minus-zero     0x8000000000000000  0x8000000000000000  -   -   -   -
+zero-one                  0x0000000000000000  0x3ff0000000000000  -   -   -   -
+zero-minus-one            0x0000000000000000  0xbff0000000000000  -   -   -   -
+minus-zero-minus-one      0x8000000000000000  0xbff0000000000000  -   -   -   -
+one-zero                  0x3ff0000000000000  0x0000000000000000  -   -   -   -
+minus-one-zero            0xbff0000000000000  0x0000000000000000  -   -   -   -
+one-minus-zero            0x3ff0000000000000  0x8000000000000000  -   -   -   -
+inf-inf                   0x7ff0000000000000  0x7ff0000000000000  -   -   -   -
+inf-minus-inf             0x7ff0000000000000  0xfff0000000000000  -   -   -   -
+minus-inf-inf             0xfff0000000000000  0x7ff0000000000000  -   -   -   -
+minus-inf-minus-inf       0xfff0000000000000  0xfff0000000000000  -   -   -   -
+inf-one                   0x7ff0000000000000  0x3ff0000000000000  -   -   -   -
+minus-inf-minus-one       0xfff0000000000000  0xbff0000000000000  -   -   -   -
+one-inf                   0x3ff0000000000000  0x7ff0000000000000  -   -   -   -
+one-minus-inf             0x3ff0000000000000  0xfff0000000000000  -   -   -   -
+minus-one-minus-inf       0xbff0000000000000  0xfff0000000000000  -   -   -   -
+qnan-one                  0x7ff8000000000000  0x3ff0000000000000  -   -   -   -
+one-qnan                  0x3ff0000000000000  0x7ff8000000000000  -   -   -   -
+qnan-qnan                 0x7ff8000000000000  0x7ff8000000000001  -   -   -   -
+qnan-inf                  0x7ff8000000000000  0x7ff0000000000000  -   -   -   -
+snan-one                  0x7ff4000000000000  0x3ff0000000000000  I   I   I   I
+one-snan                  0x3ff0000000000000  0x7ff4000000000000  I   I   I   I
+snan-qnan                 0x7ff4000000000000  0x7ff8000000000000  I   I   I   I
+qnan-snan                 0x7ff8000000000000  0x7ff4000000000000  I   I   I   I
+snan-zero                 0x7ff4000000000000  0x0000000000000000  I   I   I   I
+minus-snan-minus-snan     0xfff4000000000000  0xfff4000000000001  I   I   I   I
+# |y| = |x|: +-1/4 and +-3/4.
+one-one                   0x3ff0000000000000  0x3ff0000000000000  -   -   -   -
+minus-one-one             0xbff0000000000000  0x3ff0000000000000  -   -   -   -
+one-minus-one             0x3ff0000000000000  0xbff0000000000000  -   -   -   -
+minus-one-minus-one       0xbff0000000000000  0xbff0000000000000  -   -   -   -
+three-three               0x4008000000000000  0x4008000000000000  -   -   -   -
+least-subnormal-pair      0x0000000000000001  0x0000000000000001  -   -   -   -
+minus-least-subnormal-pair 0x8000000000000001 0x0000000000000001  -   -   -   -
+largest-pair              0x7fefffffffffffff  0xffefffffffffffff  -   -   -   -
+# Inexact results.
+one-two                   0x3ff0000000000000  0x4000000000000000  X   X   X   X
+two-one                   0x4000000000000000  0x3ff0000000000000  X   X   X   X
+one-three                 0x3ff0000000000000  0x4008000000000000  X   X   X   X
+minus-two-one             0xc000000000000000  0x3ff0000000000000  X   X   X   X
+one-minus-two             0x3ff0000000000000  0xc000000000000000  X   X   X   X
+minus-one-minus-two       0xbff0000000000000  0xc000000000000000  X   X   X   X
+above-one-one             0x3ff0000000000001  0x3ff0000000000000  X   X   X   X
+below-one-one             0x3fefffffffffffff  0x3ff0000000000000  X   X   X   X
+large-over-one            0x7fefffffffffffff  0x3ff0000000000000  X   X   X   X
+one-over-large            0x3ff0000000000000  0x7fefffffffffffff  UX  UX  UX  UX
+minus-one-over-large      0xbff0000000000000  0x7fefffffffffffff  UX  UX  UX  UX
+one-over-minus-large      0x3ff0000000000000  0xffefffffffffffff  X   X   X   X
+two-pow-55-over-one       0x4360000000000000  0x3ff0000000000000  X   X   X   X
+one-over-two-pow-55       0x3ff0000000000000  0x4360000000000000  X   X   X   X
+one-over-minus-two-pow-55 0x3ff0000000000000  0xc360000000000000  X   X   X   X
+two-pow-54-point-one-over-one 0x4350000000000001 0x3ff0000000000000 X X X X
+# Underflow: a tiny quotient.
+least-subnormal-over-one  0x0000000000000001  0x3ff0000000000000  UX  UX  UX  UX
+minus-least-subnormal-over-one 0x8000000000000001 0x3ff0000000000000 UX UX UX UX
+least-subnormal-over-minus-one 0x0000000000000001 0xbff0000000000000 X X X X
+one-over-two-pow-1023     0x3ff0000000000000  0x7fe0000000000000  UX  UX  UX  UX
+least-normal-over-one     0x0010000000000000  0x3ff0000000000000  UX  UX  UX  UX
+minus-least-normal-over-two 0x8010000000000000 0x4000000000000000 UX UX UX UX
+two-pow-minus-1021-over-one 0x0020000000000000 0x3ff0000000000000 UX UX UX UX
+two-pow-minus-1020-over-one 0x0030000000000000 0x3ff0000000000000 X X X X
+least-subnormal-over-large 0x0000000000000001 0x7fefffffffffffff UX UX UX UX

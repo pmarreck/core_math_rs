@@ -538,3 +538,13 @@ impl Drop for Reap {
         }
     }
 }
+
+/// The number of distinct inputs among the input set (a row is `stride`
+/// words; the set repeats inputs that two of its groups both produce), by
+/// bit pattern.
+pub fn distinct_inputs(inputs: &[u64], stride: usize) -> usize {
+    inputs
+        .chunks(stride)
+        .collect::<std::collections::HashSet<_>>()
+        .len()
+}

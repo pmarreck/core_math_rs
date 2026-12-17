@@ -1,0 +1,83 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; see
+# tests/support/exp_status.txt for what they mean.
+#
+#! reaches I O U X
+#! never Z
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of exp10m1 that IEEE 754-2019 requires, written by hand from the
+# standard and from exp10m1's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - 10^x - 1 is exact for an integer x from 1 to 15 (10^n - 1 has at most 50
+#    bits) and for the zeros and the infinities: those calls raise nothing.
+#    10^16 - 1 needs 54 bits. For every other finite argument the result is
+#    not a double (10^x is irrational for a rational x that is not an
+#    integer; for a negative integer the result is -1 + 10^-n), so the call is
+#    inexact, in every mode. That includes the very negative arguments, whose
+#    result is -1 or the double after it, and the tiny ones, whose result is
+#    about x log(10).
+#  - A quiet NaN argument gives a quiet NaN silently; a signaling NaN is
+#    invalid.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest double: for every x above 0x1.34413509f79fep+8,
+#    whose 10^x - 1 is above 2^1024 even in the modes that return the largest
+#    double (the next double above that argument is above log10(2^1024) =
+#    308.25471555991674...). 10^x for 0x1.34413509f79fep+8 itself is
+#    2^1024 (1 - 1.2e-13), below the largest double.
+#  - Underflow is signaled when the result rounded to 53 bits with an
+#    unbounded exponent range is below 2^-1022 and inexact. The result is
+#    x log(10) up to a relative 2^-1022, so it is below 2^-1022 for x up to
+#    0x1.bcb7b1526e50cp-1024 in every mode (2^-1022 / log(10) lies between
+#    that and the next double, 0x1.bcb7b1526e510p-1024 on the subnormal
+#    grid), and above for the next argument.
+#
+# name                 bits                 N   U   D   Z
++zero                0x0000000000000000  -   -   -   -
+-zero                0x8000000000000000  -   -   -   -
+one                  0x3ff0000000000000  -   -   -   -
+two                  0x4000000000000000  -   -   -   -
+fifteen              0x402e000000000000  -   -   -   -
+sixteen              0x4030000000000000  X   X   X   X
+minus-one            0xbff0000000000000  X   X   X   X
+half                 0x3fe0000000000000  X   X   X   X
+one-and-a-half       0x3ff8000000000000  X   X   X   X
+two-pow-minus-54     0x3c90000000000000  X   X   X   X
+above-two-pow-minus-54 0x3c90000000000001 X X X X
+one-sixteenth        0x3fb0000000000000  X   X   X   X
+two-pow-minus-104    0x3970000000000000  X   X   X   X
+two-pow-minus-1000   0x0170000000000000  X   X   X   X
+minus-two-pow-minus-1000 0x8170000000000000 X X X X
+least-subnormal      0x0000000000000001  UX  UX  UX  UX
+minus-least-subnormal 0x8000000000000001 UX  UX  UX  UX
+largest-subnormal    0x000fffffffffffff  X   X   X   X
+least-normal         0x0010000000000000  X   X   X   X
+minus-least-normal   0x8010000000000000  X   X   X   X
+underflow-limit      0x0006f2dec549b943  UX  UX  UX  UX
+minus-underflow-limit 0x8006f2dec549b943 UX  UX  UX  UX
+above-underflow-limit 0x0006f2dec549b944 X   X   X   X
+minus-above-underflow-limit 0x8006f2dec549b944 X X X X
+saturation-limit     0xc03041704c068ef0  X   X   X   X
+below-saturation-limit 0xc03041704c068ef1 X  X   X   X
+above-saturation-limit 0xc03041704c068eef X  X   X   X
+minus-1000           0xc08f400000000000  X   X   X   X
+largest-argument     0x40734413509f79fe  X   X   X   X
+overflow-threshold   0x40734413509f79ff  OX  OX  OX  OX
+max                  0x7fefffffffffffff  OX  OX  OX  OX
+minus-max            0xffefffffffffffff  X   X   X   X
++inf                 0x7ff0000000000000  -   -   -   -
+-inf                 0xfff0000000000000  -   -   -   -
+quiet-nan            0x7ff8000000000000  -   -   -   -
+quiet-nan-payload    0x7ff8000000000001  -   -   -   -
+negative-quiet-nan   0xfff8000000000000  -   -   -   -
+signaling-nan        0x7ff4000000000000  I   I   I   I
+negative-signaling-nan 0xfff4000000000001 I I I I

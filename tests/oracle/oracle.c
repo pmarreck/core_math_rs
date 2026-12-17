@@ -2,7 +2,10 @@
    sends, so the Rust port can be compared with it bit for bit. This program
    is built only by the check that runs those tests; the library never
    contains it. The check writes functions.h from functions.txt: one
-   FUNCTION1(name) or FUNCTION2(name) line per function, naming cr_name.
+   FUNCTION1(name), FUNCTION2(name) or FUNCTION1P(name) line per function,
+   naming cr_name (FUNCTION1P: a function of one argument that writes two
+   results through pointers, `void cr_name(double, double *, double *)`, as
+   cr_sincos does).
 
    oracle parse OUT   reads a CORE-MATH worst-case file (hexadecimal floats,
                        one per line, # comments, as support/check_worst_uni.c
@@ -13,7 +16,9 @@
    oracle eval NAME OUT
                        reads 64-bit native-endian binary64 bit patterns on
                        stdin (one per call, or two for a function of two
-                       arguments); writes the bits of cr_NAME of each to OUT.
+                       arguments); writes the bits of cr_NAME of each to OUT
+                       (for a function of two results, both of each call, the
+                       first result and then the second).
    oracle evalm MODE NAME OUT
                        the same with the hardware rounding mode set (fesetround)
                        to MODE before the first call: nearest, upward,
@@ -23,8 +28,9 @@
    oracle evalf MODE NAME OUT
                        the same, and also the exception flags each call raised:
                        OUT holds two 64-bit words per input, the bits of the
-                       result and then the flags, which the harness reads as
-                       a set of five bits (below). The flags are cleared
+                       result and then the flags (for a function of two
+                       results, three: both results and then the flags), which the
+                       harness reads as a set of five bits (below). The flags are cleared
                        (feclearexcept) just before each call and read
                        (fetestexcept) just after it, so they are the C's own.
 
@@ -53,9 +59,11 @@
 
 #define FUNCTION1(name) double cr_##name(double);
 #define FUNCTION2(name) double cr_##name(double, double);
+#define FUNCTION1P(name) void cr_##name(double, double *, double *);
 #include "functions.h"
 #undef FUNCTION1
 #undef FUNCTION2
+#undef FUNCTION1P
 
 typedef union { double f; uint64_t u; } bits_t;
 
@@ -173,6 +181,27 @@ static int rounding_mode(const char *mode) {
   return -1;
 }
 
+/* A function of one argument with two results: for each input, the bits of
+   both results and, with flags, the flags the call raised (cleared just
+   before it). The harness reads them as three words (two without flags). */
+static int eval_pair(void (*fp)(double, double *, double *), int with_flags) {
+  uint64_t buffer[65536];
+  size_t n;
+  while ((n = fread(buffer, sizeof buffer[0], 65536, stdin)) > 0) {
+    for (size_t i = 0; i < n; i++) {
+      bits_t a, s, c;
+      a.u = buffer[i];
+      if (with_flags) feclearexcept(FE_ALL_EXCEPT);
+      fp(a.f, &s.f, &c.f);
+      uint64_t flags = with_flags ? raised() : 0;
+      put(s.u);
+      put(c.u);
+      if (with_flags) put(flags);
+    }
+  }
+  return 0;
+}
+
 static int eval(const char *mode, const char *name, int with_flags) {
   if (mode != NULL) {
     int m = rounding_mode(mode);
@@ -181,12 +210,16 @@ static int eval(const char *mode, const char *name, int with_flags) {
   }
   double (*f1)(double) = NULL;
   double (*f2)(double, double) = NULL;
+  void (*fp)(double, double *, double *) = NULL;
 #define FUNCTION1(n) if (strcmp(name, #n) == 0) f1 = cr_##n;
 #define FUNCTION2(n) if (strcmp(name, #n) == 0) f2 = cr_##n;
+#define FUNCTION1P(n) if (strcmp(name, #n) == 0) fp = cr_##n;
 #include "functions.h"
 #undef FUNCTION1
 #undef FUNCTION2
-  if (f1 == NULL && f2 == NULL) die("unknown function");
+#undef FUNCTION1P
+  if (f1 == NULL && f2 == NULL && fp == NULL) die("unknown function");
+  if (fp != NULL) return eval_pair(fp, with_flags);
   uint64_t buffer[65536];
   uint64_t answers[2 * 65536];
   size_t n, step = f1 ? 1 : 2;

@@ -29,3 +29,11 @@ cospi 1
 tanpi 1
 log2p1 1
 log10p1 1
+atanpi 1
+atan2pi 2
+asinpi 1 inexact
+acospi 1
+hypot 2
+exp2m1 1
+exp10m1 1
+sincos 1P

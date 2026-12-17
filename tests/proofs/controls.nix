@@ -474,4 +474,88 @@
     new = "(define-fun pair_epsb () (_ BitVec 64) #x3C00000000000000)";
     rejects = "its hypotheses: bitwuzla answered unsat, not sat";
   }
+  # hypot_far: upward, the result without the step to the next double (the claim is false).
+  {
+    name = "hypot-far-result-unchanged-upward";
+    lemma = "hypot_far_upward.smt2";
+    old = "(define-fun result () Float64 ((_ to_fp 11 53) (bvadd ub #x0000000000000001)))";
+    new = "(define-fun result () Float64 u)";
+  }
+  # hypot_far: the 27 binades of the C's test needed (with a nearer v the product is above an ulp of u).
+  {
+    name = "hypot-far-threshold-upward";
+    lemma = "hypot_far_upward.smt2";
+    old = "(assert (bvugt de #x01B0000000000000))";
+    new = "(assert (bvugt de #x0000000000000000))";
+  }
+  # sincos_tiny: upward, the sine's neighbor taken on the wrong side (the claim is false).
+  {
+    name = "sincos-tiny-neighbor-swapped-upward";
+    lemma = "sincos_tiny_upward.smt2";
+    old = "(ite toward_zero (bvsub xb #x0000000000000001) xb)";
+    new = "(ite toward_zero xb (bvsub xb #x0000000000000001))";
+  }
+  # sincos_tiny: upward, the range of 2^-27 needed (the cosine of a larger argument is not 1 or the double below).
+  {
+    name = "sincos-tiny-range-upward";
+    lemma = "sincos_tiny_upward.smt2";
+    old = "(assert (bvult (bvand xb #x7FF0000000000000) #x3E40000000000000))";
+    new = "(assert (bvult (bvand xb #x7FF0000000000000) #x3E80000000000000))";
+  }
+  # hypot_far: downward, the result stepped up (the claim is false).
+  {
+    name = "hypot-far-result-stepped-downward";
+    lemma = "hypot_far_downward.smt2";
+    old = "(define-fun result () Float64 u)";
+    new = "(define-fun result () Float64 ((_ to_fp 11 53) (bvadd ub #x0000000000000001)))";
+  }
+  # hypot_far: the 27 binades of the C's test needed (with a nearer v the product is above an ulp of u).
+  {
+    name = "hypot-far-threshold-downward";
+    lemma = "hypot_far_downward.smt2";
+    old = "(assert (bvugt de #x01B0000000000000))";
+    new = "(assert (bvugt de #x0000000000000000))";
+  }
+  # sincos_tiny: downward, the sine's neighbor taken on the wrong side (the claim is false).
+  {
+    name = "sincos-tiny-neighbor-swapped-downward";
+    lemma = "sincos_tiny_downward.smt2";
+    old = "(ite toward_zero (bvsub xb #x0000000000000001) xb)";
+    new = "(ite toward_zero xb (bvsub xb #x0000000000000001))";
+  }
+  # sincos_tiny: downward, the range of 2^-27 needed (the cosine of a larger argument is not 1 or the double below).
+  {
+    name = "sincos-tiny-range-downward";
+    lemma = "sincos_tiny_downward.smt2";
+    old = "(assert (bvult (bvand xb #x7FF0000000000000) #x3E40000000000000))";
+    new = "(assert (bvult (bvand xb #x7FF0000000000000) #x3E80000000000000))";
+  }
+  # hypot_far: towardzero, the result stepped up (the claim is false).
+  {
+    name = "hypot-far-result-stepped-towardzero";
+    lemma = "hypot_far_towardzero.smt2";
+    old = "(define-fun result () Float64 u)";
+    new = "(define-fun result () Float64 ((_ to_fp 11 53) (bvadd ub #x0000000000000001)))";
+  }
+  # hypot_far: the 27 binades of the C's test needed (with a nearer v the product is above an ulp of u).
+  {
+    name = "hypot-far-threshold-towardzero";
+    lemma = "hypot_far_towardzero.smt2";
+    old = "(assert (bvugt de #x01B0000000000000))";
+    new = "(assert (bvugt de #x0000000000000000))";
+  }
+  # sincos_tiny: towardzero, the sine's neighbor taken on the wrong side (the claim is false).
+  {
+    name = "sincos-tiny-neighbor-swapped-towardzero";
+    lemma = "sincos_tiny_towardzero.smt2";
+    old = "(ite toward_zero (bvsub xb #x0000000000000001) xb)";
+    new = "(ite toward_zero xb (bvsub xb #x0000000000000001))";
+  }
+  # sincos_tiny: towardzero, the range of 2^-27 needed (the cosine of a larger argument is not 1 or the double below).
+  {
+    name = "sincos-tiny-range-towardzero";
+    lemma = "sincos_tiny_towardzero.smt2";
+    old = "(assert (bvult (bvand xb #x7FF0000000000000) #x3E40000000000000))";
+    new = "(assert (bvult (bvand xb #x7FF0000000000000) #x3E80000000000000))";
+  }
 ]

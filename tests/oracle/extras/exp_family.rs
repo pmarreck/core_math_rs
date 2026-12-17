@@ -44,3 +44,49 @@ pub fn expm1_extra(inputs: &mut Vec<u64>) {
     around(inputs, 0x000f_ffff_ffff_ffff, 8);
     around(inputs, 0x0000_0000_0000_0001, 8);
 }
+
+/// The arguments of exp2m1 where it changes character: the integers from -60
+/// to 1030 (2^x - 1 is exact for -53 to 53, rounds to -1 below -54 and
+/// overflows from 1024) and their neighbors; the tiny and subnormal
+/// arguments, whose result is about x log(2) (the neighborhoods of the powers
+/// of two from 2^-1074 to 2^-50, and of the argument below which every result
+/// is tiny); and the multiples of 2^-12 (where the argument reduction of the
+/// accurate path leaves nothing) and their neighbors.
+pub fn exp2m1_extra(inputs: &mut Vec<u64>) {
+    for n in -60..=1030 {
+        around(inputs, f64::from(n).to_bits(), 2);
+    }
+    for exponent in 0..=0x3ccu64 {
+        around(inputs, exponent << 52, 3);
+        around(inputs, exponent << 52 | 0x000f_ffff_ffff_ffff, 3);
+    }
+    around(inputs, 0x0017_1547_652b_82fd, 40);
+    let step = f64::from_bits(0x3f30_0000_0000_0000); // 2^-12
+    for k in -5000..=5000 {
+        around(inputs, (f64::from(k) * step).to_bits(), 2);
+    }
+}
+
+/// The arguments of exp10m1 where it changes character: the integers from
+/// -20 to 320 (10^x - 1 is exact for 1 to 15, saturates to -1 below -16.25
+/// and overflows from 308.26) and their neighbors; the tiny and subnormal
+/// arguments, whose result is about x log(10) (the neighborhoods of the
+/// powers of two from 2^-1074 to 2^-50, of the argument below which every
+/// result is tiny, and of the two subnormal arguments the C treats apart);
+/// and the multiples of 2^-12 and their neighbors.
+pub fn exp10m1_extra(inputs: &mut Vec<u64>) {
+    for n in -20..=320 {
+        around(inputs, f64::from(n).to_bits(), 2);
+    }
+    for exponent in 0..=0x3ccu64 {
+        around(inputs, exponent << 52, 3);
+        around(inputs, exponent << 52 | 0x000f_ffff_ffff_ffff, 3);
+    }
+    around(inputs, 0x0006_f2de_c549_b943, 40);
+    around(inputs, 0x0000_86c7_3059_343c, 3);
+    around(inputs, 0x0001_3a7b_70d0_248c, 3);
+    let step = f64::from_bits(0x3f30_0000_0000_0000); // 2^-12
+    for k in -1000..=1000 {
+        around(inputs, (f64::from(k) * step).to_bits(), 2);
+    }
+}
