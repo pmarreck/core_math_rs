@@ -1,0 +1,1861 @@
+# exp2_fast (src/exp2/mod.rs): MODE FH_BITS FL_BITS VALUES, from proof_vectors::write_vectors; see src/proof_vectors.rs
+upward 3ff8eac3a772c6e0 3cc002359fe9c4f1 some=false passes_c=true c_lb=3ff8eac3a772c6e3
+downward 3ff8eac3a772c6e0 3cc002359fe9c4f1 some=false passes_c=true c_lb=3ff8eac3a772c6e2
+towardzero 3ff8eac3a772c6e0 3cc002359fe9c4f1 some=false passes_c=true c_lb=3ff8eac3a772c6e2
+upward 3ffc8d704399c08a bcc7fe08026e69ad some=false passes_c=false
+downward 3ffc8d704399c08a bcc7fe08026e69ad some=false passes_c=false
+towardzero 3ffc8d704399c08a bcc7fe08026e69ad some=false passes_c=false
+upward bff4dd2a1de5a3e9 bc098f687054642a some=false passes_c=false
+downward bff4dd2a1de5a3e9 bc098f687054642a some=false passes_c=false
+towardzero bff4dd2a1de5a3e9 bc098f687054642a some=false passes_c=false
+upward 3ff7f0db95106126 bcbffbcd464af514 some=false passes_c=true c_lb=3ff7f0db95106125
+downward 3ff7f0db95106126 bcbffbcd464af514 some=false passes_c=true c_lb=3ff7f0db95106124
+towardzero 3ff7f0db95106126 bcbffbcd464af514 some=false passes_c=true c_lb=3ff7f0db95106124
+upward bff6fdfb40d40b90 bcb003fe28ca1523 some=false passes_c=true c_lb=bff6fdfb40d40b91
+downward bff6fdfb40d40b90 bcb003fe28ca1523 some=false passes_c=true c_lb=bff6fdfb40d40b92
+towardzero bff6fdfb40d40b90 bcb003fe28ca1523 some=false passes_c=true c_lb=bff6fdfb40d40b91
+upward bffd21132f501f0e 3cb0000000000000 some=false passes_c=false
+downward bffd21132f501f0e 3cb0000000000000 some=false passes_c=false
+towardzero bffd21132f501f0e 3cb0000000000000 some=false passes_c=false
+upward 3ff44e4cc0dafc59 0000000000000000 some=false passes_c=false
+downward 3ff44e4cc0dafc59 0000000000000000 some=false passes_c=false
+towardzero 3ff44e4cc0dafc59 0000000000000000 some=false passes_c=false
+upward 3ffa3443f93c819b bcbffbfcf895933a some=false passes_c=true c_lb=3ffa3443f93c819a
+downward 3ffa3443f93c819b bcbffbfcf895933a some=false passes_c=true c_lb=3ffa3443f93c8199
+towardzero 3ffa3443f93c819b bcbffbfcf895933a some=false passes_c=true c_lb=3ffa3443f93c8199
+upward bff1b06556b94548 bcc80244d912415e some=false passes_c=true c_lb=bff1b06556b9454b
+downward bff1b06556b94548 bcc80244d912415e some=false passes_c=true c_lb=bff1b06556b9454c
+towardzero bff1b06556b94548 bcc80244d912415e some=false passes_c=true c_lb=bff1b06556b9454b
+upward bffe6063cd11e3f6 bcb00ad5385c9abe some=false passes_c=true c_lb=bffe6063cd11e3f7
+downward bffe6063cd11e3f6 bcb00ad5385c9abe some=false passes_c=true c_lb=bffe6063cd11e3f8
+towardzero bffe6063cd11e3f6 bcb00ad5385c9abe some=false passes_c=true c_lb=bffe6063cd11e3f7
+upward 3ffb170c175d1dae 3cb003fa14331048 some=false passes_c=true c_lb=3ffb170c175d1db0
+downward 3ffb170c175d1dae 3cb003fa14331048 some=false passes_c=true c_lb=3ffb170c175d1daf
+towardzero 3ffb170c175d1dae 3cb003fa14331048 some=false passes_c=true c_lb=3ffb170c175d1daf
+upward 3ffffdffffffffff 3caffe0000000000 some=false passes_c=false
+downward 3ffffdffffffffff 3caffe0000000000 some=false passes_c=false
+towardzero 3ffffdffffffffff 3caffe0000000000 some=false passes_c=false
+upward 3ff9d7f10d2f340d bcb0000000000000 some=false passes_c=false
+downward 3ff9d7f10d2f340d bcb0000000000000 some=false passes_c=false
+towardzero 3ff9d7f10d2f340d bcb0000000000000 some=false passes_c=false
+upward c0645fafaa72df9c 3d37fffc00000000 some=false passes_c=true c_lb=c0645fafaa72df99
+downward c0645fafaa72df9c 3d37fffc00000000 some=false passes_c=true c_lb=c0645fafaa72df9a
+towardzero c0645fafaa72df9c 3d37fffc00000000 some=false passes_c=true c_lb=c0645fafaa72df99
+upward bff9fa7f8db62438 bcc801fd2fc7fce2 some=false passes_c=true c_lb=bff9fa7f8db6243b
+downward bff9fa7f8db62438 bcc801fd2fc7fce2 some=false passes_c=true c_lb=bff9fa7f8db6243c
+towardzero bff9fa7f8db62438 bcc801fd2fc7fce2 some=false passes_c=true c_lb=bff9fa7f8db6243b
+upward 3ff2572185177dde bc110e13f3888952 some=false passes_c=true c_lb=3ff2572185177dde
+downward 3ff2572185177dde bc110e13f3888952 some=false passes_c=true c_lb=3ff2572185177ddd
+towardzero 3ff2572185177dde bc110e13f3888952 some=false passes_c=true c_lb=3ff2572185177ddd
+upward 3ff889babf9b3405 bcc8000000000000 some=false passes_c=false
+downward 3ff889babf9b3405 bcc8000000000000 some=false passes_c=false
+towardzero 3ff889babf9b3405 bcc8000000000000 some=false passes_c=false
+upward 3ffffe0000000001 3cc7fe00d2c169c3 some=false passes_c=true c_lb=3ffffe0000000004
+downward 3ffffe0000000001 3cc7fe00d2c169c3 some=false passes_c=true c_lb=3ffffe0000000003
+towardzero 3ffffe0000000001 3cc7fe00d2c169c3 some=false passes_c=true c_lb=3ffffe0000000003
+upward 3ff3b8fac4670bf4 bcc80208c901dfc2 some=false passes_c=true c_lb=3ff3b8fac4670bf1
+downward 3ff3b8fac4670bf4 bcc80208c901dfc2 some=false passes_c=true c_lb=3ff3b8fac4670bf0
+towardzero 3ff3b8fac4670bf4 bcc80208c901dfc2 some=false passes_c=true c_lb=3ff3b8fac4670bf0
+upward bfc98498fdcf4d6d 3c980c7dd5117aa6 some=false passes_c=false
+downward bfc98498fdcf4d6d 3c980c7dd5117aa6 some=false passes_c=false
+towardzero bfc98498fdcf4d6d 3c980c7dd5117aa6 some=false passes_c=false
+upward bff40a699db5afa2 3c102cc9f5560bdc some=false passes_c=true c_lb=bff40a699db5afa1
+downward bff40a699db5afa2 3c102cc9f5560bdc some=false passes_c=true c_lb=bff40a699db5afa2
+towardzero bff40a699db5afa2 3c102cc9f5560bdc some=false passes_c=true c_lb=bff40a699db5afa1
+upward c01e0bb85ceee1d0 3ce0007f932008de some=false passes_c=true c_lb=c01e0bb85ceee1cd
+downward c01e0bb85ceee1d0 3ce0007f932008de some=false passes_c=true c_lb=c01e0bb85ceee1ce
+towardzero c01e0bb85ceee1d0 3ce0007f932008de some=false passes_c=true c_lb=c01e0bb85ceee1cd
+upward bffd7d97e07d4a23 bcafe84c84b37cca some=false passes_c=true c_lb=bffd7d97e07d4a23
+downward bffd7d97e07d4a23 bcafe84c84b37cca some=false passes_c=true c_lb=bffd7d97e07d4a24
+towardzero bffd7d97e07d4a23 bcafe84c84b37cca some=false passes_c=true c_lb=bffd7d97e07d4a23
+upward 3f93ea3fbbe91927 bc68000000008000 some=false passes_c=false
+downward 3f93ea3fbbe91927 bc68000000008000 some=false passes_c=false
+towardzero 3f93ea3fbbe91927 bc68000000008000 some=false passes_c=false
+upward 3fbf077ccb6c53df bc6ffffffffffffc some=false passes_c=false
+downward 3fbf077ccb6c53df bc6ffffffffffffc some=false passes_c=false
+towardzero 3fbf077ccb6c53df bc6ffffffffffffc some=false passes_c=false
+upward 3ff0c06597c80ac1 3c0f164c43486109 some=false passes_c=false
+downward 3ff0c06597c80ac1 3c0f164c43486109 some=false passes_c=false
+towardzero 3ff0c06597c80ac1 3c0f164c43486109 some=false passes_c=false
+upward bfffb79db52a0f23 3c13e2b62fbed690 some=false passes_c=true c_lb=bfffb79db52a0f22
+downward bfffb79db52a0f23 3c13e2b62fbed690 some=false passes_c=true c_lb=bfffb79db52a0f23
+towardzero bfffb79db52a0f23 3c13e2b62fbed690 some=false passes_c=true c_lb=bfffb79db52a0f22
+upward bff5d7d75180c472 bc1107d692d3acff some=false passes_c=true c_lb=bff5d7d75180c472
+downward bff5d7d75180c472 bc1107d692d3acff some=false passes_c=true c_lb=bff5d7d75180c473
+towardzero bff5d7d75180c472 bc1107d692d3acff some=false passes_c=true c_lb=bff5d7d75180c472
+upward 3ff5a0e1f09be6d8 3cbffba3bc49dafb some=false passes_c=true c_lb=3ff5a0e1f09be6da
+downward 3ff5a0e1f09be6d8 3cbffba3bc49dafb some=false passes_c=true c_lb=3ff5a0e1f09be6d9
+towardzero 3ff5a0e1f09be6d8 3cbffba3bc49dafb some=false passes_c=true c_lb=3ff5a0e1f09be6d9
+upward 3fe7530c6f6bed71 3cb808f562152e92 some=false passes_c=true c_lb=3fe7530c6f6bed75
+downward 3fe7530c6f6bed71 3cb808f562152e92 some=false passes_c=true c_lb=3fe7530c6f6bed74
+towardzero 3fe7530c6f6bed71 3cb808f562152e92 some=false passes_c=true c_lb=3fe7530c6f6bed74
+upward bfff944a8a3986e6 3c10ebce819c2664 some=false passes_c=true c_lb=bfff944a8a3986e5
+downward bfff944a8a3986e6 3c10ebce819c2664 some=false passes_c=true c_lb=bfff944a8a3986e6
+towardzero bfff944a8a3986e6 3c10ebce819c2664 some=false passes_c=true c_lb=bfff944a8a3986e5
+upward 4b358bc28bf8ac8a 47f0000000000000 some=false passes_c=false
+downward 4b358bc28bf8ac8a 47f0000000000000 some=false passes_c=false
+towardzero 4b358bc28bf8ac8a 47f0000000000000 some=false passes_c=false
+upward 3ffe8b11c23ce17c 3cbff4f7cea97c01 some=true ub=3ffe8b11c23ce17e passes_c=true c_lb=3ffe8b11c23ce17e
+downward 3ffe8b11c23ce17c 3cbff4f7cea97c01 some=true ub=3ffe8b11c23ce17d passes_c=true c_lb=3ffe8b11c23ce17d
+towardzero 3ffe8b11c23ce17c 3cbff4f7cea97c01 some=true ub=3ffe8b11c23ce17d passes_c=true c_lb=3ffe8b11c23ce17d
+upward 3ffeefa8efdcbff8 bc111fefbe87677f some=false passes_c=true c_lb=3ffeefa8efdcbff8
+downward 3ffeefa8efdcbff8 bc111fefbe87677f some=false passes_c=true c_lb=3ffeefa8efdcbff7
+towardzero 3ffeefa8efdcbff8 bc111fefbe87677f some=false passes_c=true c_lb=3ffeefa8efdcbff7
+upward 3ff0020000000001 3cc8000000000000 some=false passes_c=false
+downward 3ff0020000000001 3cc8000000000000 some=false passes_c=false
+towardzero 3ff0020000000001 3cc8000000000000 some=false passes_c=false
+upward 3ffb794424f7d33e bcb00ec79ad986bd some=true ub=3ffb794424f7d33d passes_c=true c_lb=3ffb794424f7d33d
+downward 3ffb794424f7d33e bcb00ec79ad986bd some=true ub=3ffb794424f7d33c passes_c=true c_lb=3ffb794424f7d33c
+towardzero 3ffb794424f7d33e bcb00ec79ad986bd some=true ub=3ffb794424f7d33c passes_c=true c_lb=3ffb794424f7d33c
+upward 3ff8e95f167e5749 3caff802f8d91207 some=false passes_c=true c_lb=3ff8e95f167e574a
+downward 3ff8e95f167e5749 3caff802f8d91207 some=false passes_c=true c_lb=3ff8e95f167e5749
+towardzero 3ff8e95f167e5749 3caff802f8d91207 some=false passes_c=true c_lb=3ff8e95f167e5749
+upward 660a701f71015907 62c0000000000000 some=false passes_c=false
+downward 660a701f71015907 62c0000000000000 some=false passes_c=false
+towardzero 660a701f71015907 62c0000000000000 some=false passes_c=false
+upward 3ff32d14e56e796a 3cc00236d1f3f5e1 some=false passes_c=true c_lb=3ff32d14e56e796d
+downward 3ff32d14e56e796a 3cc00236d1f3f5e1 some=false passes_c=true c_lb=3ff32d14e56e796c
+towardzero 3ff32d14e56e796a 3cc00236d1f3f5e1 some=false passes_c=true c_lb=3ff32d14e56e796c
+upward 3ff001fffffffffe bcaff7fcb47314ef some=false passes_c=true c_lb=3ff001fffffffffe
+downward 3ff001fffffffffe bcaff7fcb47314ef some=false passes_c=true c_lb=3ff001fffffffffd
+towardzero 3ff001fffffffffe bcaff7fcb47314ef some=false passes_c=true c_lb=3ff001fffffffffd
+upward 3ff0dffd61c8a2d0 3caff7fa1683db28 some=false passes_c=true c_lb=3ff0dffd61c8a2d1
+downward 3ff0dffd61c8a2d0 3caff7fa1683db28 some=false passes_c=true c_lb=3ff0dffd61c8a2d0
+towardzero 3ff0dffd61c8a2d0 3caff7fa1683db28 some=false passes_c=true c_lb=3ff0dffd61c8a2d0
+upward bffe30f5fcaebd6a bcc0000000000000 some=false passes_c=false
+downward bffe30f5fcaebd6a bcc0000000000000 some=false passes_c=false
+towardzero bffe30f5fcaebd6a bcc0000000000000 some=false passes_c=false
+upward bff1fa22906a3858 bcc801fd7e0ee4b8 some=false passes_c=true c_lb=bff1fa22906a385b
+downward bff1fa22906a3858 bcc801fd7e0ee4b8 some=false passes_c=true c_lb=bff1fa22906a385c
+towardzero bff1fa22906a3858 bcc801fd7e0ee4b8 some=false passes_c=true c_lb=bff1fa22906a385b
+upward bfff5ee1a0172cbb bcaff7f73fbc1ac4 some=false passes_c=true c_lb=bfff5ee1a0172cbb
+downward bfff5ee1a0172cbb bcaff7f73fbc1ac4 some=false passes_c=true c_lb=bfff5ee1a0172cbc
+towardzero bfff5ee1a0172cbb bcaff7f73fbc1ac4 some=false passes_c=true c_lb=bfff5ee1a0172cbb
+upward bffd3e127c8365e7 3cc7fffffffffe00 some=false passes_c=false
+downward bffd3e127c8365e7 3cc7fffffffffe00 some=false passes_c=false
+towardzero bffd3e127c8365e7 3cc7fffffffffe00 some=false passes_c=false
+upward 3ffd4c4d5ea6f188 bcc00234395d60ef some=false passes_c=true c_lb=3ffd4c4d5ea6f186
+downward 3ffd4c4d5ea6f188 bcc00234395d60ef some=false passes_c=true c_lb=3ffd4c4d5ea6f185
+towardzero 3ffd4c4d5ea6f188 bcc00234395d60ef some=false passes_c=true c_lb=3ffd4c4d5ea6f185
+upward 3ff0020000000001 bcc80228b0968e87 some=false passes_c=true c_lb=3ff001fffffffffe
+downward 3ff0020000000001 bcc80228b0968e87 some=false passes_c=true c_lb=3ff001fffffffffd
+towardzero 3ff0020000000001 bcc80228b0968e87 some=false passes_c=true c_lb=3ff001fffffffffd
+upward 3ff353ae35352ddd 3cc7fe00055e0179 some=false passes_c=true c_lb=3ff353ae35352de0
+downward 3ff353ae35352ddd 3cc7fe00055e0179 some=false passes_c=true c_lb=3ff353ae35352ddf
+towardzero 3ff353ae35352ddd 3cc7fe00055e0179 some=false passes_c=true c_lb=3ff353ae35352ddf
+upward 3ffa4b74efd93aa8 3cbffbffe6297433 some=false passes_c=true c_lb=3ffa4b74efd93aaa
+downward 3ffa4b74efd93aa8 3cbffbffe6297433 some=false passes_c=true c_lb=3ffa4b74efd93aa9
+towardzero 3ffa4b74efd93aa8 3cbffbffe6297433 some=false passes_c=true c_lb=3ffa4b74efd93aa9
+upward b86d189063f4cbf9 3c214037b8ccd81f some=false passes_c=false
+downward b86d189063f4cbf9 3c214037b8ccd81f some=false passes_c=false
+towardzero b86d189063f4cbf9 3c214037b8ccd81f some=false passes_c=false
+upward 4077024e6683d55f 3d30000a481131f6 some=false passes_c=true c_lb=4077024e6683d561
+downward 4077024e6683d55f 3d30000a481131f6 some=false passes_c=true c_lb=4077024e6683d560
+towardzero 4077024e6683d55f 3d30000a481131f6 some=false passes_c=true c_lb=4077024e6683d560
+upward 3ffa28c905e723fe 3cc7fdd1d7696c01 some=false passes_c=true c_lb=3ffa28c905e72401
+downward 3ffa28c905e723fe 3cc7fdd1d7696c01 some=false passes_c=true c_lb=3ffa28c905e72400
+towardzero 3ffa28c905e723fe 3cc7fdd1d7696c01 some=false passes_c=true c_lb=3ffa28c905e72400
+upward 3ff5c9e81a4066a7 3cc004bf416b6b78 some=true ub=3ff5c9e81a4066aa passes_c=true c_lb=3ff5c9e81a4066aa
+downward 3ff5c9e81a4066a7 3cc004bf416b6b78 some=true ub=3ff5c9e81a4066a9 passes_c=true c_lb=3ff5c9e81a4066a9
+towardzero 3ff5c9e81a4066a7 3cc004bf416b6b78 some=true ub=3ff5c9e81a4066a9 passes_c=true c_lb=3ff5c9e81a4066a9
+upward 3fff2e6bdcef6864 3c2760599a4e2cbe some=true ub=3fff2e6bdcef6865 passes_c=true c_lb=3fff2e6bdcef6865
+downward 3fff2e6bdcef6864 3c2760599a4e2cbe some=true ub=3fff2e6bdcef6864 passes_c=true c_lb=3fff2e6bdcef6864
+towardzero 3fff2e6bdcef6864 3c2760599a4e2cbe some=true ub=3fff2e6bdcef6864 passes_c=true c_lb=3fff2e6bdcef6864
+upward 3ff428eb7235bf48 bcc7fdef09604ac7 some=false passes_c=true c_lb=3ff428eb7235bf46
+downward 3ff428eb7235bf48 bcc7fdef09604ac7 some=false passes_c=true c_lb=3ff428eb7235bf45
+towardzero 3ff428eb7235bf48 bcc7fdef09604ac7 some=false passes_c=true c_lb=3ff428eb7235bf45
+upward bff3e64cc57cf36d 3cbffffffffffffc some=false passes_c=false
+downward bff3e64cc57cf36d 3cbffffffffffffc some=false passes_c=false
+towardzero bff3e64cc57cf36d 3cbffffffffffffc some=false passes_c=false
+upward 3f746118bdb6b47b 3c25edda2ccc5872 some=false passes_c=true c_lb=3f746118bdb6b47c
+downward 3f746118bdb6b47b 3c25edda2ccc5872 some=false passes_c=true c_lb=3f746118bdb6b47b
+towardzero 3f746118bdb6b47b 3c25edda2ccc5872 some=false passes_c=true c_lb=3f746118bdb6b47b
+upward 61258310dd61b3fe ddf0000000000000 some=false passes_c=false
+downward 61258310dd61b3fe ddf0000000000000 some=false passes_c=false
+towardzero 61258310dd61b3fe ddf0000000000000 some=false passes_c=true c_lb=61258310dd61b3fc
+upward 3ff388502e6ead2d bcafedd8e14697bf some=true ub=3ff388502e6ead2d passes_c=true c_lb=3ff388502e6ead2d
+downward 3ff388502e6ead2d bcafedd8e14697bf some=true ub=3ff388502e6ead2c passes_c=true c_lb=3ff388502e6ead2c
+towardzero 3ff388502e6ead2d bcafedd8e14697bf some=true ub=3ff388502e6ead2c passes_c=true c_lb=3ff388502e6ead2c
+upward bff90f4744344365 bcbffc063019f002 some=false passes_c=false
+downward bff90f4744344365 bcbffc063019f002 some=false passes_c=false
+towardzero bff90f4744344365 bcbffc063019f002 some=false passes_c=false
+upward 3ffd5ecb8b53509c bc2a8556ed32a8fd some=true ub=3ffd5ecb8b53509c passes_c=true c_lb=3ffd5ecb8b53509c
+downward 3ffd5ecb8b53509c bc2a8556ed32a8fd some=true ub=3ffd5ecb8b53509b passes_c=true c_lb=3ffd5ecb8b53509b
+towardzero 3ffd5ecb8b53509c bc2a8556ed32a8fd some=true ub=3ffd5ecb8b53509b passes_c=true c_lb=3ffd5ecb8b53509b
+upward bff4f8ca87596067 bbc0000000000000 some=false passes_c=false
+downward bff4f8ca87596067 bbc0000000000000 some=false passes_c=false
+towardzero bff4f8ca87596067 bbc0000000000000 some=false passes_c=false
+upward 3ff483489387899c bcbffbcae28d6850 some=false passes_c=true c_lb=3ff483489387899b
+downward 3ff483489387899c bcbffbcae28d6850 some=false passes_c=true c_lb=3ff483489387899a
+towardzero 3ff483489387899c bcbffbcae28d6850 some=false passes_c=true c_lb=3ff483489387899a
+upward 3ffdeb428df883c1 bcb00d98bdcb410e some=true ub=3ffdeb428df883c0 passes_c=true c_lb=3ffdeb428df883c0
+downward 3ffdeb428df883c1 bcb00d98bdcb410e some=true ub=3ffdeb428df883bf passes_c=true c_lb=3ffdeb428df883bf
+towardzero 3ffdeb428df883c1 bcb00d98bdcb410e some=true ub=3ffdeb428df883bf passes_c=true c_lb=3ffdeb428df883bf
+upward 3ffffe0000000002 3cb003fc682dc4fb some=false passes_c=true c_lb=3ffffe0000000004
+downward 3ffffe0000000002 3cb003fc682dc4fb some=false passes_c=true c_lb=3ffffe0000000003
+towardzero 3ffffe0000000002 3cb003fc682dc4fb some=false passes_c=true c_lb=3ffffe0000000003
+upward 3ffeeeabef451bbc 3cbffa71e972ab28 some=true ub=3ffeeeabef451bbe passes_c=true c_lb=3ffeeeabef451bbe
+downward 3ffeeeabef451bbc 3cbffa71e972ab28 some=true ub=3ffeeeabef451bbd passes_c=true c_lb=3ffeeeabef451bbd
+towardzero 3ffeeeabef451bbc 3cbffa71e972ab28 some=true ub=3ffeeeabef451bbd passes_c=true c_lb=3ffeeeabef451bbd
+upward 3ff24b4f1e03e759 3cc8000000000000 some=false passes_c=false
+downward 3ff24b4f1e03e759 3cc8000000000000 some=false passes_c=false
+towardzero 3ff24b4f1e03e759 3cc8000000000000 some=false passes_c=false
+upward bff246a71d736d21 bcb00560a0685e0f some=false passes_c=true c_lb=bff246a71d736d22
+downward bff246a71d736d21 bcb00560a0685e0f some=false passes_c=true c_lb=bff246a71d736d23
+towardzero bff246a71d736d21 bcb00560a0685e0f some=false passes_c=true c_lb=bff246a71d736d22
+upward 3ffffe0000000001 bcb005db79e6da26 some=false passes_c=true c_lb=3ffffe0000000000
+downward 3ffffe0000000001 bcb005db79e6da26 some=false passes_c=true c_lb=3ffffdffffffffff
+towardzero 3ffffe0000000001 bcb005db79e6da26 some=false passes_c=true c_lb=3ffffdffffffffff
+upward bf7f8c471e81e9f3 bc343c93e7680455 some=false passes_c=true c_lb=bf7f8c471e81e9f4
+downward bf7f8c471e81e9f3 bc343c93e7680455 some=false passes_c=true c_lb=bf7f8c471e81e9f5
+towardzero bf7f8c471e81e9f3 bc343c93e7680455 some=false passes_c=true c_lb=bf7f8c471e81e9f4
+upward b72185a3c8eac89e 3c10033bd25d9426 some=false passes_c=false
+downward b72185a3c8eac89e 3c10033bd25d9426 some=false passes_c=false
+towardzero b72185a3c8eac89e 3c10033bd25d9426 some=false passes_c=false
+upward 4006365d93af202c 3cd00115a0c8e27e some=false passes_c=true c_lb=4006365d93af202f
+downward 4006365d93af202c 3cd00115a0c8e27e some=false passes_c=true c_lb=4006365d93af202e
+towardzero 4006365d93af202c 3cd00115a0c8e27e some=false passes_c=true c_lb=4006365d93af202e
+upward 3fd5bfc1717a3464 0000000000000000 some=false passes_c=false
+downward 3fd5bfc1717a3464 0000000000000000 some=false passes_c=false
+towardzero 3fd5bfc1717a3464 0000000000000000 some=false passes_c=false
+upward bfef33b9340cb90f bcaff7e8a72f9134 some=false passes_c=true c_lb=bfef33b9340cb910
+downward bfef33b9340cb90f bcaff7e8a72f9134 some=false passes_c=true c_lb=bfef33b9340cb911
+towardzero bfef33b9340cb90f bcaff7e8a72f9134 some=false passes_c=true c_lb=bfef33b9340cb910
+upward bff60835efaaf6bd 3caff490482d1724 some=false passes_c=true c_lb=bff60835efaaf6bc
+downward bff60835efaaf6bd 3caff490482d1724 some=false passes_c=true c_lb=bff60835efaaf6bd
+towardzero bff60835efaaf6bd 3caff490482d1724 some=false passes_c=true c_lb=bff60835efaaf6bc
+upward 3ffaaa3cee430f01 3cb0041def3db31b some=false passes_c=true c_lb=3ffaaa3cee430f03
+downward 3ffaaa3cee430f01 3cb0041def3db31b some=false passes_c=true c_lb=3ffaaa3cee430f02
+towardzero 3ffaaa3cee430f01 3cb0041def3db31b some=false passes_c=true c_lb=3ffaaa3cee430f02
+upward 3ffffe0000000001 bcc0020579bfde99 some=false passes_c=true c_lb=3ffffdffffffffff
+downward 3ffffe0000000001 bcc0020579bfde99 some=false passes_c=true c_lb=3ffffdfffffffffe
+towardzero 3ffffe0000000001 bcc0020579bfde99 some=false passes_c=true c_lb=3ffffdfffffffffe
+upward b11e97bf1533ead8 2de8000000000000 some=false passes_c=false
+downward b11e97bf1533ead8 2de8000000000000 some=false passes_c=false
+towardzero b11e97bf1533ead8 2de8000000000000 some=false passes_c=false
+upward bff552855109f9cb 3cc7fdfd47c01a85 some=false passes_c=true c_lb=bff552855109f9c8
+downward bff552855109f9cb 3cc7fdfd47c01a85 some=false passes_c=true c_lb=bff552855109f9c9
+towardzero bff552855109f9cb 3cc7fdfd47c01a85 some=false passes_c=true c_lb=bff552855109f9c8
+upward 3fa3a44b0c9da6b2 3c7040442e6105af some=false passes_c=true c_lb=3fa3a44b0c9da6b5
+downward 3fa3a44b0c9da6b2 3c7040442e6105af some=false passes_c=true c_lb=3fa3a44b0c9da6b4
+towardzero 3fa3a44b0c9da6b2 3c7040442e6105af some=false passes_c=true c_lb=3fa3a44b0c9da6b4
+upward bfff91e1568488a2 bcc00737409c8691 some=false passes_c=true c_lb=bfff91e1568488a4
+downward bfff91e1568488a2 bcc00737409c8691 some=false passes_c=true c_lb=bfff91e1568488a5
+towardzero bfff91e1568488a2 bcc00737409c8691 some=false passes_c=true c_lb=bfff91e1568488a4
+upward 3ffffe0000000000 3cbff3b6e524f0ab some=false passes_c=true c_lb=3ffffe0000000002
+downward 3ffffe0000000000 3cbff3b6e524f0ab some=false passes_c=true c_lb=3ffffe0000000001
+towardzero 3ffffe0000000000 3cbff3b6e524f0ab some=false passes_c=true c_lb=3ffffe0000000001
+upward 3fb76a7c19747f45 bc70b76ac5915386 some=false passes_c=true c_lb=3fb76a7c19747f44
+downward 3fb76a7c19747f45 bc70b76ac5915386 some=false passes_c=true c_lb=3fb76a7c19747f43
+towardzero 3fb76a7c19747f45 bc70b76ac5915386 some=false passes_c=true c_lb=3fb76a7c19747f43
+upward c03d8e773c2031de bcf0003fd01197cc some=false passes_c=true c_lb=c03d8e773c2031df
+downward c03d8e773c2031de bcf0003fd01197cc some=false passes_c=true c_lb=c03d8e773c2031e0
+towardzero c03d8e773c2031de bcf0003fd01197cc some=false passes_c=true c_lb=c03d8e773c2031df
+upward bffdeca4d43335ed 3caff9f123ce0b03 some=false passes_c=false
+downward bffdeca4d43335ed 3caff9f123ce0b03 some=false passes_c=false
+towardzero bffdeca4d43335ed 3caff9f123ce0b03 some=false passes_c=false
+upward 3fff422ebae4c661 bcbf800000000000 some=true ub=3fff422ebae4c660 passes_c=true c_lb=3fff422ebae4c660
+downward 3fff422ebae4c661 bcbf800000000000 some=true ub=3fff422ebae4c65f passes_c=true c_lb=3fff422ebae4c65f
+towardzero 3fff422ebae4c661 bcbf800000000000 some=true ub=3fff422ebae4c65f passes_c=true c_lb=3fff422ebae4c65f
+upward 405b4785ba8af991 3d20000000000000 some=false passes_c=false
+downward 405b4785ba8af991 3d20000000000000 some=false passes_c=false
+towardzero 405b4785ba8af991 3d20000000000000 some=false passes_c=false
+upward 3ff95b166fae6040 3cc802078e514712 some=false passes_c=true c_lb=3ff95b166fae6044
+downward 3ff95b166fae6040 3cc802078e514712 some=false passes_c=true c_lb=3ff95b166fae6043
+towardzero 3ff95b166fae6040 3cc802078e514712 some=false passes_c=true c_lb=3ff95b166fae6043
+upward 376c2512815c037f 3c10548318c80cd4 some=false passes_c=false
+downward 376c2512815c037f 3c10548318c80cd4 some=false passes_c=false
+towardzero 376c2512815c037f 3c10548318c80cd4 some=false passes_c=false
+upward bfffdaa508d2b489 bcaff80b6e737510 some=false passes_c=true c_lb=bfffdaa508d2b489
+downward bfffdaa508d2b489 bcaff80b6e737510 some=false passes_c=true c_lb=bfffdaa508d2b48a
+towardzero bfffdaa508d2b489 bcaff80b6e737510 some=false passes_c=true c_lb=bfffdaa508d2b489
+upward 3ffe7a274b8c5670 bc0ad4a3d236a4c1 some=false passes_c=false
+downward 3ffe7a274b8c5670 bc0ad4a3d236a4c1 some=false passes_c=false
+towardzero 3ffe7a274b8c5670 bc0ad4a3d236a4c1 some=false passes_c=false
+upward 3ff24084d68e3c5b bc10c79b66bfacfc some=false passes_c=true c_lb=3ff24084d68e3c5b
+downward 3ff24084d68e3c5b bc10c79b66bfacfc some=false passes_c=true c_lb=3ff24084d68e3c5a
+towardzero 3ff24084d68e3c5b bc10c79b66bfacfc some=false passes_c=true c_lb=3ff24084d68e3c5a
+upward 3ffffe0000000001 bcaff7fd03955319 some=false passes_c=true c_lb=3ffffe0000000001
+downward 3ffffe0000000001 bcaff7fd03955319 some=false passes_c=true c_lb=3ffffe0000000000
+towardzero 3ffffe0000000001 bcaff7fd03955319 some=false passes_c=true c_lb=3ffffe0000000000
+upward 4015ec431741a7f7 bcd001290adf4d1c some=false passes_c=true c_lb=4015ec431741a7f6
+downward 4015ec431741a7f7 bcd001290adf4d1c some=false passes_c=true c_lb=4015ec431741a7f5
+towardzero 4015ec431741a7f7 bcd001290adf4d1c some=false passes_c=true c_lb=4015ec431741a7f5
+upward 51d2cf9d37c2c2c8 4ea0000000000000 some=false passes_c=false
+downward 51d2cf9d37c2c2c8 4ea0000000000000 some=false passes_c=false
+towardzero 51d2cf9d37c2c2c8 4ea0000000000000 some=false passes_c=false
+upward 3ffee795871c8993 bcc7fdd432ce0931 some=false passes_c=true c_lb=3ffee795871c8991
+downward 3ffee795871c8993 bcc7fdd432ce0931 some=false passes_c=true c_lb=3ffee795871c8990
+towardzero 3ffee795871c8993 bcc7fdd432ce0931 some=false passes_c=true c_lb=3ffee795871c8990
+upward 3fc508076f862d15 3c80000000000000 some=false passes_c=false
+downward 3fc508076f862d15 3c80000000000000 some=false passes_c=false
+towardzero 3fc508076f862d15 3c80000000000000 some=false passes_c=false
+upward 3ffec241bc97f486 3cc80206782b02ff some=false passes_c=true c_lb=3ffec241bc97f48a
+downward 3ffec241bc97f486 3cc80206782b02ff some=false passes_c=true c_lb=3ffec241bc97f489
+towardzero 3ffec241bc97f486 3cc80206782b02ff some=false passes_c=true c_lb=3ffec241bc97f489
+upward 3fff7b370493e3ff bcaff7f07e6b2189 some=false passes_c=true c_lb=3fff7b370493e3ff
+downward 3fff7b370493e3ff bcaff7f07e6b2189 some=false passes_c=true c_lb=3fff7b370493e3fe
+towardzero 3fff7b370493e3ff bcaff7f07e6b2189 some=false passes_c=true c_lb=3fff7b370493e3fe
+upward 3ff7369924499336 3cb003f87f8da319 some=false passes_c=false
+downward 3ff7369924499336 3cb003f87f8da319 some=false passes_c=false
+towardzero 3ff7369924499336 3cb003f87f8da319 some=false passes_c=false
+upward 40041cae0e43b79e bcd0010c10546cda some=false passes_c=true c_lb=40041cae0e43b79c
+downward 40041cae0e43b79e bcd0010c10546cda some=false passes_c=true c_lb=40041cae0e43b79b
+towardzero 40041cae0e43b79e bcd0010c10546cda some=false passes_c=true c_lb=40041cae0e43b79b
+upward 3fa68c8705f6e8d1 3c6f80cb19259a4f some=false passes_c=false
+downward 3fa68c8705f6e8d1 3c6f80cb19259a4f some=false passes_c=false
+towardzero 3fa68c8705f6e8d1 3c6f80cb19259a4f some=false passes_c=false
+upward 495d3d3c84c1ce0f 4628000000000000 some=false passes_c=false
+downward 495d3d3c84c1ce0f 4628000000000000 some=false passes_c=false
+towardzero 495d3d3c84c1ce0f 4628000000000000 some=false passes_c=false
+upward bff5d9ac8cc2a68a 3cc0000000000000 some=false passes_c=false
+downward bff5d9ac8cc2a68a 3cc0000000000000 some=false passes_c=false
+towardzero bff5d9ac8cc2a68a 3cc0000000000000 some=false passes_c=false
+upward 3f83f42fd7680228 3c5113f5f7500771 some=false passes_c=true c_lb=3f83f42fd768022b
+downward 3f83f42fd7680228 3c5113f5f7500771 some=false passes_c=true c_lb=3f83f42fd768022a
+towardzero 3f83f42fd7680228 3c5113f5f7500771 some=false passes_c=true c_lb=3f83f42fd768022a
+upward 3ffad45dfe20a6cf bcbffb99722a0a4c some=false passes_c=true c_lb=3ffad45dfe20a6ce
+downward 3ffad45dfe20a6cf bcbffb99722a0a4c some=false passes_c=true c_lb=3ffad45dfe20a6cd
+towardzero 3ffad45dfe20a6cf bcbffb99722a0a4c some=false passes_c=true c_lb=3ffad45dfe20a6cd
+upward 3ff2954f097391cf bcb004002a501f42 some=false passes_c=true c_lb=3ff2954f097391ce
+downward 3ff2954f097391cf bcb004002a501f42 some=false passes_c=true c_lb=3ff2954f097391cd
+towardzero 3ff2954f097391cf bcb004002a501f42 some=false passes_c=true c_lb=3ff2954f097391cd
+upward 3ff0020000000000 3cc002054f037672 some=false passes_c=true c_lb=3ff0020000000003
+downward 3ff0020000000000 3cc002054f037672 some=false passes_c=true c_lb=3ff0020000000002
+towardzero 3ff0020000000000 3cc002054f037672 some=false passes_c=true c_lb=3ff0020000000002
+upward bffff2825c2f1504 3c2af883f0dde7a4 some=false passes_c=true c_lb=bffff2825c2f1503
+downward bffff2825c2f1504 3c2af883f0dde7a4 some=false passes_c=true c_lb=bffff2825c2f1504
+towardzero bffff2825c2f1504 3c2af883f0dde7a4 some=false passes_c=true c_lb=bffff2825c2f1503
+upward 3ffd344616fdc46d bcbfffff00000000 some=false passes_c=false
+downward 3ffd344616fdc46d bcbfffff00000000 some=false passes_c=false
+towardzero 3ffd344616fdc46d bcbfffff00000000 some=false passes_c=false
+upward 3ff0020000000001 3cc7fe01cc3cb383 some=false passes_c=true c_lb=3ff0020000000004
+downward 3ff0020000000001 3cc7fe01cc3cb383 some=false passes_c=true c_lb=3ff0020000000003
+towardzero 3ff0020000000001 3cc7fe01cc3cb383 some=false passes_c=true c_lb=3ff0020000000003
+upward 3ff0020000000000 3cc7fe02271f0ea4 some=false passes_c=true c_lb=3ff0020000000003
+downward 3ff0020000000000 3cc7fe02271f0ea4 some=false passes_c=true c_lb=3ff0020000000002
+towardzero 3ff0020000000000 3cc7fe02271f0ea4 some=false passes_c=true c_lb=3ff0020000000002
+upward 3f727c61075bef7f 3c27d09a4400f4b0 some=false passes_c=true c_lb=3f727c61075bef80
+downward 3f727c61075bef7f 3c27d09a4400f4b0 some=false passes_c=true c_lb=3f727c61075bef7f
+towardzero 3f727c61075bef7f 3c27d09a4400f4b0 some=false passes_c=true c_lb=3f727c61075bef7f
+upward bff710ab832e4887 3cc8000000000000 some=false passes_c=false
+downward bff710ab832e4887 3cc8000000000000 some=false passes_c=false
+towardzero bff710ab832e4887 3cc8000000000000 some=false passes_c=false
+upward c052195bbd607bf7 bd1fffeee1a30a11 some=false passes_c=true c_lb=c052195bbd607bf8
+downward c052195bbd607bf7 bd1fffeee1a30a11 some=false passes_c=true c_lb=c052195bbd607bf9
+towardzero c052195bbd607bf7 bd1fffeee1a30a11 some=false passes_c=true c_lb=c052195bbd607bf8
+upward 3ff0020000000002 bcb0066344545e1a some=true ub=3ff0020000000001 passes_c=true c_lb=3ff0020000000001
+downward 3ff0020000000002 bcb0066344545e1a some=true ub=3ff0020000000000 passes_c=true c_lb=3ff0020000000000
+towardzero 3ff0020000000002 bcb0066344545e1a some=true ub=3ff0020000000000 passes_c=true c_lb=3ff0020000000000
+upward bff11ea007fa7ad9 3caff7f5a71a71b3 some=false passes_c=true c_lb=bff11ea007fa7ad8
+downward bff11ea007fa7ad9 3caff7f5a71a71b3 some=false passes_c=true c_lb=bff11ea007fa7ad9
+towardzero bff11ea007fa7ad9 3caff7f5a71a71b3 some=false passes_c=true c_lb=bff11ea007fa7ad8
+upward 3ff39a3ccfbb4b68 3cc004de2c35044c some=true ub=3ff39a3ccfbb4b6b passes_c=true c_lb=3ff39a3ccfbb4b6b
+downward 3ff39a3ccfbb4b68 3cc004de2c35044c some=true ub=3ff39a3ccfbb4b6a passes_c=true c_lb=3ff39a3ccfbb4b6a
+towardzero 3ff39a3ccfbb4b68 3cc004de2c35044c some=true ub=3ff39a3ccfbb4b6a passes_c=true c_lb=3ff39a3ccfbb4b6a
+upward 019ee9ea99c0e7c1 3c10aac69a48579a some=false passes_c=false
+downward 019ee9ea99c0e7c1 3c10aac69a48579a some=false passes_c=false
+towardzero 019ee9ea99c0e7c1 3c10aac69a48579a some=false passes_c=false
+upward 3ff36e5d5955be09 0000000000000000 some=false passes_c=false
+downward 3ff36e5d5955be09 0000000000000000 some=false passes_c=false
+towardzero 3ff36e5d5955be09 0000000000000000 some=false passes_c=false
+upward 3f86c006add11434 3c40000000000000 some=false passes_c=false
+downward 3f86c006add11434 3c40000000000000 some=false passes_c=false
+towardzero 3f86c006add11434 3c40000000000000 some=false passes_c=false
+upward 3fe13becbc164275 3ca0000000000000 some=false passes_c=false
+downward 3fe13becbc164275 3ca0000000000000 some=false passes_c=false
+towardzero 3fe13becbc164275 3ca0000000000000 some=false passes_c=false
+upward bffb6d5bf5ed4ad3 3cc0000000000000 some=false passes_c=false
+downward bffb6d5bf5ed4ad3 3cc0000000000000 some=false passes_c=false
+towardzero bffb6d5bf5ed4ad3 3cc0000000000000 some=false passes_c=false
+upward 3ff9f624b81d9c66 3cc002208f037141 some=false passes_c=true c_lb=3ff9f624b81d9c69
+downward 3ff9f624b81d9c66 3cc002208f037141 some=false passes_c=true c_lb=3ff9f624b81d9c68
+towardzero 3ff9f624b81d9c66 3cc002208f037141 some=false passes_c=true c_lb=3ff9f624b81d9c68
+upward 3ff0020000000001 bcb0041b947c33bd some=false passes_c=true c_lb=3ff0020000000000
+downward 3ff0020000000001 bcb0041b947c33bd some=false passes_c=true c_lb=3ff001ffffffffff
+towardzero 3ff0020000000001 bcb0041b947c33bd some=false passes_c=true c_lb=3ff001ffffffffff
+upward bff613323cc75277 bcc7f9e4c0cb8c0b some=false passes_c=true c_lb=bff613323cc75279
+downward bff613323cc75277 bcc7f9e4c0cb8c0b some=false passes_c=true c_lb=bff613323cc7527a
+towardzero bff613323cc75277 bcc7f9e4c0cb8c0b some=false passes_c=true c_lb=bff613323cc75279
+upward 3ff549438bc6787a 3cc7fdcb11320353 some=false passes_c=true c_lb=3ff549438bc6787d
+downward 3ff549438bc6787a 3cc7fdcb11320353 some=false passes_c=true c_lb=3ff549438bc6787c
+towardzero 3ff549438bc6787a 3cc7fdcb11320353 some=false passes_c=true c_lb=3ff549438bc6787c
+upward f72982d784c6c829 f3e0000000000000 some=false passes_c=false
+downward f72982d784c6c829 f3e0000000000000 some=false passes_c=false
+towardzero f72982d784c6c829 f3e0000000000000 some=false passes_c=false
+upward 3ff07029bdd85bee 3cc0023184919d1e some=false passes_c=true c_lb=3ff07029bdd85bf1
+downward 3ff07029bdd85bee 3cc0023184919d1e some=false passes_c=true c_lb=3ff07029bdd85bf0
+towardzero 3ff07029bdd85bee 3cc0023184919d1e some=false passes_c=true c_lb=3ff07029bdd85bf0
+upward 4ffb82fb5fa3bb12 ccc0000000000000 some=false passes_c=false
+downward 4ffb82fb5fa3bb12 ccc0000000000000 some=false passes_c=false
+towardzero 4ffb82fb5fa3bb12 ccc0000000000000 some=false passes_c=true c_lb=4ffb82fb5fa3bb10
+upward 3ffffe0000000000 3cc005c2da3b959a some=false passes_c=true c_lb=3ffffe0000000003
+downward 3ffffe0000000000 3cc005c2da3b959a some=false passes_c=true c_lb=3ffffe0000000002
+towardzero 3ffffe0000000000 3cc005c2da3b959a some=false passes_c=true c_lb=3ffffe0000000002
+upward 4019d51e0b42822f 3cd0030b3c153ca0 some=false passes_c=true c_lb=4019d51e0b428231
+downward 4019d51e0b42822f 3cd0030b3c153ca0 some=false passes_c=true c_lb=4019d51e0b428230
+towardzero 4019d51e0b42822f 3cd0030b3c153ca0 some=false passes_c=true c_lb=4019d51e0b428230
+upward 3ffe17d87cc37fb5 3caff7198cef24f6 some=false passes_c=true c_lb=3ffe17d87cc37fb6
+downward 3ffe17d87cc37fb5 3caff7198cef24f6 some=false passes_c=true c_lb=3ffe17d87cc37fb5
+towardzero 3ffe17d87cc37fb5 3caff7198cef24f6 some=false passes_c=true c_lb=3ffe17d87cc37fb5
+upward 3ff80a9197df1e0f 3cb0050bec6c7760 some=true ub=3ff80a9197df1e11 passes_c=true c_lb=3ff80a9197df1e11
+downward 3ff80a9197df1e0f 3cb0050bec6c7760 some=true ub=3ff80a9197df1e10 passes_c=true c_lb=3ff80a9197df1e10
+towardzero 3ff80a9197df1e0f 3cb0050bec6c7760 some=true ub=3ff80a9197df1e10 passes_c=true c_lb=3ff80a9197df1e10
+upward 3fafe252ec5eee05 0000000000000000 some=false passes_c=false
+downward 3fafe252ec5eee05 0000000000000000 some=false passes_c=false
+towardzero 3fafe252ec5eee05 0000000000000000 some=false passes_c=false
+upward 3fff39fb952272f7 bcc7fd767df97cec some=true ub=3fff39fb952272f5 passes_c=true c_lb=3fff39fb952272f5
+downward 3fff39fb952272f7 bcc7fd767df97cec some=true ub=3fff39fb952272f4 passes_c=true c_lb=3fff39fb952272f4
+towardzero 3fff39fb952272f7 bcc7fd767df97cec some=true ub=3fff39fb952272f4 passes_c=true c_lb=3fff39fb952272f4
+upward 3fedd687e0f252c3 bcb00420dc2f4c2a some=false passes_c=true c_lb=3fedd687e0f252c1
+downward 3fedd687e0f252c3 bcb00420dc2f4c2a some=false passes_c=true c_lb=3fedd687e0f252c0
+towardzero 3fedd687e0f252c3 bcb00420dc2f4c2a some=false passes_c=true c_lb=3fedd687e0f252c0
+upward 3ffe84206d7b1706 bc11a6a5d7f7ed0c some=false passes_c=true c_lb=3ffe84206d7b1706
+downward 3ffe84206d7b1706 bc11a6a5d7f7ed0c some=false passes_c=true c_lb=3ffe84206d7b1705
+towardzero 3ffe84206d7b1706 bc11a6a5d7f7ed0c some=false passes_c=true c_lb=3ffe84206d7b1705
+upward 3ff5888ad918c6b9 bcb0000000000000 some=false passes_c=false
+downward 3ff5888ad918c6b9 bcb0000000000000 some=false passes_c=false
+towardzero 3ff5888ad918c6b9 bcb0000000000000 some=false passes_c=false
+upward 3ff31f6c257bcc53 3caff8040b1be9ff some=false passes_c=true c_lb=3ff31f6c257bcc54
+downward 3ff31f6c257bcc53 3caff8040b1be9ff some=false passes_c=true c_lb=3ff31f6c257bcc53
+towardzero 3ff31f6c257bcc53 3caff8040b1be9ff some=false passes_c=true c_lb=3ff31f6c257bcc53
+upward 407b1b540cec3fe0 3d3ffffc04c2e05e some=false passes_c=true c_lb=407b1b540cec3fe2
+downward 407b1b540cec3fe0 3d3ffffc04c2e05e some=false passes_c=true c_lb=407b1b540cec3fe1
+towardzero 407b1b540cec3fe0 3d3ffffc04c2e05e some=false passes_c=true c_lb=407b1b540cec3fe1
+upward 3ffffe0000000001 3cc003577152fd16 some=false passes_c=true c_lb=3ffffe0000000004
+downward 3ffffe0000000001 3cc003577152fd16 some=false passes_c=true c_lb=3ffffe0000000003
+towardzero 3ffffe0000000001 3cc003577152fd16 some=false passes_c=true c_lb=3ffffe0000000003
+upward 3ff58f7b5d001c06 3cc0000000000000 some=false passes_c=false
+downward 3ff58f7b5d001c06 3cc0000000000000 some=false passes_c=false
+towardzero 3ff58f7b5d001c06 3cc0000000000000 some=false passes_c=false
+upward 05cad311320da398 3c10185df487eab8 some=false passes_c=false
+downward 05cad311320da398 3c10185df487eab8 some=false passes_c=false
+towardzero 05cad311320da398 3c10185df487eab8 some=false passes_c=false
+upward 3ff2b08ba7b27b21 bc10c2ee42dd2020 some=false passes_c=true c_lb=3ff2b08ba7b27b21
+downward 3ff2b08ba7b27b21 bc10c2ee42dd2020 some=false passes_c=true c_lb=3ff2b08ba7b27b20
+towardzero 3ff2b08ba7b27b21 bc10c2ee42dd2020 some=false passes_c=true c_lb=3ff2b08ba7b27b20
+upward 6d2494f1cb20c18b 69f8000000000000 some=false passes_c=false
+downward 6d2494f1cb20c18b 69f8000000000000 some=false passes_c=false
+towardzero 6d2494f1cb20c18b 69f8000000000000 some=false passes_c=false
+upward 3ffffdfffffffffe bcc7fe07a91b5972 some=false passes_c=false
+downward 3ffffdfffffffffe bcc7fe07a91b5972 some=false passes_c=false
+towardzero 3ffffdfffffffffe bcc7fe07a91b5972 some=false passes_c=false
+upward 3ff001fffffffffe 3cc0021b30d54936 some=false passes_c=true c_lb=3ff0020000000001
+downward 3ff001fffffffffe 3cc0021b30d54936 some=false passes_c=true c_lb=3ff0020000000000
+towardzero 3ff001fffffffffe 3cc0021b30d54936 some=false passes_c=true c_lb=3ff0020000000000
+upward 524c4dd61e28109c cf18000000000000 some=false passes_c=false
+downward 524c4dd61e28109c cf18000000000000 some=false passes_c=false
+towardzero 524c4dd61e28109c cf18000000000000 some=false passes_c=true c_lb=524c4dd61e281099
+upward 3ff90aaaa1783102 bcc8000000000000 some=false passes_c=false
+downward 3ff90aaaa1783102 bcc8000000000000 some=false passes_c=false
+towardzero 3ff90aaaa1783102 bcc8000000000000 some=false passes_c=false
+upward c0026870810898df 3ccffe01e1343b58 some=false passes_c=true c_lb=c0026870810898dd
+downward c0026870810898df 3ccffe01e1343b58 some=false passes_c=true c_lb=c0026870810898de
+towardzero c0026870810898df 3ccffe01e1343b58 some=false passes_c=true c_lb=c0026870810898dd
+upward 3ffa4765b5ac5709 bcb0000000000000 some=false passes_c=false
+downward 3ffa4765b5ac5709 bcb0000000000000 some=false passes_c=false
+towardzero 3ffa4765b5ac5709 bcb0000000000000 some=false passes_c=false
+upward bffa9f1c1f0b207a 3cbffbba6a9f1559 some=false passes_c=true c_lb=bffa9f1c1f0b2078
+downward bffa9f1c1f0b207a 3cbffbba6a9f1559 some=false passes_c=true c_lb=bffa9f1c1f0b2079
+towardzero bffa9f1c1f0b207a 3cbffbba6a9f1559 some=false passes_c=true c_lb=bffa9f1c1f0b2078
+upward 3ff0020000000001 3a20000000000000 some=false passes_c=false
+downward 3ff0020000000001 3a20000000000000 some=false passes_c=false
+towardzero 3ff0020000000001 3a20000000000000 some=false passes_c=false
+upward 3ffffdffffffffff bcbffbed1028638f some=false passes_c=true c_lb=3ffffdfffffffffe
+downward 3ffffdffffffffff bcbffbed1028638f some=false passes_c=true c_lb=3ffffdfffffffffd
+towardzero 3ffffdffffffffff bcbffbed1028638f some=false passes_c=true c_lb=3ffffdfffffffffd
+upward 3fab3ed70ff1d0f5 3c608a3337561539 some=false passes_c=true c_lb=3fab3ed70ff1d0f7
+downward 3fab3ed70ff1d0f5 3c608a3337561539 some=false passes_c=true c_lb=3fab3ed70ff1d0f6
+towardzero 3fab3ed70ff1d0f5 3c608a3337561539 some=false passes_c=true c_lb=3fab3ed70ff1d0f6
+upward bff02c3b790d8b08 bcaff7ceebfe225f some=false passes_c=true c_lb=bff02c3b790d8b08
+downward bff02c3b790d8b08 bcaff7ceebfe225f some=false passes_c=true c_lb=bff02c3b790d8b09
+towardzero bff02c3b790d8b08 bcaff7ceebfe225f some=false passes_c=true c_lb=bff02c3b790d8b08
+upward 3ffffdfffffffffe bcafe554d4cb1de6 some=true ub=3ffffdfffffffffe passes_c=true c_lb=3ffffdfffffffffe
+downward 3ffffdfffffffffe bcafe554d4cb1de6 some=true ub=3ffffdfffffffffd passes_c=true c_lb=3ffffdfffffffffd
+towardzero 3ffffdfffffffffe bcafe554d4cb1de6 some=true ub=3ffffdfffffffffd passes_c=true c_lb=3ffffdfffffffffd
+upward 403669d71f8088a4 3cefff811bc1e5c7 some=false passes_c=false
+downward 403669d71f8088a4 3cefff811bc1e5c7 some=false passes_c=false
+towardzero 403669d71f8088a4 3cefff811bc1e5c7 some=false passes_c=false
+upward 3ff7317963916805 3cc00518e5ddf596 some=true ub=3ff7317963916808 passes_c=true c_lb=3ff7317963916808
+downward 3ff7317963916805 3cc00518e5ddf596 some=true ub=3ff7317963916807 passes_c=true c_lb=3ff7317963916807
+towardzero 3ff7317963916805 3cc00518e5ddf596 some=true ub=3ff7317963916807 passes_c=true c_lb=3ff7317963916807
+upward 3ffabfe479432ccd 3cb0000000000000 some=false passes_c=false
+downward 3ffabfe479432ccd 3cb0000000000000 some=false passes_c=false
+towardzero 3ffabfe479432ccd 3cb0000000000000 some=false passes_c=false
+upward c5717fbd72227451 c240000000000000 some=false passes_c=false
+downward c5717fbd72227451 c240000000000000 some=false passes_c=false
+towardzero c5717fbd72227451 c240000000000000 some=false passes_c=false
+upward 400d528db9ca4574 bc0fd232f777a1be some=false passes_c=true c_lb=400d528db9ca4574
+downward 400d528db9ca4574 bc0fd232f777a1be some=false passes_c=true c_lb=400d528db9ca4573
+towardzero 400d528db9ca4574 bc0fd232f777a1be some=false passes_c=true c_lb=400d528db9ca4573
+upward 3ff915b53a03c195 3c2e51707c08ac51 some=true ub=3ff915b53a03c196 passes_c=true c_lb=3ff915b53a03c196
+downward 3ff915b53a03c195 3c2e51707c08ac51 some=true ub=3ff915b53a03c195 passes_c=true c_lb=3ff915b53a03c195
+towardzero 3ff915b53a03c195 3c2e51707c08ac51 some=true ub=3ff915b53a03c195 passes_c=true c_lb=3ff915b53a03c195
+upward 405b4987fed61c02 3d100011b33675e8 some=false passes_c=true c_lb=405b4987fed61c04
+downward 405b4987fed61c02 3d100011b33675e8 some=false passes_c=true c_lb=405b4987fed61c03
+towardzero 405b4987fed61c02 3d100011b33675e8 some=false passes_c=true c_lb=405b4987fed61c03
+upward bff1c93dfa3167a9 bcc801fbf4e85d08 some=false passes_c=false
+downward bff1c93dfa3167a9 bcc801fbf4e85d08 some=false passes_c=false
+towardzero bff1c93dfa3167a9 bcc801fbf4e85d08 some=false passes_c=false
+upward 3ffe82163f1c9bfa 3caff77da691fa44 some=false passes_c=true c_lb=3ffe82163f1c9bfb
+downward 3ffe82163f1c9bfa 3caff77da691fa44 some=false passes_c=true c_lb=3ffe82163f1c9bfa
+towardzero 3ffe82163f1c9bfa 3caff77da691fa44 some=false passes_c=true c_lb=3ffe82163f1c9bfa
+upward 3ffffe0000000000 bcb0000000000800 some=false passes_c=false
+downward 3ffffe0000000000 bcb0000000000800 some=false passes_c=false
+towardzero 3ffffe0000000000 bcb0000000000800 some=false passes_c=false
+upward 3ff91f1dcd899627 3cc0000000000010 some=false passes_c=false
+downward 3ff91f1dcd899627 3cc0000000000010 some=false passes_c=false
+towardzero 3ff91f1dcd899627 3cc0000000000010 some=false passes_c=false
+upward 3f711f05996e8ace 3c48000000000000 some=false passes_c=false
+downward 3f711f05996e8ace 3c48000000000000 some=false passes_c=false
+towardzero 3f711f05996e8ace 3c48000000000000 some=false passes_c=false
+upward 3ffffdfffffffffe bcbff4a17283b881 some=true ub=3ffffdfffffffffd passes_c=true c_lb=3ffffdfffffffffd
+downward 3ffffdfffffffffe bcbff4a17283b881 some=true ub=3ffffdfffffffffc passes_c=true c_lb=3ffffdfffffffffc
+towardzero 3ffffdfffffffffe bcbff4a17283b881 some=true ub=3ffffdfffffffffc passes_c=true c_lb=3ffffdfffffffffc
+upward 3ff6462ac2f160c2 3cc7fdeb5c805183 some=false passes_c=true c_lb=3ff6462ac2f160c5
+downward 3ff6462ac2f160c2 3cc7fdeb5c805183 some=false passes_c=true c_lb=3ff6462ac2f160c4
+towardzero 3ff6462ac2f160c2 3cc7fdeb5c805183 some=false passes_c=true c_lb=3ff6462ac2f160c4
+upward 406e73c8ac1228f2 3d20000879fccdff some=false passes_c=true c_lb=406e73c8ac1228f4
+downward 406e73c8ac1228f2 3d20000879fccdff some=false passes_c=true c_lb=406e73c8ac1228f3
+towardzero 406e73c8ac1228f2 3d20000879fccdff some=false passes_c=true c_lb=406e73c8ac1228f3
+upward 3ff2cf8dc1829062 3cb0046eea20a0bd some=false passes_c=true c_lb=3ff2cf8dc1829064
+downward 3ff2cf8dc1829062 3cb0046eea20a0bd some=false passes_c=true c_lb=3ff2cf8dc1829063
+towardzero 3ff2cf8dc1829062 3cb0046eea20a0bd some=false passes_c=true c_lb=3ff2cf8dc1829063
+upward 407d3c2579a6d4dd 3c10dd2dc28ee69a some=false passes_c=true c_lb=407d3c2579a6d4de
+downward 407d3c2579a6d4dd 3c10dd2dc28ee69a some=false passes_c=true c_lb=407d3c2579a6d4dd
+towardzero 407d3c2579a6d4dd 3c10dd2dc28ee69a some=false passes_c=true c_lb=407d3c2579a6d4dd
+upward 7ba30741cad9a2b5 f870000000000000 some=false passes_c=false
+downward 7ba30741cad9a2b5 f870000000000000 some=false passes_c=false
+towardzero 7ba30741cad9a2b5 f870000000000000 some=false passes_c=true c_lb=7ba30741cad9a2b3
+upward 3ffffe0000000000 3cbffb9daab34907 some=false passes_c=true c_lb=3ffffe0000000002
+downward 3ffffe0000000000 3cbffb9daab34907 some=false passes_c=true c_lb=3ffffe0000000001
+towardzero 3ffffe0000000000 3cbffb9daab34907 some=false passes_c=true c_lb=3ffffe0000000001
+upward 3ff67953920773c2 3cb0041a0aa00a17 some=false passes_c=true c_lb=3ff67953920773c4
+downward 3ff67953920773c2 3cb0041a0aa00a17 some=false passes_c=true c_lb=3ff67953920773c3
+towardzero 3ff67953920773c2 3cb0041a0aa00a17 some=false passes_c=true c_lb=3ff67953920773c3
+upward 3ff181896bacdc4f 3cc001fe98e61ba1 some=false passes_c=true c_lb=3ff181896bacdc52
+downward 3ff181896bacdc4f 3cc001fe98e61ba1 some=false passes_c=true c_lb=3ff181896bacdc51
+towardzero 3ff181896bacdc4f 3cc001fe98e61ba1 some=false passes_c=true c_lb=3ff181896bacdc51
+upward 3ff84d33c019f6be 3cc8000000000000 some=false passes_c=false
+downward 3ff84d33c019f6be 3cc8000000000000 some=false passes_c=false
+towardzero 3ff84d33c019f6be 3cc8000000000000 some=false passes_c=false
+upward bff0da19a6b394ff bc10038b10b526de some=false passes_c=true c_lb=bff0da19a6b394ff
+downward bff0da19a6b394ff bc10038b10b526de some=false passes_c=true c_lb=bff0da19a6b39500
+towardzero bff0da19a6b394ff bc10038b10b526de some=false passes_c=true c_lb=bff0da19a6b394ff
+upward 7b6e0c1153f4b6cd f838000000000000 some=false passes_c=false
+downward 7b6e0c1153f4b6cd f838000000000000 some=false passes_c=false
+towardzero 7b6e0c1153f4b6cd f838000000000000 some=false passes_c=true c_lb=7b6e0c1153f4b6ca
+upward 3ffca1fd6bafcc5f bc0fa421e85cce95 some=false passes_c=false
+downward 3ffca1fd6bafcc5f bc0fa421e85cce95 some=false passes_c=false
+towardzero 3ffca1fd6bafcc5f bc0fa421e85cce95 some=false passes_c=false
+upward 4012bf5f209d0fd0 bcdffefecab50389 some=false passes_c=true c_lb=4012bf5f209d0fcf
+downward 4012bf5f209d0fd0 bcdffefecab50389 some=false passes_c=true c_lb=4012bf5f209d0fce
+towardzero 4012bf5f209d0fd0 bcdffefecab50389 some=false passes_c=true c_lb=4012bf5f209d0fce
+upward 3ffd0b106fd63fd0 bcbffb9cf8f0b4f2 some=false passes_c=true c_lb=3ffd0b106fd63fcf
+downward 3ffd0b106fd63fd0 bcbffb9cf8f0b4f2 some=false passes_c=true c_lb=3ffd0b106fd63fce
+towardzero 3ffd0b106fd63fd0 bcbffb9cf8f0b4f2 some=false passes_c=true c_lb=3ffd0b106fd63fce
+upward c00b009492efb965 3cd7feeb8f3c5e95 some=false passes_c=true c_lb=c00b009492efb962
+downward c00b009492efb965 3cd7feeb8f3c5e95 some=false passes_c=true c_lb=c00b009492efb963
+towardzero c00b009492efb965 3cd7feeb8f3c5e95 some=false passes_c=true c_lb=c00b009492efb962
+upward bff4def0cf137a7f 3c0ffeeaeecae604 some=false passes_c=true c_lb=bff4def0cf137a7e
+downward bff4def0cf137a7f 3c0ffeeaeecae604 some=false passes_c=true c_lb=bff4def0cf137a7f
+towardzero bff4def0cf137a7f 3c0ffeeaeecae604 some=false passes_c=true c_lb=bff4def0cf137a7e
+upward 3ffceeda0b0523cf bcaff7b259098499 some=false passes_c=true c_lb=3ffceeda0b0523cf
+downward 3ffceeda0b0523cf bcaff7b259098499 some=false passes_c=true c_lb=3ffceeda0b0523ce
+towardzero 3ffceeda0b0523cf bcaff7b259098499 some=false passes_c=true c_lb=3ffceeda0b0523ce
+upward 3ffaa3b213dc2d8d bcc801fda49b5e7a some=false passes_c=true c_lb=3ffaa3b213dc2d8a
+downward 3ffaa3b213dc2d8d bcc801fda49b5e7a some=false passes_c=true c_lb=3ffaa3b213dc2d89
+towardzero 3ffaa3b213dc2d8d bcc801fda49b5e7a some=false passes_c=true c_lb=3ffaa3b213dc2d89
+upward 3ff0020000000001 bc19da8ad2572da4 some=true ub=3ff0020000000001 passes_c=true c_lb=3ff0020000000001
+downward 3ff0020000000001 bc19da8ad2572da4 some=true ub=3ff0020000000000 passes_c=true c_lb=3ff0020000000000
+towardzero 3ff0020000000001 bc19da8ad2572da4 some=true ub=3ff0020000000000 passes_c=true c_lb=3ff0020000000000
+upward bff2b8263e4b6c18 3cc801f9821d560d some=false passes_c=false
+downward bff2b8263e4b6c18 3cc801f9821d560d some=false passes_c=false
+towardzero bff2b8263e4b6c18 3cc801f9821d560d some=false passes_c=false
+upward bff83977412dd144 bcc7fdd553caffb0 some=false passes_c=true c_lb=bff83977412dd146
+downward bff83977412dd144 bcc7fdd553caffb0 some=false passes_c=true c_lb=bff83977412dd147
+towardzero bff83977412dd144 bcc7fdd553caffb0 some=false passes_c=true c_lb=bff83977412dd146
+upward 3f990e8ae2511db1 0000000000000000 some=false passes_c=false
+downward 3f990e8ae2511db1 0000000000000000 some=false passes_c=false
+towardzero 3f990e8ae2511db1 0000000000000000 some=false passes_c=false
+upward 40281cf7d3e8cd7d bcf0004034388635 some=false passes_c=true c_lb=40281cf7d3e8cd7b
+downward 40281cf7d3e8cd7d bcf0004034388635 some=false passes_c=true c_lb=40281cf7d3e8cd7a
+towardzero 40281cf7d3e8cd7d bcf0004034388635 some=false passes_c=true c_lb=40281cf7d3e8cd7a
+upward 3ff0020000000002 bc0fb818ee7ab380 some=false passes_c=false
+downward 3ff0020000000002 bc0fb818ee7ab380 some=false passes_c=false
+towardzero 3ff0020000000002 bc0fb818ee7ab380 some=false passes_c=false
+upward 69daed7e4c71e515 6690000000000000 some=false passes_c=false
+downward 69daed7e4c71e515 6690000000000000 some=false passes_c=false
+towardzero 69daed7e4c71e515 6690000000000000 some=false passes_c=false
+upward 3ff18d8598c2b078 bcc7fd6db57e3e3d some=true ub=3ff18d8598c2b076 passes_c=true c_lb=3ff18d8598c2b076
+downward 3ff18d8598c2b078 bcc7fd6db57e3e3d some=true ub=3ff18d8598c2b075 passes_c=true c_lb=3ff18d8598c2b075
+towardzero 3ff18d8598c2b078 bcc7fd6db57e3e3d some=true ub=3ff18d8598c2b075 passes_c=true c_lb=3ff18d8598c2b075
+upward bffb6d5b02a85141 bc210c93929f2776 some=false passes_c=true c_lb=bffb6d5b02a85141
+downward bffb6d5b02a85141 bc210c93929f2776 some=false passes_c=true c_lb=bffb6d5b02a85142
+towardzero bffb6d5b02a85141 bc210c93929f2776 some=false passes_c=true c_lb=bffb6d5b02a85141
+upward c078e91d0726cc6d bd47fffe0753b897 some=false passes_c=false
+downward c078e91d0726cc6d bd47fffe0753b897 some=false passes_c=false
+towardzero c078e91d0726cc6d bd47fffe0753b897 some=false passes_c=false
+upward d3f14fd69131c261 50b0000000000000 some=false passes_c=false
+downward d3f14fd69131c261 50b0000000000000 some=false passes_c=false
+towardzero d3f14fd69131c261 50b0000000000000 some=false passes_c=true c_lb=d3f14fd69131c260
+upward 7a87ddf1d8fabb91 7758000000000000 some=false passes_c=false
+downward 7a87ddf1d8fabb91 7758000000000000 some=false passes_c=false
+towardzero 7a87ddf1d8fabb91 7758000000000000 some=false passes_c=false
+upward 38c2fc19aa1bbb49 3c0fbd7b7c7b0341 some=false passes_c=false
+downward 38c2fc19aa1bbb49 3c0fbd7b7c7b0341 some=false passes_c=false
+towardzero 38c2fc19aa1bbb49 3c0fbd7b7c7b0341 some=false passes_c=false
+upward c01f01da1702ae6e 3ce0008071eccd07 some=false passes_c=true c_lb=c01f01da1702ae6b
+downward c01f01da1702ae6e 3ce0008071eccd07 some=false passes_c=true c_lb=c01f01da1702ae6c
+towardzero c01f01da1702ae6e 3ce0008071eccd07 some=false passes_c=true c_lb=c01f01da1702ae6b
+upward 3fff20db725bf934 3cc0020100b12540 some=false passes_c=true c_lb=3fff20db725bf937
+downward 3fff20db725bf934 3cc0020100b12540 some=false passes_c=true c_lb=3fff20db725bf936
+towardzero 3fff20db725bf934 3cc0020100b12540 some=false passes_c=true c_lb=3fff20db725bf936
+upward c02e7dcf4d61a21b bcb0000000000000 some=false passes_c=true c_lb=c02e7dcf4d61a21b
+downward c02e7dcf4d61a21b bcb0000000000000 some=false passes_c=true c_lb=c02e7dcf4d61a21c
+towardzero c02e7dcf4d61a21b bcb0000000000000 some=false passes_c=true c_lb=c02e7dcf4d61a21b
+upward 3ff8d43187ef8f9d 3cc7fdfe15696ab2 some=false passes_c=true c_lb=3ff8d43187ef8fa0
+downward 3ff8d43187ef8f9d 3cc7fdfe15696ab2 some=false passes_c=true c_lb=3ff8d43187ef8f9f
+towardzero 3ff8d43187ef8f9d 3cc7fdfe15696ab2 some=false passes_c=true c_lb=3ff8d43187ef8f9f
+upward bffbae39d1a72bd7 3cb00430747658ae some=false passes_c=true c_lb=bffbae39d1a72bd5
+downward bffbae39d1a72bd7 3cb00430747658ae some=false passes_c=true c_lb=bffbae39d1a72bd6
+towardzero bffbae39d1a72bd7 3cb00430747658ae some=false passes_c=true c_lb=bffbae39d1a72bd5
+upward 4053b9b6cbf18fef 3d20000000000000 some=false passes_c=false
+downward 4053b9b6cbf18fef 3d20000000000000 some=false passes_c=false
+towardzero 4053b9b6cbf18fef 3d20000000000000 some=false passes_c=false
+upward bff6846c800f3a2b 3c10eba507176da0 some=false passes_c=true c_lb=bff6846c800f3a2a
+downward bff6846c800f3a2b 3c10eba507176da0 some=false passes_c=true c_lb=bff6846c800f3a2b
+towardzero bff6846c800f3a2b 3c10eba507176da0 some=false passes_c=true c_lb=bff6846c800f3a2a
+upward 3ffedacf27d521c3 bcaffffff8000000 some=false passes_c=false
+downward 3ffedacf27d521c3 bcaffffff8000000 some=false passes_c=false
+towardzero 3ffedacf27d521c3 bcaffffff8000000 some=false passes_c=false
+upward 3ff6cdc6dfcbf8c0 bcbffbfd4157a199 some=false passes_c=true c_lb=3ff6cdc6dfcbf8bf
+downward 3ff6cdc6dfcbf8c0 bcbffbfd4157a199 some=false passes_c=true c_lb=3ff6cdc6dfcbf8be
+towardzero 3ff6cdc6dfcbf8c0 bcbffbfd4157a199 some=false passes_c=true c_lb=3ff6cdc6dfcbf8be
+upward 3c60fbad19ec3891 3c0fca98034afc5d some=false passes_c=false
+downward 3c60fbad19ec3891 3c0fca98034afc5d some=false passes_c=false
+towardzero 3c60fbad19ec3891 3c0fca98034afc5d some=false passes_c=false
+upward 4026e301558cdbb5 3ce0000000000000 some=false passes_c=false
+downward 4026e301558cdbb5 3ce0000000000000 some=false passes_c=false
+towardzero 4026e301558cdbb5 3ce0000000000000 some=false passes_c=false
+upward bff6e9ef05261e6b 3cc8000000000000 some=false passes_c=false
+downward bff6e9ef05261e6b 3cc8000000000000 some=false passes_c=false
+towardzero bff6e9ef05261e6b 3cc8000000000000 some=false passes_c=false
+upward 3f8e979569e7e310 bc5b6aa5caa92efa some=false passes_c=true c_lb=3f8e979569e7e30d
+downward 3f8e979569e7e310 bc5b6aa5caa92efa some=false passes_c=true c_lb=3f8e979569e7e30c
+towardzero 3f8e979569e7e310 bc5b6aa5caa92efa some=false passes_c=true c_lb=3f8e979569e7e30c
+upward 3ffbe687956ad19c bcc7ffff80000000 some=false passes_c=false
+downward 3ffbe687956ad19c bcc7ffff80000000 some=false passes_c=false
+towardzero 3ffbe687956ad19c bcc7ffff80000000 some=false passes_c=false
+upward fdcf5d6e65a4c725 f720000000000000 some=false passes_c=true c_lb=fdcf5d6e65a4c725
+downward fdcf5d6e65a4c725 f720000000000000 some=false passes_c=true c_lb=fdcf5d6e65a4c726
+towardzero fdcf5d6e65a4c725 f720000000000000 some=false passes_c=true c_lb=fdcf5d6e65a4c725
+upward 40697c87249d5cf1 bd38000000000000 some=false passes_c=false
+downward 40697c87249d5cf1 bd38000000000000 some=false passes_c=false
+towardzero 40697c87249d5cf1 bd38000000000000 some=false passes_c=false
+upward 3ff001ffffffffff bc0feca78003bcde some=false passes_c=true c_lb=3ff001ffffffffff
+downward 3ff001ffffffffff bc0feca78003bcde some=false passes_c=true c_lb=3ff001fffffffffe
+towardzero 3ff001ffffffffff bc0feca78003bcde some=false passes_c=true c_lb=3ff001fffffffffe
+upward 3ff0020000000001 3c0363a4069e3168 some=false passes_c=false
+downward 3ff0020000000001 3c0363a4069e3168 some=false passes_c=false
+towardzero 3ff0020000000001 3c0363a4069e3168 some=false passes_c=false
+upward 3ff001fffffffffe 3cb0036288223e0d some=false passes_c=false
+downward 3ff001fffffffffe 3cb0036288223e0d some=false passes_c=false
+towardzero 3ff001fffffffffe 3cb0036288223e0d some=false passes_c=false
+upward bfb60f74872913cc 3c20ad1fb88ba82e some=false passes_c=true c_lb=bfb60f74872913cb
+downward bfb60f74872913cc 3c20ad1fb88ba82e some=false passes_c=true c_lb=bfb60f74872913cc
+towardzero bfb60f74872913cc 3c20ad1fb88ba82e some=false passes_c=true c_lb=bfb60f74872913cb
+upward 3ff0abc4dcb33992 3cbffbf4e3148120 some=false passes_c=true c_lb=3ff0abc4dcb33994
+downward 3ff0abc4dcb33992 3cbffbf4e3148120 some=false passes_c=true c_lb=3ff0abc4dcb33993
+towardzero 3ff0abc4dcb33992 3cbffbf4e3148120 some=false passes_c=true c_lb=3ff0abc4dcb33993
+upward 3ff10eceb0efcd43 bcbffd641fd13add some=false passes_c=false
+downward 3ff10eceb0efcd43 bcbffd641fd13add some=false passes_c=false
+towardzero 3ff10eceb0efcd43 bcbffd641fd13add some=false passes_c=false
+upward 407138e1bc732bdf 3d48000000000000 some=false passes_c=false
+downward 407138e1bc732bdf 3d48000000000000 some=false passes_c=false
+towardzero 407138e1bc732bdf 3d48000000000000 some=false passes_c=false
+upward 3ff901ee97194c1d bc1068f6f74ad04d some=false passes_c=true c_lb=3ff901ee97194c1d
+downward 3ff901ee97194c1d bc1068f6f74ad04d some=false passes_c=true c_lb=3ff901ee97194c1c
+towardzero 3ff901ee97194c1d bc1068f6f74ad04d some=false passes_c=true c_lb=3ff901ee97194c1c
+upward 3ff89200dd70ccb0 3cb0000000000000 some=false passes_c=false
+downward 3ff89200dd70ccb0 3cb0000000000000 some=false passes_c=false
+towardzero 3ff89200dd70ccb0 3cb0000000000000 some=false passes_c=false
+upward 3ff86d966cfcbc22 bcc7fe029fbc4779 some=false passes_c=true c_lb=3ff86d966cfcbc20
+downward 3ff86d966cfcbc22 bcc7fe029fbc4779 some=false passes_c=true c_lb=3ff86d966cfcbc1f
+towardzero 3ff86d966cfcbc22 bcc7fe029fbc4779 some=false passes_c=true c_lb=3ff86d966cfcbc1f
+upward bffcf2b55435bb41 3cb0043620fe5d59 some=false passes_c=true c_lb=bffcf2b55435bb3f
+downward bffcf2b55435bb41 3cb0043620fe5d59 some=false passes_c=true c_lb=bffcf2b55435bb40
+towardzero bffcf2b55435bb41 3cb0043620fe5d59 some=false passes_c=true c_lb=bffcf2b55435bb3f
+upward 3fffb2a2b3dc4330 3caffffffff00000 some=false passes_c=false
+downward 3fffb2a2b3dc4330 3caffffffff00000 some=false passes_c=false
+towardzero 3fffb2a2b3dc4330 3caffffffff00000 some=false passes_c=false
+upward 3ff37344743359d8 3cb00401c3d0345f some=false passes_c=true c_lb=3ff37344743359da
+downward 3ff37344743359d8 3cb00401c3d0345f some=false passes_c=true c_lb=3ff37344743359d9
+towardzero 3ff37344743359d8 3cb00401c3d0345f some=false passes_c=true c_lb=3ff37344743359d9
+upward 406f3e46f7d09f35 3d2ffff8146ae796 some=false passes_c=false
+downward 406f3e46f7d09f35 3d2ffff8146ae796 some=false passes_c=false
+towardzero 406f3e46f7d09f35 3d2ffff8146ae796 some=false passes_c=false
+upward bff2c2f8031fbbd0 3cb0000002000000 some=false passes_c=false
+downward bff2c2f8031fbbd0 3cb0000002000000 some=false passes_c=false
+towardzero bff2c2f8031fbbd0 3cb0000002000000 some=false passes_c=false
+upward 3ffd755f482c0b52 bcc8000000000000 some=false passes_c=false
+downward 3ffd755f482c0b52 bcc8000000000000 some=false passes_c=false
+towardzero 3ffd755f482c0b52 bcc8000000000000 some=false passes_c=false
+upward 3ffa84a56155f5c5 bcc8000000000000 some=false passes_c=false
+downward 3ffa84a56155f5c5 bcc8000000000000 some=false passes_c=false
+towardzero 3ffa84a56155f5c5 bcc8000000000000 some=false passes_c=false
+upward 3ffcf59be06e488b 3cc0000000000000 some=false passes_c=false
+downward 3ffcf59be06e488b 3cc0000000000000 some=false passes_c=false
+towardzero 3ffcf59be06e488b 3cc0000000000000 some=false passes_c=false
+upward 3ffe1a738fb64a9b 3cc8000000000000 some=false passes_c=false
+downward 3ffe1a738fb64a9b 3cc8000000000000 some=false passes_c=false
+towardzero 3ffe1a738fb64a9b 3cc8000000000000 some=false passes_c=false
+upward bff8904ad09bede1 bcaff7ce65d16cd3 some=false passes_c=true c_lb=bff8904ad09bede1
+downward bff8904ad09bede1 bcaff7ce65d16cd3 some=false passes_c=true c_lb=bff8904ad09bede2
+towardzero bff8904ad09bede1 bcaff7ce65d16cd3 some=false passes_c=true c_lb=bff8904ad09bede1
+upward 3ffc9745f325c1f6 bcb0000000000000 some=false passes_c=false
+downward 3ffc9745f325c1f6 bcb0000000000000 some=false passes_c=false
+towardzero 3ffc9745f325c1f6 bcb0000000000000 some=false passes_c=false
+upward 3ffffe0000000002 bcc80236f2b65e44 some=false passes_c=true c_lb=3ffffdffffffffff
+downward 3ffffe0000000002 bcc80236f2b65e44 some=false passes_c=true c_lb=3ffffdfffffffffe
+towardzero 3ffffe0000000002 bcc80236f2b65e44 some=false passes_c=true c_lb=3ffffdfffffffffe
+upward 010426148c8dcee6 8027ffffffffe000 some=false passes_c=false
+downward 010426148c8dcee6 8027ffffffffe000 some=false passes_c=false
+towardzero 010426148c8dcee6 8027ffffffffe000 some=false passes_c=false
+upward 3f8a84a7282b47a9 3c4dd182edf02e1c some=false passes_c=true c_lb=3f8a84a7282b47ab
+downward 3f8a84a7282b47a9 3c4dd182edf02e1c some=false passes_c=true c_lb=3f8a84a7282b47aa
+towardzero 3f8a84a7282b47a9 3c4dd182edf02e1c some=false passes_c=true c_lb=3f8a84a7282b47aa
+upward 3ffc2d86bf642e8c bcbff563925bd6fa some=true ub=3ffc2d86bf642e8b passes_c=true c_lb=3ffc2d86bf642e8b
+downward 3ffc2d86bf642e8c bcbff563925bd6fa some=true ub=3ffc2d86bf642e8a passes_c=true c_lb=3ffc2d86bf642e8a
+towardzero 3ffc2d86bf642e8c bcbff563925bd6fa some=true ub=3ffc2d86bf642e8a passes_c=true c_lb=3ffc2d86bf642e8a
+upward 3ffd2a1bd8de9d4e 3cbff03a4bb70453 some=true ub=3ffd2a1bd8de9d50 passes_c=true c_lb=3ffd2a1bd8de9d50
+downward 3ffd2a1bd8de9d4e 3cbff03a4bb70453 some=true ub=3ffd2a1bd8de9d4f passes_c=true c_lb=3ffd2a1bd8de9d4f
+towardzero 3ffd2a1bd8de9d4e 3cbff03a4bb70453 some=true ub=3ffd2a1bd8de9d4f passes_c=true c_lb=3ffd2a1bd8de9d4f
+upward 3ff0bdaaa5271eea bcc0022797aca9aa some=false passes_c=true c_lb=3ff0bdaaa5271ee8
+downward 3ff0bdaaa5271eea bcc0022797aca9aa some=false passes_c=true c_lb=3ff0bdaaa5271ee7
+towardzero 3ff0bdaaa5271eea bcc0022797aca9aa some=false passes_c=true c_lb=3ff0bdaaa5271ee7
+upward 3ff293274206b13c 3cc0020dd3f299ef some=false passes_c=true c_lb=3ff293274206b13f
+downward 3ff293274206b13c 3cc0020dd3f299ef some=false passes_c=true c_lb=3ff293274206b13e
+towardzero 3ff293274206b13c 3cc0020dd3f299ef some=false passes_c=true c_lb=3ff293274206b13e
+upward bfff68487b852458 bcaff75c78a40c02 some=false passes_c=true c_lb=bfff68487b852458
+downward bfff68487b852458 bcaff75c78a40c02 some=false passes_c=true c_lb=bfff68487b852459
+towardzero bfff68487b852458 bcaff75c78a40c02 some=false passes_c=true c_lb=bfff68487b852458
+upward 3ff29ac951010ffd bcb0000000000000 some=false passes_c=false
+downward 3ff29ac951010ffd bcb0000000000000 some=false passes_c=false
+towardzero 3ff29ac951010ffd bcb0000000000000 some=false passes_c=false
+upward bff979183f6aaf90 bcc7fe014383f93e some=false passes_c=true c_lb=bff979183f6aaf92
+downward bff979183f6aaf90 bcc7fe014383f93e some=false passes_c=true c_lb=bff979183f6aaf93
+towardzero bff979183f6aaf90 bcc7fe014383f93e some=false passes_c=true c_lb=bff979183f6aaf92
+upward 3ffffdffffffffff bcb0063899bf30f1 some=true ub=3ffffdfffffffffe passes_c=true c_lb=3ffffdfffffffffe
+downward 3ffffdffffffffff bcb0063899bf30f1 some=true ub=3ffffdfffffffffd passes_c=true c_lb=3ffffdfffffffffd
+towardzero 3ffffdffffffffff bcb0063899bf30f1 some=true ub=3ffffdfffffffffd passes_c=true c_lb=3ffffdfffffffffd
+upward 75662bd763de3e35 3c100a7f5854de6d some=false passes_c=true c_lb=75662bd763de3e36
+downward 75662bd763de3e35 3c100a7f5854de6d some=false passes_c=true c_lb=75662bd763de3e35
+towardzero 75662bd763de3e35 3c100a7f5854de6d some=false passes_c=true c_lb=75662bd763de3e35
+upward 3ff1e8433be12265 3cb003fb65b19593 some=false passes_c=true c_lb=3ff1e8433be12267
+downward 3ff1e8433be12265 3cb003fb65b19593 some=false passes_c=true c_lb=3ff1e8433be12266
+towardzero 3ff1e8433be12265 3cb003fb65b19593 some=false passes_c=true c_lb=3ff1e8433be12266
+upward bfe98b504ed05c2a bc121599d659302d some=false passes_c=true c_lb=bfe98b504ed05c2a
+downward bfe98b504ed05c2a bc121599d659302d some=false passes_c=true c_lb=bfe98b504ed05c2b
+towardzero bfe98b504ed05c2a bc121599d659302d some=false passes_c=true c_lb=bfe98b504ed05c2a
+upward 3ffe37645b6243e0 3cc7fbc70a7a19d6 some=true ub=3ffe37645b6243e3 passes_c=true c_lb=3ffe37645b6243e3
+downward 3ffe37645b6243e0 3cc7fbc70a7a19d6 some=true ub=3ffe37645b6243e2 passes_c=true c_lb=3ffe37645b6243e2
+towardzero 3ffe37645b6243e0 3cc7fbc70a7a19d6 some=true ub=3ffe37645b6243e2 passes_c=true c_lb=3ffe37645b6243e2
+upward 3fcd2ea873f5b4cd bc113f9cf64c6f4b some=false passes_c=true c_lb=3fcd2ea873f5b4cd
+downward 3fcd2ea873f5b4cd bc113f9cf64c6f4b some=false passes_c=true c_lb=3fcd2ea873f5b4cc
+towardzero 3fcd2ea873f5b4cd bc113f9cf64c6f4b some=false passes_c=true c_lb=3fcd2ea873f5b4cc
+upward bffdbc8b61276d3d bcc7f9645209b2a6 some=false passes_c=true c_lb=bffdbc8b61276d3f
+downward bffdbc8b61276d3d bcc7f9645209b2a6 some=false passes_c=true c_lb=bffdbc8b61276d40
+towardzero bffdbc8b61276d3d bcc7f9645209b2a6 some=false passes_c=true c_lb=bffdbc8b61276d3f
+upward bffff10293855504 bcc7fde933ffa7ca some=false passes_c=true c_lb=bffff10293855506
+downward bffff10293855504 bcc7fde933ffa7ca some=false passes_c=true c_lb=bffff10293855507
+towardzero bffff10293855504 bcc7fde933ffa7ca some=false passes_c=true c_lb=bffff10293855506
+upward 3ff0020000000002 0000000000000000 some=false passes_c=false
+downward 3ff0020000000002 0000000000000000 some=false passes_c=false
+towardzero 3ff0020000000002 0000000000000000 some=false passes_c=false
+upward 4041cd3e810f9f83 3c0fe5757fde2ed6 some=false passes_c=true c_lb=4041cd3e810f9f84
+downward 4041cd3e810f9f83 3c0fe5757fde2ed6 some=false passes_c=true c_lb=4041cd3e810f9f83
+towardzero 4041cd3e810f9f83 3c0fe5757fde2ed6 some=false passes_c=true c_lb=4041cd3e810f9f83
+upward 3ffbefc29407362c 3cc7fe07d77c3ed7 some=false passes_c=false
+downward 3ffbefc29407362c 3cc7fe07d77c3ed7 some=false passes_c=false
+towardzero 3ffbefc29407362c 3cc7fe07d77c3ed7 some=false passes_c=false
+upward 3fc78a8d7922cb59 3c8fdffef4ad057e some=false passes_c=true c_lb=3fc78a8d7922cb5b
+downward 3fc78a8d7922cb59 3c8fdffef4ad057e some=false passes_c=true c_lb=3fc78a8d7922cb5a
+towardzero 3fc78a8d7922cb59 3c8fdffef4ad057e some=false passes_c=true c_lb=3fc78a8d7922cb5a
+upward 3ff0020000000000 3cafffff80000000 some=false passes_c=false
+downward 3ff0020000000000 3cafffff80000000 some=false passes_c=false
+towardzero 3ff0020000000000 3cafffff80000000 some=false passes_c=false
+upward bffccfe3f839af03 3cafe7beba4f20a6 some=false passes_c=true c_lb=bffccfe3f839af02
+downward bffccfe3f839af03 3cafe7beba4f20a6 some=false passes_c=true c_lb=bffccfe3f839af03
+towardzero bffccfe3f839af03 3cafe7beba4f20a6 some=false passes_c=true c_lb=bffccfe3f839af02
+upward 3ff71f85544dfc95 bcc801fd1d9b9332 some=false passes_c=true c_lb=3ff71f85544dfc92
+downward 3ff71f85544dfc95 bcc801fd1d9b9332 some=false passes_c=true c_lb=3ff71f85544dfc91
+towardzero 3ff71f85544dfc95 bcc801fd1d9b9332 some=false passes_c=true c_lb=3ff71f85544dfc91
+upward 3ff0020000000002 3cb00fe056ed4b0c some=true ub=3ff0020000000004 passes_c=true c_lb=3ff0020000000004
+downward 3ff0020000000002 3cb00fe056ed4b0c some=true ub=3ff0020000000003 passes_c=true c_lb=3ff0020000000003
+towardzero 3ff0020000000002 3cb00fe056ed4b0c some=true ub=3ff0020000000003 passes_c=true c_lb=3ff0020000000003
+upward 3ff0020000000001 3cb0080000000000 some=true ub=3ff0020000000003 passes_c=true c_lb=3ff0020000000003
+downward 3ff0020000000001 3cb0080000000000 some=true ub=3ff0020000000002 passes_c=true c_lb=3ff0020000000002
+towardzero 3ff0020000000001 3cb0080000000000 some=true ub=3ff0020000000002 passes_c=true c_lb=3ff0020000000002
+upward 40459e42e2df0961 3d0fffe01ae594bd some=false passes_c=true c_lb=40459e42e2df0963
+downward 40459e42e2df0961 3d0fffe01ae594bd some=false passes_c=true c_lb=40459e42e2df0962
+towardzero 40459e42e2df0961 3d0fffe01ae594bd some=false passes_c=true c_lb=40459e42e2df0962
+upward 17f03dd2a8df4bb5 3c109d400b71ff12 some=false passes_c=false
+downward 17f03dd2a8df4bb5 3c109d400b71ff12 some=false passes_c=false
+towardzero 17f03dd2a8df4bb5 3c109d400b71ff12 some=false passes_c=false
+upward 3f943023f3f39bb6 3c5ffffffffff000 some=false passes_c=false
+downward 3f943023f3f39bb6 3c5ffffffffff000 some=false passes_c=false
+towardzero 3f943023f3f39bb6 3c5ffffffffff000 some=false passes_c=false
+upward 3ff0020000000001 3cc0020e84ae8987 some=false passes_c=true c_lb=3ff0020000000004
+downward 3ff0020000000001 3cc0020e84ae8987 some=false passes_c=true c_lb=3ff0020000000003
+towardzero 3ff0020000000001 3cc0020e84ae8987 some=false passes_c=true c_lb=3ff0020000000003
+upward 3fd19bf1296018a3 bc900ff865a367e2 some=false passes_c=true c_lb=3fd19bf1296018a2
+downward 3fd19bf1296018a3 bc900ff865a367e2 some=false passes_c=true c_lb=3fd19bf1296018a1
+towardzero 3fd19bf1296018a3 bc900ff865a367e2 some=false passes_c=true c_lb=3fd19bf1296018a1
+upward 3ff58df3778cc5e6 3c1065515e05888d some=false passes_c=true c_lb=3ff58df3778cc5e7
+downward 3ff58df3778cc5e6 3c1065515e05888d some=false passes_c=true c_lb=3ff58df3778cc5e6
+towardzero 3ff58df3778cc5e6 3c1065515e05888d some=false passes_c=true c_lb=3ff58df3778cc5e6
+upward c053d9c9a218b5c5 3d200008c58760ec some=false passes_c=true c_lb=c053d9c9a218b5c2
+downward c053d9c9a218b5c5 3d200008c58760ec some=false passes_c=true c_lb=c053d9c9a218b5c3
+towardzero c053d9c9a218b5c5 3d200008c58760ec some=false passes_c=true c_lb=c053d9c9a218b5c2
+upward 56492d6808342982 d2ff800000000000 some=false passes_c=true c_lb=56492d6808342982
+downward 56492d6808342982 d2ff800000000000 some=false passes_c=true c_lb=56492d6808342981
+towardzero 56492d6808342982 d2ff800000000000 some=false passes_c=true c_lb=56492d6808342981
+upward 0d8a0a9389adda37 bc1090c1286aa42c some=false passes_c=false
+downward 0d8a0a9389adda37 bc1090c1286aa42c some=false passes_c=false
+towardzero 0d8a0a9389adda37 bc1090c1286aa42c some=false passes_c=false
+upward 3fe7665f7f635334 3c9fee535d48330e some=false passes_c=true c_lb=3fe7665f7f635335
+downward 3fe7665f7f635334 3c9fee535d48330e some=false passes_c=true c_lb=3fe7665f7f635334
+towardzero 3fe7665f7f635334 3c9fee535d48330e some=false passes_c=true c_lb=3fe7665f7f635334
+upward 3891097536050505 3c1042a715569f8c some=false passes_c=false
+downward 3891097536050505 3c1042a715569f8c some=false passes_c=false
+towardzero 3891097536050505 3c1042a715569f8c some=false passes_c=false
+upward 3ff49697b57459fc bcc0020243cc2fe8 some=false passes_c=true c_lb=3ff49697b57459fa
+downward 3ff49697b57459fc bcc0020243cc2fe8 some=false passes_c=true c_lb=3ff49697b57459f9
+towardzero 3ff49697b57459fc bcc0020243cc2fe8 some=false passes_c=true c_lb=3ff49697b57459f9
+upward bfffa818e9d6b2cc bcc7fb769df8bb87 some=false passes_c=true c_lb=bfffa818e9d6b2ce
+downward bfffa818e9d6b2cc bcc7fb769df8bb87 some=false passes_c=true c_lb=bfffa818e9d6b2cf
+towardzero bfffa818e9d6b2cc bcc7fb769df8bb87 some=false passes_c=true c_lb=bfffa818e9d6b2ce
+upward 3ff5bb96e1864286 3cc0020c4506c460 some=false passes_c=true c_lb=3ff5bb96e1864289
+downward 3ff5bb96e1864286 3cc0020c4506c460 some=false passes_c=true c_lb=3ff5bb96e1864288
+towardzero 3ff5bb96e1864286 3cc0020c4506c460 some=false passes_c=true c_lb=3ff5bb96e1864288
+upward 3ffffe0000000000 3c0f9fa47d116843 some=false passes_c=false
+downward 3ffffe0000000000 3c0f9fa47d116843 some=false passes_c=false
+towardzero 3ffffe0000000000 3c0f9fa47d116843 some=false passes_c=false
+upward 3ff7cc2d811c8a75 3b00000000000000 some=false passes_c=false
+downward 3ff7cc2d811c8a75 3b00000000000000 some=false passes_c=false
+towardzero 3ff7cc2d811c8a75 3b00000000000000 some=false passes_c=false
+upward 6444fa81533b25e9 e100000000000000 some=false passes_c=false
+downward 6444fa81533b25e9 e100000000000000 some=false passes_c=false
+towardzero 6444fa81533b25e9 e100000000000000 some=false passes_c=true c_lb=6444fa81533b25e8
+upward bffe9ad24fba65ab 3cc7fe014398dd15 some=false passes_c=true c_lb=bffe9ad24fba65a8
+downward bffe9ad24fba65ab 3cc7fe014398dd15 some=false passes_c=true c_lb=bffe9ad24fba65a9
+towardzero bffe9ad24fba65ab 3cc7fe014398dd15 some=false passes_c=true c_lb=bffe9ad24fba65a8
+upward e736e33fda75647d e3f0000000000000 some=false passes_c=false
+downward e736e33fda75647d e3f0000000000000 some=false passes_c=false
+towardzero e736e33fda75647d e3f0000000000000 some=false passes_c=false
+upward 3ff4de22b28d6634 bcb008a9b73d9e43 some=true ub=3ff4de22b28d6633 passes_c=true c_lb=3ff4de22b28d6633
+downward 3ff4de22b28d6634 bcb008a9b73d9e43 some=true ub=3ff4de22b28d6632 passes_c=true c_lb=3ff4de22b28d6632
+towardzero 3ff4de22b28d6634 bcb008a9b73d9e43 some=true ub=3ff4de22b28d6632 passes_c=true c_lb=3ff4de22b28d6632
+upward 406d659594f25ef1 bd37fffbe35a8339 some=false passes_c=true c_lb=406d659594f25eef
+downward 406d659594f25ef1 bd37fffbe35a8339 some=false passes_c=true c_lb=406d659594f25eee
+towardzero 406d659594f25ef1 bd37fffbe35a8339 some=false passes_c=true c_lb=406d659594f25eee
+upward 3ff0020000000002 3cb0043c980acdbb some=false passes_c=true c_lb=3ff0020000000004
+downward 3ff0020000000002 3cb0043c980acdbb some=false passes_c=true c_lb=3ff0020000000003
+towardzero 3ff0020000000002 3cb0043c980acdbb some=false passes_c=true c_lb=3ff0020000000003
+upward 412b20f58c9d3a3e 3de000000086d38c some=false passes_c=true c_lb=412b20f58c9d3a40
+downward 412b20f58c9d3a3e 3de000000086d38c some=false passes_c=true c_lb=412b20f58c9d3a3f
+towardzero 412b20f58c9d3a3e 3de000000086d38c some=false passes_c=true c_lb=412b20f58c9d3a3f
+upward 4045a1c2a6f2748b bcffffc019f932c6 some=false passes_c=true c_lb=4045a1c2a6f2748b
+downward 4045a1c2a6f2748b bcffffc019f932c6 some=false passes_c=true c_lb=4045a1c2a6f2748a
+towardzero 4045a1c2a6f2748b bcffffc019f932c6 some=false passes_c=true c_lb=4045a1c2a6f2748a
+upward 3f8f4e67a02ffad8 3c56e94e3ccfe8b4 some=false passes_c=true c_lb=3f8f4e67a02ffadb
+downward 3f8f4e67a02ffad8 3c56e94e3ccfe8b4 some=false passes_c=true c_lb=3f8f4e67a02ffada
+towardzero 3f8f4e67a02ffad8 3c56e94e3ccfe8b4 some=false passes_c=true c_lb=3f8f4e67a02ffada
+upward 0fe24ca361142c6c bc0ffebd9a239fb7 some=false passes_c=false
+downward 0fe24ca361142c6c bc0ffebd9a239fb7 some=false passes_c=false
+towardzero 0fe24ca361142c6c bc0ffebd9a239fb7 some=false passes_c=false
+upward 3ffd066e59de3117 3caff7773e6abe8a some=false passes_c=true c_lb=3ffd066e59de3118
+downward 3ffd066e59de3117 3caff7773e6abe8a some=false passes_c=true c_lb=3ffd066e59de3117
+towardzero 3ffd066e59de3117 3caff7773e6abe8a some=false passes_c=true c_lb=3ffd066e59de3117
+upward bff599096fb6d6aa bcc8020bfda3571c some=false passes_c=true c_lb=bff599096fb6d6ad
+downward bff599096fb6d6aa bcc8020bfda3571c some=false passes_c=true c_lb=bff599096fb6d6ae
+towardzero bff599096fb6d6aa bcc8020bfda3571c some=false passes_c=true c_lb=bff599096fb6d6ad
+upward 3fc4371146efce54 bc9811929793da6e some=false passes_c=true c_lb=3fc4371146efce51
+downward 3fc4371146efce54 bc9811929793da6e some=false passes_c=true c_lb=3fc4371146efce50
+towardzero 3fc4371146efce54 bc9811929793da6e some=false passes_c=true c_lb=3fc4371146efce50
+upward bff31127d559ed26 3cc7f00000000000 some=false passes_c=true c_lb=bff31127d559ed23
+downward bff31127d559ed26 3cc7f00000000000 some=false passes_c=true c_lb=bff31127d559ed24
+towardzero bff31127d559ed26 3cc7f00000000000 some=false passes_c=true c_lb=bff31127d559ed23
+upward 3ffd3d21a7784c88 3cc001feff947efd some=false passes_c=true c_lb=3ffd3d21a7784c8b
+downward 3ffd3d21a7784c88 3cc001feff947efd some=false passes_c=true c_lb=3ffd3d21a7784c8a
+towardzero 3ffd3d21a7784c88 3cc001feff947efd some=false passes_c=true c_lb=3ffd3d21a7784c8a
+upward bffbbff10dfa74f8 bcc001fcf3fe9e80 some=false passes_c=false
+downward bffbbff10dfa74f8 bcc001fcf3fe9e80 some=false passes_c=false
+towardzero bffbbff10dfa74f8 bcc001fcf3fe9e80 some=false passes_c=false
+upward 3ff73f89120daa0c 3cc00227ae2d1412 some=false passes_c=true c_lb=3ff73f89120daa0f
+downward 3ff73f89120daa0c 3cc00227ae2d1412 some=false passes_c=true c_lb=3ff73f89120daa0e
+towardzero 3ff73f89120daa0c 3cc00227ae2d1412 some=false passes_c=true c_lb=3ff73f89120daa0e
+upward 29b9185b82cd5eaa 2680000000000000 some=false passes_c=false
+downward 29b9185b82cd5eaa 2680000000000000 some=false passes_c=false
+towardzero 29b9185b82cd5eaa 2680000000000000 some=false passes_c=false
+upward 3ff0020000000000 3cc0000400000000 some=false passes_c=false
+downward 3ff0020000000000 3cc0000400000000 some=false passes_c=false
+towardzero 3ff0020000000000 3cc0000400000000 some=false passes_c=false
+upward 3ff9587bf74e1f88 3cbff6f0f28e60af some=true ub=3ff9587bf74e1f8a passes_c=true c_lb=3ff9587bf74e1f8a
+downward 3ff9587bf74e1f88 3cbff6f0f28e60af some=true ub=3ff9587bf74e1f89 passes_c=true c_lb=3ff9587bf74e1f89
+towardzero 3ff9587bf74e1f88 3cbff6f0f28e60af some=true ub=3ff9587bf74e1f89 passes_c=true c_lb=3ff9587bf74e1f89
+upward 40194d528d89c889 3ce8008017d756d1 some=false passes_c=true c_lb=40194d528d89c88d
+downward 40194d528d89c889 3ce8008017d756d1 some=false passes_c=true c_lb=40194d528d89c88c
+towardzero 40194d528d89c889 3ce8008017d756d1 some=false passes_c=true c_lb=40194d528d89c88c
+upward 3ffa66792ff5ee64 bcafeb8cf4041123 some=true ub=3ffa66792ff5ee64 passes_c=true c_lb=3ffa66792ff5ee64
+downward 3ffa66792ff5ee64 bcafeb8cf4041123 some=true ub=3ffa66792ff5ee63 passes_c=true c_lb=3ffa66792ff5ee63
+towardzero 3ffa66792ff5ee64 bcafeb8cf4041123 some=true ub=3ffa66792ff5ee63 passes_c=true c_lb=3ffa66792ff5ee63
+upward 3ffed53409166625 bcc7f8f250ef1c24 some=true ub=3ffed53409166623 passes_c=true c_lb=3ffed53409166623
+downward 3ffed53409166625 bcc7f8f250ef1c24 some=true ub=3ffed53409166622 passes_c=true c_lb=3ffed53409166622
+towardzero 3ffed53409166625 bcc7f8f250ef1c24 some=true ub=3ffed53409166622 passes_c=true c_lb=3ffed53409166622
+upward 0927298af7e8ae25 3c113f49e51b9b8d some=false passes_c=false
+downward 0927298af7e8ae25 3c113f49e51b9b8d some=false passes_c=false
+towardzero 0927298af7e8ae25 3c113f49e51b9b8d some=false passes_c=false
+upward bfffdc6ada18731c 3cc001fd031c771d some=false passes_c=true c_lb=bfffdc6ada187319
+downward bfffdc6ada18731c 3cc001fd031c771d some=false passes_c=true c_lb=bfffdc6ada18731a
+towardzero bfffdc6ada18731c 3cc001fd031c771d some=false passes_c=true c_lb=bfffdc6ada187319
+upward 3ff6fb252b8a3246 bcbffc0021c99ba3 some=false passes_c=true c_lb=3ff6fb252b8a3245
+downward 3ff6fb252b8a3246 bcbffc0021c99ba3 some=false passes_c=true c_lb=3ff6fb252b8a3244
+towardzero 3ff6fb252b8a3246 bcbffc0021c99ba3 some=false passes_c=true c_lb=3ff6fb252b8a3244
+upward 3ffffe0000000002 3cc8000000000000 some=false passes_c=false
+downward 3ffffe0000000002 3cc8000000000000 some=false passes_c=false
+towardzero 3ffffe0000000002 3cc8000000000000 some=false passes_c=false
+upward 069922f4bfe8d5a8 bc0fa87ff28c33a9 some=false passes_c=false
+downward 069922f4bfe8d5a8 bc0fa87ff28c33a9 some=false passes_c=false
+towardzero 069922f4bfe8d5a8 bc0fa87ff28c33a9 some=false passes_c=false
+upward 3ffd9158f83bb3bb bcc7fffffffff000 some=false passes_c=false
+downward 3ffd9158f83bb3bb bcc7fffffffff000 some=false passes_c=false
+towardzero 3ffd9158f83bb3bb bcc7fffffffff000 some=false passes_c=false
+upward 3ff95fcb119b4836 3cb0000000100000 some=false passes_c=false
+downward 3ff95fcb119b4836 3cb0000000100000 some=false passes_c=false
+towardzero 3ff95fcb119b4836 3cb0000000100000 some=false passes_c=false
+upward 3ffffe0000000000 3cc7feec4840ba32 some=false passes_c=false
+downward 3ffffe0000000000 3cc7feec4840ba32 some=false passes_c=false
+towardzero 3ffffe0000000000 3cc7feec4840ba32 some=false passes_c=false
+upward bfe3145192cb551c bc9ff03f1f19f26b some=false passes_c=false
+downward bfe3145192cb551c bc9ff03f1f19f26b some=false passes_c=false
+towardzero bfe3145192cb551c bc9ff03f1f19f26b some=false passes_c=false
+upward 3ff001ffffffffff bcbffc09eeb92b97 some=false passes_c=false
+downward 3ff001ffffffffff bcbffc09eeb92b97 some=false passes_c=false
+towardzero 3ff001ffffffffff bcbffc09eeb92b97 some=false passes_c=false
+upward 5236a9074b8776c6 cf08000000000000 some=false passes_c=false
+downward 5236a9074b8776c6 cf08000000000000 some=false passes_c=false
+towardzero 5236a9074b8776c6 cf08000000000000 some=false passes_c=true c_lb=5236a9074b8776c3
+upward 0b5e8d1953b5cf16 0827ffff00000000 some=false passes_c=false
+downward 0b5e8d1953b5cf16 0827ffff00000000 some=false passes_c=false
+towardzero 0b5e8d1953b5cf16 0827ffff00000000 some=false passes_c=false
+upward 3ff34c5f64b17b15 3cc8021e4a1ef8d5 some=false passes_c=true c_lb=3ff34c5f64b17b19
+downward 3ff34c5f64b17b15 3cc8021e4a1ef8d5 some=false passes_c=true c_lb=3ff34c5f64b17b18
+towardzero 3ff34c5f64b17b15 3cc8021e4a1ef8d5 some=false passes_c=true c_lb=3ff34c5f64b17b18
+upward 401e4bb195c7ccb9 bc100a07bbe839cf some=false passes_c=true c_lb=401e4bb195c7ccb9
+downward 401e4bb195c7ccb9 bc100a07bbe839cf some=false passes_c=true c_lb=401e4bb195c7ccb8
+towardzero 401e4bb195c7ccb9 bc100a07bbe839cf some=false passes_c=true c_lb=401e4bb195c7ccb8
+upward 0d32252e1dcb1ad6 bc10152880e9717f some=false passes_c=false
+downward 0d32252e1dcb1ad6 bc10152880e9717f some=false passes_c=false
+towardzero 0d32252e1dcb1ad6 bc10152880e9717f some=false passes_c=false
+upward 3ffd6a7bf76d4c8c 3cb0000040000000 some=false passes_c=false
+downward 3ffd6a7bf76d4c8c 3cb0000040000000 some=false passes_c=false
+towardzero 3ffd6a7bf76d4c8c 3cb0000040000000 some=false passes_c=false
+upward 657b7974b44f5e87 6248000000000000 some=false passes_c=false
+downward 657b7974b44f5e87 6248000000000000 some=false passes_c=false
+towardzero 657b7974b44f5e87 6248000000000000 some=false passes_c=false
+upward 3ff3bc363ec87604 3cbfffffffff0000 some=false passes_c=false
+downward 3ff3bc363ec87604 3cbfffffffff0000 some=false passes_c=false
+towardzero 3ff3bc363ec87604 3cbfffffffff0000 some=false passes_c=false
+upward 3ff41b171f05df4f bcb0000000000000 some=false passes_c=false
+downward 3ff41b171f05df4f bcb0000000000000 some=false passes_c=false
+towardzero 3ff41b171f05df4f bcb0000000000000 some=false passes_c=false
+upward 3ffb92f69ac82f9d bcaff805c73e41b1 some=false passes_c=true c_lb=3ffb92f69ac82f9d
+downward 3ffb92f69ac82f9d bcaff805c73e41b1 some=false passes_c=true c_lb=3ffb92f69ac82f9c
+towardzero 3ffb92f69ac82f9d bcaff805c73e41b1 some=false passes_c=true c_lb=3ffb92f69ac82f9c
+upward 3ff235dc266bd019 3c0ffa845c434356 some=false passes_c=true c_lb=3ff235dc266bd01a
+downward 3ff235dc266bd019 3c0ffa845c434356 some=false passes_c=true c_lb=3ff235dc266bd019
+towardzero 3ff235dc266bd019 3c0ffa845c434356 some=false passes_c=true c_lb=3ff235dc266bd019
+upward 3ffcc0fe957bc69d 3cc801fd20a27e89 some=false passes_c=true c_lb=3ffcc0fe957bc6a1
+downward 3ffcc0fe957bc69d 3cc801fd20a27e89 some=false passes_c=true c_lb=3ffcc0fe957bc6a0
+towardzero 3ffcc0fe957bc69d 3cc801fd20a27e89 some=false passes_c=true c_lb=3ffcc0fe957bc6a0
+upward 3ffffdfffffffffe 3cc001f96b842364 some=false passes_c=false
+downward 3ffffdfffffffffe 3cc001f96b842364 some=false passes_c=false
+towardzero 3ffffdfffffffffe 3cc001f96b842364 some=false passes_c=false
+upward bffaec914f7e2a31 bcb00409e8ec66e1 some=false passes_c=true c_lb=bffaec914f7e2a32
+downward bffaec914f7e2a31 bcb00409e8ec66e1 some=false passes_c=true c_lb=bffaec914f7e2a33
+towardzero bffaec914f7e2a31 bcb00409e8ec66e1 some=false passes_c=true c_lb=bffaec914f7e2a32
+upward 3ff21df5c1d327d3 3cc8000000000000 some=false passes_c=false
+downward 3ff21df5c1d327d3 3cc8000000000000 some=false passes_c=false
+towardzero 3ff21df5c1d327d3 3cc8000000000000 some=false passes_c=false
+upward 3ff2b24b34cce079 3cb003f45ca5cefd some=false passes_c=false
+downward 3ff2b24b34cce079 3cb003f45ca5cefd some=false passes_c=false
+towardzero 3ff2b24b34cce079 3cb003f45ca5cefd some=false passes_c=false
+upward 3ff317d9294c1841 bcc801fdbad4d3b2 some=false passes_c=true c_lb=3ff317d9294c183e
+downward 3ff317d9294c1841 bcc801fdbad4d3b2 some=false passes_c=true c_lb=3ff317d9294c183d
+towardzero 3ff317d9294c1841 bcc801fdbad4d3b2 some=false passes_c=true c_lb=3ff317d9294c183d
+upward bff27b5194aa73a2 bcc0000000000000 some=false passes_c=false
+downward bff27b5194aa73a2 bcc0000000000000 some=false passes_c=false
+towardzero bff27b5194aa73a2 bcc0000000000000 some=false passes_c=false
+upward 3ff5b0474b0fbb69 bcbffbd6035c6127 some=false passes_c=true c_lb=3ff5b0474b0fbb68
+downward 3ff5b0474b0fbb69 bcbffbd6035c6127 some=false passes_c=true c_lb=3ff5b0474b0fbb67
+towardzero 3ff5b0474b0fbb69 bcbffbd6035c6127 some=false passes_c=true c_lb=3ff5b0474b0fbb67
+upward ce99055d4035beee cb60000000000000 some=false passes_c=false
+downward ce99055d4035beee cb60000000000000 some=false passes_c=false
+towardzero ce99055d4035beee cb60000000000000 some=false passes_c=false
+upward 3ff9e60e4e18ce49 3cc00201f61e36e6 some=false passes_c=true c_lb=3ff9e60e4e18ce4c
+downward 3ff9e60e4e18ce49 3cc00201f61e36e6 some=false passes_c=true c_lb=3ff9e60e4e18ce4b
+towardzero 3ff9e60e4e18ce49 3cc00201f61e36e6 some=false passes_c=true c_lb=3ff9e60e4e18ce4b
+upward 40690ef0fe8ee8b4 bd30000000000000 some=false passes_c=false
+downward 40690ef0fe8ee8b4 bd30000000000000 some=false passes_c=false
+towardzero 40690ef0fe8ee8b4 bd30000000000000 some=false passes_c=false
+upward c02a147e4e85c003 3cf0000000000000 some=false passes_c=false
+downward c02a147e4e85c003 3cf0000000000000 some=false passes_c=false
+towardzero c02a147e4e85c003 3cf0000000000000 some=false passes_c=false
+upward 403d512e8194904b bcefff730035d6c5 some=false passes_c=true c_lb=403d512e8194904b
+downward 403d512e8194904b bcefff730035d6c5 some=false passes_c=true c_lb=403d512e8194904a
+towardzero 403d512e8194904b bcefff730035d6c5 some=false passes_c=true c_lb=403d512e8194904a
+upward 3ff83b16131c53b2 bcc7fa5b1284fd10 some=true ub=3ff83b16131c53b0 passes_c=true c_lb=3ff83b16131c53b0
+downward 3ff83b16131c53b2 bcc7fa5b1284fd10 some=true ub=3ff83b16131c53af passes_c=true c_lb=3ff83b16131c53af
+towardzero 3ff83b16131c53b2 bcc7fa5b1284fd10 some=true ub=3ff83b16131c53af passes_c=true c_lb=3ff83b16131c53af
+upward bff7bdf7c98c8ab9 bcc00202376961b8 some=false passes_c=true c_lb=bff7bdf7c98c8abb
+downward bff7bdf7c98c8ab9 bcc00202376961b8 some=false passes_c=true c_lb=bff7bdf7c98c8abc
+towardzero bff7bdf7c98c8ab9 bcc00202376961b8 some=false passes_c=true c_lb=bff7bdf7c98c8abb
+upward 3ff001fffffffffe 3cc7f959e4d907bf some=false passes_c=true c_lb=3ff0020000000001
+downward 3ff001fffffffffe 3cc7f959e4d907bf some=false passes_c=true c_lb=3ff0020000000000
+towardzero 3ff001fffffffffe 3cc7f959e4d907bf some=false passes_c=true c_lb=3ff0020000000000
+upward 3fb2a05e82e5a333 bc80000000000000 some=false passes_c=false
+downward 3fb2a05e82e5a333 bc80000000000000 some=false passes_c=false
+towardzero 3fb2a05e82e5a333 bc80000000000000 some=false passes_c=false
+upward 675cb9c1fd029e89 6410000000000000 some=false passes_c=false
+downward 675cb9c1fd029e89 6410000000000000 some=false passes_c=false
+towardzero 675cb9c1fd029e89 6410000000000000 some=false passes_c=false
+upward bff1acb08ee9eb99 bb10000000000000 some=false passes_c=false
+downward bff1acb08ee9eb99 bb10000000000000 some=false passes_c=false
+towardzero bff1acb08ee9eb99 bb10000000000000 some=false passes_c=false
+upward 3ff0020000000002 bcaff808e0ce8d5d some=false passes_c=true c_lb=3ff0020000000002
+downward 3ff0020000000002 bcaff808e0ce8d5d some=false passes_c=true c_lb=3ff0020000000001
+towardzero 3ff0020000000002 bcaff808e0ce8d5d some=false passes_c=true c_lb=3ff0020000000001
+upward 3ff342fdc03f537c bcaff819fddb68e6 some=false passes_c=false
+downward 3ff342fdc03f537c bcaff819fddb68e6 some=false passes_c=false
+towardzero 3ff342fdc03f537c bcaff819fddb68e6 some=false passes_c=false
+upward 3fb550f9c7245ef0 bc7fcd219ee35659 some=false passes_c=false
+downward 3fb550f9c7245ef0 bc7fcd219ee35659 some=false passes_c=false
+towardzero 3fb550f9c7245ef0 bc7fcd219ee35659 some=false passes_c=false
+upward 3ff78a35482885b4 3cb00443e8ad6e8d some=false passes_c=true c_lb=3ff78a35482885b6
+downward 3ff78a35482885b4 3cb00443e8ad6e8d some=false passes_c=true c_lb=3ff78a35482885b5
+towardzero 3ff78a35482885b4 3cb00443e8ad6e8d some=false passes_c=true c_lb=3ff78a35482885b5
+upward 3ff1d97cefabba09 bcc7fe077dfcf0a8 some=false passes_c=false
+downward 3ff1d97cefabba09 bcc7fe077dfcf0a8 some=false passes_c=false
+towardzero 3ff1d97cefabba09 bcc7fe077dfcf0a8 some=false passes_c=false
+upward bff8c664e9f98863 3cb00408bd84a7c9 some=false passes_c=true c_lb=bff8c664e9f98861
+downward bff8c664e9f98863 3cb00408bd84a7c9 some=false passes_c=true c_lb=bff8c664e9f98862
+towardzero bff8c664e9f98863 3cb00408bd84a7c9 some=false passes_c=true c_lb=bff8c664e9f98861
+upward bff9f306b247f34e bcbffbfbcf702c95 some=false passes_c=true c_lb=bff9f306b247f34f
+downward bff9f306b247f34e bcbffbfbcf702c95 some=false passes_c=true c_lb=bff9f306b247f350
+towardzero bff9f306b247f34e bcbffbfbcf702c95 some=false passes_c=true c_lb=bff9f306b247f34f
+upward 45bb6f78a47b5d63 c288000000000000 some=false passes_c=false
+downward 45bb6f78a47b5d63 c288000000000000 some=false passes_c=false
+towardzero 45bb6f78a47b5d63 c288000000000000 some=false passes_c=true c_lb=45bb6f78a47b5d60
+upward 3ffffdfffffffffe 3cb0200000000000 some=true ub=3ffffe0000000000 passes_c=true c_lb=3ffffe0000000000
+downward 3ffffdfffffffffe 3cb0200000000000 some=true ub=3ffffdffffffffff passes_c=true c_lb=3ffffdffffffffff
+towardzero 3ffffdfffffffffe 3cb0200000000000 some=true ub=3ffffdffffffffff passes_c=true c_lb=3ffffdffffffffff
+upward bff51ed2bf622c13 bcc001fa193700c4 some=false passes_c=false
+downward bff51ed2bf622c13 bcc001fa193700c4 some=false passes_c=false
+towardzero bff51ed2bf622c13 bcc001fa193700c4 some=false passes_c=false
+upward 3f9ed22ea0e7cc39 bc4de3f9f5e43d63 some=false passes_c=true c_lb=3f9ed22ea0e7cc39
+downward 3f9ed22ea0e7cc39 bc4de3f9f5e43d63 some=false passes_c=true c_lb=3f9ed22ea0e7cc38
+towardzero 3f9ed22ea0e7cc39 bc4de3f9f5e43d63 some=false passes_c=true c_lb=3f9ed22ea0e7cc38
+upward bffec01055093e2d 3caff8007b92a308 some=false passes_c=true c_lb=bffec01055093e2c
+downward bffec01055093e2d 3caff8007b92a308 some=false passes_c=true c_lb=bffec01055093e2d
+towardzero bffec01055093e2d 3caff8007b92a308 some=false passes_c=true c_lb=bffec01055093e2c
+upward bff64756f69a24fc bcc7f99d0ebbae2b some=false passes_c=true c_lb=bff64756f69a24fe
+downward bff64756f69a24fc bcc7f99d0ebbae2b some=false passes_c=true c_lb=bff64756f69a24ff
+towardzero bff64756f69a24fc bcc7f99d0ebbae2b some=false passes_c=true c_lb=bff64756f69a24fe
+upward 405d6648270757c2 3d1fffe7b48d9885 some=false passes_c=true c_lb=405d6648270757c4
+downward 405d6648270757c2 3d1fffe7b48d9885 some=false passes_c=true c_lb=405d6648270757c3
+towardzero 405d6648270757c2 3d1fffe7b48d9885 some=false passes_c=true c_lb=405d6648270757c3
+upward 3ff752974ebccac4 bcc7fe05ae20856f some=false passes_c=false
+downward 3ff752974ebccac4 bcc7fe05ae20856f some=false passes_c=false
+towardzero 3ff752974ebccac4 bcc7fe05ae20856f some=false passes_c=false
+upward 3fa59a614f559728 3c77bc2d0733a344 some=false passes_c=true c_lb=3fa59a614f55972b
+downward 3fa59a614f559728 3c77bc2d0733a344 some=false passes_c=true c_lb=3fa59a614f55972a
+towardzero 3fa59a614f559728 3c77bc2d0733a344 some=false passes_c=true c_lb=3fa59a614f55972a
+upward bffa04bf8d4edc6e 3cc001f989909ef2 some=false passes_c=false
+downward bffa04bf8d4edc6e 3cc001f989909ef2 some=false passes_c=false
+towardzero bffa04bf8d4edc6e 3cc001f989909ef2 some=false passes_c=false
+upward 3ff4f4d51fb59d9c 3cc00205dbef2b16 some=false passes_c=true c_lb=3ff4f4d51fb59d9f
+downward 3ff4f4d51fb59d9c 3cc00205dbef2b16 some=false passes_c=true c_lb=3ff4f4d51fb59d9e
+towardzero 3ff4f4d51fb59d9c 3cc00205dbef2b16 some=false passes_c=true c_lb=3ff4f4d51fb59d9e
+upward 3ffb7acc4488bc92 3cc7fef80769bf7f some=false passes_c=false
+downward 3ffb7acc4488bc92 3cc7fef80769bf7f some=false passes_c=false
+towardzero 3ffb7acc4488bc92 3cc7fef80769bf7f some=false passes_c=false
+upward 3ff1ff290dac3c22 bcc0000010000000 some=false passes_c=false
+downward 3ff1ff290dac3c22 bcc0000010000000 some=false passes_c=false
+towardzero 3ff1ff290dac3c22 bcc0000010000000 some=false passes_c=false
+upward 3ffdf9d1edcce349 3cbffbb3177b905b some=false passes_c=true c_lb=3ffdf9d1edcce34b
+downward 3ffdf9d1edcce349 3cbffbb3177b905b some=false passes_c=true c_lb=3ffdf9d1edcce34a
+towardzero 3ffdf9d1edcce349 3cbffbb3177b905b some=false passes_c=true c_lb=3ffdf9d1edcce34a
+upward 3fb23bbae5aad1a8 bc7fbd23f6da9936 some=false passes_c=true c_lb=3fb23bbae5aad1a7
+downward 3fb23bbae5aad1a8 bc7fbd23f6da9936 some=false passes_c=true c_lb=3fb23bbae5aad1a6
+towardzero 3fb23bbae5aad1a8 bc7fbd23f6da9936 some=false passes_c=true c_lb=3fb23bbae5aad1a6
+upward 3ff172b2d495b537 bc10fed3323d328c some=false passes_c=true c_lb=3ff172b2d495b537
+downward 3ff172b2d495b537 bc10fed3323d328c some=false passes_c=true c_lb=3ff172b2d495b536
+towardzero 3ff172b2d495b537 bc10fed3323d328c some=false passes_c=true c_lb=3ff172b2d495b536
+upward bfe8d63b328391b8 3cb7f4dd3dc8d37f some=false passes_c=true c_lb=bfe8d63b328391b5
+downward bfe8d63b328391b8 3cb7f4dd3dc8d37f some=false passes_c=true c_lb=bfe8d63b328391b6
+towardzero bfe8d63b328391b8 3cb7f4dd3dc8d37f some=false passes_c=true c_lb=bfe8d63b328391b5
+upward 40290447692b980e 3cf8004000000000 some=false passes_c=true c_lb=40290447692b9812
+downward 40290447692b980e 3cf8004000000000 some=false passes_c=true c_lb=40290447692b9811
+towardzero 40290447692b980e 3cf8004000000000 some=false passes_c=true c_lb=40290447692b9811
+upward 3ff0020000000002 bcb0000000000000 some=false passes_c=false
+downward 3ff0020000000002 bcb0000000000000 some=false passes_c=false
+towardzero 3ff0020000000002 bcb0000000000000 some=false passes_c=false
+upward 3ffe6230f72662a7 3c23b2d189ac1fa3 some=true ub=3ffe6230f72662a8 passes_c=true c_lb=3ffe6230f72662a8
+downward 3ffe6230f72662a7 3c23b2d189ac1fa3 some=true ub=3ffe6230f72662a7 passes_c=true c_lb=3ffe6230f72662a7
+towardzero 3ffe6230f72662a7 3c23b2d189ac1fa3 some=true ub=3ffe6230f72662a7 passes_c=true c_lb=3ffe6230f72662a7
+upward 402a79b7e798774c bce0007fb9dbc927 some=false passes_c=true c_lb=402a79b7e798774b
+downward 402a79b7e798774c bce0007fb9dbc927 some=false passes_c=true c_lb=402a79b7e798774a
+towardzero 402a79b7e798774c bce0007fb9dbc927 some=false passes_c=true c_lb=402a79b7e798774a
+upward bfcf3a0c08871695 3c8fff0000000000 some=false passes_c=false
+downward bfcf3a0c08871695 3c8fff0000000000 some=false passes_c=false
+towardzero bfcf3a0c08871695 3c8fff0000000000 some=false passes_c=false
+upward bffdeb3bf410769e 3cc0000000000000 some=false passes_c=false
+downward bffdeb3bf410769e 3cc0000000000000 some=false passes_c=false
+towardzero bffdeb3bf410769e 3cc0000000000000 some=false passes_c=false
+upward 3ff2e41a9867e216 bcbffbc1281ae327 some=false passes_c=true c_lb=3ff2e41a9867e215
+downward 3ff2e41a9867e216 bcbffbc1281ae327 some=false passes_c=true c_lb=3ff2e41a9867e214
+towardzero 3ff2e41a9867e216 bcbffbc1281ae327 some=false passes_c=true c_lb=3ff2e41a9867e214
+upward 3ff6a5ae3a0d8650 3cb0043d000a9223 some=false passes_c=true c_lb=3ff6a5ae3a0d8652
+downward 3ff6a5ae3a0d8650 3cb0043d000a9223 some=false passes_c=true c_lb=3ff6a5ae3a0d8651
+towardzero 3ff6a5ae3a0d8650 3cb0043d000a9223 some=false passes_c=true c_lb=3ff6a5ae3a0d8651
+upward 3ff0020000000000 bcaff731df0c2732 some=false passes_c=true c_lb=3ff0020000000000
+downward 3ff0020000000000 bcaff731df0c2732 some=false passes_c=true c_lb=3ff001ffffffffff
+towardzero 3ff0020000000000 bcaff731df0c2732 some=false passes_c=true c_lb=3ff001ffffffffff
+upward 3ff08adc3a6ba7f9 3cc80202683e8aa9 some=false passes_c=true c_lb=3ff08adc3a6ba7fd
+downward 3ff08adc3a6ba7f9 3cc80202683e8aa9 some=false passes_c=true c_lb=3ff08adc3a6ba7fc
+towardzero 3ff08adc3a6ba7f9 3cc80202683e8aa9 some=false passes_c=true c_lb=3ff08adc3a6ba7fc
+upward 3ff0f937807cfbe0 baf0000000000000 some=false passes_c=false
+downward 3ff0f937807cfbe0 baf0000000000000 some=false passes_c=false
+towardzero 3ff0f937807cfbe0 baf0000000000000 some=false passes_c=false
+upward 3ffe9dd563d80489 bcc8000000000000 some=false passes_c=false
+downward 3ffe9dd563d80489 bcc8000000000000 some=false passes_c=false
+towardzero 3ffe9dd563d80489 bcc8000000000000 some=false passes_c=false
+upward 3ff2d3dd526745ab 3cc803276e8a2f00 some=true ub=3ff2d3dd526745af passes_c=true c_lb=3ff2d3dd526745af
+downward 3ff2d3dd526745ab 3cc803276e8a2f00 some=true ub=3ff2d3dd526745ae passes_c=true c_lb=3ff2d3dd526745ae
+towardzero 3ff2d3dd526745ab 3cc803276e8a2f00 some=true ub=3ff2d3dd526745ae passes_c=true c_lb=3ff2d3dd526745ae
+upward 3fac6d47eb389136 3c60000000000000 some=false passes_c=false
+downward 3fac6d47eb389136 3c60000000000000 some=false passes_c=false
+towardzero 3fac6d47eb389136 3c60000000000000 some=false passes_c=false
+upward 3ff6a38807bd4318 3cc80223f1b94808 some=false passes_c=true c_lb=3ff6a38807bd431c
+downward 3ff6a38807bd4318 3cc80223f1b94808 some=false passes_c=true c_lb=3ff6a38807bd431b
+towardzero 3ff6a38807bd4318 3cc80223f1b94808 some=false passes_c=true c_lb=3ff6a38807bd431b
+upward 3ffffe0000000002 0000000000000000 some=false passes_c=false
+downward 3ffffe0000000002 0000000000000000 some=false passes_c=false
+towardzero 3ffffe0000000002 0000000000000000 some=false passes_c=false
+upward bffbeca83ca63d41 bcaff7f84a5136c8 some=false passes_c=true c_lb=bffbeca83ca63d41
+downward bffbeca83ca63d41 bcaff7f84a5136c8 some=false passes_c=true c_lb=bffbeca83ca63d42
+towardzero bffbeca83ca63d41 bcaff7f84a5136c8 some=false passes_c=true c_lb=bffbeca83ca63d41
+upward 769f70e93968dd0c 735fffffffffe000 some=false passes_c=true c_lb=769f70e93968dd0e
+downward 769f70e93968dd0c 735fffffffffe000 some=false passes_c=true c_lb=769f70e93968dd0d
+towardzero 769f70e93968dd0c 735fffffffffe000 some=false passes_c=true c_lb=769f70e93968dd0d
+upward 3ffa2b39dd30b711 bcc0022306fbc1f1 some=false passes_c=true c_lb=3ffa2b39dd30b70f
+downward 3ffa2b39dd30b711 bcc0022306fbc1f1 some=false passes_c=true c_lb=3ffa2b39dd30b70e
+towardzero 3ffa2b39dd30b711 bcc0022306fbc1f1 some=false passes_c=true c_lb=3ffa2b39dd30b70e
+upward 402792e08708b486 3cf800403e64c1e1 some=false passes_c=true c_lb=402792e08708b48a
+downward 402792e08708b486 3cf800403e64c1e1 some=false passes_c=true c_lb=402792e08708b489
+towardzero 402792e08708b486 3cf800403e64c1e1 some=false passes_c=true c_lb=402792e08708b489
+upward 669049b3d7ed6c5e e368000000000000 some=false passes_c=false
+downward 669049b3d7ed6c5e e368000000000000 some=false passes_c=false
+towardzero 669049b3d7ed6c5e e368000000000000 some=false passes_c=true c_lb=669049b3d7ed6c5b
+upward c06cedeb1e82717c bd3000041d4847ba some=false passes_c=true c_lb=c06cedeb1e82717e
+downward c06cedeb1e82717c bd3000041d4847ba some=false passes_c=true c_lb=c06cedeb1e82717f
+towardzero c06cedeb1e82717c bd3000041d4847ba some=false passes_c=true c_lb=c06cedeb1e82717e
+upward 3ff4d6da8a635f02 bcbffc0e02d9bd9e some=false passes_c=false
+downward 3ff4d6da8a635f02 bcbffc0e02d9bd9e some=false passes_c=false
+towardzero 3ff4d6da8a635f02 bcbffc0e02d9bd9e some=false passes_c=false
+upward 3ff67d7c600415da 3cc7fdfe5d921181 some=false passes_c=true c_lb=3ff67d7c600415dd
+downward 3ff67d7c600415da 3cc7fdfe5d921181 some=false passes_c=true c_lb=3ff67d7c600415dc
+towardzero 3ff67d7c600415da 3cc7fdfe5d921181 some=false passes_c=true c_lb=3ff67d7c600415dc
+upward 4022fb0e2fb003d0 3cf7ff0000000000 some=false passes_c=true c_lb=4022fb0e2fb003d3
+downward 4022fb0e2fb003d0 3cf7ff0000000000 some=false passes_c=true c_lb=4022fb0e2fb003d2
+towardzero 4022fb0e2fb003d0 3cf7ff0000000000 some=false passes_c=true c_lb=4022fb0e2fb003d2
+upward 3f9e968a7524638c 3c50febd0904a366 some=false passes_c=true c_lb=3f9e968a7524638e
+downward 3f9e968a7524638c 3c50febd0904a366 some=false passes_c=true c_lb=3f9e968a7524638d
+towardzero 3f9e968a7524638c 3c50febd0904a366 some=false passes_c=true c_lb=3f9e968a7524638d
+upward 3ff001ffffffffff bcc8000000000000 some=false passes_c=false
+downward 3ff001ffffffffff bcc8000000000000 some=false passes_c=false
+towardzero 3ff001ffffffffff bcc8000000000000 some=false passes_c=false
+upward 3ff001ffffffffff 3cc8020177bde2dc some=false passes_c=true c_lb=3ff0020000000003
+downward 3ff001ffffffffff 3cc8020177bde2dc some=false passes_c=true c_lb=3ff0020000000002
+towardzero 3ff001ffffffffff 3cc8020177bde2dc some=false passes_c=true c_lb=3ff0020000000002
+upward 4039677e192b225c 3d080044bae3413a some=false passes_c=true c_lb=4039677e192b2260
+downward 4039677e192b225c 3d080044bae3413a some=false passes_c=true c_lb=4039677e192b225f
+towardzero 4039677e192b225c 3d080044bae3413a some=false passes_c=true c_lb=4039677e192b225f
+upward 3ff6ba30b221a952 bcc80249dd18faee some=false passes_c=true c_lb=3ff6ba30b221a94f
+downward 3ff6ba30b221a952 bcc80249dd18faee some=false passes_c=true c_lb=3ff6ba30b221a94e
+towardzero 3ff6ba30b221a952 bcc80249dd18faee some=false passes_c=true c_lb=3ff6ba30b221a94e
+upward 3f8ae71ae7ff68c5 0000000000000000 some=false passes_c=false
+downward 3f8ae71ae7ff68c5 0000000000000000 some=false passes_c=false
+towardzero 3f8ae71ae7ff68c5 0000000000000000 some=false passes_c=false
+upward 3ffd165a6ccf2e9f 3d01e24dd2f1a9fc some=true ub=3ffd165a6ccf2ec3 passes_c=true c_lb=3ffd165a6ccf2ec3
+downward 3ffd165a6ccf2e9f 3d01e24dd2f1a9fc some=true ub=3ffd165a6ccf2ec2 passes_c=true c_lb=3ffd165a6ccf2ec2
+towardzero 3ffd165a6ccf2e9f 3d01e24dd2f1a9fc some=true ub=3ffd165a6ccf2ec2 passes_c=true c_lb=3ffd165a6ccf2ec2
+upward 3ff52c7ed759eba0 3cbfffffffffffc0 some=false passes_c=false
+downward 3ff52c7ed759eba0 3cbfffffffffffc0 some=false passes_c=false
+towardzero 3ff52c7ed759eba0 3cbfffffffffffc0 some=false passes_c=false
+upward 3ff1116cdbf00101 3cc806d6d9fd6f8e some=true ub=3ff1116cdbf00105 passes_c=true c_lb=3ff1116cdbf00105
+downward 3ff1116cdbf00101 3cc806d6d9fd6f8e some=true ub=3ff1116cdbf00104 passes_c=true c_lb=3ff1116cdbf00104
+towardzero 3ff1116cdbf00101 3cc806d6d9fd6f8e some=true ub=3ff1116cdbf00104 passes_c=true c_lb=3ff1116cdbf00104
+upward 3ffc0024a4ebb00a 3cbff32add2ff430 some=true ub=3ffc0024a4ebb00c passes_c=true c_lb=3ffc0024a4ebb00c
+downward 3ffc0024a4ebb00a 3cbff32add2ff430 some=true ub=3ffc0024a4ebb00b passes_c=true c_lb=3ffc0024a4ebb00b
+towardzero 3ffc0024a4ebb00a 3cbff32add2ff430 some=true ub=3ffc0024a4ebb00b passes_c=true c_lb=3ffc0024a4ebb00b
+upward 3ff334445e2f9a00 3cc804e0152c0c01 some=true ub=3ff334445e2f9a04 passes_c=true c_lb=3ff334445e2f9a04
+downward 3ff334445e2f9a00 3cc804e0152c0c01 some=true ub=3ff334445e2f9a03 passes_c=true c_lb=3ff334445e2f9a03
+towardzero 3ff334445e2f9a00 3cc804e0152c0c01 some=true ub=3ff334445e2f9a03 passes_c=true c_lb=3ff334445e2f9a03
+upward 3ff9bc6c20784c21 3cbffa0c886a0446 some=true ub=3ff9bc6c20784c23 passes_c=true c_lb=3ff9bc6c20784c23
+downward 3ff9bc6c20784c21 3cbffa0c886a0446 some=true ub=3ff9bc6c20784c22 passes_c=true c_lb=3ff9bc6c20784c22
+towardzero 3ff9bc6c20784c21 3cbffa0c886a0446 some=true ub=3ff9bc6c20784c22 passes_c=true c_lb=3ff9bc6c20784c22
+upward 3ff51b0f8697954a 3c10000000000000 some=false passes_c=true c_lb=3ff51b0f8697954b
+downward 3ff51b0f8697954a 3c10000000000000 some=false passes_c=true c_lb=3ff51b0f8697954a
+towardzero 3ff51b0f8697954a 3c10000000000000 some=false passes_c=true c_lb=3ff51b0f8697954a
+upward 3ff831416de915e2 bc27bf3b3251702d some=true ub=3ff831416de915e2 passes_c=true c_lb=3ff831416de915e2
+downward 3ff831416de915e2 bc27bf3b3251702d some=true ub=3ff831416de915e1 passes_c=true c_lb=3ff831416de915e1
+towardzero 3ff831416de915e2 bc27bf3b3251702d some=true ub=3ff831416de915e1 passes_c=true c_lb=3ff831416de915e1
+upward 3ff547b25cecb6b7 3c15e51c7bb32efc some=true ub=3ff547b25cecb6b8 passes_c=true c_lb=3ff547b25cecb6b8
+downward 3ff547b25cecb6b7 3c15e51c7bb32efc some=true ub=3ff547b25cecb6b7 passes_c=true c_lb=3ff547b25cecb6b7
+towardzero 3ff547b25cecb6b7 3c15e51c7bb32efc some=true ub=3ff547b25cecb6b7 passes_c=true c_lb=3ff547b25cecb6b7
+upward 3ff18a50cd71eee0 bcc804bfd02acbf7 some=true ub=3ff18a50cd71eedd passes_c=true c_lb=3ff18a50cd71eedd
+downward 3ff18a50cd71eee0 bcc804bfd02acbf7 some=true ub=3ff18a50cd71eedc passes_c=true c_lb=3ff18a50cd71eedc
+towardzero 3ff18a50cd71eee0 bcc804bfd02acbf7 some=true ub=3ff18a50cd71eedc passes_c=true c_lb=3ff18a50cd71eedc
+upward 3ffca4fa0537fe47 bcc7f843ac495a95 some=true ub=3ffca4fa0537fe45 passes_c=true c_lb=3ffca4fa0537fe45
+downward 3ffca4fa0537fe47 bcc7f843ac495a95 some=true ub=3ffca4fa0537fe44 passes_c=true c_lb=3ffca4fa0537fe44
+towardzero 3ffca4fa0537fe47 bcc7f843ac495a95 some=true ub=3ffca4fa0537fe44 passes_c=true c_lb=3ffca4fa0537fe44
+upward 3ff1d6dfd6d822b9 bcc7ffff80000000 some=false passes_c=false
+downward 3ff1d6dfd6d822b9 bcc7ffff80000000 some=false passes_c=false
+towardzero 3ff1d6dfd6d822b9 bcc7ffff80000000 some=false passes_c=false
+upward 3ffa676f016c70f8 3cc0000000000800 some=false passes_c=false
+downward 3ffa676f016c70f8 3cc0000000000800 some=false passes_c=false
+towardzero 3ffa676f016c70f8 3cc0000000000800 some=false passes_c=false
+upward 3ffc0fb22f1db52f 3cc0000000200000 some=false passes_c=false
+downward 3ffc0fb22f1db52f 3cc0000000200000 some=false passes_c=false
+towardzero 3ffc0fb22f1db52f 3cc0000000200000 some=false passes_c=false
+upward 3ff3da5ac332865c 3cbff80000000000 some=true ub=3ff3da5ac332865e passes_c=true c_lb=3ff3da5ac332865e
+downward 3ff3da5ac332865c 3cbff80000000000 some=true ub=3ff3da5ac332865d passes_c=true c_lb=3ff3da5ac332865d
+towardzero 3ff3da5ac332865c 3cbff80000000000 some=true ub=3ff3da5ac332865d passes_c=true c_lb=3ff3da5ac332865d
+upward 3ff2820195d137fc bcc020c49ba5e354 some=true ub=3ff2820195d137fa passes_c=true c_lb=3ff2820195d137fa
+downward 3ff2820195d137fc bcc020c49ba5e354 some=true ub=3ff2820195d137f9 passes_c=true c_lb=3ff2820195d137f9
+towardzero 3ff2820195d137fc bcc020c49ba5e354 some=true ub=3ff2820195d137f9 passes_c=true c_lb=3ff2820195d137f9
+upward 3ff7dcbbf5275f4a 3cc883126e978d50 some=true ub=3ff7dcbbf5275f4e passes_c=true c_lb=3ff7dcbbf5275f4e
+downward 3ff7dcbbf5275f4a 3cc883126e978d50 some=true ub=3ff7dcbbf5275f4d passes_c=true c_lb=3ff7dcbbf5275f4d
+towardzero 3ff7dcbbf5275f4a 3cc883126e978d50 some=true ub=3ff7dcbbf5275f4d passes_c=true c_lb=3ff7dcbbf5275f4d
+upward 3ff529c9c94ac935 3cc7f8f74b1c6692 some=true ub=3ff529c9c94ac938 passes_c=true c_lb=3ff529c9c94ac938
+downward 3ff529c9c94ac935 3cc7f8f74b1c6692 some=true ub=3ff529c9c94ac937 passes_c=true c_lb=3ff529c9c94ac937
+towardzero 3ff529c9c94ac935 3cc7f8f74b1c6692 some=true ub=3ff529c9c94ac937 passes_c=true c_lb=3ff529c9c94ac937
+upward 3ffd23eb20ae29dc be70624dd2f1a9fc some=true ub=3ffd23eb104bdc0a passes_c=true c_lb=3ffd23eb104bdc0a
+downward 3ffd23eb20ae29dc be70624dd2f1a9fc some=true ub=3ffd23eb104bdc09 passes_c=true c_lb=3ffd23eb104bdc09
+towardzero 3ffd23eb20ae29dc be70624dd2f1a9fc some=true ub=3ffd23eb104bdc09 passes_c=true c_lb=3ffd23eb104bdc09
+upward 3ff701583eda496c b9a0000000000000 some=false passes_c=false
+downward 3ff701583eda496c b9a0000000000000 some=false passes_c=false
+towardzero 3ff701583eda496c b9a0000000000000 some=false passes_c=false
+upward 3ff560f07db00edc bcc802ae2dc695cd some=true ub=3ff560f07db00ed9 passes_c=true c_lb=3ff560f07db00ed9
+downward 3ff560f07db00edc bcc802ae2dc695cd some=true ub=3ff560f07db00ed8 passes_c=true c_lb=3ff560f07db00ed8
+towardzero 3ff560f07db00edc bcc802ae2dc695cd some=true ub=3ff560f07db00ed8 passes_c=true c_lb=3ff560f07db00ed8
+upward 3ff41c16b3461f66 3cc7f9223f8efea4 some=true ub=3ff41c16b3461f69 passes_c=true c_lb=3ff41c16b3461f69
+downward 3ff41c16b3461f66 3cc7f9223f8efea4 some=true ub=3ff41c16b3461f68 passes_c=true c_lb=3ff41c16b3461f68
+towardzero 3ff41c16b3461f66 3cc7f9223f8efea4 some=true ub=3ff41c16b3461f68 passes_c=true c_lb=3ff41c16b3461f68
+upward 3ff8bc501ff11fe4 3cc7f9659828c0cd some=true ub=3ff8bc501ff11fe7 passes_c=true c_lb=3ff8bc501ff11fe7
+downward 3ff8bc501ff11fe4 3cc7f9659828c0cd some=true ub=3ff8bc501ff11fe6 passes_c=true c_lb=3ff8bc501ff11fe6
+towardzero 3ff8bc501ff11fe4 3cc7f9659828c0cd some=true ub=3ff8bc501ff11fe6 passes_c=true c_lb=3ff8bc501ff11fe6
+upward 3ff8b5ce988a90d5 3cc8029e168ae56b some=true ub=3ff8b5ce988a90d9 passes_c=true c_lb=3ff8b5ce988a90d9
+downward 3ff8b5ce988a90d5 3cc8029e168ae56b some=true ub=3ff8b5ce988a90d8 passes_c=true c_lb=3ff8b5ce988a90d8
+towardzero 3ff8b5ce988a90d5 3cc8029e168ae56b some=true ub=3ff8b5ce988a90d8 passes_c=true c_lb=3ff8b5ce988a90d8
+upward 3ffaadfe403603d9 3caffffffe000000 some=false passes_c=false
+downward 3ffaadfe403603d9 3caffffffe000000 some=false passes_c=false
+towardzero 3ffaadfe403603d9 3caffffffe000000 some=false passes_c=false
+upward 3ff79fe5708e0b5d bcc007c970b0155d some=true ub=3ff79fe5708e0b5b passes_c=true c_lb=3ff79fe5708e0b5b
+downward 3ff79fe5708e0b5d bcc007c970b0155d some=true ub=3ff79fe5708e0b5a passes_c=true c_lb=3ff79fe5708e0b5a
+towardzero 3ff79fe5708e0b5d bcc007c970b0155d some=true ub=3ff79fe5708e0b5a passes_c=true c_lb=3ff79fe5708e0b5a
+upward 3ffd55d27dc3aef2 bcc803fb0ce069f4 some=true ub=3ffd55d27dc3aeef passes_c=true c_lb=3ffd55d27dc3aeef
+downward 3ffd55d27dc3aef2 bcc803fb0ce069f4 some=true ub=3ffd55d27dc3aeee passes_c=true c_lb=3ffd55d27dc3aeee
+towardzero 3ffd55d27dc3aef2 bcc803fb0ce069f4 some=true ub=3ffd55d27dc3aeee passes_c=true c_lb=3ffd55d27dc3aeee
+upward 3ff86668f3b063e6 bdd06255d2f1a9fc some=true ub=3ff86668f3ac4b51 passes_c=true c_lb=3ff86668f3ac4b51
+downward 3ff86668f3b063e6 bdd06255d2f1a9fc some=true ub=3ff86668f3ac4b50 passes_c=true c_lb=3ff86668f3ac4b50
+towardzero 3ff86668f3b063e6 bdd06255d2f1a9fc some=true ub=3ff86668f3ac4b50 passes_c=true c_lb=3ff86668f3ac4b50
+upward 3ffdf0a7352c4751 be30624e02f1a9fc some=true ub=3ffdf0a734262271 passes_c=true c_lb=3ffdf0a734262271
+downward 3ffdf0a7352c4751 be30624e02f1a9fc some=true ub=3ffdf0a734262270 passes_c=true c_lb=3ffdf0a734262270
+towardzero 3ffdf0a7352c4751 be30624e02f1a9fc some=true ub=3ffdf0a734262270 passes_c=true c_lb=3ffdf0a734262270
+upward 3fffa5798981d7d0 bdd06249d2f1a9fc some=true ub=3fffa579897dbf3e passes_c=true c_lb=3fffa579897dbf3e
+downward 3fffa5798981d7d0 bdd06249d2f1a9fc some=true ub=3fffa579897dbf3d passes_c=true c_lb=3fffa579897dbf3d
+towardzero 3fffa5798981d7d0 bdd06249d2f1a9fc some=true ub=3fffa579897dbf3d passes_c=true c_lb=3fffa579897dbf3d
+upward 3ff65cb105072512 bf30624dd2f179fc some=false passes_c=true c_lb=3ff65baae029f5fb
+downward 3ff65cb105072512 bf30624dd2f179fc some=false passes_c=true c_lb=3ff65baae029f5fa
+towardzero 3ff65cb105072512 bf30624dd2f179fc some=false passes_c=true c_lb=3ff65baae029f5fa
+upward 3ffe14a5ae597a0d 3caffffffff80000 some=false passes_c=false
+downward 3ffe14a5ae597a0d 3caffffffff80000 some=false passes_c=false
+towardzero 3ffe14a5ae597a0d 3caffffffff80000 some=false passes_c=false
+upward 3ffd41104d3c3ca0 bcc8000000000000 some=false passes_c=false
+downward 3ffd41104d3c3ca0 bcc8000000000000 some=false passes_c=false
+towardzero 3ffd41104d3c3ca0 bcc8000000000000 some=false passes_c=false
+upward 3ff15b4a2dbb6d2d bcc802fbd896ea46 some=true ub=3ff15b4a2dbb6d2a passes_c=true c_lb=3ff15b4a2dbb6d2a
+downward 3ff15b4a2dbb6d2d bcc802fbd896ea46 some=true ub=3ff15b4a2dbb6d29 passes_c=true c_lb=3ff15b4a2dbb6d29
+towardzero 3ff15b4a2dbb6d2d bcc802fbd896ea46 some=true ub=3ff15b4a2dbb6d29 passes_c=true c_lb=3ff15b4a2dbb6d29
+upward 3ff60f374adf6224 bd20624dd2f1a9fc some=true ub=3ff60f374adf61a1 passes_c=true c_lb=3ff60f374adf61a1
+downward 3ff60f374adf6224 bd20624dd2f1a9fc some=true ub=3ff60f374adf61a0 passes_c=true c_lb=3ff60f374adf61a0
+towardzero 3ff60f374adf6224 bd20624dd2f1a9fc some=true ub=3ff60f374adf61a0 passes_c=true c_lb=3ff60f374adf61a0
+upward 3ff5bc175f4e377a 3cbff7a700749802 some=true ub=3ff5bc175f4e377c passes_c=true c_lb=3ff5bc175f4e377c
+downward 3ff5bc175f4e377a 3cbff7a700749802 some=true ub=3ff5bc175f4e377b passes_c=true c_lb=3ff5bc175f4e377b
+towardzero 3ff5bc175f4e377a 3cbff7a700749802 some=true ub=3ff5bc175f4e377b passes_c=true c_lb=3ff5bc175f4e377b
+upward 3ff13f868d90931d 3cafff0000000000 some=false passes_c=false
+downward 3ff13f868d90931d 3cafff0000000000 some=false passes_c=false
+towardzero 3ff13f868d90931d 3cafff0000000000 some=false passes_c=false
+upward 3fffc351034285d4 bcc8075539beb05b some=true ub=3fffc351034285d1 passes_c=true c_lb=3fffc351034285d1
+downward 3fffc351034285d4 bcc8075539beb05b some=true ub=3fffc351034285d0 passes_c=true c_lb=3fffc351034285d0
+towardzero 3fffc351034285d4 bcc8075539beb05b some=true ub=3fffc351034285d0 passes_c=true c_lb=3fffc351034285d0
+upward 3ff7ff01a4022226 bcc00010624dd2f2 some=false passes_c=false
+downward 3ff7ff01a4022226 bcc00010624dd2f2 some=false passes_c=false
+towardzero 3ff7ff01a4022226 bcc00010624dd2f2 some=false passes_c=false
+upward 3ff64ef62e3cf04c 3e30624de2f1a9fc some=true ub=3ff64ef62f43152b passes_c=true c_lb=3ff64ef62f43152b
+downward 3ff64ef62e3cf04c 3e30624de2f1a9fc some=true ub=3ff64ef62f43152a passes_c=true c_lb=3ff64ef62f43152a
+towardzero 3ff64ef62e3cf04c 3e30624de2f1a9fc some=true ub=3ff64ef62f43152a passes_c=true c_lb=3ff64ef62f43152a
+upward 3ff87a2ffb7a8646 bcbfdf3b645a1cac some=true ub=3ff87a2ffb7a8645 passes_c=true c_lb=3ff87a2ffb7a8645
+downward 3ff87a2ffb7a8646 bcbfdf3b645a1cac some=true ub=3ff87a2ffb7a8644 passes_c=true c_lb=3ff87a2ffb7a8644
+towardzero 3ff87a2ffb7a8646 bcbfdf3b645a1cac some=true ub=3ff87a2ffb7a8644 passes_c=true c_lb=3ff87a2ffb7a8644
+upward 3ffd83dd161f7969 bc2c08ac65a80f46 some=true ub=3ffd83dd161f7969 passes_c=true c_lb=3ffd83dd161f7969
+downward 3ffd83dd161f7969 bc2c08ac65a80f46 some=true ub=3ffd83dd161f7968 passes_c=true c_lb=3ffd83dd161f7968
+towardzero 3ffd83dd161f7969 bc2c08ac65a80f46 some=true ub=3ffd83dd161f7968 passes_c=true c_lb=3ffd83dd161f7968
+upward 3fffe81623c36621 bcb0000800000000 some=false passes_c=false
+downward 3fffe81623c36621 bcb0000800000000 some=false passes_c=false
+towardzero 3fffe81623c36621 bcb0000800000000 some=false passes_c=false
+upward 3ff2bdba9e141a01 3bf0624dd2f1a9fc some=false passes_c=false
+downward 3ff2bdba9e141a01 3bf0624dd2f1a9fc some=false passes_c=false
+towardzero 3ff2bdba9e141a01 3bf0624dd2f1a9fc some=false passes_c=false
+upward 3ff756d6a7afa437 3e70624dd3f1a9fc some=true ub=3ff756d6b811f20b passes_c=true c_lb=3ff756d6b811f20b
+downward 3ff756d6a7afa437 3e70624dd3f1a9fc some=true ub=3ff756d6b811f20a passes_c=true c_lb=3ff756d6b811f20a
+towardzero 3ff756d6a7afa437 3e70624dd3f1a9fc some=true ub=3ff756d6b811f20a passes_c=true c_lb=3ff756d6b811f20a
+upward 3ff1b9c08744e4ca bcb00feb00742fa2 some=true ub=3ff1b9c08744e4c9 passes_c=true c_lb=3ff1b9c08744e4c9
+downward 3ff1b9c08744e4ca bcb00feb00742fa2 some=true ub=3ff1b9c08744e4c8 passes_c=true c_lb=3ff1b9c08744e4c8
+towardzero 3ff1b9c08744e4ca bcb00feb00742fa2 some=true ub=3ff1b9c08744e4c8 passes_c=true c_lb=3ff1b9c08744e4c8
+upward 3ffa6d3cc790c155 3f20624dd2f149fc some=true ub=3ffa6dbfd9ff58e0 passes_c=true c_lb=3ffa6dbfd9ff58e0
+downward 3ffa6d3cc790c155 3f20624dd2f149fc some=true ub=3ffa6dbfd9ff58df passes_c=true c_lb=3ffa6dbfd9ff58df
+towardzero 3ffa6d3cc790c155 3f20624dd2f149fc some=true ub=3ffa6dbfd9ff58df passes_c=true c_lb=3ffa6dbfd9ff58df
+upward 3ff25ffb001df88c bcc804986a935e20 some=true ub=3ff25ffb001df889 passes_c=true c_lb=3ff25ffb001df889
+downward 3ff25ffb001df88c bcc804986a935e20 some=true ub=3ff25ffb001df888 passes_c=true c_lb=3ff25ffb001df888
+towardzero 3ff25ffb001df88c bcc804986a935e20 some=true ub=3ff25ffb001df888 passes_c=true c_lb=3ff25ffb001df888
+upward 3ff3b9223a53bae3 bce4624dd2f1a9fc some=true ub=3ff3b9223a53bad9 passes_c=true c_lb=3ff3b9223a53bad9
+downward 3ff3b9223a53bae3 bce4624dd2f1a9fc some=true ub=3ff3b9223a53bad8 passes_c=true c_lb=3ff3b9223a53bad8
+towardzero 3ff3b9223a53bae3 bce4624dd2f1a9fc some=true ub=3ff3b9223a53bad8 passes_c=true c_lb=3ff3b9223a53bad8
+upward 3ff18c7921421ffd 3e90624dd331a9fc some=true ub=3ff18c7962cb574a passes_c=true c_lb=3ff18c7962cb574a
+downward 3ff18c7921421ffd 3e90624dd331a9fc some=true ub=3ff18c7962cb5749 passes_c=true c_lb=3ff18c7962cb5749
+towardzero 3ff18c7921421ffd 3e90624dd331a9fc some=true ub=3ff18c7962cb5749 passes_c=true c_lb=3ff18c7962cb5749
+upward 3ff566648fae99e8 3cae000000000000 some=true ub=3ff566648fae99e9 passes_c=true c_lb=3ff566648fae99e9
+downward 3ff566648fae99e8 3cae000000000000 some=true ub=3ff566648fae99e8 passes_c=true c_lb=3ff566648fae99e8
+towardzero 3ff566648fae99e8 3cae000000000000 some=true ub=3ff566648fae99e8 passes_c=true c_lb=3ff566648fae99e8
+upward 3ff1c440e5cfa412 be00624c52f1a9fc some=true ub=3ff1c440e5aedf7a passes_c=true c_lb=3ff1c440e5aedf7a
+downward 3ff1c440e5cfa412 be00624c52f1a9fc some=true ub=3ff1c440e5aedf79 passes_c=true c_lb=3ff1c440e5aedf79
+towardzero 3ff1c440e5cfa412 be00624c52f1a9fc some=true ub=3ff1c440e5aedf79 passes_c=true c_lb=3ff1c440e5aedf79
+upward 3ff3a970b8bad396 3d30424dd2f1a9fc some=true ub=3ff3a970b8bad49b passes_c=true c_lb=3ff3a970b8bad49b
+downward 3ff3a970b8bad396 3d30424dd2f1a9fc some=true ub=3ff3a970b8bad49a passes_c=true c_lb=3ff3a970b8bad49a
+towardzero 3ff3a970b8bad396 3d30424dd2f1a9fc some=true ub=3ff3a970b8bad49a passes_c=true c_lb=3ff3a970b8bad49a
+upward 3ff8ffe02e9d6096 3cc7fff800000000 some=false passes_c=false
+downward 3ff8ffe02e9d6096 3cc7fff800000000 some=false passes_c=false
+towardzero 3ff8ffe02e9d6096 3cc7fff800000000 some=false passes_c=false
+upward 3ff3e1ac56c27f5a bcc0c49ba5e353f8 some=true ub=3ff3e1ac56c27f58 passes_c=true c_lb=3ff3e1ac56c27f58
+downward 3ff3e1ac56c27f5a bcc0c49ba5e353f8 some=true ub=3ff3e1ac56c27f57 passes_c=true c_lb=3ff3e1ac56c27f57
+towardzero 3ff3e1ac56c27f5a bcc0c49ba5e353f8 some=true ub=3ff3e1ac56c27f57 passes_c=true c_lb=3ff3e1ac56c27f57
+upward 3ff06a92da59420f 3cc7be76c8b43958 some=true ub=3ff06a92da594212 passes_c=true c_lb=3ff06a92da594212
+downward 3ff06a92da59420f 3cc7be76c8b43958 some=true ub=3ff06a92da594211 passes_c=true c_lb=3ff06a92da594211
+towardzero 3ff06a92da59420f 3cc7be76c8b43958 some=true ub=3ff06a92da594211 passes_c=true c_lb=3ff06a92da594211
+upward 3ffa3c99eb7fb71b 3cc0000000000004 some=false passes_c=false
+downward 3ffa3c99eb7fb71b 3cc0000000000004 some=false passes_c=false
+towardzero 3ffa3c99eb7fb71b 3cc0000000000004 some=false passes_c=false
+upward 3ffcdd8249325569 bcc7fc5a42ef5d8d some=true ub=3ffcdd8249325567 passes_c=true c_lb=3ffcdd8249325567
+downward 3ffcdd8249325569 bcc7fc5a42ef5d8d some=true ub=3ffcdd8249325566 passes_c=true c_lb=3ffcdd8249325566
+towardzero 3ffcdd8249325569 bcc7fc5a42ef5d8d some=true ub=3ffcdd8249325566 passes_c=true c_lb=3ffcdd8249325566
+upward 3ff378a932c9236b 3cb00918b85fc075 some=true ub=3ff378a932c9236d passes_c=true c_lb=3ff378a932c9236d
+downward 3ff378a932c9236b 3cb00918b85fc075 some=true ub=3ff378a932c9236c passes_c=true c_lb=3ff378a932c9236c
+towardzero 3ff378a932c9236b 3cb00918b85fc075 some=true ub=3ff378a932c9236c passes_c=true c_lb=3ff378a932c9236c
+upward 3ffb51844aa6901b bcc004f66d104c73 some=true ub=3ffb51844aa69019 passes_c=true c_lb=3ffb51844aa69019
+downward 3ffb51844aa6901b bcc004f66d104c73 some=true ub=3ffb51844aa69018 passes_c=true c_lb=3ffb51844aa69018
+towardzero 3ffb51844aa6901b bcc004f66d104c73 some=true ub=3ffb51844aa69018 passes_c=true c_lb=3ffb51844aa69018
+upward 3ffd03184f5f00aa be90624dd2f1a9fc some=true ub=3ffd03180dd5c95f passes_c=true c_lb=3ffd03180dd5c95f
+downward 3ffd03184f5f00aa be90624dd2f1a9fc some=true ub=3ffd03180dd5c95e passes_c=true c_lb=3ffd03180dd5c95e
+towardzero 3ffd03184f5f00aa be90624dd2f1a9fc some=true ub=3ffd03180dd5c95e passes_c=true c_lb=3ffd03180dd5c95e
+upward 3ffb33914ffccbfb 3cb000083126e979 some=false passes_c=false
+downward 3ffb33914ffccbfb 3cb000083126e979 some=false passes_c=false
+towardzero 3ffb33914ffccbfb 3cb000083126e979 some=false passes_c=false
+upward 3ffee521d631e20f 3cc8070c174909b5 some=true ub=3ffee521d631e213 passes_c=true c_lb=3ffee521d631e213
+downward 3ffee521d631e20f 3cc8070c174909b5 some=true ub=3ffee521d631e212 passes_c=true c_lb=3ffee521d631e212
+towardzero 3ffee521d631e20f 3cc8070c174909b5 some=true ub=3ffee521d631e212 passes_c=true c_lb=3ffee521d631e212
+upward 3ffef7e420359102 bcbfffffffffffc0 some=false passes_c=false
+downward 3ffef7e420359102 bcbfffffffffffc0 some=false passes_c=false
+towardzero 3ffef7e420359102 bcbfffffffffffc0 some=false passes_c=false
+upward 3ff9ad193cb2f2b4 3cc8032e81cd376d some=true ub=3ff9ad193cb2f2b8 passes_c=true c_lb=3ff9ad193cb2f2b8
+downward 3ff9ad193cb2f2b4 3cc8032e81cd376d some=true ub=3ff9ad193cb2f2b7 passes_c=true c_lb=3ff9ad193cb2f2b7
+towardzero 3ff9ad193cb2f2b4 3cc8032e81cd376d some=true ub=3ff9ad193cb2f2b7 passes_c=true c_lb=3ff9ad193cb2f2b7
+upward 3ff05da7a028c810 3cc7fa58b7f7d1a1 some=true ub=3ff05da7a028c813 passes_c=true c_lb=3ff05da7a028c813
+downward 3ff05da7a028c810 3cc7fa58b7f7d1a1 some=true ub=3ff05da7a028c812 passes_c=true c_lb=3ff05da7a028c812
+towardzero 3ff05da7a028c810 3cc7fa58b7f7d1a1 some=true ub=3ff05da7a028c812 passes_c=true c_lb=3ff05da7a028c812
+upward 3ff0363975d918e5 bcc00419225a3315 some=true ub=3ff0363975d918e3 passes_c=true c_lb=3ff0363975d918e3
+downward 3ff0363975d918e5 bcc00419225a3315 some=true ub=3ff0363975d918e2 passes_c=true c_lb=3ff0363975d918e2
+towardzero 3ff0363975d918e5 bcc00419225a3315 some=true ub=3ff0363975d918e2 passes_c=true c_lb=3ff0363975d918e2
+upward 3ff63ab066eba006 3cb0000000000000 some=false passes_c=false
+downward 3ff63ab066eba006 3cb0000000000000 some=false passes_c=false
+towardzero 3ff63ab066eba006 3cb0000000000000 some=false passes_c=false
+upward 3ff587f9030b6807 bcc8000000000000 some=false passes_c=false
+downward 3ff587f9030b6807 bcc8000000000000 some=false passes_c=false
+towardzero 3ff587f9030b6807 bcc8000000000000 some=false passes_c=false
+upward 3ff8b14a431ec6b3 3c17888be745758a some=true ub=3ff8b14a431ec6b4 passes_c=true c_lb=3ff8b14a431ec6b4
+downward 3ff8b14a431ec6b3 3c17888be745758a some=true ub=3ff8b14a431ec6b3 passes_c=true c_lb=3ff8b14a431ec6b3
+towardzero 3ff8b14a431ec6b3 3c17888be745758a some=true ub=3ff8b14a431ec6b3 passes_c=true c_lb=3ff8b14a431ec6b3
+upward 3ffabdf3f902dc24 bda0624dd2f1a9fc some=true ub=3ffabdf3f9025912 passes_c=true c_lb=3ffabdf3f9025912
+downward 3ffabdf3f902dc24 bda0624dd2f1a9fc some=true ub=3ffabdf3f9025911 passes_c=true c_lb=3ffabdf3f9025911
+towardzero 3ffabdf3f902dc24 bda0624dd2f1a9fc some=true ub=3ffabdf3f9025911 passes_c=true c_lb=3ffabdf3f9025911
+upward 3ff363ead0a4f7b5 3cc7fdf3b645a1cb some=false passes_c=true c_lb=3ff363ead0a4f7b8
+downward 3ff363ead0a4f7b5 3cc7fdf3b645a1cb some=false passes_c=true c_lb=3ff363ead0a4f7b7
+towardzero 3ff363ead0a4f7b5 3cc7fdf3b645a1cb some=false passes_c=true c_lb=3ff363ead0a4f7b7
+upward 3ff9dc024a42d297 bd30424dd2f1a9fc some=true ub=3ff9dc024a42d193 passes_c=true c_lb=3ff9dc024a42d193
+downward 3ff9dc024a42d297 bd30424dd2f1a9fc some=true ub=3ff9dc024a42d192 passes_c=true c_lb=3ff9dc024a42d192
+towardzero 3ff9dc024a42d297 bd30424dd2f1a9fc some=true ub=3ff9dc024a42d192 passes_c=true c_lb=3ff9dc024a42d192
+upward 3ff6a5de6be7184c 3cbff89be1a91717 some=true ub=3ff6a5de6be7184e passes_c=true c_lb=3ff6a5de6be7184e
+downward 3ff6a5de6be7184c 3cbff89be1a91717 some=true ub=3ff6a5de6be7184d passes_c=true c_lb=3ff6a5de6be7184d
+towardzero 3ff6a5de6be7184c 3cbff89be1a91717 some=true ub=3ff6a5de6be7184d passes_c=true c_lb=3ff6a5de6be7184d
+upward 3ffbb023375984d1 bcafe832e6de9288 some=true ub=3ffbb023375984d1 passes_c=true c_lb=3ffbb023375984d1
+downward 3ffbb023375984d1 bcafe832e6de9288 some=true ub=3ffbb023375984d0 passes_c=true c_lb=3ffbb023375984d0
+towardzero 3ffbb023375984d1 bcafe832e6de9288 some=true ub=3ffbb023375984d0 passes_c=true c_lb=3ffbb023375984d0
+upward 3ff935605c2fdff2 3cb0000000000008 some=false passes_c=false
+downward 3ff935605c2fdff2 3cb0000000000008 some=false passes_c=false
+towardzero 3ff935605c2fdff2 3cb0000000000008 some=false passes_c=false
+upward 3ff04157820c9a9d bcaffffffffff800 some=false passes_c=false
+downward 3ff04157820c9a9d bcaffffffffff800 some=false passes_c=false
+towardzero 3ff04157820c9a9d bcaffffffffff800 some=false passes_c=false
+upward 3ff87b1bc5a97bc2 3cc006357a51d99e some=true ub=3ff87b1bc5a97bc5 passes_c=true c_lb=3ff87b1bc5a97bc5
+downward 3ff87b1bc5a97bc2 3cc006357a51d99e some=true ub=3ff87b1bc5a97bc4 passes_c=true c_lb=3ff87b1bc5a97bc4
+towardzero 3ff87b1bc5a97bc2 3cc006357a51d99e some=true ub=3ff87b1bc5a97bc4 passes_c=true c_lb=3ff87b1bc5a97bc4
+upward 3ffbcd51e45a71e5 3dc06235d2f1a9fc some=true ub=3ffbcd51e45c7e2c passes_c=true c_lb=3ffbcd51e45c7e2c
+downward 3ffbcd51e45a71e5 3dc06235d2f1a9fc some=true ub=3ffbcd51e45c7e2b passes_c=true c_lb=3ffbcd51e45c7e2b
+towardzero 3ffbcd51e45a71e5 3dc06235d2f1a9fc some=true ub=3ffbcd51e45c7e2b passes_c=true c_lb=3ffbcd51e45c7e2b
+upward 3ff53003f01a129f bcafdff3965549ca some=true ub=3ff53003f01a129f passes_c=true c_lb=3ff53003f01a129f
+downward 3ff53003f01a129f bcafdff3965549ca some=true ub=3ff53003f01a129e passes_c=true c_lb=3ff53003f01a129e
+towardzero 3ff53003f01a129f bcafdff3965549ca some=true ub=3ff53003f01a129e passes_c=true c_lb=3ff53003f01a129e
+upward 3ffb504f90693ddb 3cc7ff7ced916873 some=false passes_c=false
+downward 3ffb504f90693ddb 3cc7ff7ced916873 some=false passes_c=false
+towardzero 3ffb504f90693ddb 3cc7ff7ced916873 some=false passes_c=false
+upward 3ff420b7cc3cd2c5 bcc8068317d2f758 some=true ub=3ff420b7cc3cd2c2 passes_c=true c_lb=3ff420b7cc3cd2c2
+downward 3ff420b7cc3cd2c5 bcc8068317d2f758 some=true ub=3ff420b7cc3cd2c1 passes_c=true c_lb=3ff420b7cc3cd2c1
+towardzero 3ff420b7cc3cd2c5 bcc8068317d2f758 some=true ub=3ff420b7cc3cd2c1 passes_c=true c_lb=3ff420b7cc3cd2c1
+upward 3ff9f0c638e89684 bcc003003268ef2a some=true ub=3ff9f0c638e89682 passes_c=true c_lb=3ff9f0c638e89682
+downward 3ff9f0c638e89684 bcc003003268ef2a some=true ub=3ff9f0c638e89681 passes_c=true c_lb=3ff9f0c638e89681
+towardzero 3ff9f0c638e89684 bcc003003268ef2a some=true ub=3ff9f0c638e89681 passes_c=true c_lb=3ff9f0c638e89681
+upward 3ff8bfbeec420189 bcc7fc0ca71a5dec some=true ub=3ff8bfbeec420187 passes_c=true c_lb=3ff8bfbeec420187
+downward 3ff8bfbeec420189 bcc7fc0ca71a5dec some=true ub=3ff8bfbeec420186 passes_c=true c_lb=3ff8bfbeec420186
+towardzero 3ff8bfbeec420189 bcc7fc0ca71a5dec some=true ub=3ff8bfbeec420186 passes_c=true c_lb=3ff8bfbeec420186
+upward 3ff0291ed9548d62 bcc77ced916872b0 some=true ub=3ff0291ed9548d60 passes_c=true c_lb=3ff0291ed9548d60
+downward 3ff0291ed9548d62 bcc77ced916872b0 some=true ub=3ff0291ed9548d5f passes_c=true c_lb=3ff0291ed9548d5f
+towardzero 3ff0291ed9548d62 bcc77ced916872b0 some=true ub=3ff0291ed9548d5f passes_c=true c_lb=3ff0291ed9548d5f
+upward 3ff33bb0ffdcf26f bec0624dd301a9fc some=true ub=3ff33baef393380f passes_c=true c_lb=3ff33baef393380f
+downward 3ff33bb0ffdcf26f bec0624dd301a9fc some=true ub=3ff33baef393380e passes_c=true c_lb=3ff33baef393380e
+towardzero 3ff33bb0ffdcf26f bec0624dd301a9fc some=true ub=3ff33baef393380e passes_c=true c_lb=3ff33baef393380e
+upward 3ffc8d9726635753 3cb00020c49ba5e3 some=false passes_c=false
+downward 3ffc8d9726635753 3cb00020c49ba5e3 some=false passes_c=false
+towardzero 3ffc8d9726635753 3cb00020c49ba5e3 some=false passes_c=false
+upward 3ff1542b74590966 3cafffffffff0000 some=false passes_c=false
+downward 3ff1542b74590966 3cafffffffff0000 some=false passes_c=false
+towardzero 3ff1542b74590966 3cafffffffff0000 some=false passes_c=false
+upward 3ff9058c5cff99de bcc7fced88b16ae7 some=true ub=3ff9058c5cff99dc passes_c=true c_lb=3ff9058c5cff99dc
+downward 3ff9058c5cff99de bcc7fced88b16ae7 some=true ub=3ff9058c5cff99db passes_c=true c_lb=3ff9058c5cff99db
+towardzero 3ff9058c5cff99de bcc7fced88b16ae7 some=true ub=3ff9058c5cff99db passes_c=true c_lb=3ff9058c5cff99db
+upward 3ff15925bdbffeb2 3cc0000002000000 some=false passes_c=false
+downward 3ff15925bdbffeb2 3cc0000002000000 some=false passes_c=false
+towardzero 3ff15925bdbffeb2 3cc0000002000000 some=false passes_c=false
+upward 3ffc048f79702341 3d20a24dd2f1a9fc some=true ub=3ffc048f797023c7 passes_c=true c_lb=3ffc048f797023c7
+downward 3ffc048f79702341 3d20a24dd2f1a9fc some=true ub=3ffc048f797023c6 passes_c=true c_lb=3ffc048f797023c6
+towardzero 3ffc048f79702341 3d20a24dd2f1a9fc some=true ub=3ffc048f797023c6 passes_c=true c_lb=3ffc048f797023c6
+upward 3ff9d32af9f79a30 3cbff22d8f6974fb some=true ub=3ff9d32af9f79a32 passes_c=true c_lb=3ff9d32af9f79a32
+downward 3ff9d32af9f79a30 3cbff22d8f6974fb some=true ub=3ff9d32af9f79a31 passes_c=true c_lb=3ff9d32af9f79a31
+towardzero 3ff9d32af9f79a30 3cbff22d8f6974fb some=true ub=3ff9d32af9f79a31 passes_c=true c_lb=3ff9d32af9f79a31
+upward 3ff63be7ee05106c 3cc0043c5381ffec some=true ub=3ff63be7ee05106f passes_c=true c_lb=3ff63be7ee05106f
+downward 3ff63be7ee05106c 3cc0043c5381ffec some=true ub=3ff63be7ee05106e passes_c=true c_lb=3ff63be7ee05106e
+towardzero 3ff63be7ee05106c 3cc0043c5381ffec some=true ub=3ff63be7ee05106e passes_c=true c_lb=3ff63be7ee05106e
+upward 3ff4b86812b42d45 3c18f40c6c2152ec some=true ub=3ff4b86812b42d46 passes_c=true c_lb=3ff4b86812b42d46
+downward 3ff4b86812b42d45 3c18f40c6c2152ec some=true ub=3ff4b86812b42d45 passes_c=true c_lb=3ff4b86812b42d45
+towardzero 3ff4b86812b42d45 3c18f40c6c2152ec some=true ub=3ff4b86812b42d45 passes_c=true c_lb=3ff4b86812b42d45
+upward 3ff6c2071269df1f 3cc0000000000000 some=false passes_c=false
+downward 3ff6c2071269df1f 3cc0000000000000 some=false passes_c=false
+towardzero 3ff6c2071269df1f 3cc0000000000000 some=false passes_c=false
+upward 3ffe5f28fbea56b5 bccc189374bc6a7f some=true ub=3ffe5f28fbea56b2 passes_c=true c_lb=3ffe5f28fbea56b2
+downward 3ffe5f28fbea56b5 bccc189374bc6a7f some=true ub=3ffe5f28fbea56b1 passes_c=true c_lb=3ffe5f28fbea56b1
+towardzero 3ffe5f28fbea56b5 bccc189374bc6a7f some=true ub=3ffe5f28fbea56b1 passes_c=true c_lb=3ffe5f28fbea56b1
+upward 3ffd3e88dd1462be 3cc8000000000020 some=false passes_c=false
+downward 3ffd3e88dd1462be 3cc8000000000020 some=false passes_c=false
+towardzero 3ffd3e88dd1462be 3cc8000000000020 some=false passes_c=false
+upward 3ff0de054095fd71 3cabe76c8b439581 some=true ub=3ff0de054095fd72 passes_c=true c_lb=3ff0de054095fd72
+downward 3ff0de054095fd71 3cabe76c8b439581 some=true ub=3ff0de054095fd71 passes_c=true c_lb=3ff0de054095fd71
+towardzero 3ff0de054095fd71 3cabe76c8b439581 some=true ub=3ff0de054095fd71 passes_c=true c_lb=3ff0de054095fd71
+upward 3ff0ab182d690455 bcbff45db2a60e9a some=true ub=3ff0ab182d690454 passes_c=true c_lb=3ff0ab182d690454
+downward 3ff0ab182d690455 bcbff45db2a60e9a some=true ub=3ff0ab182d690453 passes_c=true c_lb=3ff0ab182d690453
+towardzero 3ff0ab182d690455 bcbff45db2a60e9a some=true ub=3ff0ab182d690453 passes_c=true c_lb=3ff0ab182d690453
+upward 3ff11cd447923b17 bc30a4072b8c080c some=true ub=3ff11cd447923b17 passes_c=true c_lb=3ff11cd447923b17
+downward 3ff11cd447923b17 bc30a4072b8c080c some=true ub=3ff11cd447923b16 passes_c=true c_lb=3ff11cd447923b16
+towardzero 3ff11cd447923b17 bc30a4072b8c080c some=true ub=3ff11cd447923b16 passes_c=true c_lb=3ff11cd447923b16
+upward 3ff0985cb89c7017 3caffffc00000000 some=false passes_c=false
+downward 3ff0985cb89c7017 3caffffc00000000 some=false passes_c=false
+towardzero 3ff0985cb89c7017 3caffffc00000000 some=false passes_c=false
+upward 3ffc926d703fe315 3f30624dd2f179fc some=false passes_c=true c_lb=3ffc9373951d122d
+downward 3ffc926d703fe315 3f30624dd2f179fc some=false passes_c=true c_lb=3ffc9373951d122c
+towardzero 3ffc926d703fe315 3f30624dd2f179fc some=false passes_c=true c_lb=3ffc9373951d122c
+upward 3ff5f9e8e27c57bf 3970000000000000 some=false passes_c=false
+downward 3ff5f9e8e27c57bf 3970000000000000 some=false passes_c=false
+towardzero 3ff5f9e8e27c57bf 3970000000000000 some=false passes_c=false
+upward 3ffea443271ce6da bcc7fffffffff000 some=false passes_c=false
+downward 3ffea443271ce6da bcc7fffffffff000 some=false passes_c=false
+towardzero 3ffea443271ce6da bcc7fffffffff000 some=false passes_c=false
+upward 3ff65437c6c5521d 3e60624dd0f1a9fc some=true ub=3ff65437cef67906 passes_c=true c_lb=3ff65437cef67906
+downward 3ff65437c6c5521d 3e60624dd0f1a9fc some=true ub=3ff65437cef67905 passes_c=true c_lb=3ff65437cef67905
+towardzero 3ff65437c6c5521d 3e60624dd0f1a9fc some=true ub=3ff65437cef67905 passes_c=true c_lb=3ff65437cef67905
+upward 3ffc60ed72767516 3cc0000000000000 some=false passes_c=false
+downward 3ffc60ed72767516 3cc0000000000000 some=false passes_c=false
+towardzero 3ffc60ed72767516 3cc0000000000000 some=false passes_c=false
+upward 3ffe370df1aacc51 bcaffbe76c8b4396 some=false passes_c=false
+downward 3ffe370df1aacc51 bcaffbe76c8b4396 some=false passes_c=false
+towardzero 3ffe370df1aacc51 bcaffbe76c8b4396 some=false passes_c=false
+upward 3ff5ee68ac31a676 bcb00e0993ec0a4f some=true ub=3ff5ee68ac31a675 passes_c=true c_lb=3ff5ee68ac31a675
+downward 3ff5ee68ac31a676 bcb00e0993ec0a4f some=true ub=3ff5ee68ac31a674 passes_c=true c_lb=3ff5ee68ac31a674
+towardzero 3ff5ee68ac31a676 bcb00e0993ec0a4f some=true ub=3ff5ee68ac31a674 passes_c=true c_lb=3ff5ee68ac31a674
+upward 3ff2b4f857af90f9 bcc7fffffffffe00 some=false passes_c=false
+downward 3ff2b4f857af90f9 bcc7fffffffffe00 some=false passes_c=false
+towardzero 3ff2b4f857af90f9 bcc7fffffffffe00 some=false passes_c=false
+upward 3ffa05fd87cabee3 3d30524dd2f1a9fc some=true ub=3ffa05fd87cabfe9 passes_c=true c_lb=3ffa05fd87cabfe9
+downward 3ffa05fd87cabee3 3d30524dd2f1a9fc some=true ub=3ffa05fd87cabfe8 passes_c=true c_lb=3ffa05fd87cabfe8
+towardzero 3ffa05fd87cabee3 3d30524dd2f1a9fc some=true ub=3ffa05fd87cabfe8 passes_c=true c_lb=3ffa05fd87cabfe8
+upward 3ff9cd1ed57e5076 bd506a4dd2f1a9fc some=true ub=3ff9cd1ed57e4c5c passes_c=true c_lb=3ff9cd1ed57e4c5c
+downward 3ff9cd1ed57e5076 bd506a4dd2f1a9fc some=true ub=3ff9cd1ed57e4c5b passes_c=true c_lb=3ff9cd1ed57e4c5b
+towardzero 3ff9cd1ed57e5076 bd506a4dd2f1a9fc some=true ub=3ff9cd1ed57e4c5b passes_c=true c_lb=3ff9cd1ed57e4c5b
+upward 3ff423a52b69fe19 3cbffa2f1cc5cf31 some=true ub=3ff423a52b69fe1b passes_c=true c_lb=3ff423a52b69fe1b
+downward 3ff423a52b69fe19 3cbffa2f1cc5cf31 some=true ub=3ff423a52b69fe1a passes_c=true c_lb=3ff423a52b69fe1a
+towardzero 3ff423a52b69fe19 3cbffa2f1cc5cf31 some=true ub=3ff423a52b69fe1a passes_c=true c_lb=3ff423a52b69fe1a
+upward 3ff057c0f0a4f960 bcc807fa7bc7f050 some=true ub=3ff057c0f0a4f95d passes_c=true c_lb=3ff057c0f0a4f95d
+downward 3ff057c0f0a4f960 bcc807fa7bc7f050 some=true ub=3ff057c0f0a4f95c passes_c=true c_lb=3ff057c0f0a4f95c
+towardzero 3ff057c0f0a4f960 bcc807fa7bc7f050 some=true ub=3ff057c0f0a4f95c passes_c=true c_lb=3ff057c0f0a4f95c
+upward 3ff58f34310e57a0 3cbff8ae2ee0d49b some=true ub=3ff58f34310e57a2 passes_c=true c_lb=3ff58f34310e57a2
+downward 3ff58f34310e57a0 3cbff8ae2ee0d49b some=true ub=3ff58f34310e57a1 passes_c=true c_lb=3ff58f34310e57a1
+towardzero 3ff58f34310e57a0 3cbff8ae2ee0d49b some=true ub=3ff58f34310e57a1 passes_c=true c_lb=3ff58f34310e57a1
+upward 3ffac3c671ea3df5 bcc8000200000000 some=false passes_c=false
+downward 3ffac3c671ea3df5 bcc8000200000000 some=false passes_c=false
+towardzero 3ffac3c671ea3df5 bcc8000200000000 some=false passes_c=false
+upward 3ffbe753c537b40e 3af0000000000000 some=false passes_c=false
+downward 3ffbe753c537b40e 3af0000000000000 some=false passes_c=false
+towardzero 3ffbe753c537b40e 3af0000000000000 some=false passes_c=false
+upward 3ffb443c336213d7 3cafffc000000000 some=false passes_c=false
+downward 3ffb443c336213d7 3cafffc000000000 some=false passes_c=false
+towardzero 3ffb443c336213d7 3cafffc000000000 some=false passes_c=false
+upward 3ffb5ca0d546d04b bcc8054652f05679 some=true ub=3ffb5ca0d546d048 passes_c=true c_lb=3ffb5ca0d546d048
+downward 3ffb5ca0d546d04b bcc8054652f05679 some=true ub=3ffb5ca0d546d047 passes_c=true c_lb=3ffb5ca0d546d047
+towardzero 3ffb5ca0d546d04b bcc8054652f05679 some=true ub=3ffb5ca0d546d047 passes_c=true c_lb=3ffb5ca0d546d047
+upward 3ff325df2b24293e 3cc0000000100000 some=false passes_c=false
+downward 3ff325df2b24293e 3cc0000000100000 some=false passes_c=false
+towardzero 3ff325df2b24293e 3cc0000000100000 some=false passes_c=false
+upward 3ff85197eae5ce06 bcc808668d0ff750 some=true ub=3ff85197eae5ce03 passes_c=true c_lb=3ff85197eae5ce03
+downward 3ff85197eae5ce06 bcc808668d0ff750 some=true ub=3ff85197eae5ce02 passes_c=true c_lb=3ff85197eae5ce02
+towardzero 3ff85197eae5ce06 bcc808668d0ff750 some=true ub=3ff85197eae5ce02 passes_c=true c_lb=3ff85197eae5ce02
+upward 3ff30212eefcd411 3caffffff8000000 some=false passes_c=false
+downward 3ff30212eefcd411 3caffffff8000000 some=false passes_c=false
+towardzero 3ff30212eefcd411 3caffffff8000000 some=false passes_c=false
+upward 3ff23af0be07794f 3cb00bfd56ade6e9 some=true ub=3ff23af0be077951 passes_c=true c_lb=3ff23af0be077951
+downward 3ff23af0be07794f 3cb00bfd56ade6e9 some=true ub=3ff23af0be077950 passes_c=true c_lb=3ff23af0be077950
+towardzero 3ff23af0be07794f 3cb00bfd56ade6e9 some=true ub=3ff23af0be077950 passes_c=true c_lb=3ff23af0be077950
+upward 3ffe78c664995a83 bcd0624dd2f1a9fc some=true ub=3ffe78c664995a7f passes_c=true c_lb=3ffe78c664995a7f
+downward 3ffe78c664995a83 bcd0624dd2f1a9fc some=true ub=3ffe78c664995a7e passes_c=true c_lb=3ffe78c664995a7e
+towardzero 3ffe78c664995a83 bcd0624dd2f1a9fc some=true ub=3ffe78c664995a7e passes_c=true c_lb=3ffe78c664995a7e
+upward 3ff88103aba1be90 3cb005d5958411e7 some=true ub=3ff88103aba1be92 passes_c=true c_lb=3ff88103aba1be92
+downward 3ff88103aba1be90 3cb005d5958411e7 some=true ub=3ff88103aba1be91 passes_c=true c_lb=3ff88103aba1be91
+towardzero 3ff88103aba1be90 3cb005d5958411e7 some=true ub=3ff88103aba1be91 passes_c=true c_lb=3ff88103aba1be91
+upward 3ff5cf50794541ba bcc7fbfeb599ae89 some=true ub=3ff5cf50794541b8 passes_c=true c_lb=3ff5cf50794541b8
+downward 3ff5cf50794541ba bcc7fbfeb599ae89 some=true ub=3ff5cf50794541b7 passes_c=true c_lb=3ff5cf50794541b7
+towardzero 3ff5cf50794541ba bcc7fbfeb599ae89 some=true ub=3ff5cf50794541b7 passes_c=true c_lb=3ff5cf50794541b7
+upward 3ff1dbb0a33b2721 bcafdf26fa4b2ee6 some=true ub=3ff1dbb0a33b2721 passes_c=true c_lb=3ff1dbb0a33b2721
+downward 3ff1dbb0a33b2721 bcafdf26fa4b2ee6 some=true ub=3ff1dbb0a33b2720 passes_c=true c_lb=3ff1dbb0a33b2720
+towardzero 3ff1dbb0a33b2721 bcafdf26fa4b2ee6 some=true ub=3ff1dbb0a33b2720 passes_c=true c_lb=3ff1dbb0a33b2720
+upward 3ff6c569c6efae57 bcb00f25ea251fa2 some=true ub=3ff6c569c6efae56 passes_c=true c_lb=3ff6c569c6efae56
+downward 3ff6c569c6efae57 bcb00f25ea251fa2 some=true ub=3ff6c569c6efae55 passes_c=true c_lb=3ff6c569c6efae55
+towardzero 3ff6c569c6efae57 bcb00f25ea251fa2 some=true ub=3ff6c569c6efae55 passes_c=true c_lb=3ff6c569c6efae55
+upward 3ff0c264322bef4a 3cf0624dd2f1a9fc some=true ub=3ff0c264322bef5b passes_c=true c_lb=3ff0c264322bef5b
+downward 3ff0c264322bef4a 3cf0624dd2f1a9fc some=true ub=3ff0c264322bef5a passes_c=true c_lb=3ff0c264322bef5a
+towardzero 3ff0c264322bef4a 3cf0624dd2f1a9fc some=true ub=3ff0c264322bef5a passes_c=true c_lb=3ff0c264322bef5a
+upward 3ff10799eab4f76b 3c60624dd2f1a9fc some=true ub=3ff10799eab4f76c passes_c=true c_lb=3ff10799eab4f76c
+downward 3ff10799eab4f76b 3c60624dd2f1a9fc some=true ub=3ff10799eab4f76b passes_c=true c_lb=3ff10799eab4f76b
+towardzero 3ff10799eab4f76b 3c60624dd2f1a9fc some=true ub=3ff10799eab4f76b passes_c=true c_lb=3ff10799eab4f76b
+upward 3ff8ff874e98c616 bcc004c761270f16 some=true ub=3ff8ff874e98c614 passes_c=true c_lb=3ff8ff874e98c614
+downward 3ff8ff874e98c616 bcc004c761270f16 some=true ub=3ff8ff874e98c613 passes_c=true c_lb=3ff8ff874e98c613
+towardzero 3ff8ff874e98c616 bcc004c761270f16 some=true ub=3ff8ff874e98c613 passes_c=true c_lb=3ff8ff874e98c613
+upward 3ff260fc93ff846f bcd8c49ba5e353f8 some=true ub=3ff260fc93ff8469 passes_c=true c_lb=3ff260fc93ff8469
+downward 3ff260fc93ff846f bcd8c49ba5e353f8 some=true ub=3ff260fc93ff8468 passes_c=true c_lb=3ff260fc93ff8468
+towardzero 3ff260fc93ff846f bcd8c49ba5e353f8 some=true ub=3ff260fc93ff8468 passes_c=true c_lb=3ff260fc93ff8468
+upward 3ff17685d046c932 bcc20c49ba5e3540 some=true ub=3ff17685d046c930 passes_c=true c_lb=3ff17685d046c930
+downward 3ff17685d046c932 bcc20c49ba5e3540 some=true ub=3ff17685d046c92f passes_c=true c_lb=3ff17685d046c92f
+towardzero 3ff17685d046c932 bcc20c49ba5e3540 some=true ub=3ff17685d046c92f passes_c=true c_lb=3ff17685d046c92f
+upward 3ff8a46d2f263014 bcaff46d6c51deb5 some=true ub=3ff8a46d2f263014 passes_c=true c_lb=3ff8a46d2f263014
+downward 3ff8a46d2f263014 bcaff46d6c51deb5 some=true ub=3ff8a46d2f263013 passes_c=true c_lb=3ff8a46d2f263013
+towardzero 3ff8a46d2f263014 bcaff46d6c51deb5 some=true ub=3ff8a46d2f263013 passes_c=true c_lb=3ff8a46d2f263013
+upward 3ff367d1411c8738 bcb000083126e979 some=false passes_c=false
+downward 3ff367d1411c8738 bcb000083126e979 some=false passes_c=false
+towardzero 3ff367d1411c8738 bcb000083126e979 some=false passes_c=false
+upward 3ff8dc1f7df390e6 3cbffbe76c8b4396 some=false passes_c=true c_lb=3ff8dc1f7df390e8
+downward 3ff8dc1f7df390e6 3cbffbe76c8b4396 some=false passes_c=true c_lb=3ff8dc1f7df390e7
+towardzero 3ff8dc1f7df390e6 3cbffbe76c8b4396 some=false passes_c=true c_lb=3ff8dc1f7df390e7
+upward 3fff12c56ff67394 bcc7ffc000000000 some=false passes_c=false
+downward 3fff12c56ff67394 bcc7ffc000000000 some=false passes_c=false
+towardzero 3fff12c56ff67394 bcc7ffc000000000 some=false passes_c=false
+upward 3ff8fd84fab0d765 bcc0084ea2c9ffe2 some=true ub=3ff8fd84fab0d763 passes_c=true c_lb=3ff8fd84fab0d763
+downward 3ff8fd84fab0d765 bcc0084ea2c9ffe2 some=true ub=3ff8fd84fab0d762 passes_c=true c_lb=3ff8fd84fab0d762
+towardzero 3ff8fd84fab0d765 bcc0084ea2c9ffe2 some=true ub=3ff8fd84fab0d762 passes_c=true c_lb=3ff8fd84fab0d762
+upward 3ff49e1b56fb3e2a bcc7fffffffe0000 some=false passes_c=false
+downward 3ff49e1b56fb3e2a bcc7fffffffe0000 some=false passes_c=false
+towardzero 3ff49e1b56fb3e2a bcc7fffffffe0000 some=false passes_c=false
+upward 3ff624a3b3372f3d 3cb00083126e978d some=false passes_c=false
+downward 3ff624a3b3372f3d 3cb00083126e978d some=false passes_c=false
+towardzero 3ff624a3b3372f3d 3cb00083126e978d some=false passes_c=false
+upward 3ffe226fb963903b bcb00a97a034541b some=true ub=3ffe226fb963903a passes_c=true c_lb=3ffe226fb963903a
+downward 3ffe226fb963903b bcb00a97a034541b some=true ub=3ffe226fb9639039 passes_c=true c_lb=3ffe226fb9639039
+towardzero 3ffe226fb963903b bcb00a97a034541b some=true ub=3ffe226fb9639039 passes_c=true c_lb=3ffe226fb9639039
+upward 3fffcda40c66a273 bcb01069e770f588 some=true ub=3fffcda40c66a272 passes_c=true c_lb=3fffcda40c66a272
+downward 3fffcda40c66a273 bcb01069e770f588 some=true ub=3fffcda40c66a271 passes_c=true c_lb=3fffcda40c66a271
+towardzero 3fffcda40c66a273 bcb01069e770f588 some=true ub=3fffcda40c66a271 passes_c=true c_lb=3fffcda40c66a271
+upward 3ffed38c200c7f71 3cb00c7a2a9f432a some=true ub=3ffed38c200c7f73 passes_c=true c_lb=3ffed38c200c7f73
+downward 3ffed38c200c7f71 3cb00c7a2a9f432a some=true ub=3ffed38c200c7f72 passes_c=true c_lb=3ffed38c200c7f72
+towardzero 3ffed38c200c7f71 3cb00c7a2a9f432a some=true ub=3ffed38c200c7f72 passes_c=true c_lb=3ffed38c200c7f72
+upward 3fffb86940f343b0 bcbfffffffffffe0 some=false passes_c=false
+downward 3fffb86940f343b0 bcbfffffffffffe0 some=false passes_c=false
+towardzero 3fffb86940f343b0 bcbfffffffffffe0 some=false passes_c=false
+upward 3ffd9269823a0e23 3cc0082ea96fe8f7 some=true ub=3ffd9269823a0e26 passes_c=true c_lb=3ffd9269823a0e26
+downward 3ffd9269823a0e23 3cc0082ea96fe8f7 some=true ub=3ffd9269823a0e25 passes_c=true c_lb=3ffd9269823a0e25
+towardzero 3ffd9269823a0e23 3cc0082ea96fe8f7 some=true ub=3ffd9269823a0e25 passes_c=true c_lb=3ffd9269823a0e25
+upward 3ff738b57ca721aa bd0fc49ba5e353f8 some=true ub=3ff738b57ca7216b passes_c=true c_lb=3ff738b57ca7216b
+downward 3ff738b57ca721aa bd0fc49ba5e353f8 some=true ub=3ff738b57ca7216a passes_c=true c_lb=3ff738b57ca7216a
+towardzero 3ff738b57ca721aa bd0fc49ba5e353f8 some=true ub=3ff738b57ca7216a passes_c=true c_lb=3ff738b57ca7216a
+upward 3ff24608d97f6d7c b9e0000000000000 some=false passes_c=false
+downward 3ff24608d97f6d7c b9e0000000000000 some=false passes_c=false
+towardzero 3ff24608d97f6d7c b9e0000000000000 some=false passes_c=false
+upward 3ffd2d58b750b716 3dc06235d2f1a9fc some=true ub=3ffd2d58b752c35d passes_c=true c_lb=3ffd2d58b752c35d
+downward 3ffd2d58b750b716 3dc06235d2f1a9fc some=true ub=3ffd2d58b752c35c passes_c=true c_lb=3ffd2d58b752c35c
+towardzero 3ffd2d58b750b716 3dc06235d2f1a9fc some=true ub=3ffd2d58b752c35c passes_c=true c_lb=3ffd2d58b752c35c
+upward 3ffcb0264bc25939 be50624dd2f1a9fc some=true ub=3ffcb02647a9c5c5 passes_c=true c_lb=3ffcb02647a9c5c5
+downward 3ffcb0264bc25939 be50624dd2f1a9fc some=true ub=3ffcb02647a9c5c4 passes_c=true c_lb=3ffcb02647a9c5c4
+towardzero 3ffcb0264bc25939 be50624dd2f1a9fc some=true ub=3ffcb02647a9c5c4 passes_c=true c_lb=3ffcb02647a9c5c4
+upward 3ffa6a7d947aa0d9 3de06253d2f1a9fc some=true ub=3ffa6a7d9482d203 passes_c=true c_lb=3ffa6a7d9482d203
+downward 3ffa6a7d947aa0d9 3de06253d2f1a9fc some=true ub=3ffa6a7d9482d202 passes_c=true c_lb=3ffa6a7d9482d202
+towardzero 3ffa6a7d947aa0d9 3de06253d2f1a9fc some=true ub=3ffa6a7d9482d202 passes_c=true c_lb=3ffa6a7d9482d202
+upward 3ff383e8d7baed19 bcb008288893a89b some=true ub=3ff383e8d7baed18 passes_c=true c_lb=3ff383e8d7baed18
+downward 3ff383e8d7baed19 bcb008288893a89b some=true ub=3ff383e8d7baed17 passes_c=true c_lb=3ff383e8d7baed17
+towardzero 3ff383e8d7baed19 bcb008288893a89b some=true ub=3ff383e8d7baed17 passes_c=true c_lb=3ff383e8d7baed17
+upward 3ff32afca6a1e6ad 3cb0000000000001 some=false passes_c=false
+downward 3ff32afca6a1e6ad 3cb0000000000001 some=false passes_c=false
+towardzero 3ff32afca6a1e6ad 3cb0000000000001 some=false passes_c=false
+upward 3fff58c441d61134 3cb0058869f65cb9 some=true ub=3fff58c441d61136 passes_c=true c_lb=3fff58c441d61136
+downward 3fff58c441d61134 3cb0058869f65cb9 some=true ub=3fff58c441d61135 passes_c=true c_lb=3fff58c441d61135
+towardzero 3fff58c441d61134 3cb0058869f65cb9 some=true ub=3fff58c441d61135 passes_c=true c_lb=3fff58c441d61135
+upward 3ffb2b55db356772 3e00624e52f1a9fc some=true ub=3ffb2b55db562c0f passes_c=true c_lb=3ffb2b55db562c0f
+downward 3ffb2b55db356772 3e00624e52f1a9fc some=true ub=3ffb2b55db562c0e passes_c=true c_lb=3ffb2b55db562c0e
+towardzero 3ffb2b55db356772 3e00624e52f1a9fc some=true ub=3ffb2b55db562c0e passes_c=true c_lb=3ffb2b55db562c0e
+upward 3ff481fbbd7b4bd3 bcaff3f28359b142 some=true ub=3ff481fbbd7b4bd3 passes_c=true c_lb=3ff481fbbd7b4bd3
+downward 3ff481fbbd7b4bd3 bcaff3f28359b142 some=true ub=3ff481fbbd7b4bd2 passes_c=true c_lb=3ff481fbbd7b4bd2
+towardzero 3ff481fbbd7b4bd3 bcaff3f28359b142 some=true ub=3ff481fbbd7b4bd2 passes_c=true c_lb=3ff481fbbd7b4bd2
+upward 3ffe45c46c4fde6c bcbff80000000000 some=true ub=3ffe45c46c4fde6b passes_c=true c_lb=3ffe45c46c4fde6b
+downward 3ffe45c46c4fde6c bcbff80000000000 some=true ub=3ffe45c46c4fde6a passes_c=true c_lb=3ffe45c46c4fde6a
+towardzero 3ffe45c46c4fde6c bcbff80000000000 some=true ub=3ffe45c46c4fde6a passes_c=true c_lb=3ffe45c46c4fde6a
+upward 3ff072bb0d19f8c9 3cc006a474e3ec7e some=true ub=3ff072bb0d19f8cc passes_c=true c_lb=3ff072bb0d19f8cc
+downward 3ff072bb0d19f8c9 3cc006a474e3ec7e some=true ub=3ff072bb0d19f8cb passes_c=true c_lb=3ff072bb0d19f8cb
+towardzero 3ff072bb0d19f8c9 3cc006a474e3ec7e some=true ub=3ff072bb0d19f8cb passes_c=true c_lb=3ff072bb0d19f8cb
+upward 3ffc027c69bb3de8 3cb0000000000000 some=false passes_c=false
+downward 3ffc027c69bb3de8 3cb0000000000000 some=false passes_c=false
+towardzero 3ffc027c69bb3de8 3cb0000000000000 some=false passes_c=false
+upward 3ff617eefa16919b bcbff6ac3846e9f1 some=true ub=3ff617eefa16919a passes_c=true c_lb=3ff617eefa16919a
+downward 3ff617eefa16919b bcbff6ac3846e9f1 some=true ub=3ff617eefa169199 passes_c=true c_lb=3ff617eefa169199
+towardzero 3ff617eefa16919b bcbff6ac3846e9f1 some=true ub=3ff617eefa169199 passes_c=true c_lb=3ff617eefa169199
+upward 3ff6ae94dd92e4c3 3cc0000000080000 some=false passes_c=false
+downward 3ff6ae94dd92e4c3 3cc0000000080000 some=false passes_c=false
+towardzero 3ff6ae94dd92e4c3 3cc0000000080000 some=false passes_c=false
+upward 3ff9ab881726e262 3cc80704c5664507 some=true ub=3ff9ab881726e266 passes_c=true c_lb=3ff9ab881726e266
+downward 3ff9ab881726e262 3cc80704c5664507 some=true ub=3ff9ab881726e265 passes_c=true c_lb=3ff9ab881726e265
+towardzero 3ff9ab881726e262 3cc80704c5664507 some=true ub=3ff9ab881726e265 passes_c=true c_lb=3ff9ab881726e265
+upward 3ffe358cacb3a151 3c2ce0c56b0ed4d0 some=true ub=3ffe358cacb3a152 passes_c=true c_lb=3ffe358cacb3a152
+downward 3ffe358cacb3a151 3c2ce0c56b0ed4d0 some=true ub=3ffe358cacb3a151 passes_c=true c_lb=3ffe358cacb3a151
+towardzero 3ffe358cacb3a151 3c2ce0c56b0ed4d0 some=true ub=3ffe358cacb3a151 passes_c=true c_lb=3ffe358cacb3a151
+upward 3ffce85c226f5797 3be0000000000000 some=false passes_c=false
+downward 3ffce85c226f5797 3be0000000000000 some=false passes_c=false
+towardzero 3ffce85c226f5797 3be0000000000000 some=false passes_c=false
+upward 3ff2afee923e6935 3cbff07a5d7ffa49 some=true ub=3ff2afee923e6937 passes_c=true c_lb=3ff2afee923e6937
+downward 3ff2afee923e6935 3cbff07a5d7ffa49 some=true ub=3ff2afee923e6936 passes_c=true c_lb=3ff2afee923e6936
+towardzero 3ff2afee923e6935 3cbff07a5d7ffa49 some=true ub=3ff2afee923e6936 passes_c=true c_lb=3ff2afee923e6936
+upward 3ffe2eb1c8a755da bcc80609c77ba356 some=true ub=3ffe2eb1c8a755d7 passes_c=true c_lb=3ffe2eb1c8a755d7
+downward 3ffe2eb1c8a755da bcc80609c77ba356 some=true ub=3ffe2eb1c8a755d6 passes_c=true c_lb=3ffe2eb1c8a755d6
+towardzero 3ffe2eb1c8a755da bcc80609c77ba356 some=true ub=3ffe2eb1c8a755d6 passes_c=true c_lb=3ffe2eb1c8a755d6
+upward 3ffcd6fb80f25482 3cc7ff0000000000 some=false passes_c=false
+downward 3ffcd6fb80f25482 3cc7ff0000000000 some=false passes_c=false
+towardzero 3ffcd6fb80f25482 3cc7ff0000000000 some=false passes_c=false
+upward 3ff276b5ba84f87c bcb0000000000100 some=false passes_c=false
+downward 3ff276b5ba84f87c bcb0000000000100 some=false passes_c=false
+towardzero 3ff276b5ba84f87c bcb0000000000100 some=false passes_c=false
+upward 3ff23646e912c83e 3cafffff80000000 some=false passes_c=false
+downward 3ff23646e912c83e 3cafffff80000000 some=false passes_c=false
+towardzero 3ff23646e912c83e 3cafffff80000000 some=false passes_c=false
+upward 3ff6eaeeb8d16c5a 3cc0010624dd2f1b some=false passes_c=false
+downward 3ff6eaeeb8d16c5a 3cc0010624dd2f1b some=false passes_c=false
+towardzero 3ff6eaeeb8d16c5a 3cc0010624dd2f1b some=false passes_c=false
+upward 3ff4b0ddf994496d 3cc7fffffffc0000 some=false passes_c=false
+downward 3ff4b0ddf994496d 3cc7fffffffc0000 some=false passes_c=false
+towardzero 3ff4b0ddf994496d 3cc7fffffffc0000 some=false passes_c=false
+upward 3ffb0cf8713f7526 3cc003577f017d0e some=true ub=3ffb0cf8713f7529 passes_c=true c_lb=3ffb0cf8713f7529
+downward 3ffb0cf8713f7526 3cc003577f017d0e some=true ub=3ffb0cf8713f7528 passes_c=true c_lb=3ffb0cf8713f7528
+towardzero 3ffb0cf8713f7526 3cc003577f017d0e some=true ub=3ffb0cf8713f7528 passes_c=true c_lb=3ffb0cf8713f7528
+upward 3ff434ba447d3167 bcc7f7913270fc81 some=true ub=3ff434ba447d3165 passes_c=true c_lb=3ff434ba447d3165
+downward 3ff434ba447d3167 bcc7f7913270fc81 some=true ub=3ff434ba447d3164 passes_c=true c_lb=3ff434ba447d3164
+towardzero 3ff434ba447d3167 bcc7f7913270fc81 some=true ub=3ff434ba447d3164 passes_c=true c_lb=3ff434ba447d3164
+upward 3ffb658bfcddaaba bc1be895d67ee366 some=true ub=3ffb658bfcddaaba passes_c=true c_lb=3ffb658bfcddaaba
+downward 3ffb658bfcddaaba bc1be895d67ee366 some=true ub=3ffb658bfcddaab9 passes_c=true c_lb=3ffb658bfcddaab9
+towardzero 3ffb658bfcddaaba bc1be895d67ee366 some=true ub=3ffb658bfcddaab9 passes_c=true c_lb=3ffb658bfcddaab9
+upward 3ffa33481ffbe944 3cc0000000000400 some=false passes_c=false
+downward 3ffa33481ffbe944 3cc0000000000400 some=false passes_c=false
+towardzero 3ffa33481ffbe944 3cc0000000000400 some=false passes_c=false
+upward 3ff3a01968dbd24f 3cc7ffbe76c8b439 some=false passes_c=false
+downward 3ff3a01968dbd24f 3cc7ffbe76c8b439 some=false passes_c=false
+towardzero 3ff3a01968dbd24f 3cc7ffbe76c8b439 some=false passes_c=false
+upward 3ff2f650b96cfcff 3cc0c49ba5e353f8 some=true ub=3ff2f650b96cfd02 passes_c=true c_lb=3ff2f650b96cfd02
+downward 3ff2f650b96cfcff 3cc0c49ba5e353f8 some=true ub=3ff2f650b96cfd01 passes_c=true c_lb=3ff2f650b96cfd01
+towardzero 3ff2f650b96cfcff 3cc0c49ba5e353f8 some=true ub=3ff2f650b96cfd01 passes_c=true c_lb=3ff2f650b96cfd01
+upward 3ff47439899710cb bca0624dd2f1a9fc some=true ub=3ff47439899710cb passes_c=true c_lb=3ff47439899710cb
+downward 3ff47439899710cb bca0624dd2f1a9fc some=true ub=3ff47439899710ca passes_c=true c_lb=3ff47439899710ca
+towardzero 3ff47439899710cb bca0624dd2f1a9fc some=true ub=3ff47439899710ca passes_c=true c_lb=3ff47439899710ca
+upward 3ff718838e213aa8 3c2ebc6757686c2a some=true ub=3ff718838e213aa9 passes_c=true c_lb=3ff718838e213aa9
+downward 3ff718838e213aa8 3c2ebc6757686c2a some=true ub=3ff718838e213aa8 passes_c=true c_lb=3ff718838e213aa8
+towardzero 3ff718838e213aa8 3c2ebc6757686c2a some=true ub=3ff718838e213aa8 passes_c=true c_lb=3ff718838e213aa8
+upward 3ff3c67e7cfb28ec 3cbff32d64b1bdf0 some=true ub=3ff3c67e7cfb28ee passes_c=true c_lb=3ff3c67e7cfb28ee
+downward 3ff3c67e7cfb28ec 3cbff32d64b1bdf0 some=true ub=3ff3c67e7cfb28ed passes_c=true c_lb=3ff3c67e7cfb28ed
+towardzero 3ff3c67e7cfb28ec 3cbff32d64b1bdf0 some=true ub=3ff3c67e7cfb28ed passes_c=true c_lb=3ff3c67e7cfb28ed
+upward 3ff323ce6c9ad795 bcbfffc000000000 some=false passes_c=false
+downward 3ff323ce6c9ad795 bcbfffc000000000 some=false passes_c=false
+towardzero 3ff323ce6c9ad795 bcbfffc000000000 some=false passes_c=false
+upward 3ff33117a81e323d 3cc0001000000000 some=false passes_c=false
+downward 3ff33117a81e323d 3cc0001000000000 some=false passes_c=false
+towardzero 3ff33117a81e323d 3cc0001000000000 some=false passes_c=false
+upward 3ff468526b005386 3cc7ffef9db22d0e some=false passes_c=false
+downward 3ff468526b005386 3cc7ffef9db22d0e some=false passes_c=false
+towardzero 3ff468526b005386 3cc7ffef9db22d0e some=false passes_c=false
+upward 3ff1f6f3f45eaaee 3cc7fb896e136ebb some=true ub=3ff1f6f3f45eaaf1 passes_c=true c_lb=3ff1f6f3f45eaaf1
+downward 3ff1f6f3f45eaaee 3cc7fb896e136ebb some=true ub=3ff1f6f3f45eaaf0 passes_c=true c_lb=3ff1f6f3f45eaaf0
+towardzero 3ff1f6f3f45eaaee 3cc7fb896e136ebb some=true ub=3ff1f6f3f45eaaf0 passes_c=true c_lb=3ff1f6f3f45eaaf0
+upward 3ff998c37ea56071 bc20624dd2f1a9fc some=true ub=3ff998c37ea56071 passes_c=true c_lb=3ff998c37ea56071
+downward 3ff998c37ea56071 bc20624dd2f1a9fc some=true ub=3ff998c37ea56070 passes_c=true c_lb=3ff998c37ea56070
+towardzero 3ff998c37ea56071 bc20624dd2f1a9fc some=true ub=3ff998c37ea56070 passes_c=true c_lb=3ff998c37ea56070
+upward 3ffcaf4ae8b86d4c 3cbffa5aae2d54f5 some=true ub=3ffcaf4ae8b86d4e passes_c=true c_lb=3ffcaf4ae8b86d4e
+downward 3ffcaf4ae8b86d4c 3cbffa5aae2d54f5 some=true ub=3ffcaf4ae8b86d4d passes_c=true c_lb=3ffcaf4ae8b86d4d
+towardzero 3ffcaf4ae8b86d4c 3cbffa5aae2d54f5 some=true ub=3ffcaf4ae8b86d4d passes_c=true c_lb=3ffcaf4ae8b86d4d
+upward 3ffd8ec14a8fb63d bcd8c49ba5e353f8 some=true ub=3ffd8ec14a8fb637 passes_c=true c_lb=3ffd8ec14a8fb637
+downward 3ffd8ec14a8fb63d bcd8c49ba5e353f8 some=true ub=3ffd8ec14a8fb636 passes_c=true c_lb=3ffd8ec14a8fb636
+towardzero 3ffd8ec14a8fb63d bcd8c49ba5e353f8 some=true ub=3ffd8ec14a8fb636 passes_c=true c_lb=3ffd8ec14a8fb636
+upward 3ff32763fbcb5e86 3c20624dd2f1a9fc some=true ub=3ff32763fbcb5e87 passes_c=true c_lb=3ff32763fbcb5e87
+downward 3ff32763fbcb5e86 3c20624dd2f1a9fc some=true ub=3ff32763fbcb5e86 passes_c=true c_lb=3ff32763fbcb5e86
+towardzero 3ff32763fbcb5e86 3c20624dd2f1a9fc some=true ub=3ff32763fbcb5e86 passes_c=true c_lb=3ff32763fbcb5e86
+upward 3ffd075de945a1c8 3cafe8a2c407776a some=true ub=3ffd075de945a1c9 passes_c=true c_lb=3ffd075de945a1c9
+downward 3ffd075de945a1c8 3cafe8a2c407776a some=true ub=3ffd075de945a1c8 passes_c=true c_lb=3ffd075de945a1c8
+towardzero 3ffd075de945a1c8 3cafe8a2c407776a some=true ub=3ffd075de945a1c8 passes_c=true c_lb=3ffd075de945a1c8
+upward 3ff394e2028a0412 bdf0624ed2f1a9fc some=true ub=3ff394e20279a1c4 passes_c=true c_lb=3ff394e20279a1c4
+downward 3ff394e2028a0412 bdf0624ed2f1a9fc some=true ub=3ff394e20279a1c3 passes_c=true c_lb=3ff394e20279a1c3
+towardzero 3ff394e2028a0412 bdf0624ed2f1a9fc some=true ub=3ff394e20279a1c3 passes_c=true c_lb=3ff394e20279a1c3
+upward 3ff47205f32bb18f bcaffffffffffc00 some=false passes_c=false
+downward 3ff47205f32bb18f bcaffffffffffc00 some=false passes_c=false
+towardzero 3ff47205f32bb18f bcaffffffffffc00 some=false passes_c=false
+upward 3ff81518d78db2f9 3e60624dcef1a9fc some=true ub=3ff81518dfbed9e1 passes_c=true c_lb=3ff81518dfbed9e1
+downward 3ff81518d78db2f9 3e60624dcef1a9fc some=true ub=3ff81518dfbed9e0 passes_c=true c_lb=3ff81518dfbed9e0
+towardzero 3ff81518d78db2f9 3e60624dcef1a9fc some=true ub=3ff81518dfbed9e0 passes_c=true c_lb=3ff81518dfbed9e0
+upward 3ff38d87bf720d81 bcbffe0000000000 some=false passes_c=false
+downward 3ff38d87bf720d81 bcbffe0000000000 some=false passes_c=false
+towardzero 3ff38d87bf720d81 bcbffe0000000000 some=false passes_c=false
+upward 3ff8460c50f0e642 bcc8000000000000 some=false passes_c=false
+downward 3ff8460c50f0e642 bcc8000000000000 some=false passes_c=false
+towardzero 3ff8460c50f0e642 bcc8000000000000 some=false passes_c=false
+upward 3ffb65d79676d8f5 3cc7f7c14def0524 some=true ub=3ffb65d79676d8f8 passes_c=true c_lb=3ffb65d79676d8f8
+downward 3ffb65d79676d8f5 3cc7f7c14def0524 some=true ub=3ffb65d79676d8f7 passes_c=true c_lb=3ffb65d79676d8f7
+towardzero 3ffb65d79676d8f5 3cc7f7c14def0524 some=true ub=3ffb65d79676d8f7 passes_c=true c_lb=3ffb65d79676d8f7
+upward 3ff7e1f3b63b3331 3dd06249d2f1a9fc some=true ub=3ff7e1f3b63f4bc4 passes_c=true c_lb=3ff7e1f3b63f4bc4
+downward 3ff7e1f3b63b3331 3dd06249d2f1a9fc some=true ub=3ff7e1f3b63f4bc3 passes_c=true c_lb=3ff7e1f3b63f4bc3
+towardzero 3ff7e1f3b63b3331 3dd06249d2f1a9fc some=true ub=3ff7e1f3b63f4bc3 passes_c=true c_lb=3ff7e1f3b63f4bc3
+upward 3ffcf407755c5b67 bcc005b48ca8d94b some=true ub=3ffcf407755c5b65 passes_c=true c_lb=3ffcf407755c5b65
+downward 3ffcf407755c5b67 bcc005b48ca8d94b some=true ub=3ffcf407755c5b64 passes_c=true c_lb=3ffcf407755c5b64
+towardzero 3ffcf407755c5b67 bcc005b48ca8d94b some=true ub=3ffcf407755c5b64 passes_c=true c_lb=3ffcf407755c5b64
+upward 3ff1323620e376bb 3cc7f9c40fd4e81e some=true ub=3ff1323620e376be passes_c=true c_lb=3ff1323620e376be
+downward 3ff1323620e376bb 3cc7f9c40fd4e81e some=true ub=3ff1323620e376bd passes_c=true c_lb=3ff1323620e376bd
+towardzero 3ff1323620e376bb 3cc7f9c40fd4e81e some=true ub=3ff1323620e376bd passes_c=true c_lb=3ff1323620e376bd
+upward 3ffce39aeafad2fd 3cc00589cefac9aa some=true ub=3ffce39aeafad300 passes_c=true c_lb=3ffce39aeafad300
+downward 3ffce39aeafad2fd 3cc00589cefac9aa some=true ub=3ffce39aeafad2ff passes_c=true c_lb=3ffce39aeafad2ff
+towardzero 3ffce39aeafad2fd 3cc00589cefac9aa some=true ub=3ffce39aeafad2ff passes_c=true c_lb=3ffce39aeafad2ff
+upward 3ffc11d17c5a81e2 bcb00b42e398f092 some=true ub=3ffc11d17c5a81e1 passes_c=true c_lb=3ffc11d17c5a81e1
+downward 3ffc11d17c5a81e2 bcb00b42e398f092 some=true ub=3ffc11d17c5a81e0 passes_c=true c_lb=3ffc11d17c5a81e0
+towardzero 3ffc11d17c5a81e2 bcb00b42e398f092 some=true ub=3ffc11d17c5a81e0 passes_c=true c_lb=3ffc11d17c5a81e0
+upward 3ff2a50fe64259a4 bcbffff800000000 some=false passes_c=false
+downward 3ff2a50fe64259a4 bcbffff800000000 some=false passes_c=false
+towardzero 3ff2a50fe64259a4 bcbffff800000000 some=false passes_c=false
+upward 3fffa5221407c102 bcc7fffff0000000 some=false passes_c=false
+downward 3fffa5221407c102 bcc7fffff0000000 some=false passes_c=false
+towardzero 3fffa5221407c102 bcc7fffff0000000 some=false passes_c=false
+upward 7ff8000000000000 0000000000000000 some=false passes_c=false
+downward 7ff8000000000000 0000000000000000 some=false passes_c=false
+towardzero 7ff8000000000000 0000000000000000 some=false passes_c=false
+upward 3ff8000000000000 7ff8000000000000 some=false passes_c=false
+downward 3ff8000000000000 7ff8000000000000 some=false passes_c=false
+towardzero 3ff8000000000000 7ff8000000000000 some=false passes_c=false
+upward 7ff0000000000000 0000000000000000 some=false passes_c=true c_lb=7ff0000000000000
+downward 7ff0000000000000 0000000000000000 some=false passes_c=true c_lb=7ff0000000000000
+towardzero 7ff0000000000000 0000000000000000 some=false passes_c=true c_lb=7ff0000000000000
+upward fff0000000000000 3c32725dd1d243ac some=false passes_c=true c_lb=fff0000000000000
+downward fff0000000000000 3c32725dd1d243ac some=false passes_c=true c_lb=fff0000000000000
+towardzero fff0000000000000 3c32725dd1d243ac some=false passes_c=true c_lb=fff0000000000000
+upward 3ff8000000000000 7ff0000000000000 some=false passes_c=true c_lb=7ff0000000000000
+downward 3ff8000000000000 7ff0000000000000 some=false passes_c=true c_lb=7ff0000000000000
+towardzero 3ff8000000000000 7ff0000000000000 some=false passes_c=true c_lb=7ff0000000000000
+upward 3ff8000000000000 fff0000000000000 some=false passes_c=true c_lb=fff0000000000000
+downward 3ff8000000000000 fff0000000000000 some=false passes_c=true c_lb=fff0000000000000
+towardzero 3ff8000000000000 fff0000000000000 some=false passes_c=true c_lb=fff0000000000000
+upward 0000000000000000 0000000000000000 some=false passes_c=false
+downward 0000000000000000 0000000000000000 some=false passes_c=false
+towardzero 0000000000000000 0000000000000000 some=false passes_c=false
+upward 8000000000000000 0000000000000000 some=false passes_c=false
+downward 8000000000000000 0000000000000000 some=false passes_c=false
+towardzero 8000000000000000 0000000000000000 some=false passes_c=false
+upward 0000000000000000 8000000000000000 some=false passes_c=false
+downward 0000000000000000 8000000000000000 some=false passes_c=false
+towardzero 0000000000000000 8000000000000000 some=false passes_c=false
+upward 8000000000000000 8000000000000000 some=false passes_c=false
+downward 8000000000000000 8000000000000000 some=false passes_c=false
+towardzero 8000000000000000 8000000000000000 some=false passes_c=false
+upward 0000000000000001 0000000000000000 some=false passes_c=false
+downward 0000000000000001 0000000000000000 some=false passes_c=false
+towardzero 0000000000000001 0000000000000000 some=false passes_c=false
+upward 0000000000000000 8000000000000001 some=false passes_c=false
+downward 0000000000000000 8000000000000001 some=false passes_c=false
+towardzero 0000000000000000 8000000000000001 some=false passes_c=false
+upward 7fefffffffffffff 7c90000000000000 some=false passes_c=true c_lb=7ff0000000000000
+downward 7fefffffffffffff 7c90000000000000 some=false passes_c=true c_lb=7fefffffffffffff
+towardzero 7fefffffffffffff 7c90000000000000 some=false passes_c=true c_lb=7fefffffffffffff
+upward ffefffffffffffff fc90000000000000 some=false passes_c=true c_lb=ffefffffffffffff
+downward ffefffffffffffff fc90000000000000 some=false passes_c=true c_lb=fff0000000000000
+towardzero ffefffffffffffff fc90000000000000 some=false passes_c=true c_lb=ffefffffffffffff
+upward 7fefffffffffffff fc90000000000000 some=false passes_c=true c_lb=7fefffffffffffff
+downward 7fefffffffffffff fc90000000000000 some=false passes_c=true c_lb=7feffffffffffffe
+towardzero 7fefffffffffffff fc90000000000000 some=false passes_c=true c_lb=7feffffffffffffe
+upward 0010000000000000 3c0fd00000000000 some=false passes_c=false
+downward 0010000000000000 3c0fd00000000000 some=false passes_c=false
+towardzero 0010000000000000 3c0fd00000000000 some=false passes_c=false
+upward 3ff8000000000000 3c0fd00000000000 some=false passes_c=false
+downward 3ff8000000000000 3c0fd00000000000 some=false passes_c=true c_lb=3ff8000000000000
+towardzero 3ff8000000000000 3c0fd00000000000 some=false passes_c=true c_lb=3ff8000000000000
+upward 3ff8000000000000 bc0fd00000000000 some=false passes_c=true c_lb=3ff8000000000000
+downward 3ff8000000000000 bc0fd00000000000 some=false passes_c=false
+towardzero 3ff8000000000000 bc0fd00000000000 some=false passes_c=false
+upward 3ff8000000000000 3c10000000000000 some=false passes_c=true c_lb=3ff8000000000001
+downward 3ff8000000000000 3c10000000000000 some=false passes_c=true c_lb=3ff8000000000000
+towardzero 3ff8000000000000 3c10000000000000 some=false passes_c=true c_lb=3ff8000000000000
+upward 3ff8000000000000 bc10000000000000 some=false passes_c=true c_lb=3ff8000000000000
+downward 3ff8000000000000 bc10000000000000 some=false passes_c=true c_lb=3ff7ffffffffffff
+towardzero 3ff8000000000000 bc10000000000000 some=false passes_c=true c_lb=3ff7ffffffffffff

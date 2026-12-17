@@ -139,12 +139,12 @@ fn exp2_in<R: Rounding>(x: f64) -> f64 {
 
 /// The error bound of the fast path's rounding test: `eps` of the C,
 /// 0x1.fdp-63.
-const EPS: f64 = b(0x3c0fd00000000000);
+pub(crate) const EPS: f64 = b(0x3c0fd00000000000);
 
 /// The error bound handed to `round_pair`, which needs at least 2^-62: a
 /// little more than `EPS`. The test then declines a few more inputs than the
 /// C's does, and settles none that the C's would not.
-const PAIR_EPS: f64 = b(0x3c10000000000000);
+pub(crate) const PAIR_EPS: f64 = b(0x3c10000000000000);
 
 /// The C's `as_ldexp(lb, ie)` for a normal result `lb * 2^ie` and an `ie`
 /// for which 2^ie is a normal double (-1022 <= ie <= 1022 here): multiplying

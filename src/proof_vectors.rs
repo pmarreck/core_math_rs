@@ -15,6 +15,7 @@ use crate::rounding::{
 };
 use crate::{cbrt, rsqrt};
 
+mod exp2;
 mod scaled;
 
 const RSQRT: &str = include_str!("../tests/proofs/vectors/rsqrt_biased.txt");
@@ -101,12 +102,14 @@ fn values(family: &str, mode: RoundingMode, args: &[u64]) -> String {
         ("cbrt", RoundingMode::Upward, &[a, b]) => cbrt_values::<Upward>(a, b),
         ("cbrt", RoundingMode::Downward, &[a, b]) => cbrt_values::<Downward>(a, b),
         ("cbrt", RoundingMode::TowardZero, &[a, b]) => cbrt_values::<TowardZero>(a, b),
-        _ => scaled::values(family, mode, args).unwrap_or_else(|| {
-            panic!(
-                "no vectors for {family} in {mode:?} with {} arguments",
-                args.len()
-            )
-        }),
+        _ => scaled::values(family, mode, args)
+            .or_else(|| exp2::values(family, mode, args))
+            .unwrap_or_else(|| {
+                panic!(
+                    "no vectors for {family} in {mode:?} with {} arguments",
+                    args.len()
+                )
+            }),
     }
 }
 
@@ -467,4 +470,5 @@ fn write_vectors() {
         }
     }
     scaled::write(&modes);
+    exp2::write(&modes);
 }

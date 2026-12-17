@@ -375,4 +375,103 @@
     new = "; by exact_fma_value ((xb ab))";
     rejects = "the glue of its chain: bitwuzla answered sat";
   }
+  # exp2's step from the C's test at PAIR_EPS to its test at EPS: the two bounds
+  # swapped (the test passing at the smaller EPS says nothing of it at the larger
+  # PAIR_EPS; Bitwuzla finds it alone, cvc5 searched for over 7 minutes, so the
+  # operands are given: fh = 1.5, fl = 0x1.fd70a3d70a3d7p-63, between EPS and PAIR_EPS,
+  # where the test passes at the smaller and not at the larger), and the hypothesis
+  # dropped (the test need not pass at all).
+  {
+    name = "exp2-eps-swapped-upward";
+    lemma = "exp2_eps_upward.smt2";
+    old = "(define-fun pair_eps () Float64 ((_ to_fp 11 53) #x3C10000000000000)) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun pair_eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000)) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C10000000000000))";
+    assume = "(and (= fhb #x3FF8000000000000) (= flb #x3C0FD70A3D70A3D7))";
+  }
+  {
+    name = "exp2-eps-hypothesis-dropped-upward";
+    lemma = "exp2_eps_upward.smt2";
+    old = "(assert (passes pair_eps))";
+    new = "(assert true)";
+  }
+  {
+    name = "exp2-eps-swapped-downward";
+    lemma = "exp2_eps_downward.smt2";
+    old = "(define-fun pair_eps () Float64 ((_ to_fp 11 53) #x3C10000000000000)) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun pair_eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000)) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C10000000000000))";
+    assume = "(and (= fhb #x3FF8000000000000) (= flb #x3C0FD70A3D70A3D7))";
+  }
+  {
+    name = "exp2-eps-hypothesis-dropped-downward";
+    lemma = "exp2_eps_downward.smt2";
+    old = "(assert (passes pair_eps))";
+    new = "(assert true)";
+  }
+  {
+    name = "exp2-eps-swapped-towardzero";
+    lemma = "exp2_eps_towardzero.smt2";
+    old = "(define-fun pair_eps () Float64 ((_ to_fp 11 53) #x3C10000000000000)) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun pair_eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000)) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C10000000000000))";
+    assume = "(and (= fhb #x3FF8000000000000) (= flb #x3C0FD70A3D70A3D7))";
+  }
+  {
+    name = "exp2-eps-hypothesis-dropped-towardzero";
+    lemma = "exp2_eps_towardzero.smt2";
+    old = "(assert (passes pair_eps))";
+    new = "(assert true)";
+  }
+  # exp2's claim (exp2_fast_*), solved whole without the lemmas it follows from: the
+  # C's EPS raised to 2^-58, above PAIR_EPS, where round_pair's result is no longer
+  # the C's.
+  {
+    name = "exp2-fast-eps-above-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C50000000000000))";
+  }
+  {
+    name = "exp2-fast-eps-above-downward";
+    lemma = "exp2_fast_downward.smt2";
+    old = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C50000000000000))";
+  }
+  {
+    name = "exp2-fast-eps-above-towardzero";
+    lemma = "exp2_fast_towardzero.smt2";
+    old = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C50000000000000))";
+  }
+  # lemma.sh: exp2's chain with the C's EPS changed in the chain lemma alone (to
+  # 2^-58), where it no longer meets the step's EPS: the glue is sat. And the
+  # chain with the bound handed to round_pair at 2^-63, below round_pair's least eps
+  # (2^-62), where round_pair gives no result for any input: the chain's
+  # hypotheses hold for none.
+  {
+    name = "exp2-fast-eps-drift-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C50000000000000))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-eps-drift-downward";
+    lemma = "exp2_fast_downward.smt2";
+    old = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C50000000000000))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-eps-drift-towardzero";
+    lemma = "exp2_fast_towardzero.smt2";
+    old = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun eps () Float64 ((_ to_fp 11 53) #x3C50000000000000))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-pair-eps-below-least-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(define-fun pair_epsb () (_ BitVec 64) #x3C10000000000000)";
+    new = "(define-fun pair_epsb () (_ BitVec 64) #x3C00000000000000)";
+    rejects = "its hypotheses: bitwuzla answered unsat, not sat";
+  }
 ]

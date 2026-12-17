@@ -947,8 +947,21 @@ formats with the same code, and on sampled binary64 operands. Whether any
 caller passed it such operands is not shown; the comparisons with the C found
 no difference.
 
-Not yet proven, and argued only: the other rounding helpers (`round_pair`,
-`round_pair_scaled`, `round_tail`, the scaling helpers, and `round_fma`,
+`round_pair` has lemmas of its own (`round_pair_*.smt2`: where it gives
+`Some(r)`, the C's test in the mode gives `r`). exp2's rounding step is proven
+in the same way (`exp2_eps_*.smt2` and `exp2_fast_*.smt2`). exp2 asks
+`round_pair` for its result at `PAIR_EPS` (2^-62, the least eps `round_pair`
+takes), while the C's own test uses the smaller `EPS` (0x1.fdp-63). For every
+pair of doubles `fh` and `fl`, where the C's test (each addition rounded in the
+mode) passes at `PAIR_EPS` it passes at `EPS` with the same result
+(`exp2_eps_*`, in four pieces by the signs of `fh` and `fl`), and so where
+`round_pair` gives `r` the C's test at `EPS` gives `r` (`exp2_fast_*`, which
+follows from that and from `round_pair`'s own lemma). What this shows is the
+test on given values: that the C reaches those values rests on CORE-MATH's
+error bounds, as above.
+
+Not yet proven, and argued only: the other rounding helpers
+(`round_pair_scaled`, `round_tail`, the scaling helpers, and `round_fma`,
 whose integer path is checked as above); their proofs are under way.
 
 ## Translation conventions

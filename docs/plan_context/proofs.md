@@ -796,3 +796,60 @@ changed source lines.
   both solvers; both ends of the check's boundary are in the files (lines with
   eps within 1% of the least, with and without a result), and the unit tests
   fail when ULPS moves by one place in either direction.
+
+## exp2's step from PAIR_EPS to EPS (2026-12-13)
+
+exp2 asks `round_pair` for its result at `PAIR_EPS` = 2^-62, the least eps
+round_pair takes (its lemma needs it), while the C's rounding test uses `EPS`
+= 0x1.fdp-63, which is smaller. A result of round_pair is the C's test's at
+`PAIR_EPS` (round_pair_*.smt2). exp2's claim is that it is the C's test's at
+`EPS`, so the chain needs the step: where the C's test (each addition rounded
+in the mode) passes at the larger eps, it passes at the smaller with the same
+result. The alternative, lowering round_pair's least eps to `EPS`, is not
+taken: round_pair's code is unchanged.
+
+- `exp2_eps_{upward,downward,towardzero}.smt2`: the step, for every pair of
+  doubles fh and fl (no hypothesis on them but the test's passing at
+  `PAIR_EPS`). Proven whole on the night of 2026-12-11: Bitwuzla unsat in
+  6187 s (upward), 6569 s (downward) and 2839 s (toward zero); cvc5 unsat
+  toward zero in 9186 s and stopped at 4 hours (14400 s) upward and
+  downward. In the suite each lemma is four pieces, the signs of fh and fl
+  (the split of the 4-unit lemmas), in Bitwuzla alone; a piece is the whole
+  lemma's query with the signs asserted, so the whole lemma's unsat implies
+  each piece's. One piece measured: upward, fh and fl both positive, Bitwuzla
+  unsat in 768 s at low priority on a loaded machine; the other pieces are
+  not measured before the suite. The text is the proven text plus four
+  definitions the vectors name (`passes_pair`, `result_pair`, `passes_c`,
+  `result_c`) and the piece lines; the two bounds are on one line so that the
+  swap control replaces both.
+- `exp2_fast_{upward,downward,towardzero}.smt2`: exp2's claim, a chain lemma:
+  where `round_pair::<R>(fh, fl, PAIR_EPS)` gives `Some(r)`, `c_test::<R>(fh,
+  fl, EPS)` gives `Some(r)`. It follows from round_pair_MODE at eps =
+  PAIR_EPS and exp2_eps_MODE; its definitions copy round_pair's (eps renamed),
+  so a difference between them leaves the glue sat. The glue is unsat in both
+  solvers in about a second, and its hypotheses (round_pair gives a result)
+  hold for some input.
+- Vectors: families `exp2_eps` and `exp2_fast` (620 lines per mode,
+  src/proof_vectors/exp2.rs): the code's `c_test` at both bounds, and
+  round_pair at `PAIR_EPS` against `c_test` at `EPS`. They include lines where
+  the C's test passes only at the smaller `EPS` (the step's distance), and the
+  unit tests check the claim on every sampled line. `exp2::EPS` and
+  `exp2::PAIR_EPS` became `pub(crate)` for them; nothing else in exp2 changed.
+- Controls: the two bounds swapped (sat in both solvers at operands given for
+  cvc5, which searched over ten minutes without them) and the hypothesis
+  dropped, for each lemma and mode; for the chain, the C's EPS raised to 2^-58
+  (the lemma solved whole: sat in both solvers in 75 to 104 s), the chain's EPS
+  changed alone (the glue is sat, which lemma.sh refuses) and round_pair's eps
+  below its least (the chain's hypotheses hold for nothing).
+- What the glue showed: the chain does not need the step as a lemma. With
+  round_pair's fact alone (the step's line removed), Bitwuzla proves exp2's
+  claim unsat in 36 s upward, 26 s downward and 13 s toward zero, because
+  round_pair's `Some` confines fh to (1 + 2^-11, 2 - 2^-11) and |fl| to below
+  2.441e-4, where the monotonicity is easy (cvc5 did not finish the upward one
+  in 10 minutes). The step lemma is hard because it is for every pair of
+  doubles. It is kept in full generality as proven; a step with those two
+  hypotheses, or the chain from round_pair alone, would run in seconds and
+  is not landed (a decision for the owner).
+- `c_test` is `round_sum` in each addition, and round_sum_MODE states that this
+  is the addition rounded in the mode; the lemmas here use the rounded addition
+  itself, as round_pair_MODE does, and their anchors name c_test's lines.
