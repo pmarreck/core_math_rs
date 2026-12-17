@@ -1,5 +1,47 @@
 # Directed-mode speed: the functions over the 10% bar
 
+## Log remeasurement with thread CPU time, 2026-12-17
+
+After the overnight checks finished, two runs on disjoint sets of physical
+cores confirmed a throughput gap in all three directed modes. Latency and
+round-to-nearest met the target in both runs. The table shows median Rust
+CPU nanoseconds per call divided by the corresponding C median. The target
+is at most 1.10 in every case.
+
+| Mode | Throughput, one core | Throughput, twelve cores | Latency, one core | Latency, twelve cores |
+| --- | --- | --- | --- | --- |
+| Nearest | 0.950 / 0.961 | 0.960 / 0.891 | 0.927 / 0.934 | 0.940 / 0.934 |
+| Upward | 1.478 / 1.473 | 1.476 / 1.402 | 0.948 / 0.953 | 0.951 / 0.961 |
+| Downward | 1.556 / 1.220 | 1.532 / 1.511 | 0.962 / 0.997 | 0.963 / 0.963 |
+| Toward zero | 1.550 / 1.549 | 1.547 / 1.516 | 0.962 / 0.961 | 0.963 / 0.963 |
+
+The two numbers in each cell are the first and second runs. Both used
+`./bm --functions log --rounding nearest,upward,downward,towardzero` with
+100,000 fixed-seed inputs, 11 samples and respectively 20 and 100 passes
+per sample. Each twelve-core sample averages the twelve workers. Digests
+agreed across all implementations and workers in each rounding mode. The
+benchmark at cc9b77c used x86-64-v3, Rust opt-level 3, and C at -O3 with
+-frounding-math for directed modes. The working tree also included the
+revised exponential paths. The log sources were unchanged.
+
+The 64-core machine was lightly loaded but shared. The second run used
+cores selected for low background activity during the first. Some
+throughput samples still varied considerably. In particular, the second
+one-core downward run measured 9.96 ns for C and 12.15 ns for Rust,
+compared with 5.65 and 8.80 ns in the first. Keep both observations.
+The consistent finding is the missed target. The exact size of the gap
+needs a quieter measurement before judging small optimizations.
+
+An experiment specialized the margin check for the non-tiny path's
+constant `ERR`. For all binary64 bit patterns of `s`, Bitwuzla and cvc5
+found the existing test equivalent to `abs(s) < 2^-18`. Both found a
+counterexample when the comparison included equality. With the same inputs
+and core set as the first run, this version took 1.41 to 1.54 times C's
+CPU time per call for directed throughput. The digests matched. The
+specialization did not meet the target and was left out.
+
+## Earlier measurements
+
 The bar (INTENT.md): every function at most 10% slower than the C, in every
 mode. Round-to-nearest meets it for every function ported so far. These
 directed-mode cases do not, as measured at the commits that brought them in
