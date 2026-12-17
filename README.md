@@ -1362,9 +1362,12 @@ generic.
   [--rounding nearest,upward,downward,towardzero] [--status]`. It follows CORE-MATH's `perf.sh`:
   fixed-seed inputs of each function's usual domain, throughput and latency,
   C against Rust at opt-level 3 and at opt-level s, on one
-  core and on 12, with identical result digests required. The target is Rust
-  at most 10% slower than C at opt-level 3; on x86-64-v3 every case is within
-  about 1% (`docs/plan_context/qualification.md`). A ratio above 1.00 outside
+  core and on 12, with identical result digests required. Both programs use
+  thread CPU nanoseconds per call on Linux x86-64. Only the benchmark example
+  needs a Rust FFI call for this clock. Each worker must return one complete
+  set of samples. The target is Rust at most 10% slower than C at opt-level 3
+  on a quiet machine. Directed results still need qualification
+  (`docs/plan_context/qualification.md`). A ratio above 1.00 outside
   the spread is still worth its cause found in the assembly (bounds checks,
   saturating casts, missed inlining, a double moved to a general register and
   back, an integer-domain mask) before anything else. It runs on this host, not in the Nix sandbox, so rerun single

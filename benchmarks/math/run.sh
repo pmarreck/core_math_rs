@@ -55,6 +55,9 @@ while (($#)); do
         *) echo "bm: unknown option $1" >&2; exit 2 ;;
     esac
 done
+for number in "$count" "$repeat" "$samples" "$jobs"; do
+    [[ $number =~ ^[1-9][0-9]*$ ]] || { echo "bm: expected positive decimal count" >&2; exit 2; }
+done
 ((samples >= 9)) || { echo 'bm: at least 9 samples' >&2; exit 2; }
 json=$(realpath -m -- "$json")
 die() { printf 'bm: %s\n' "$*" >&2; exit 1; }
@@ -182,28 +185,7 @@ build_rust() {
 build_rust fast 3
 build_rust default s
 
-# measure FUNCTION IMPL MODE CPUS ROUNDING: one timing program per CPU, run together;
-# prints {cpus, copies: [their JSON lines]}.
-measure() {
-    local f=$1 impl=$2 mode=$3 set=$4 rounding=$5 cpu out n=0
-    local -a pids=() prog args lohi
-    case $impl in
-        c) prog=("$work/c/$f") ;;
-        c-rm) prog=("$work/c-rm/$f") ;;
-        rust-fast-status) prog=("$work/rust-fast" "$f"); rounding+=+status ;;
-        *) prog=("$work/$impl" "$f") ;;
-    esac
-    read -ra lohi <<<"${domain[$f]}"
-    args=("$mode" "${lohi[@]}" "$count" "$repeat" "$samples" "$rounding")
-    out=$(mktemp -d -p "$work")
-    for cpu in ${set//,/ }; do
-        taskset -c "$cpu" "${prog[@]}" "${args[@]}" >"$out/$n.json" &
-        pids+=($!)
-        n=$((n + 1))
-    done
-    wait "${pids[@]}" || die "a timing program failed ($f $impl $mode)"
-    jq -s --arg cpus "$set" '{cpus: $cpus, copies: .}' "$out"/*.json
-}
+source "$crate/benchmarks/math/measure.sh"
 
 : >"$work/cases.jsonl"
 impls=(c rust-fast rust-default)
@@ -239,7 +221,7 @@ load=$(cat /proc/loadavg)
 jq -s --arg load "$load" --arg uptime "$(uptime)" --arg model "$model" --arg flags "$flags" --arg one "$one" --arg many "$many" \
     --arg count "$count" --arg repeat "$repeat" --arg kernel "$(uname -sr)" --arg cpu "$cpu" '
     def med: sort | if length % 2 == 1 then .[length / 2 | floor] else (.[length / 2 - 1] + .[length / 2]) / 2 end;
-    {host: {cpu_model: $model, cpu_flags: $flags, kernel: $kernel, loadavg_at_end: $load, uptime_at_end: $uptime},
+    {clock: "CLOCK_THREAD_CPUTIME_ID", host: {cpu_model: $model, cpu_flags: $flags, kernel: $kernel, loadavg_at_end: $load, uptime_at_end: $uptime},
      cpu_sets: {one: $one, many: $many},
      inputs: {count: ($count | tonumber), repeat: ($repeat | tonumber), seed: "0x434f52454d415448 (splitmix64)"},
      build: {c: "-O3 -march=\($cpu) -ffp-contract=off -fno-fast-math (c-rm: and -frounding-math)",
@@ -253,7 +235,7 @@ jq -s --arg load "$load" --arg uptime "$(uptime)" --arg model "$model" --arg fla
 
 echo
 echo "CPU: $model"
-echo "1 core: cpu $one; $jobs cores: cpus $many (per-call ns, median of $samples samples; spread = (max-min)/median)"
+echo "1 core: cpu $one; $jobs cores: cpus $many (per-call CPU ns, median of $samples samples; spread = (max-min)/median)"
 jq -r '
     [.cases[] | {function, rounding, config, mode, impl, median_ns, spread: ((.max_ns - .min_ns) / .median_ns * 100)}] |
     group_by([.config, .mode, .rounding, .function]) |

@@ -70,7 +70,7 @@ static uint64_t next_u64(void) {
 
 static double now_ns(void) {
   struct timespec t;
-  clock_gettime(CLOCK_MONOTONIC, &t);
+  if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) != 0) { perror("clock_gettime"); exit(1); }
   return t.tv_sec * 1e9 + t.tv_nsec;
 }
 

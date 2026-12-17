@@ -23,10 +23,14 @@
 //! of the inputs (FNV-1a over the bits of every result) and one ns per call
 //! for each sample, after a warm-up sample.
 
+#![deny(unsafe_code, clippy::undocumented_unsafe_blocks)]
+#[allow(unsafe_code)]
+#[path = "../benchmarks/math/thread_clock.rs"]
+mod thread_clock;
+
 use core_math_rs::{RoundingUnproven, Status, atan2, pow};
 use std::cell::Cell;
 use std::hint::black_box;
-use std::time::Instant;
 
 /// The functions that take a rounding mode, one line each (shared with the
 /// oracle and the tests of the exception flags).
@@ -103,9 +107,9 @@ fn run<const S: usize>(
     let mut sink = black_box(kernel(inputs)); // warm-up
     let mut times = Vec::new();
     for _ in 0..samples {
-        let start = Instant::now();
+        let start = thread_clock::now();
         sink ^= black_box(kernel(black_box(inputs)));
-        let elapsed = start.elapsed().as_secs_f64() * 1e9;
+        let elapsed = thread_clock::now().checked_sub(start).unwrap() as f64;
         times.push(elapsed / ((inputs.len() / S) * repeat) as f64);
     }
     (result_digest, times, sink)

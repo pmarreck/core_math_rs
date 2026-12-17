@@ -195,6 +195,19 @@
       '';
 
       checks.${system} = {
+        benchmark = let
+          source = pkgs.lib.fileset.toSource {
+            root = ./.;
+            fileset = pkgs.lib.fileset.unions [
+              ./Cargo.toml ./Cargo.lock ./src ./examples ./tests/support ./benchmarks/math
+            ];
+          };
+        in pkgs.runCommand "core-math-benchmark-check" {
+          nativeBuildInputs = tools ++ [ pkgs.jq ];
+        } ''
+          ${cargoSetup}
+          nice -n 19 ${pkgs.util-linux}/bin/ionice -c 3 bash ${./benchmarks/math/check.sh} ${source} ${coreMathSource}
+        '';
         # The library for every ExNative target, at each target's baseline CPU.
         # An rlib needs no linker; gcc builds and links libm's build script for
         # the host.
@@ -312,6 +325,7 @@
           # in the source (checks.anchors).
           cp ${self.checks.${system}.anchors}/anchors.txt "$out/anchors.txt"
           cp ${self.checks.${system}.proofs}/summary.txt "$out/proofs.txt"
+          cp ${self.checks.${system}.benchmark}/benchmark.txt "$out/benchmark.txt"
         '';
       };
 
