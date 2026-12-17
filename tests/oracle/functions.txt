@@ -37,3 +37,5 @@ hypot 2
 exp2m1 1
 exp10m1 1
 sincos 1P
+tgamma 1
+lgamma 1

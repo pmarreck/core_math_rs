@@ -35,12 +35,14 @@ mod expm1;
 mod fma;
 mod hyperbolic;
 mod hypot;
+mod lgamma;
 mod log;
 mod log10;
 mod log10p1;
 mod log1p;
 mod log2;
 mod log2p1;
+mod modefloat;
 mod nan;
 mod pow;
 #[cfg(test)]
@@ -55,6 +57,7 @@ mod status;
 mod tan;
 mod tanh;
 mod tanpi;
+mod tgamma;
 
 pub use acos::{acos, acos_status, acos_with};
 pub use acosh::{acosh, acosh_status, acosh_with};
@@ -81,6 +84,7 @@ pub use exp10m1::{exp10m1, exp10m1_status, exp10m1_with};
 pub use expm1::{expm1, expm1_status, expm1_with};
 pub use fma::HARDWARE_FMA;
 pub use hypot::{hypot, hypot_status, hypot_with};
+pub use lgamma::{lgamma, lgamma_status, lgamma_with};
 pub use log::{log, log_status, log_with};
 pub use log1p::{log1p, log1p_status, log1p_with};
 pub use log2::{log2, log2_status, log2_with};
@@ -98,6 +102,7 @@ pub use status::Status;
 pub use tan::{tan, tan_status, tan_with};
 pub use tanh::{tanh, tanh_status, tanh_with};
 pub use tanpi::{tanpi, tanpi_status, tanpi_with};
+pub use tgamma::{tgamma, tgamma_status, tgamma_with};
 
 /// The error of [`try_atan2`] and [`try_pow`] for an input whose correct
 /// rounding the accurate path of CORE-MATH cannot establish, where the C

@@ -1,0 +1,84 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I Z O X
+#! min_random 10000000
+#! min_rows 40
+#
+# The exception flags of lgamma (the logarithm of the absolute value of the
+# gamma function) that IEEE 754-2019 and C99 Annex F require, written by hand
+# from the standard and from the mathematics of the function, not taken from
+# CORE-MATH's C or from this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - Annex F: lgamma(1) and lgamma(2) are +0 (exact, no flag); lgamma(+-0) and
+#    lgamma of a negative integer are +inf with division by zero; lgamma(+-inf)
+#    is +inf (exact). A quiet NaN argument gives a quiet NaN silently; a
+#    signaling NaN is invalid.
+#  - Every other finite argument has an irrational result (the logarithm of an
+#    algebraic or Gamma value that is not 1), so the call is inexact in every mode.
+#  - It never underflows: near its roots at 1, 2 and the negative arguments the
+#    result of a double is of the order of 1e-16 or more, and tiny arguments give
+#    about -ln|x|.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest double. lgamma(x) is about x (ln x - 1): 2^1014
+#    gives 2^1023.5, below the largest double 2^1024, and 2^1015 gives 2^1024.5,
+#    above it, and so does every larger argument.
+#  - The last three rows are the limit, checked against a 300-bit logarithm of the gamma function: for
+#    0x7f5754d9278b51a6 and a7 the result is 1.47 and 0.096 units in the last place below the largest
+#    double (finite in every mode), and for a8 it is 1.28 above it, beyond 2^1024 (overflow in every mode).
++zero                       0x0000000000000000  Z   Z   Z   Z
+-zero                       0x8000000000000000  Z   Z   Z   Z
++inf                        0x7ff0000000000000  -   -   -   -
+-inf                        0xfff0000000000000  -   -   -   -
+quiet-nan                   0x7ff8000000000000  -   -   -   -
+quiet-nan-payload           0x7ff8000000000001  -   -   -   -
+negative-quiet-nan          0xfff8000000000000  -   -   -   -
+signaling-nan               0x7ff4000000000000  I   I   I   I
+signaling-nan-payload       0x7ff0000000000001  I   I   I   I
+negative-signaling-nan      0xfff4000000000000  I   I   I   I
+one                         0x3ff0000000000000  -   -   -   -
+two                         0x4000000000000000  -   -   -   -
+one-plus-ulp                0x3ff0000000000001  X   X   X   X
+two-minus-ulp               0x3fffffffffffffff  X   X   X   X
+two-plus-ulp                0x4000000000000001  X   X   X   X
+minus-one                   0xbff0000000000000  Z   Z   Z   Z
+minus-two                   0xc000000000000000  Z   Z   Z   Z
+minus-three                 0xc008000000000000  Z   Z   Z   Z
+minus-two-pow-60            0xc3b0000000000000  Z   Z   Z   Z
+minus-two-pow-1023          0xffe0000000000000  Z   Z   Z   Z
+minus-largest-finite        0xffefffffffffffff  Z   Z   Z   Z
+three                       0x4008000000000000  X   X   X   X
+half                        0x3fe0000000000000  X   X   X   X
+minus-half                  0xbfe0000000000000  X   X   X   X
+one-and-half                0x3ff8000000000000  X   X   X   X
+minus-one-and-half          0xbff8000000000000  X   X   X   X
+minus-two-and-half          0xc004000000000000  X   X   X   X
+minus-three-and-half        0xc00c000000000000  X   X   X   X
+minus-ten-and-half          0xc025000000000000  X   X   X   X
+four-and-half               0x4012000000000000  X   X   X   X
+one-hundred-and-half        0x4059200000000000  X   X   X   X
+two-pow-minus-75            0x3b40000000000000  X   X   X   X
+minus-two-pow-minus-75      0xbb40000000000000  X   X   X   X
+two-pow-minus-1022          0x0010000000000000  X   X   X   X
+minus-two-pow-minus-1022    0x8010000000000000  X   X   X   X
+least-subnormal             0x0000000000000001  X   X   X   X
+minus-least-subnormal       0x8000000000000001  X   X   X   X
+two-pow-60                  0x43b0000000000000  X   X   X   X
+two-pow-1000                0x7e70000000000000  X   X   X   X
+two-pow-1014                0x7f50000000000000  X   X   X   X
+two-pow-1015                0x7f60000000000000  OX  OX  OX  OX
+two-pow-1023                0x7fe0000000000000  OX  OX  OX  OX
+largest-finite              0x7fefffffffffffff  OX  OX  OX  OX
+overflow-limit-minus-two    0x7f5754d9278b51a6  X   X   X   X
+overflow-limit-minus-one    0x7f5754d9278b51a7  X   X   X   X
+overflow-limit              0x7f5754d9278b51a8  OX  OX  OX  OX

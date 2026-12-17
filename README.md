@@ -44,16 +44,16 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 | Format | Ported |
 | --- | --- |
-| binary64 (double precision) | 39 of 41 |
+| binary64 (double precision) | 41 of 41 |
 | binary32 (single precision) | 0 of 42 |
 | binary16 (half precision) | 0 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 39 of 195 |
+| all formats | 41 of 195 |
 
 <details open>
-<summary>binary64 (double precision): 39 of 41 functions ported</summary>
+<summary>binary64 (double precision): 41 of 41 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -81,7 +81,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `exp2m1` | ported | yes | yes | yes | - |
 | `expm1` | ported | yes | yes | yes | - |
 | `hypot` | ported | yes | yes | yes | - |
-| `lgamma` | not yet ported |  |  |  |  |
+| `lgamma` | ported | yes | yes | yes | - |
 | `log` | ported | yes | yes | yes | - |
 | `log10` | ported | yes | yes | yes | - |
 | `log10p1` | ported | yes | yes | yes | - |
@@ -97,7 +97,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `tan` | ported | yes | yes | yes | - |
 | `tanh` | ported | yes | yes | yes | - |
 | `tanpi` | ported | yes | yes | yes | - |
-| `tgamma` | not yet ported |  |  |  |  |
+| `tgamma` | ported | yes | yes | yes | - |
 
 </details>
 
@@ -717,6 +717,35 @@ a closed form that tests/proofs/sincos_tiny_*.smt2 prove equal to the C's two fu
 multiply-adds in each directed mode. The oracle prints two results per input
 (`FUNCTION1P` in `tests/oracle/oracle.c`) and compares each.
 
+`tgamma` (the gamma function) comes with all four modes (`tgamma_with::<R>`) and its
+status (`tgamma_status::<R>`). Its C cannot give up (the table of exceptions returns the
+approximation when the argument is not in it), so it has no `try_` form. Its fast paths
+keep their round-to-nearest arithmetic and decide with the C's own test in round-to-nearest and, in a directed mode, with the
+shared `rounding::decide` (`round_pair_scaled`, then an exact split of the sum). Its accurate path ran for 641 of 4,000,000 random arguments in [-20, 20] (one run, in round-to-nearest) and does
+every operation in the mode, through `F<R>` (`src/modefloat.rs`): a double whose operators
+are the C's `+`, `-`, `*`, `/` and fused multiply-add under `fesetround`, so that the
+translation keeps the C's expressions. The C reads the mode there (constant sums that
+the code uses to correct its product recurrence), and a control that drops that probe
+makes the downward comparison with the C fail. `F<R>` is only operator syntax over the shared helpers
+(`round_sum`, `round_product`, `round_div`, `round_fma`), each exact for every operand, tiny products
+and quotients included (see `docs/plan_context/gamma.md`). The overflow (about 171.62 and up), the poles (|x| < 2^-112,
+with 2^-1024 and the exact powers of two), the integers (the factorial, a double-double
+product summed in the mode) and the underflow of -184 and below use the helpers.
+
+`lgamma` (the logarithm of the absolute value of the gamma function) comes with all four modes
+(`lgamma_with::<R>`) and its status (`lgamma_status::<R>`); its C cannot give up either, so it has
+no `try_` form. Its fast paths (the logarithm for |x| < 1/2, a piecewise polynomial up to 8.3 and
+the asymptotic expansion beyond, with the reflection formula for a negative argument) stay in
+round-to-nearest and decide as `tgamma` does; its accurate path
+(`as_lgamma_accurate`, with its triple-double logarithm, sine and asymptotic expansion, and its
+expansions around the roots of lgamma at the negative arguments) does every operation in the mode
+through `F<R>` (`src/modefloat.rs`), including the C's runtime probe of the mode
+(`1 + 2^-54 == 1 - 2^-54`). `lgamma(1)` and `lgamma(2)` are +0 in every mode, `lgamma(0)` and
+of a negative integer are +inf, and the overflow limit and the two arguments just below it are
+the C's, decided in the mode. CORE-MATH's `cr_lgamma` also stores the sign of the gamma function in
+`signgam`; it is computed in a crate-private function (`lgamma_sign`, not exported) that a unit
+test holds to the C's `signgam` (`oracle evalsign`).
+
 ## Exception status
 
 `NAME_status::<R>(x)`, for the functions whose row in the coverage table has a
@@ -730,6 +759,20 @@ instead (`pow_status`). A `Status` is a set of the five flags (`Status::NONE`, `
 and `|` to accumulate across calls the way the sticky hardware flags do). It
 carries nothing else: errno belongs to the C ABI layer planned for later,
 which derives it from the flags.
+
+`tgamma_status` raises division by zero for `+-0`, invalid for -inf, a negative integer and
+a signaling NaN, nothing for +inf and for the positive integers up to 23 (their factorials
+`(n-1)!` are doubles), and inexact for every other argument. It overflows (with inexact) from
+`x = 0x1.573fae561f648p+7` in every mode, and for |x| < 2^-1024 and -2^-1024; for +2^-1024
+the result `2^1024 - 0.577` rounds to infinity (overflow) to nearest and upward and to the
+largest double (no overflow) downward and toward zero. A negative non-integer underflows
+(with inexact) when its result is subnormal or zero, from about -170.6 down.
+
+`lgamma_status` raises division by zero for `+-0` and for a negative integer (the huge negative
+arguments are integers), invalid for a signaling NaN, nothing for +-inf, `lgamma(1)` and
+`lgamma(2)` (exact), overflow with inexact from the first argument above the two arguments where
+the C returns a finite value, in every mode, and inexact for every other argument. The C raised
+no underflow on any input of the comparison.
 
 `cbrt_status` raises nothing for a zero, an infinity, a quiet NaN or a perfect
 cube (the C restores the flags it raised, so a perfect cube is exact in every

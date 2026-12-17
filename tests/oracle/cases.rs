@@ -2,6 +2,7 @@
 //! results change character, and where the random inputs should go.
 
 mod atrigpi;
+mod gamma;
 mod logp1;
 mod round2;
 
@@ -18,6 +19,7 @@ use core_math_rs::{
     exp10, expm1, log, log1p, log2, log10, pow, rsqrt, sin, sinh, sinpi, tan, tanh, tanpi,
     try_atan2, try_pow,
 };
+use gamma::GAMMA_CASES;
 use round2::later_cases;
 use std::f64::consts::PI;
 
@@ -550,6 +552,7 @@ pub fn case_named(name: &str) -> &'static Case {
         .iter()
         .chain(later_cases())
         .chain(ATRIGPI_CASES.iter())
+        .chain(GAMMA_CASES.iter())
         .find(|case| case.name == name)
         .unwrap_or_else(|| panic!("tests/oracle/cases.rs has no case for {name}"))
 }

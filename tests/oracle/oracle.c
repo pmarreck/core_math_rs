@@ -34,6 +34,13 @@
                        (feclearexcept) just before each call and read
                        (fetestexcept) just after it, so they are the C's own.
 
+   oracle evalsign NAME OUT
+                       the same as eval, but OUT holds, for each input, the value
+                       the C left in the global signgam (a 64-bit signed integer,
+                       0 where the function does not set it): only lgamma sets
+                       it. The sign is not a result of the function, so the port
+                       checks its own computation of it against this.
+
    The results go to the file OUT and nowhere else. The C of CORE-MATH may
    print to its standard output and error (atan2 does, and a fortified build
    turns printf into puts and __printf_chk, fprintf into __fprintf_chk and so
@@ -64,6 +71,9 @@
 #undef FUNCTION1
 #undef FUNCTION2
 #undef FUNCTION1P
+
+/* The sign of the gamma function that the C library's lgamma and CORE-MATH's cr_lgamma leave here. */
+extern int signgam;
 
 typedef union { double f; uint64_t u; } bits_t;
 
@@ -237,6 +247,32 @@ static int eval(const char *mode, const char *name, int with_flags) {
   return 0;
 }
 
+/* signgam after each call of NAME (zero before it, so that a function that does not set it shows 0). */
+static int eval_sign(const char *name) {
+  double (*f1)(double) = NULL;
+  (void)name; /* unused in an oracle built without a function of one argument */
+#define FUNCTION1(n) if (strcmp(name, #n) == 0) f1 = cr_##n;
+#define FUNCTION2(n)
+#define FUNCTION1P(n)
+#include "functions.h"
+#undef FUNCTION1
+#undef FUNCTION2
+#undef FUNCTION1P
+  if (f1 == NULL) die("unknown function, or not of one argument");
+  uint64_t buffer[65536];
+  uint64_t answers[65536];
+  size_t n;
+  while ((n = fread(buffer, sizeof buffer[0], 65536, stdin)) > 0) {
+    for (size_t i = 0; i < n; i++) {
+      signgam = 0;
+      (void)call(f1, NULL, buffer[i], 0, NULL);
+      answers[i] = (uint64_t)(int64_t)signgam;
+    }
+    if (fwrite(answers, sizeof answers[0], n, results) != n) die("write failed");
+  }
+  return 0;
+}
+
 int main(int argc, char **argv) {
   int status = 2;
   if (argc >= 3) {
@@ -248,7 +284,8 @@ int main(int argc, char **argv) {
   else if (argc == 4 && strcmp(argv[1], "eval") == 0) status = eval(NULL, argv[2], 0);
   else if (argc == 5 && strcmp(argv[1], "evalm") == 0) status = eval(argv[2], argv[3], 0);
   else if (argc == 5 && strcmp(argv[1], "evalf") == 0) status = eval(argv[2], argv[3], 1);
-  else die("usage: oracle parse OUT | oracle parse2 OUT | oracle eval NAME OUT | oracle evalm MODE NAME OUT | oracle evalf MODE NAME OUT");
+  else if (argc == 4 && strcmp(argv[1], "evalsign") == 0) status = eval_sign(argv[2]);
+  else die("usage: oracle parse OUT | oracle parse2 OUT | oracle eval NAME OUT | oracle evalm MODE NAME OUT | oracle evalf MODE NAME OUT | oracle evalsign NAME OUT");
   if (fclose(results) != 0) die("write failed");
   return status;
 }

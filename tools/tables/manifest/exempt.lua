@@ -16,6 +16,13 @@ return {
         .. "rotated so that a mask indexes it; it holds no value of its own.",
     },
     {
+      file = "src/lgamma/accurate.rs",
+      names = { "ROOTS" },
+      reason = "the chain of if-tests of as_lgamma_accurate (lgamma.c lines 366-745) written as data: the numeric "
+        .. "literals of its conditions (bound, interval, scale, polynomial split) beside references to the generated "
+        .. "tables of each expansion; it is not an array of the C, and the oracle takes every branch of it.",
+    },
+    {
       file = "src/atanpi/mod.rs",
       names = { "C64" },
       reason = "computed by constant code from the generated table C (src/atanpi/tables.rs), "

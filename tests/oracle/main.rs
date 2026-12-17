@@ -171,6 +171,8 @@ oracle_tests!(
     asinpi_matches_core_math,
     acospi_matches_core_math,
     atan2pi_matches_core_math,
+    tgamma_matches_core_math,
+    lgamma_matches_core_math,
 );
 
 // The tests of the functions with rounding modes and exception status, one

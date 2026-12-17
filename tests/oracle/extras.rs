@@ -189,6 +189,7 @@ mod acospi_exceptions;
 mod algebraic;
 mod databases;
 mod exp_family;
+mod gamma;
 mod hypot_cases;
 mod invpi;
 mod logp1;
@@ -202,6 +203,7 @@ pub use databases::{
     sinh_extra, tanh_extra,
 };
 pub use exp_family::{exp2_extra, exp2m1_extra, exp10_extra, exp10m1_extra, expm1_extra};
+pub use gamma::{lgamma_extra, tgamma_extra};
 pub use hypot_cases::hypot_extra;
 pub use invpi::{acospi_extra, asinpi_extra, atan2pi_extra, atanpi_extra};
 pub use logp1::{log2p1_extra, log10p1_extra};

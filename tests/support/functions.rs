@@ -63,6 +63,8 @@ macro_rules! for_each_function {
             asinpi: One(asinpi_with), One(asinpi_status);
             acospi: One(acospi_with), One(acospi_status);
             atan2pi: Two(atan2pi_with), TryTwo(atan2pi_status);
+            tgamma: One(tgamma_with), One(tgamma_status);
+            lgamma: One(lgamma_with), One(lgamma_status);
         }
     };
 }

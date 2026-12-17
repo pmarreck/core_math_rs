@@ -99,6 +99,9 @@ for mode in fma libm; do
     cat "$mpfr_log" >>"$log"
     keep_log "$log" "$out/tests-$mode.txt" parallel
     grep -qE '^test chatty_c_does_not_disturb_the_results \.\.\. ok$' "$log" || die "the chatty-C control did not pass with fma=$mode"
+    # lgamma's sign test passes without a word when CORE_MATH_ORACLE is unset: here it must have run.
+    grep -qE '^lgamma-sign distinct_inputs=[1-9][0-9]* mismatches=0$' "$log" ||
+        die "lgamma's sign was not compared with the C's signgam with fma=$mode"
     verify_registry "$log" "fma=$mode"
     while read -r f _ mark; do
         line=$(grep -E "^oracle-compare $f " "$log") || die "no comparison of $f ran with fma=$mode"

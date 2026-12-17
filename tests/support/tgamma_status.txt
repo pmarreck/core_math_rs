@@ -1,0 +1,98 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables.rs; the file is the
+# function's entry in the manifest of functions with rounding modes and status
+# (see tests/support/functions.rs and the header of exp_status.txt, which
+# explains them):
+#
+#! reaches I Z O U X
+#! min_random 10000000
+#! min_rows 40
+#
+# The exception flags of tgamma (the gamma function) that IEEE 754-2019 and C99
+# Annex F require, written by hand from the standard and from the mathematics of
+# the function, not taken from CORE-MATH's C or from this crate. One row per
+# argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary64 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - tgamma(+-0) = +-inf is an exact infinite result of a finite operand:
+#    division by zero. tgamma(+inf) = +inf is exact. tgamma(-inf) and the
+#    gamma function of a negative integer have no value: invalid. A quiet NaN
+#    argument gives a quiet NaN silently; a signaling NaN is invalid.
+#  - tgamma(n) = (n-1)! for a positive integer n. A double is exact when the
+#    odd part of (n-1)! has at most 53 bits: 22! = 2^19 * 2146984... fits, and
+#    23! = 2^19 * 4.9e16 does not. So n = 1 to 23 raise nothing, and n = 24 to 171 are
+#    inexact.
+#  - Every other finite argument has an irrational result (a rational x that
+#    is not an integer, or a tiny x, gives gamma(x) = 1/x - 0.5772... + ...),
+#    so the call is inexact.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest double. gamma(172) = 171! = 1.24e309 is beyond
+#    2^1024 = 1.80e308, and so is every larger argument. gamma(171.5) is 9.9e307,
+#    below it. For 0 < |x| < 2^-1024 and for -2^-1024, gamma(x) is about 1/x,
+#    beyond 2^1024 in magnitude: overflow in every mode. gamma(+2^-1024) is
+#    2^1024 - 0.5772, just below 2^1024: it rounds to 2^1024 (an overflow) to
+#    nearest and upward, and to the largest double (no overflow) downward and
+#    toward zero.
+#  - Underflow is signaled when the result rounded with an unbounded exponent
+#    range is below 2^-1022 and inexact. For negative non-integers the
+#    magnitude is pi / (|sin(pi x)| gamma(1 - x)): 3.5e-308 at -170.5
+#    (normal), and 1e-311 at -171.5 (subnormal) and below, down to far less
+#    than the least subnormal at -184.5 and beyond: underflow in every mode.
++zero                       0x0000000000000000  Z   Z   Z   Z
+-zero                       0x8000000000000000  Z   Z   Z   Z
++inf                        0x7ff0000000000000  -   -   -   -
+-inf                        0xfff0000000000000  I   I   I   I
+quiet-nan                   0x7ff8000000000000  -   -   -   -
+quiet-nan-payload           0x7ff8000000000001  -   -   -   -
+negative-quiet-nan          0xfff8000000000000  -   -   -   -
+signaling-nan               0x7ff4000000000000  I   I   I   I
+signaling-nan-payload       0x7ff0000000000001  I   I   I   I
+negative-signaling-nan      0xfff4000000000000  I   I   I   I
+minus-one                   0xbff0000000000000  I   I   I   I
+minus-two                   0xc000000000000000  I   I   I   I
+minus-three                 0xc008000000000000  I   I   I   I
+minus-184                   0xc067000000000000  I   I   I   I
+minus-185                   0xc067200000000000  I   I   I   I
+minus-two-pow-60            0xc3b0000000000000  I   I   I   I
+minus-largest-finite        0xffefffffffffffff  I   I   I   I
+one                         0x3ff0000000000000  -   -   -   -
+two                         0x4000000000000000  -   -   -   -
+three                       0x4008000000000000  -   -   -   -
+twenty-two                  0x4036000000000000  -   -   -   -
+twenty-three                0x4037000000000000  -   -   -   -
+twenty-four                 0x4038000000000000  X   X   X   X
+one-seventy-one             0x4065600000000000  X   X   X   X
+one-seventy-two             0x4065800000000000  OX  OX  OX  OX
+largest-finite              0x7fefffffffffffff  OX  OX  OX  OX
+one-seventy-one-and-half    0x4065700000000000  X   X   X   X
+overflow-threshold          0x406573fae561f648  OX  OX  OX  OX
+half                        0x3fe0000000000000  X   X   X   X
+minus-half                  0xbfe0000000000000  X   X   X   X
+one-and-half                0x3ff8000000000000  X   X   X   X
+minus-one-and-half          0xbff8000000000000  X   X   X   X
+minus-two-and-half          0xc004000000000000  X   X   X   X
+minus-three-and-half        0xc00c000000000000  X   X   X   X
+four-and-half               0x4012000000000000  X   X   X   X
+minus-eight-and-half        0xc021000000000000  X   X   X   X
+one-hundred-and-half        0x4059200000000000  X   X   X   X
+quarter                     0x3fd0000000000000  X   X   X   X
+minus-quarter               0xbfd0000000000000  X   X   X   X
+two-pow-minus-112           0x38f0000000000000  X   X   X   X
+minus-two-pow-minus-112     0xb8f0000000000000  X   X   X   X
+two-pow-minus-1022          0x0010000000000000  X   X   X   X
+two-pow-minus-1023          0x0008000000000000  X   X   X   X
+two-pow-minus-1024          0x0004000000000000  OX  OX  X   X
+minus-two-pow-minus-1024    0x8004000000000000  OX  OX  OX  OX
+least-subnormal             0x0000000000000001  OX  OX  OX  OX
+minus-least-subnormal       0x8000000000000001  OX  OX  OX  OX
+minus-170-and-half          0xc065500000000000  X   X   X   X
+minus-171-and-half          0xc065700000000000  UX  UX  UX  UX
+minus-183-and-half          0xc066f00000000000  UX  UX  UX  UX
+minus-184-and-half          0xc067100000000000  UX  UX  UX  UX
+minus-1074-and-half         0xc090ca0000000000  UX  UX  UX  UX
