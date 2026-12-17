@@ -30,6 +30,9 @@ pub(crate) use decide::decide;
 pub(crate) use scale::{int_to_f64, scale_pow2, sqrt, square};
 pub(crate) use scaled::round_pair_scaled;
 
+use crate::fma::fma;
+use exact_fma::exact_fma;
+
 /// A rounding mode of IEEE 754 binary arithmetic.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RoundingMode {
@@ -261,8 +264,8 @@ pub(crate) fn round_product<R: Rounding>(a: f64, b: f64) -> f64 {
         };
     }
     // a * b > s, and a * b < s
-    let above = || crate::fma::fma(-a, b, s).is_sign_negative();
-    let below = || crate::fma::fma(a, b, -s).is_sign_negative();
+    let above = || fma(-a, b, s).is_sign_negative();
+    let below = || fma(a, b, -s).is_sign_negative();
     let (up, down) = match R::MODE {
         RoundingMode::Nearest => (false, false),
         RoundingMode::Upward => (above(), false),
@@ -329,7 +332,7 @@ fn sum_to_odd(a: f64, b: f64) -> f64 {
 #[inline(always)]
 pub(crate) fn round_fma<R: Rounding>(a: f64, b: f64, c: f64) -> f64 {
     if R::MODE == RoundingMode::Nearest {
-        return crate::fma::fma(a, b, c);
+        return fma(a, b, c);
     }
     let uh = a * b;
     // A NaN fails every comparison, so it takes the edge path too.
@@ -337,7 +340,7 @@ pub(crate) fn round_fma<R: Rounding>(a: f64, b: f64, c: f64) -> f64 {
     if !((EXACT_PRODUCT..NO_OVERFLOW).contains(&product) && addend > 0.0 && addend < NO_OVERFLOW) {
         return fma_edge::<R>(a, b, c);
     }
-    let ul = crate::fma::fma(a, b, -uh);
+    let ul = fma(a, b, -uh);
     let th = c + uh;
     let z = th - c;
     let tl = (c - (th - z)) + (uh - z);
@@ -371,13 +374,13 @@ const NO_OVERFLOW: f64 = f64::from_bits(0x7fc0_0000_0000_0000);
 #[inline(never)]
 fn fma_edge<R: Rounding>(a: f64, b: f64, c: f64) -> f64 {
     if !(a.is_finite() && b.is_finite() && c.is_finite()) {
-        crate::fma::fma(a, b, c)
+        fma(a, b, c)
     } else if a == 0.0 || b == 0.0 {
         round_sum::<R>(a * b, c)
     } else if c == 0.0 {
         round_product::<R>(a, b)
     } else {
-        exact_fma::exact_fma::<R>(a, b, c)
+        exact_fma::<R>(a, b, c)
     }
 }
 

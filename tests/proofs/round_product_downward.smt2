@@ -12,8 +12,8 @@
 ; anchor src/rounding.rs: if !s.is_finite() {
 ; anchor src/rounding.rs: return if a.is_finite() && b.is_finite() {
 ; anchor src/rounding.rs: overflow::<R>(s < 0.0)
-; anchor src/rounding.rs: let above = || crate::fma::fma(-a, b, s).is_sign_negative();
-; anchor src/rounding.rs: let below = || crate::fma::fma(a, b, -s).is_sign_negative();
+; anchor src/rounding.rs: let above = || fma(-a, b, s).is_sign_negative();
+; anchor src/rounding.rs: let below = || fma(a, b, -s).is_sign_negative();
 ; anchor src/rounding.rs: LEAST_SUBNORMAL
 ; anchor src/rounding.rs: f64::from_bits(s.to_bits() + 1)
 ; anchor src/rounding.rs: f64::from_bits(s.to_bits() - 1)
