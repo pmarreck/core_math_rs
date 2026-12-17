@@ -46,6 +46,10 @@ controls_general() {
     # returned as the default NaN, its payload dropped (exp of a NaN shows it).
     control nan-default-negative acos_matches_core_math src/nan.rs 'f64::from_bits(0x7ff8_0000_0000_0000);' 'f64::from_bits(0xfff8_0000_0000_0000);' 'NAN BITS'
     control nan-payload-dropped exp_matches_core_math src/nan.rs 'f64::from_bits(bits | QUIET)' 'DEFAULT_NAN' 'NAN BITS'
+    # Of two NaN arguments, the first taken before a signaling one (the order of quieted_of_two in
+    # src/nan.rs; owner, 2026-12-13): atan2 of a quiet y and a signaling x shows it, and the unit test.
+    control nan-two-first-before-signaling atan2_matches_core_math src/nan.rs 'if is_signaling(a_bits) || (a_is_nan && !is_signaling(b_bits)) {' 'if a_is_nan {' 'NAN BITS'
+    unit_control nan-two-unit-first-before-signaling nan::tests::of_two_nans_a_signaling_one_comes_first_then_the_first_argument src/nan.rs 'if is_signaling(a_bits) || (a_is_nan && !is_signaling(b_bits)) {' 'if a_is_nan {'
     # The rounding helpers against the exact sum and product as integers: a helper that moves the wrong way
     # downward, an emulated fused multiply-add without the low part of the product, and a sum rounded to
     # odd that is even.

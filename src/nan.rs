@@ -12,12 +12,17 @@
 //!   the function has no limit) returns [`DEFAULT_NAN`], the positive quiet NaN
 //!   with zero payload (AArch64's default NaN);
 //! - a NaN argument returns itself with its quiet bit set, sign and payload
-//!   kept ([`quieted`]), as IEEE 754-2019 6.2.3 recommends; of two NaN
-//!   arguments, the first.
+//!   kept ([`quieted`]), as IEEE 754-2019 6.2.3 recommends;
+//! - of two NaN arguments, which 6.2.3 leaves open, a signaling one before a
+//!   quiet one, else the first ([`quieted_of_two`]): AArch64's order (owner,
+//!   2026-12-13).
 //!
 //! CORE-MATH's C returns `0.0 / 0.0` or `x - x` for an invalid operation and
-//! `x + x` for a NaN argument, whose bits are the target's. Its exception flags
-//! are not affected: they are computed (`NAME_status`), not read from the chip.
+//! `x + x` for a NaN argument, whose bits are the target's. Of two NaN
+//! arguments, its `pow` returns `x + x` whatever `y` is, and its `atan2`
+//! returns `y0 + x0`, whose NaN the chip picks: x86-64 the first operand,
+//! AArch64 a signaling one first. Its exception flags are not affected: they
+//! are computed (`NAME_status`), not read from the chip.
 
 /// The quiet bit of a binary64 NaN: the leading bit of its significand.
 const QUIET: u64 = 1 << 51;
@@ -42,9 +47,67 @@ pub(crate) const fn quieted(x: f64) -> f64 {
     }
 }
 
+/// Whether `bits` are those of a signaling NaN: a NaN with its quiet bit
+/// clear.
+const fn is_signaling(bits: u64) -> bool {
+    bits & !(1 << 63) > INFINITY && bits & QUIET == 0
+}
+
+/// The NaN result of a function of two arguments, `a` the first, at least one
+/// a NaN: a signaling NaN before a quiet one, else the first NaN, quieted
+/// (AArch64's order, owner 2026-12-13). With one NaN argument, that one,
+/// quieted; with none, `b` unchanged. Integer operations only, like
+/// [`quieted`].
+pub(crate) const fn quieted_of_two(a: f64, b: f64) -> f64 {
+    let (a_bits, b_bits) = (a.to_bits(), b.to_bits());
+    let a_is_nan = a_bits & !(1 << 63) > INFINITY;
+    if is_signaling(a_bits) || (a_is_nan && !is_signaling(b_bits)) {
+        quieted(a)
+    } else {
+        quieted(b)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_NAN, quieted};
+    use super::{DEFAULT_NAN, quieted, quieted_of_two};
+
+    #[test]
+    fn of_two_nans_a_signaling_one_comes_first_then_the_first_argument() {
+        // (a, b, result), the bits written out: q quiet, s signaling; the
+        // signs and payloads tell the arguments apart.
+        let (q1, q2) = (0x7ff8_0000_0000_0001u64, 0xfff8_0000_0000_0002u64);
+        let (s1, s2) = (0x7ff0_0000_0000_0003u64, 0xfff4_0000_0000_0004u64);
+        let (s1_quiet, s2_quiet) = (0x7ff8_0000_0000_0003u64, 0xfffc_0000_0000_0004u64);
+        let one = 0x3ff0_0000_0000_0000u64;
+        let cases = [
+            // Two quiet NaNs, or two signaling ones: the first.
+            (q1, q2, q1),
+            (q2, q1, q2),
+            (s1, s2, s1_quiet),
+            (s2, s1, s2_quiet),
+            // A quiet and a signaling NaN: the signaling one, in either place.
+            (q1, s2, s2_quiet),
+            (s2, q1, s2_quiet),
+            (q2, s1, s1_quiet),
+            (s1, q2, s1_quiet),
+            // One NaN: that one, quieted.
+            (one, q2, q2),
+            (q2, one, q2),
+            (one, s1, s1_quiet),
+            (s1, one, s1_quiet),
+            // An infinity is not a NaN.
+            (0x7ff0_0000_0000_0000, q1, q1),
+            (q1, 0xfff0_0000_0000_0000, q1),
+        ];
+        for (a, b, result) in cases {
+            assert_eq!(
+                quieted_of_two(f64::from_bits(a), f64::from_bits(b)).to_bits(),
+                result,
+                "{a:#018x} {b:#018x}"
+            );
+        }
+    }
 
     #[test]
     fn the_default_nan_is_positive_quiet_with_zero_payload() {

@@ -1,9 +1,11 @@
 # The controls of atan2, sourced by check.sh (see tests/core-math/lib.sh for `control` and
 # `unit_control`): each makes atan2 wrong in one way and requires the tests to fail.
 controls_atan2() {
-    # Of two NaN arguments, the second returned (src/nan.rs takes the first): only the NaN rule
-    # sees it, on the special inputs' pairs of NaNs.
-    control atan2-nan-second atan2_matches_core_math src/atan2/mod.rs 'if aiy > 0x7ff_u64 << 53 {' 'if aix <= 0x7ff_u64 << 53 {' 'NAN BITS'
+    # Of two NaN arguments (src/nan.rs: a signaling one before a quiet one, else the first): the
+    # second always taken, and the first always taken, as before 2026-12-13. Only the NaN rule sees
+    # them, on the special inputs' pairs of NaNs.
+    control atan2-nan-second atan2_matches_core_math src/atan2/mod.rs 'return quieted_of_two(y0, x0);' 'return quieted_of_two(x0, y0);' 'NAN BITS'
+    control atan2-nan-first-before-signaling atan2_matches_core_math src/atan2/mod.rs 'return quieted_of_two(y0, x0);' 'return f64::from_bits((if y0.is_nan() { iy } else { ix }) | 1 << 51);' 'NAN BITS'
     control atan2-table-ulp atan2_matches_core_math src/atan2/tables.rs b\(0x3f8fff555bbb7300\) b\(0x3f8fff555bbb7301\)
     control atan2-refine-table-ulp atan2_matches_core_math src/atan2/refine_tables.rs 0xb08498b17b88c39a, 0xb08498b17b88c39b,
     control atan2-split-fma atan2_matches_core_math src/atan2/mod.rs 'let zn = fma(-t0, x, y);' 'let zn = -t0 * x + y;'

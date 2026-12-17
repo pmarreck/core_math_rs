@@ -50,6 +50,14 @@ controls_pow() {
     control pow-modes-square modes::pow::upward_matches_core_math src/pow/generic.rs 'let (z, status) = square::<R>(x);' 'let (z, status) = (x * x, Status::NONE);'
     control pow-modes-square-root modes::pow::downward_matches_core_math src/pow/generic.rs 'let (z, status) = sqrt::<R>(x);' 'let (z, status) = (x.sqrt(), Status::NONE);'
 
+    # Of two NaN arguments (src/nan.rs: a signaling one before a quiet one, else the first): x taken
+    # whatever y is, as the C's x + x and the port before 2026-12-13 do, in the nearest form (mod.rs)
+    # and in a directed one (special.rs); and the second taken. Only the NaN rule sees them, on the
+    # special inputs' pairs of NaNs.
+    control pow-nan-x-before-signaling-y pow_matches_core_math src/pow/mod.rs 'return Ok(quieted_of_two(x, y));' 'return Ok(quieted(x));' 'NAN BITS'
+    control pow-nan-x-before-signaling-y-directed modes::pow::downward_matches_core_math src/pow/special.rs 'return Special::Done(quieted_of_two(x, y));' 'return Special::Done(quieted(x));' 'NAN BITS'
+    control pow-nan-second pow_matches_core_math src/pow/mod.rs 'return Ok(quieted_of_two(x, y));' 'return Ok(quieted_of_two(y, x));' 'NAN BITS'
+
     # The exception flags of pow (pow_status, src/pow/status.rs and the places of the C where they are
     # raised): each decision made wrong in one mode must be caught by the comparison with the flags the
     # C raises under fesetround of that mode.

@@ -36,7 +36,7 @@ use super::pow_h::is_int;
 use super::status::Flags;
 use super::{CS, is_signaling};
 use crate::b;
-use crate::nan::{DEFAULT_NAN, quieted};
+use crate::nan::{DEFAULT_NAN, quieted, quieted_of_two};
 use crate::status::Status;
 
 /// What the special cases leave to the rest of `cr_pow`.
@@ -70,11 +70,13 @@ pub(super) fn special_cases<F: Flags>(x: f64, y: f64, flags: &mut F) -> Special 
             }
 
             // pow(sNaN, y) = qNaN: x + x quiets the signaling NaN (and raises
-            // invalid). A quiet x gives no flag, whatever y is.
+            // invalid). A quiet x gives no flag, whatever y is. Of two NaNs, a
+            // signaling one before a quiet one, else x (nan.rs); the C's x + x
+            // keeps x.
             if F::ON && is_signaling(x) {
                 flags.raise(Status::INVALID); // x a signaling NaN
             }
-            return Special::Done(quieted(x));
+            return Special::Done(quieted_of_two(x, y));
         }
 
         if y.is_nan() {

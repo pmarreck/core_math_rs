@@ -63,7 +63,7 @@ mod ziv2;
 mod ziv3;
 
 use crate::fma::fma;
-use crate::nan::{DEFAULT_NAN, quieted};
+use crate::nan::{DEFAULT_NAN, quieted, quieted_of_two};
 use crate::rounding::{Nearest, Rounding, round_sum};
 use crate::status::Status;
 use crate::{RoundingUnproven, b};
@@ -135,8 +135,9 @@ fn pow_rounded(x: f64, y: f64) -> Result<f64, f64> {
             }
 
             // pow(sNaN, y) = qNaN: the C's x + x quiets the signaling NaN
-            // (and its bits are the target's; nan.rs).
-            return Ok(quieted(x));
+            // (and its bits are the target's). Of two NaNs, a signaling one
+            // before a quiet one, else x (nan.rs); the C's x + x keeps x.
+            return Ok(quieted_of_two(x, y));
         }
 
         if y.is_nan() {

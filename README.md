@@ -659,20 +659,27 @@ every platform, in every rounding mode:
   `sin(inf)`) returns the positive quiet NaN with zero payload,
   `0x7ff8000000000000`, the default NaN of AArch64;
 - a NaN argument returns itself with its quiet bit set, its sign and payload
-  kept, as IEEE 754-2019 (6.2.3) recommends; of two NaN arguments (`atan2`,
-  `pow`), the first. Where IEEE 754 gives a number for a NaN argument
-  (`pow(NaN, 0) = 1`, `pow(1, NaN) = 1` for a quiet NaN), the number.
+  kept, as IEEE 754-2019 (6.2.3) recommends;
+- of two NaN arguments (`atan2`, `pow`), which IEEE 754 leaves open, a
+  signaling NaN before a quiet one, else the first, quieted: the order of
+  AArch64.
+
+Where IEEE 754 gives a number for a NaN argument (`pow(NaN, 0) = 1`,
+`pow(1, NaN) = 1` for a quiet NaN), the number.
 
 The NaNs are built from bits in `src/nan.rs` (Rust fixes the bits of no NaN
 that arithmetic produces, nor those of `f64::NAN`). CORE-MATH's C returns
 `0.0 / 0.0` or `x - x` for an invalid operation and `x + x` for a NaN
 argument, whose bits are the target's: on x86-64 `log(-1)` is
-`0xfff8000000000000` there, and `sin` drops a NaN's payload. The oracle,
-which takes any NaN for any NaN when it compares the port with the C, also
-requires every NaN the port returns to have exactly these bits, on every
-input of every function and mode; controls change the default NaN's sign,
-drop a payload, return a negative NaN for `cos(-inf)` and take `atan2`'s
-second NaN, and require each to fail.
+`0xfff8000000000000` there, and `sin` drops a NaN's payload. Of two NaNs,
+its `pow` returns `x + x` whatever `y` is, and its `atan2` returns
+`y0 + x0`, whose NaN the chip picks (on x86-64, `y0` even when `x0` is
+signaling). The oracle, which takes any NaN for any NaN when it compares the
+port with the C, also requires every NaN the port returns to have exactly
+these bits, on every input of every function and mode; controls change the
+default NaN's sign, drop a payload, return a negative NaN for `cos(-inf)`,
+take the first of two NaNs before a signaling one or the second of two, and
+require each to fail.
 
 ## Proofs
 
@@ -816,7 +823,10 @@ port; do not simplify.
   `nearest_i64(y)` (`lib.rs`), exact for |y| < 2^51 and equal to
   `(int64_t)roundeven(y)`, with a comment citing the C line and the range.
 - **NaN.** Where the C returns `x + x` for a NaN argument (or for an
-  infinity or a zero on the same path) return `quieted(x)`; where it returns
+  infinity or a zero on the same path) return `quieted(x)`; where a function
+  of two arguments returns a NaN from either (`x + y`, or `x + x` with `y`
+  possibly a NaN too) return `quieted_of_two(x, y)`, its first argument
+  first; where it returns
   `0./0.`, `x - x` or another invalid operation's NaN return `DEFAULT_NAN`
   (`src/nan.rs`, and "NaN results" above). Never `f64::NAN` or arithmetic on
   a NaN for a result: their bits are the target's. The oracle checks the bits.

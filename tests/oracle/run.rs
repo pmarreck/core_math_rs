@@ -251,27 +251,30 @@ pub fn same(a: u64, b: u64) -> bool {
     a == b || (is_nan(a) && is_nan(b))
 }
 
-/// The NaN rule of the port (src/nan.rs, owner 2026-12-12), which the C does
-/// not follow (its NaN bits are the target's), so that the comparison with
-/// the C, which takes any NaN for any NaN, cannot check it: a NaN result is
-/// the first NaN argument with its quiet bit set, its sign and payload kept,
-/// or, when no argument is a NaN, the positive quiet NaN with zero payload.
-/// `None` where `result` follows the rule, or the bits the rule requires.
-/// The bits are written out here, not taken from the crate, so that a change
-/// to the crate's constant or its quieting fails here.
+/// The NaN rule of the port (src/nan.rs, owner 2026-12-12 and, for two NaN
+/// arguments, 2026-12-13), which the C does not follow (its NaN bits are the
+/// target's), so that the comparison with the C, which takes any NaN for any
+/// NaN, cannot check it: a NaN result is the first signaling NaN argument,
+/// else the first NaN argument, with its quiet bit set, its sign and payload
+/// kept, or, when no argument is a NaN, the positive quiet NaN with zero
+/// payload. `None` where `result` follows the rule, or the bits the rule
+/// requires. The bits are written out here, not taken from the crate, so that
+/// a change to the crate's constant, its quieting or its order fails here.
 pub fn nan_rule(arguments: &[u64], result: u64) -> Option<u64> {
     if !is_nan(result) {
         return None;
     }
+    let signaling = |argument: u64| is_nan(argument) && argument & (1 << 51) == 0;
     let required = arguments
         .iter()
-        .find(|&&argument| is_nan(argument))
+        .find(|&&argument| signaling(argument))
+        .or_else(|| arguments.iter().find(|&&argument| is_nan(argument)))
         .map_or(0x7ff8_0000_0000_0000, |&argument| argument | (1 << 51));
     (result != required).then_some(required)
 }
 
 #[test]
-fn the_nan_rule_takes_the_first_nan_argument_quieted_or_the_default_nan() {
+fn the_nan_rule_takes_a_signaling_nan_first_then_the_first_nan_quieted_or_the_default_nan() {
     let default = 0x7ff8_0000_0000_0000;
     // An invalid operation: only the default NaN passes.
     assert_eq!(nan_rule(&[0xbff0_0000_0000_0000], default), None);
@@ -283,14 +286,24 @@ fn the_nan_rule_takes_the_first_nan_argument_quieted_or_the_default_nan() {
     let signaling = 0xfff0_0000_0000_0123;
     assert_eq!(nan_rule(&[signaling], 0xfff8_0000_0000_0123), None);
     assert_eq!(nan_rule(&[signaling], default), Some(0xfff8_0000_0000_0123));
-    // Two NaN arguments: the first.
+    // A quiet and a signaling NaN: the signaling one, quieted, in either place.
+    let quiet = 0x7ff8_0000_0000_0001;
+    for arguments in [[quiet, signaling], [signaling, quiet]] {
+        assert_eq!(nan_rule(&arguments, 0xfff8_0000_0000_0123), None);
+        assert_eq!(nan_rule(&arguments, quiet), Some(0xfff8_0000_0000_0123));
+    }
+    // Two quiet NaNs, or two signaling ones: the first.
+    let other_quiet = 0xfff8_0000_0000_0456;
+    assert_eq!(nan_rule(&[quiet, other_quiet], quiet), None);
+    assert_eq!(nan_rule(&[quiet, other_quiet], other_quiet), Some(quiet));
+    let other_signaling = 0x7ff4_0000_0000_0000;
     assert_eq!(
-        nan_rule(&[0x7ff8_0000_0000_0001, signaling], 0x7ff8_0000_0000_0001),
+        nan_rule(&[other_signaling, signaling], 0x7ffc_0000_0000_0000),
         None
     );
     assert_eq!(
-        nan_rule(&[0x7ff8_0000_0000_0001, signaling], 0xfff8_0000_0000_0123),
-        Some(0x7ff8_0000_0000_0001)
+        nan_rule(&[other_signaling, signaling], 0xfff8_0000_0000_0123),
+        Some(0x7ffc_0000_0000_0000)
     );
     // A number is not a NaN result, whatever the arguments.
     assert_eq!(nan_rule(&[signaling], 0x3ff0_0000_0000_0000), None);

@@ -902,3 +902,20 @@ payload, built with from_bits; a NaN argument returns itself with the quiet
 bit set, by integer operations, sign and payload kept (IEEE 754-2019 6.2.3
 recommends keeping the payload). The same rule was suggested to CORE-MATH on
 2026-12-12.
+
+Two NaN arguments (owner, 2026-12-13): a signaling NaN before a quiet one,
+else the first, quieted (`quieted_of_two`): AArch64's order (FPProcessNaNs).
+6.2.3 leaves the choice open. Until then the port took the first. Measured
+on x86-64 (GCC 16.2.0, b438e5e4, -O2 -ffp-contract=off -frounding-math
+-mfma), with q quiet and s signaling:
+
+| call | C | port |
+|---|---|---|
+| atan2(q1, q2), pow(q1, q2) | q1 | q1 |
+| atan2(q1, s2), pow(q1, s2) | q1 | s2 quieted |
+| atan2(s2, q1), pow(s2, q1) | s2 quieted | s2 quieted |
+| atan2(s1, s2), pow(s1, s2) | s1 quieted | s1 quieted |
+
+The C's pow returns x + x for a NaN x whatever y is, so it keeps x on every
+chip; its atan2 returns y0 + x0, whose NaN the chip picks (x86-64: the first
+operand; AArch64: a signaling one first).

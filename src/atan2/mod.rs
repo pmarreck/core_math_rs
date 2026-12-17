@@ -36,7 +36,7 @@ mod tables;
 mod tint;
 
 use crate::fma::fma;
-use crate::nan::quieted;
+use crate::nan::quieted_of_two;
 use crate::{RoundingUnproven, b};
 use refine::atan2_accurate;
 use tables::{F2, O, T2};
@@ -73,12 +73,9 @@ fn as_atan2_special(y0: f64, x0: f64) -> f64 {
     if aiy >= 0x7ff_u64 << 53 || aix >= 0x7ff_u64 << 53 {
         // NaN or Inf
         if aiy > 0x7ff_u64 << 53 || aix > 0x7ff_u64 << 53 {
-            // the C's `y0 + x0`, whose bits are the target's: the first NaN
-            // argument, quieted (nan.rs)
-            if aiy > 0x7ff_u64 << 53 {
-                return quieted(y0); // the first NaN argument
-            }
-            return quieted(x0);
+            // the C's `y0 + x0`, whose NaN the chip picks: a signaling NaN
+            // before a quiet one, else y0, quieted (nan.rs)
+            return quieted_of_two(y0, x0);
         }
         // Now neither y nor x is NaN, but at least one is +Inf or -Inf
         if aiy == 0x7ff_u64 << 53 && aix == 0x7ff_u64 << 53 {
