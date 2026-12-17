@@ -395,23 +395,37 @@ where the C's own test after the sum does not fire (cbrt's residual against
 2^-75, rsqrt's `d <= 23 || de > 100`), the biased sum is the IEEE 754 sum
 rounded in the mode; Bitwuzla and cvc5 prove them for every pair of doubles.
 Where cbrt's test fires on the biased sum, the sum and the test are redone
-exactly. The other operations stay in round-to-nearest, on the argument that
-the C's own tests, against 2^-75 and 2^-98, absorb the difference (argued, not
-proven; the oracle's comparison with the C finds no difference in any mode). `cbrt` rounds a perfect
+exactly. The other operations of the first iteration stay in round-to-nearest,
+on the argument that the C's own test against 2^-75 absorbs the difference
+(argued, not proven; the oracle's comparison with the C finds no difference in
+any mode). Where that test sends the argument to the second iteration (about 2^-22
+of them), the accurate path is the whole of the C's computation with every
+operation rounded in the mode (`src/cbrt/exact.rs`: the helpers of
+`src/rounding/dd.rs`, `round_div` and `round_fma`), because the sign of a
+residual 2^-98 below the result is what that iteration decides on, and the
+operations in round-to-nearest need not agree with the C's on it (the 2026-12
+audit of the accurate paths, after `asin`'s: six arguments of `asin` came out
+wrong in a directed mode). Its unit tests hold the C's `y1`, `dy` and result,
+recorded under `fesetround`, equal to the port's in every mode on 20000 arguments, with
+the second iteration forced on as well. `cbrt` rounds a perfect
 cube to its exact root in every mode, and keeps its list of hard cases for the
 directed modes; `rsqrt`'s refinement is integer arithmetic and takes the mode
 only in its last step (nearest rounds, upward adds one unit, downward and
 toward zero truncate). `rsqrt(+-0)` is `+-inf`, `rsqrt` of a negative number is
 NaN, and the reciprocal square root of a power of 4 is exact. `log1p` is `log`'s
-design (`round_pair_scaled` for the fast path, the mode's sum at the end of the
-accurate path) plus a closed form for |x| < 2^-53, where the C computes `fma(|x|,
+design (`round_pair_scaled` for the fast path), with an accurate path in which every
+floating-point operation is rounded in the mode as the C's is under `fesetround`
+(`src/log1p/refine.rs`, with the double-double helpers of `src/rounding/dd.rs`;
+unit tests hold its double-double equal, bit for bit and in every mode, to the C's
+on 20000 arguments), plus a closed form for |x| < 2^-53, where the C computes `fma(|x|,
 -2^-54, x)`, whose product is below the 2^-969 the helpers handle: the result is
 `x`, or the double just below `x` downward (and toward zero for a positive `x`).
 
 `log2p1` and `log10p1` have `log`'s fast path (`round_pair_scaled`, then `c_test`,
 the C's own test as the C runs it, where that declines) and an accurate path of
 two parts. Its exact `dint64_t` arithmetic is integer arithmetic and takes the
-mode only in its last sum, as `log`'s does. Its polynomial for 2^-105
+mode in its last sum, as `log`'s does, and in the one division that seeds the
+reciprocal of `1 + x` (`round_div`). Its polynomial for 2^-105
 (`log2p1`) or 2^-900 (`log10p1`) <= |x| < 2^-5 runs in the mode in the C (`fma`,
 `fast_two_sum`, `a_mul` and `s_mul` each round in it) and is emulated operation
 by operation (`round_fma`, `round_sum` and `round_product`): with

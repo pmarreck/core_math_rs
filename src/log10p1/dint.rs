@@ -31,6 +31,7 @@
 //! significand, an exponent and a sign.
 
 use super::dint_tables::{ONE, ZERO};
+use crate::rounding::{Rounding, round_div};
 
 /// `dint64_t`: `(-1)^sgn * (hi + lo/2^64) * 2^(ex - 63)`.
 #[derive(Clone, Copy)]
@@ -265,9 +266,9 @@ pub(super) fn dint_fromd(x: f64) -> Dint {
 }
 
 /// `inv_dint`: an approximation of `1/a`, assuming `a` is not zero.
-pub(super) fn inv_dint(a: f64) -> Dint {
+pub(super) fn inv_dint<R: Rounding>(a: f64) -> Dint {
     // we convert 4/a and divide by 4 to avoid a spurious underflow
-    let mut r = dint_fromd(4.0 / a); // accurate to about 53 bits
+    let mut r = dint_fromd(round_div::<R>(4.0, a)); // accurate to about 53 bits, the C's division in the mode
     r.ex -= 2;
     // we use Newton's iteration: r -> r + r*(1-a*r)
     let a_neg = dint_fromd(-a);
@@ -278,8 +279,8 @@ pub(super) fn inv_dint(a: f64) -> Dint {
 }
 
 /// `div_dint`: an approximation of `b/a`, assuming `a` is not zero.
-pub(super) fn div_dint(b: f64, a: f64) -> Dint {
-    let r = inv_dint(a);
+pub(super) fn div_dint<R: Rounding>(b: f64, a: f64) -> Dint {
+    let r = inv_dint::<R>(a);
     let big_b = dint_fromd(b);
     mul_dint(&r, &big_b)
 }

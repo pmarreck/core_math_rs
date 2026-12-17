@@ -24,10 +24,11 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/cbrt/cbrt.c of CORE-MATH at the pinned revision 2a0cf1c8ae22c36ac3e6877ecad88447d8b18b1d.
-// Source map: `cbrt_with` is `cr_cbrt` (lines 136-255) with the mode of `get_rounding_mode` (lines 79-123) as the type `R`: `rm` is that function's result, and `set_flags` (lines 125-130) is dropped (the flags are `status.rs`'s). Rounding modes: the operations of the C that the mode decides are the two subtractions `y - dy` (the second approximation and the repeated one), which round in the mode (`round_sum`, or `round_sum_biased` where the conditions of its lemma hold); every other operation of the C stays in round-to-nearest here, since its result is the same to far beyond the tests that follow (the C's tests compare with 2^-75 and 2^-98). `hard_cases` is the body of the C's innermost test (lines 207-239). `cbrt` is `cbrt_with::<Nearest>`.
+// Source map: `cbrt_with` is `cr_cbrt` (lines 136-255) with the mode of `get_rounding_mode` (lines 79-123) as the type `R`: `rm` is that function's result, and `set_flags` (lines 125-130) is dropped (the flags are `status.rs`'s). Rounding modes: the operations of the C that the mode decides are the two subtractions `y - dy` (the second approximation and the repeated one), which round in the mode (`round_sum`, or `round_sum_biased` where the conditions of its lemma hold); every other operation of the first iteration stays in round-to-nearest here, which CORE-MATH's error bound allows where the test that follows (the C's compares with 2^-75) declines to send the argument to the second iteration; where it sends it, the whole of the C's computation is redone with every operation rounded in the mode (`exact.rs`, the rest of the C from line 187 on), since the sign of a residual 2^-98 below the result is what the second iteration decides on. `hard_cases` is the body of the C's innermost test (lines 207-239). `cbrt` is `cbrt_with::<Nearest>`.
 
 //! Correctly rounded cube root of a binary64 value, in each rounding mode.
 
+mod exact;
 mod status;
 
 pub use status::cbrt_status;
@@ -36,6 +37,10 @@ use crate::b;
 use crate::fma::fma;
 use crate::nan::quieted;
 use crate::rounding::{Rounding, RoundingMode, round_sum, round_sum_biased};
+use exact::{Decoded, exact};
+
+const U0: f64 = b(0x3fd5555555555555); // 0x1.5555555555555p-2
+const U1: f64 = b(0x3fcc71c71c71c71c); // 0x1.c71c71c71c71cp-3
 
 /// The correctly rounded cube root of `x` (`cr_cbrt` of CORE-MATH, in
 /// round-to-nearest).
@@ -43,28 +48,11 @@ pub fn cbrt(x: f64) -> f64 {
     cbrt_with::<crate::Nearest>(x)
 }
 
-/// The correctly rounded cube root of `x` in the rounding mode `R`: the
-/// result of CORE-MATH's `cr_cbrt` run under `fesetround` of that mode, bit
-/// for bit, with the mode chosen by the type `R` ([`Nearest`](crate::Nearest),
-/// [`Upward`](crate::Upward), [`Downward`](crate::Downward) or
-/// [`TowardZero`](crate::TowardZero)) and never by the hardware.
-///
-/// The cube root is odd and increasing: the result is the double that mode
-/// rounds the exact cube root to (for [`Downward`](crate::Downward) the
-/// greatest double not above it, whatever the sign of `x`), so a perfect
-/// cube has the same exact result in every mode, and the cube roots of a
-/// number and of its negation are negations of each other only in the modes
-/// that are symmetric (nearest and toward zero). The cube root of `+-0` and
-/// `+-inf` is the argument itself, and of a NaN a NaN, in every mode.
-#[inline]
-pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
-    // The C's `rm`: 0 for round-to-nearest, 1 downward, 2 upward, 3 toward zero.
-    let rm: usize = match R::MODE {
-        RoundingMode::Nearest => 0,
-        RoundingMode::Downward => 1,
-        RoundingMode::Upward => 2,
-        RoundingMode::TowardZero => 3,
-    };
+/// The C's decoding of `x` into what the rest of `cr_cbrt` works from (lines
+/// 143-186 of the C and its tables), for the C's rounding mode `rm`; `None` for
+/// 0, an infinity and a NaN, which the C returns as `x + x`.
+#[inline(always)]
+fn decode(x: f64, rm: usize) -> Option<Decoded<'static>> {
     // 2^(1/3) and 2^(2/3), which scale the root of a number in [2, 8).
     // BEGIN GENERATED ESCALE from cbrt/cbrt.c escale (tools/tables)
     const ESCALE: [f64; 3] = [
@@ -83,8 +71,6 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
         b(0x3f97a8d3e4ec9b07),
     ];
     // END GENERATED C
-    const U0: f64 = b(0x3fd5555555555555); // 0x1.5555555555555p-2
-    const U1: f64 = b(0x3fcc71c71c71c71c); // 0x1.c71c71c71c71cp-3
     // BEGIN GENERATED RSC from cbrt/cbrt.c rsc (tools/tables)
     const RSC: [f64; 6] = [
         b(0x3ff0000000000000),
@@ -110,9 +96,8 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
     if (e.wrapping_add(1) & 0x7ff) < 2 {
         let ix = hx & (!0u64 >> 1);
         if e == 0x7ff || ix == 0 {
-            // 0, inf, nan: the C's x + x (a signaling NaN is invalid, a flag
-            // cbrt_status computes), with the NaN's bits fixed.
-            return quieted(x);
+            // 0, inf, nan: the caller returns the C's x + x.
+            return None;
         }
         let nz = ix.leading_zeros() - 11; // subnormal
         mant <<= nz;
@@ -131,11 +116,62 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
     let z = b(cvt1);
     // cbrt(zz) = cbrt(z)*isc, where isc encodes 1, 2^(1/3) or 2^(2/3),
     // and 1 <= z < 2
+    Some(Decoded {
+        z,
+        zz,
+        scale: cvt2,
+        rsc: RSC[it << 1 | sign as usize],
+        c: &C,
+        off: OFF[rm],
+        rm,
+        sign,
+        et,
+    })
+}
+
+/// The correctly rounded cube root of `x` in the rounding mode `R`: the
+/// result of CORE-MATH's `cr_cbrt` run under `fesetround` of that mode, bit
+/// for bit, with the mode chosen by the type `R` ([`Nearest`](crate::Nearest),
+/// [`Upward`](crate::Upward), [`Downward`](crate::Downward) or
+/// [`TowardZero`](crate::TowardZero)) and never by the hardware.
+///
+/// The cube root is odd and increasing: the result is the double that mode
+/// rounds the exact cube root to (for [`Downward`](crate::Downward) the
+/// greatest double not above it, whatever the sign of `x`), so a perfect
+/// cube has the same exact result in every mode, and the cube roots of a
+/// number and of its negation are negations of each other only in the modes
+/// that are symmetric (nearest and toward zero). The cube root of `+-0` and
+/// `+-inf` is the argument itself, and of a NaN a NaN, in every mode.
+#[inline]
+pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
+    // The C's `rm`: 0 for round-to-nearest, 1 downward, 2 upward, 3 toward zero.
+    let rm: usize = match R::MODE {
+        RoundingMode::Nearest => 0,
+        RoundingMode::Downward => 1,
+        RoundingMode::Upward => 2,
+        RoundingMode::TowardZero => 3,
+    };
+    let Some(decoded) = decode(x, rm) else {
+        // 0, inf, nan: the C's x + x (a signaling NaN is invalid, a flag
+        // cbrt_status computes), with the NaN's bits fixed.
+        return quieted(x);
+    };
+    let Decoded {
+        z,
+        zz,
+        scale: cvt2,
+        rsc,
+        c,
+        off,
+        sign,
+        et,
+        ..
+    } = decoded;
     let r = 1.0 / z;
-    let rr = r * RSC[it << 1 | sign as usize];
+    let rr = r * rsc;
     let z2 = z * z;
-    let c0 = C[0] + z * C[1];
-    let c2 = C[2] + z * C[3];
+    let c0 = c[0] + z * c[1];
+    let c2 = c[2] + z * c[3];
     let mut y = c0 + z2 * c2;
     let mut y2 = y * y;
     // y is an approximation of z^(1/3)
@@ -163,14 +199,19 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
     // every argument takes the C's path with the mode's sum, as before.
     let fast = fast_sum::<R>(y, dy);
     let mut y1 = fast.unwrap_or_else(|| round_sum::<R>(y, -dy));
-    let (mut residual, mut second) = first_test(y, y1, dy, OFF[rm]);
+    let (mut residual, mut second) = first_test(y, y1, dy, off);
     if fast.is_some() && second {
         y1 = round_sum::<R>(y, -dy);
-        (residual, second) = first_test(y, y1, dy, OFF[rm]);
+        (residual, second) = first_test(y, y1, dy, off);
     }
     // the approximation of zz^(1/3) is now y1 + dy, where |dy| < 1/2 ulp(y)
     // (for rounding to nearest)
     dy = residual;
+    if second && R::MODE != RoundingMode::Nearest {
+        // The C's second iteration starts from the approximation of its own
+        // arithmetic, in the mode: all of the C's operations, in the mode.
+        return exact::<R>(&decoded, false).2;
+    }
     if second {
         // 0x1p-75
         y2 = y1 * y1;
@@ -183,8 +224,8 @@ pub fn cbrt_with<R: Rounding>(x: f64) -> f64 {
         dy = (y1 - y) - dy;
         y1 = y;
         let ady = dy.abs();
-        let ady0 = (ady - OFF[rm]).abs();
-        let ady1 = (ady - (b(0x3cb0000000000000) + OFF[rm])).abs();
+        let ady0 = (ady - off).abs();
+        let ady1 = (ady - (b(0x3cb0000000000000) + off)).abs();
         if ady0 < b(0x39d0000000000000) || ady1 < b(0x39d0000000000000) {
             // 0x1p-98
             y1 = hard_cases(rm, sign, zz, y1);
@@ -229,7 +270,7 @@ pub(crate) fn fast_sum<R: Rounding>(y: f64, dy: f64) -> Option<f64> {
 
 /// The C's test after the first iteration (lines 199-209): the residual
 /// `(y - y1) - dy` of the sum `y1`, and whether it is within 2^-75 of `off` or
-/// of 2^-52 + `off` (`off` is OFF[rm]), which sends the argument to the second
+/// of 2^-52 + `off` (`off` is off), which sends the argument to the second
 /// iteration. For directed roundings ady0 is tiny when dy is tiny, or near
 /// ulp(1); for rounding to nearest, when dy is near 1/2 ulp(1) or 3/2 ulp(1).
 #[inline(always)]

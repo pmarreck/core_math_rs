@@ -13,7 +13,7 @@
 ; anchor src/cbrt/mod.rs: && ay < b(0x3fff_ffff_0000_0000) // 2 - 2^-20
 ; anchor src/cbrt/mod.rs: && dy.to_bits() & (!0u64 >> 1) < 0x3e70_0000_0000_0000; // |dy| < 2^-24
 ; anchor src/cbrt/mod.rs: round_sum_biased::<R>(y, -dy, b(0x3c9f_ffff_ffff_ffff))
-; anchor src/cbrt/mod.rs: let (mut residual, mut second) = first_test(y, y1, dy, OFF[rm]);
+; anchor src/cbrt/mod.rs: let (mut residual, mut second) = first_test(y, y1, dy, off);
 ; anchor src/cbrt/mod.rs: let residual = (y - y1) - dy;
 ; anchor src/cbrt/mod.rs: let ady = residual.abs();
 ; anchor src/cbrt/mod.rs: let ady0 = (ady - off).abs();

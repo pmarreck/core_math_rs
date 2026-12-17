@@ -16,6 +16,18 @@ return {
         .. "rotated so that a mask indexes it; it holds no value of its own.",
     },
     {
+      file = "src/log1p/refine/tests.rs",
+      names = { "C_DIGESTS" },
+      reason = "digests of the C's own computation under fesetround (`.evidence`-style harness patched from "
+        .. "log1p.c, see the test); not values of a table of the C.",
+    },
+    {
+      file = "src/cbrt/exact/tests.rs",
+      names = { "C_DIGESTS", "C_DIGESTS_FORCED" },
+      reason = "digests of the C's own computation under fesetround (cbrt.c patched to record y1 and dy, see "
+        .. "the test); not values of a table of the C.",
+    },
+    {
       file = "src/rounding/exact_fma/tests.rs",
       names = { "MODES" },
       reason = "the rounding modes a test loops over; not a table of the C.",

@@ -24,73 +24,43 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/log1p/log1p.c of CORE-MATH at the pinned revision 2a0cf1c8ae22c36ac3e6877ecad88447d8b18b1d.
-// Source map: `twosum` is lines 87-91, `sum` lines 99-103, `muldd` lines 105-109, `mulddd` lines 111-115, `polydd` lines 117-126 and `polyddd` lines 128-137; `as_log1p_refine` is lines 398-493. The C's out-pointers are returned tuples. The mode `R` decides only the last sum (line 493, `round_sum`) and the tiny argument (lines 405-406, `super::tiny`).
+// Source map: `twosum` is lines 87-91, `sum` lines 99-103, `muldd` lines 105-109, `mulddd` lines 111-115, `polydd` lines 117-126 and `polyddd` lines 128-137; `as_log1p_refine` is lines 398-493. The C's out-pointers are returned tuples. Every floating-point operation of `as_log1p_refine` is rounded in the mode `R`, as the C's are under `fesetround` (the helpers of `src/rounding/dd.rs`, `round_product`, `round_fma` and `round_sum`); the tiny argument (lines 405-406) is `super::tiny`.
 
-//! The accurate path of `log1p`: double-double arithmetic in round-to-nearest
-//! and the quadripartite tables, with the last sum in the rounding mode.
+//! The accurate path of `log1p`: double-double arithmetic and the
+//! quadripartite tables, every operation rounded in the mode, as the C's under
+//! `fesetround`. The sign of a tail a hundred bits below the result decides a
+//! result that lies that close to a double, and round-to-nearest arithmetic and
+//! the C's directed arithmetic need not agree on it.
 
 use super::refine_tables::LN;
 use super::tables::RT;
-use super::{fastsum, fasttwosum, tiny};
+use super::tiny;
 use crate::b;
-use crate::fma::fma;
 use crate::round_ties_even;
-use crate::rounding::{Rounding, round_sum};
+use crate::rounding::dd::{add, fastsum, fasttwosum, mul, muldd, polydd, sub, sum, twosum};
+use crate::rounding::{Rounding, round_fma, round_product, round_sum};
 
-/// `twosum` of CORE-MATH: `hi + lo` is `xh + ch` exactly.
+/// `mulddd`: the product of a double and a double-double, in the mode.
 #[inline(always)]
-fn twosum(xh: f64, ch: f64) -> (f64, f64) {
-    let s = xh + ch;
-    let d = s - xh;
-    (s, (ch - d) + (xh + (d - s)))
+fn mulddd<R: Rounding>(x: f64, ch: f64, cl: f64) -> (f64, f64) {
+    let ahhh = mul::<R>(ch, x);
+    (
+        ahhh,
+        add::<R>(mul::<R>(cl, x), round_fma::<R>(ch, x, -ahhh)),
+    )
 }
 
-/// `sum`: the double-double sum of two double-doubles.
+/// `polyddd`: a polynomial of double-double coefficients at a double, from the
+/// tail `l` of its leading coefficient, in the mode.
 #[inline(always)]
-fn sum(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let (sh, sl) = twosum(xh, ch);
-    (sh, (xl + cl) + sl)
-}
-
-/// `muldd`: the product of two double-doubles.
-#[inline(always)]
-fn muldd(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let ahhh = ch * xh;
-    (ahhh, (cl * xh + ch * xl) + fma(ch, xh, -ahhh))
-}
-
-/// `mulddd`: the product of a double and a double-double.
-#[inline(always)]
-fn mulddd(x: f64, ch: f64, cl: f64) -> (f64, f64) {
-    let ahhh = ch * x;
-    (ahhh, cl * x + fma(ch, x, -ahhh))
-}
-
-/// `polydd`: a polynomial of double-double coefficients at a double-double
-/// argument, from the tail `l` of its leading coefficient.
-#[inline(always)]
-fn polydd(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
+fn polyddd<R: Rounding>(x: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
     let mut i = c.len() - 1;
-    let (mut ch, l) = fasttwosum(c[i][0], l);
-    let mut cl = c[i][1] + l;
+    let (mut ch, l) = fasttwosum::<R>(c[i][0], l);
+    let mut cl = add::<R>(c[i][1], l);
     while i > 0 {
         i -= 1;
-        (ch, cl) = muldd(xh, xl, ch, cl);
-        (ch, cl) = fastsum(c[i][0], c[i][1], ch, cl);
-    }
-    (ch, cl)
-}
-
-/// `polyddd`: a polynomial of double-double coefficients at a double.
-#[inline(always)]
-fn polyddd(x: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
-    let mut i = c.len() - 1;
-    let (mut ch, l) = fasttwosum(c[i][0], l);
-    let mut cl = c[i][1] + l;
-    while i > 0 {
-        i -= 1;
-        (ch, cl) = mulddd(x, ch, cl);
-        (ch, cl) = fastsum(c[i][0], c[i][1], ch, cl);
+        (ch, cl) = mulddd::<R>(x, ch, cl);
+        (ch, cl) = fastsum::<R>(c[i][0], c[i][1], ch, cl);
     }
     (ch, cl)
 }
@@ -99,6 +69,22 @@ fn polyddd(x: f64, c: &[[f64; 2]], l: f64) -> (f64, f64) {
 /// given `a`, an approximation of it (the fast path's lower bound).
 #[inline(never)]
 pub(super) fn as_log1p_refine<R: Rounding>(x: f64, a: f64) -> f64 {
+    let ax = x.to_bits() << 1;
+    if ax < 0x7940000000000000 {
+        if ax == 0 {
+            return x;
+        }
+        return tiny::<R>(x);
+    }
+    let (high, low) = refine_pair::<R>(x, a);
+    round_sum::<R>(high, low)
+}
+
+/// The pair `ln22 + ln21` that `as_log1p_refine` ends with, before its last
+/// sum, for `x` with |x| >= 2^-53: log(1+`x`) to about 100 bits, each operation
+/// rounded in the mode `R`.
+#[inline(always)]
+pub(super) fn refine_pair<R: Rounding>(x: f64, a: f64) -> (f64, f64) {
     // BEGIN GENERATED CZ from log1p/log1p.c cz (tools/tables)
     const CZ: [[f64; 2]; 5] = [
         [b(0x3fd5555555555555), b(0x3c75555555555556)],
@@ -139,40 +125,42 @@ pub(super) fn as_log1p_refine<R: Rounding>(x: f64, a: f64) -> f64 {
     let mut ln20: f64;
     let ax = ix << 1;
     if ax < 0x7ea0000000000000 {
-        if ax < 0x7940000000000000 {
-            if ax == 0 {
-                return x;
-            }
-            return tiny::<R>(x);
-        }
-        let mut x2h = x * x;
-        let mut x2l = fma(x, x, -x2h);
-        let (x3h, x3l) = mulddd(x, x2h, x2l);
-        let sl = x * ((CZL[0] + x * CZL[1]) + x2h * (CZL[2] + x * CZL[3]));
-        let (mut sh, mut sl) = polyddd(x, &CZ, sl);
-        (sh, sl) = muldd(sh, sl, x3h, x3l);
-        x2h *= -0.5;
+        let mut x2h = mul::<R>(x, x);
+        let mut x2l = round_fma::<R>(x, x, -x2h);
+        let (x3h, x3l) = mulddd::<R>(x, x2h, x2l);
+        let sl = mul::<R>(
+            x,
+            add::<R>(
+                add::<R>(CZL[0], mul::<R>(x, CZL[1])),
+                mul::<R>(x2h, add::<R>(CZL[2], mul::<R>(x, CZL[3]))),
+            ),
+        );
+        let (sh, sl) = polyddd::<R>(x, &CZ, sl);
+        let (sh, sl) = muldd::<R>(sh, sl, x3h, x3l);
+        x2h *= -0.5; // exact
         x2l *= -0.5;
         ln22 = x;
-        (ln21, ln20) = fastsum(x2h, x2l, sh, sl);
+        (ln21, ln20) = fastsum::<R>(x2h, x2l, sh, sl);
     } else {
-        let j = round_ties_even(a * b(0x40f71547652b82fe)) as i64; // 0x1.71547652b82fep+16
+        let j = round_ties_even(round_product::<R>(a, b(0x40f71547652b82fe))) as i64; // 0x1.71547652b82fep+16
         let i = j + 34952;
         let j1 = ((i >> 12) & 0xf) as usize;
         let j2 = ((i >> 8) & 0xf) as usize;
         let j3 = ((i >> 4) & 0xf) as usize;
         let j4 = (i & 0xf) as usize;
         let je = i >> 16;
-        let l = [
-            (LN[0][j1][0] + LN[1][j2][0]) + (LN[2][j3][0] + LN[3][j4][0]),
-            (LN[0][j1][1] + LN[1][j2][1]) + (LN[2][j3][1] + LN[3][j4][1]),
-            (LN[0][j1][2] + LN[1][j2][2]) + (LN[2][j3][2] + LN[3][j4][2]),
-        ];
+        let l = |k: usize| {
+            add::<R>(
+                add::<R>(LN[0][j1][k], LN[1][j2][k]),
+                add::<R>(LN[2][j3][k], LN[3][j4][k]),
+            )
+        };
+        let l = [l(0), l(1), l(2)];
 
         let mut t: f64;
         let mut dt: u64;
         if (ix as i64) < 0x4690000000000000 && ix < 0xbfe0000000000000 {
-            let (tf, dtf) = twosum(1.0, x);
+            let (tf, dtf) = twosum::<R>(1.0, x);
             t = tf;
             dt = dtf.to_bits();
             if dt << 1 == 0 {
@@ -182,48 +170,54 @@ pub(super) fn as_log1p_refine<R: Rounding>(x: f64, a: f64) -> f64 {
             t = if (ix as i64) >= 0x4690000000000000 {
                 x
             } else {
-                1.0 + x
+                add::<R>(1.0, x)
             };
             dt = 0;
         }
         t = f64::from_bits(t.to_bits().wrapping_sub((je as u64) << 52));
 
-        let t12 = RT[0][j1] * RT[1][j2];
-        let t34 = RT[2][j3] * RT[3][j4];
-        let th = t12 * t34;
-        let tl = fma(t12, t34, -th);
-        let dh = th * t;
-        let dl = fma(th, t, -dh);
-        let sh = tl * t;
-        let sl = fma(tl, t, -sh);
-        let (mut xh, mut xl) = fasttwosum(dh - 1.0, dl);
-        (xh, xl) = fastsum(xh, xl, sh, sl);
+        let t12 = mul::<R>(RT[0][j1], RT[1][j2]);
+        let t34 = mul::<R>(RT[2][j3], RT[3][j4]);
+        let th = mul::<R>(t12, t34);
+        let tl = round_fma::<R>(t12, t34, -th);
+        let dh = mul::<R>(th, t);
+        let dl = round_fma::<R>(th, t, -dh);
+        let sh = mul::<R>(tl, t);
+        let sl = round_fma::<R>(tl, t, -sh);
+        let (xh, xl) = fasttwosum::<R>(sub::<R>(dh, 1.0), dl);
+        let (mut xh, mut xl) = fastsum::<R>(xh, xl, sh, sl);
         if dt != 0 {
             dt = dt.wrapping_sub((je as u64) << 52);
             let dtf = f64::from_bits(dt);
-            let ddh = th * dtf;
-            let ddl = fma(th, dtf, -ddh) + tl * dtf;
-            (xh, xl) = fastsum(xh, xl, ddh, ddl);
+            let ddh = mul::<R>(th, dtf);
+            let ddl = add::<R>(round_fma::<R>(th, dtf, -ddh), mul::<R>(tl, dtf));
+            (xh, xl) = fastsum::<R>(xh, xl, ddh, ddl);
         }
-        let sl = xh * ((CL[0] + xh * CL[1]) + (xh * xh) * (CL[2] + xh * CL[3]));
-        let (sh, sl) = polydd(xh, xl, &CY, sl);
-        let (sh, sl) = muldd(xh, xl, sh, sl);
+        let sl = mul::<R>(
+            xh,
+            add::<R>(
+                add::<R>(CL[0], mul::<R>(xh, CL[1])),
+                mul::<R>(mul::<R>(xh, xh), add::<R>(CL[2], mul::<R>(xh, CL[3]))),
+            ),
+        );
+        let (sh, sl) = polydd::<R>(xh, xl, &CY, sl);
+        let (sh, sl) = muldd::<R>(xh, xl, sh, sl);
         if je != 0 {
             let jf = je as f64;
-            ln22 = b(0x3fe62e42fefa4000) * jf; // 0x1.62e42fefa4p-1*je
-            ln21 = b(0xbd48432a1b0e2800) * jf; // -0x1.8432a1b0e28p-43*je
-            ln20 = b(0x3a8cc01f97b57a08) * jf; // 0x1.cc01f97b57a08p-87*je
-            ln22 += l[2];
-            (ln21, ln20) = fastsum(ln21, ln20, l[1], l[0]);
+            ln22 = mul::<R>(b(0x3fe62e42fefa4000), jf); // 0x1.62e42fefa4p-1*je
+            ln21 = mul::<R>(b(0xbd48432a1b0e2800), jf); // -0x1.8432a1b0e28p-43*je
+            ln20 = mul::<R>(b(0x3a8cc01f97b57a08), jf); // 0x1.cc01f97b57a08p-87*je
+            ln22 = add::<R>(ln22, l[2]);
+            (ln21, ln20) = fastsum::<R>(ln21, ln20, l[1], l[0]);
         } else {
             ln22 = l[2];
             ln21 = l[1];
             ln20 = l[0];
         }
-        (ln21, ln20) = sum(ln21, ln20, sh, sl);
+        (ln21, ln20) = sum::<R>(ln21, ln20, sh, sl);
     }
-    (ln22, ln21) = fasttwosum(ln22, ln21);
-    (ln21, ln20) = fasttwosum(ln21, ln20);
+    (ln22, ln21) = fasttwosum::<R>(ln22, ln21);
+    (ln21, ln20) = fasttwosum::<R>(ln21, ln20);
 
     let mut t = ln21.to_bits();
     if t & (!0u64 >> 12) == 0 {
@@ -235,5 +229,8 @@ pub(super) fn as_log1p_refine<R: Rounding>(x: f64, a: f64) -> f64 {
         }
         ln21 = f64::from_bits(t);
     }
-    round_sum::<R>(ln22, ln21)
+    (ln22, ln21)
 }
+
+#[cfg(test)]
+mod tests;

@@ -25,7 +25,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/log2p1/log2p1.c of CORE-MATH at the pinned revision 2a0cf1c8ae22c36ac3e6877ecad88447d8b18b1d.
-// Source map: `cr_log2p1_accurate_small` is lines 1244-1793 (its exceptional cases are in `exceptions.rs` and `exceptions_rnd.rs`, the search of them lines 1756-1771) and `cr_log2p1_accurate` is lines 1800-1862. The mode `R` decides the exceptional cases' two sums (line 1770), the last sum of the polynomial (line 1793), the value for a power of two (line 1850) and `dint_tod`'s last sum (in `dint_log.rs`). The polynomial of the small range runs in the mode as well, operation by operation (`fast_two_sum_in`, `a_mul_in`, `s_mul_in`: the C's directed arithmetic decides some inputs that round-to-nearest intermediates get one unit wrong); the pair `(xh, xl) = 1 + x` is the C's `fast_two_sum` in the mode too (`one_plus_x`); the C's other operations run in round-to-nearest here, as the error bounds of its `dint64_t` path hold in every mode.
+// Source map: `cr_log2p1_accurate_small` is lines 1244-1793 (its exceptional cases are in `exceptions.rs` and `exceptions_rnd.rs`, the search of them lines 1756-1771) and `cr_log2p1_accurate` is lines 1800-1862. The mode `R` decides the exceptional cases' two sums (line 1770), the last sum of the polynomial (line 1793), the value for a power of two (line 1850) and `dint_tod`'s last sum (in `dint_log.rs`). The polynomial of the small range runs in the mode as well, operation by operation (`fast_two_sum_in`, `a_mul_in`, `s_mul_in`: the C's directed arithmetic decides some inputs that round-to-nearest intermediates get one unit wrong); the pair `(xh, xl) = 1 + x` is the C's `fast_two_sum` in the mode too (`one_plus_x`); the seed `4.0 / a` of `inv_dint` is `round_div::<R>` (the C's division in the mode), and the rest of its `dint64_t` path is integer arithmetic.
 
 //! The accurate path of `log2p1`: a polynomial with exceptional cases for
 //! small arguments, and `dint64_t` arithmetic for the others.
@@ -173,7 +173,7 @@ pub(super) fn cr_log2p1_accurate<R: Rounding>(x: f64) -> f64 {
     let x_dint = dint_fromd(xh);
     let y = log_2(&x_dint);
 
-    let c = div_dint(xl, xh);
+    let c = div_dint::<R>(xl, xh);
     let mut square = mul_dint(&c, &c);
     // multiply X by -1/2
     square.ex -= 1;

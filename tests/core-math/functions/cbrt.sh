@@ -44,4 +44,30 @@ controls_cbrt() {
     # the port's test and the C's comparison with the table must fail.
     control cbrt-status-table-port cbrt::matches_the_table_in_upward_mode tests/support/cbrt_status.txt 'eight                0x4020000000000000  -   -   -   -' 'eight                0x4020000000000000  -   X   -   -' "table entries differ from IEEE 754" status_tables
     control cbrt-status-table-c exception_status::cbrt::core_math_c_raises_the_flags_of_ieee_754_on_the_table tests/support/cbrt_status.txt 'subnormal-cube       0x00000000000006c0  -   -   -   -' 'subnormal-cube       0x00000000000006c0  -   -   X   -' "table entries differ from IEEE 754"
+    # The C's computation in the mode, operation by operation (src/cbrt/exact.rs, which the fast path hands over to
+    # when its first test asks for the second iteration): each control makes one operation round to nearest, and the
+    # digests of the C's y1, dy and result under fesetround must differ in some directed mode.
+    unit_control cbrt-exact-div cbrt::exact::tests::the_digest_of_the_second_iteration_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let r = round_div::<R>(1.0, d.z);' 'let r = round_div::<crate::rounding::Nearest>(1.0, d.z);'
+    unit_control cbrt-exact-z2 cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let z2 = mul::<R>(d.z, d.z);' 'let z2 = mul::<crate::rounding::Nearest>(d.z, d.z);'
+    unit_control cbrt-exact-c0 cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let c0 = add::<R>(d.c[0], mul::<R>(d.z, d.c[1]));' 'let c0 = add::<crate::rounding::Nearest>(d.c[0], mul::<R>(d.z, d.c[1]));'
+    unit_control cbrt-exact-c2 cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let c2 = add::<R>(d.c[2], mul::<R>(d.z, d.c[3]));' 'let c2 = add::<crate::rounding::Nearest>(d.c[2], mul::<R>(d.z, d.c[3]));'
+    unit_control cbrt-exact-y-poly cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let mut y = add::<R>(c0, mul::<R>(z2, c2));' 'let mut y = add::<crate::rounding::Nearest>(c0, mul::<R>(z2, c2));'
+    unit_control cbrt-exact-y-square cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let mut y2 = mul::<R>(y, y);' 'let mut y2 = mul::<crate::rounding::Nearest>(y, y);'
+    unit_control cbrt-exact-y-correction cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'y = sub::<R>(y, mul::<R>(mul::<R>(h, y), sub::<R>(U0, mul::<R>(U1, h))));' 'y = sub::<crate::rounding::Nearest>(y, mul::<R>(mul::<R>(h, y), sub::<R>(U0, mul::<R>(U1, h))));'
+    unit_control cbrt-exact-y-scale cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'y = mul::<R>(y, d.scale);' 'y = mul::<crate::rounding::Nearest>(y, d.scale);'
+    unit_control cbrt-exact-y3 cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let mut y3 = mul::<R>(y2, y);' 'let mut y3 = mul::<crate::rounding::Nearest>(y2, y);'
+    unit_control cbrt-exact-y3l cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let mut y3l = add::<R>(round_fma::<R>(y, y2, -y3), mul::<R>(y, y2l));' 'let mut y3l = add::<crate::rounding::Nearest>(round_fma::<R>(y, y2, -y3), mul::<R>(y, y2l));'
+    unit_control cbrt-exact-dy cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let mut dy = mul::<R>(h, mul::<R>(y, U0));' 'let mut dy = mul::<crate::rounding::Nearest>(h, mul::<R>(y, U0));'
+    unit_control cbrt-exact-y1 cbrt::exact::tests::the_digest_of_the_second_iteration_in_every_mode_is_the_c_s src/cbrt/exact.rs 'let mut y1 = sub::<R>(y, dy);' 'let mut y1 = sub::<crate::rounding::Nearest>(y, dy);'
+    unit_control cbrt-exact-dy-residual cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'dy = sub::<R>(sub::<R>(y, y1), dy);' 'dy = sub::<crate::rounding::Nearest>(sub::<R>(y, y1), dy);'
+    unit_control cbrt-exact-second-y2 cbrt::exact::tests::the_digest_of_the_second_iteration_in_every_mode_is_the_c_s src/cbrt/exact.rs 'y2 = mul::<R>(y1, y1);' 'y2 = mul::<crate::rounding::Nearest>(y1, y1);'
+    unit_control cbrt-exact-second-y3 cbrt::exact::tests::the_digest_of_the_second_iteration_in_every_mode_is_the_c_s src/cbrt/exact.rs 'y3 = mul::<R>(y2, y1);' 'y3 = mul::<crate::rounding::Nearest>(y2, y1);'
+    unit_control cbrt-exact-second-y3l cbrt::exact::tests::the_digest_of_the_second_iteration_in_every_mode_is_the_c_s src/cbrt/exact.rs 'y3l = add::<R>(round_fma::<R>(y1, y2, -y3), mul::<R>(y1, y2l));' 'y3l = add::<crate::rounding::Nearest>(round_fma::<R>(y1, y2, -y3), mul::<R>(y1, y2l));'
+    unit_control cbrt-exact-second-dy cbrt::exact::tests::the_digest_of_the_second_iteration_in_every_mode_is_the_c_s src/cbrt/exact.rs 'dy = mul::<R>(h, mul::<R>(y1, U0));' 'dy = mul::<crate::rounding::Nearest>(h, mul::<R>(y1, U0));'
+    unit_control cbrt-exact-second-y cbrt::exact::tests::the_digest_of_the_second_iteration_in_every_mode_is_the_c_s src/cbrt/exact.rs 'y = sub::<R>(y1, dy);' 'y = sub::<crate::rounding::Nearest>(y1, dy);'
+    unit_control cbrt-exact-h-first-product cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'sub::<R>(mul::<R>(y2, mul::<R>(y, r)), 1.0)' 'sub::<R>(mul::<crate::rounding::Nearest>(y2, mul::<R>(y, r)), 1.0)'
+    unit_control cbrt-exact-h-first-inner cbrt::exact::tests::the_digest_of_the_c_s_computation_in_every_mode_is_the_c_s src/cbrt/exact.rs 'mul::<R>(y2, mul::<R>(y, r))' 'mul::<R>(y2, mul::<crate::rounding::Nearest>(y, r))'
+    # No input shows the mode of these, which the C's arithmetic makes exact or leaves invisible: `r * rsc` (a power
+    # of two), the subtraction of 1 from `y2 * (y * r)` (Sterbenz), the residual `(y1 - y) - dy` of the second iteration (exact), the comparison of `ady` with 2^-52 + off (a
+    # threshold 2^-23 above the rounding error of the difference) and the perfect-cube test's residual.
 }

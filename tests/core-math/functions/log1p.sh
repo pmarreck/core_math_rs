@@ -9,13 +9,33 @@ controls_log1p() {
     control log1p-ln-ulp log1p_matches_core_math src/log1p/refine_tables.rs 'b(0xbfd62e43033a8000)' 'b(0xbfd62e43033a8001)'
     # One fused multiply-add split into a multiplication and an addition.
     control log1p-split-fma log1p_matches_core_math src/log1p/mod.rs 'let mut l0 = fma(hx, x, x - ln1);' 'let mut l0 = hx * x + (x - ln1);'
-    control log1p-refine-split-fma log1p_matches_core_math src/log1p/refine.rs 'let tl = fma(t12, t34, -th);' 'let tl = t12 * t34 - th;'
+    control log1p-refine-split-fma log1p_matches_core_math src/log1p/refine.rs 'let tl = round_fma::<R>(t12, t34, -th);' 'let tl = sub::<R>(mul::<R>(t12, t34), th);'
+    # The accurate path rounds every operation in the mode, as the C's under fesetround; each control
+    # does one operation in round-to-nearest, and the double-double of the C (the digests of refine.rs,
+    # recorded from the C run under fesetround) must differ in some directed mode. Not controlled, because
+    # no input makes the mode of the operation visible in the pair (the mutated path gives the C's pair
+    # on every input of the digests): the products of two entries of rt and of the first two constants by
+    # je (exact), the product by the third constant, the sums of the table of logarithms, `ln22 + l[2]`,
+    # the product that picks the table row, and the low operations of the polynomials (`mulddd`,
+    # `polyddd`'s `fastsum`, the product `th * dtf`), whose rounding is 2^-106 below the pair.
+    unit_control log1p-refine-product-th log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'let th = mul::<R>(t12, t34);' 'let th = t12 * t34;'
+    unit_control log1p-refine-product-dh log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'let dh = mul::<R>(th, t);' 'let dh = th * t;'
+    unit_control log1p-refine-product-sh log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'let sh = mul::<R>(tl, t);' 'let sh = tl * t;'
+    unit_control log1p-refine-product-xh-squared log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'mul::<R>(xh, xh)' 'xh * xh'
+    unit_control log1p-refine-product-small-square log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'let mut x2h = mul::<R>(x, x);' 'let mut x2h = x * x;'
+    unit_control log1p-refine-twosum log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'twosum::<R>(1.0, x)' 'twosum::<crate::rounding::Nearest>(1.0, x)'
+    unit_control log1p-refine-sum-double-double log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'sum::<R>(ln21, ln20, sh, sl)' 'sum::<crate::rounding::Nearest>(ln21, ln20, sh, sl)'
+    unit_control log1p-refine-fasttwosum-final log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'fasttwosum::<R>(ln22, ln21)' 'fasttwosum::<crate::rounding::Nearest>(ln22, ln21)'
+    unit_control log1p-refine-fastsum-x log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'fastsum::<R>(xh, xl, sh, sl)' 'fastsum::<crate::rounding::Nearest>(xh, xl, sh, sl)'
+    unit_control log1p-refine-polydd log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'polydd::<R>(xh, xl, &CY, sl)' 'polydd::<crate::rounding::Nearest>(xh, xl, &CY, sl)'
+    unit_control log1p-refine-muldd log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'let (sh, sl) = muldd::<R>(xh, xl, sh, sl);' 'let (sh, sl) = muldd::<crate::rounding::Nearest>(xh, xl, sh, sl);'
+    unit_control log1p-refine-subtraction-dh log1p::refine::tests::the_digest_of_twenty_thousand_pairs_in_every_mode_is_the_c_s src/log1p/refine.rs 'fasttwosum::<R>(sub::<R>(dh, 1.0), dl)' 'fasttwosum::<R>(dh - 1.0, dl)'
     # The rounding modes of log1p: each decision made wrong in one directed mode must be caught by
     # log1p_with in that mode against the C run under fesetround.
     # eps is widened to 2 eps in the test, so the narrowing is to 0.15 (0.3 hid it behind the widening).
     control log1p-scaled-error-narrow modes::log1p::toward_zero_matches_core_math src/log1p/mod.rs 'round_pair_scaled::<R>(ln1, ln0, eps.abs())' 'round_pair_scaled::<R>(ln1, ln0, eps.abs() * 0.15)'
     control log1p-test-upper-only modes::log1p::upward_matches_core_math src/log1p/mod.rs 'let lb = round_sum::<R>(ln1, round_sum::<R>(ln0, -eps));' 'let lb = round_sum::<R>(ln1, round_sum::<R>(ln0, eps));'
-    control log1p-accurate-final-sum-plain modes::log1p::upward_matches_core_math src/log1p/refine.rs 'round_sum::<R>(ln22, ln21)' 'ln22 + ln21'
+    control log1p-accurate-final-sum-plain modes::log1p::upward_matches_core_math src/log1p/refine.rs 'round_sum::<R>(high, low)' 'high + low'
     # The tiny range, decided in closed form: which modes step below x, and the direction of the
     # step for each sign.
     control log1p-tiny-downward-stays modes::log1p::downward_matches_core_math src/log1p/mod.rs 'RoundingMode::Downward => true,' 'RoundingMode::Downward => false,'
