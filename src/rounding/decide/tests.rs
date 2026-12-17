@@ -61,18 +61,20 @@ fn fast_test_is_exact<R: Rounding>(seed: u64, trials: usize) -> (usize, usize) {
         let units = match rng.next() % 3 {
             // Anywhere below 2^-14.
             0 => (rng.next() % (1 << 53)) as i64 - (1 << 52),
-            // Within 2 eps of a double above or below fh: k ulps of fh plus
-            // an offset of at most 2 eps, 15 units.
+            // Within 4 eps of a double above or below fh: k ulps of fh plus
+            // an offset of at most 4 eps, 30 units (the interval the test
+            // takes is 2 eps, 15 units, to each side, so both the sums that
+            // reach a double and those that stop short of it are sampled).
             1 => {
                 let k = (rng.next() % (1 << 30)) as i64 - (1 << 29);
-                let offset = (rng.next() % 31) as i64 - 15;
+                let offset = (rng.next() % 61) as i64 - 30;
                 ((k as f64 * ulp / unit) as i64) + offset
             }
             // The same within a few ulps of fh, so that with an `fh` near the
             // end of its binade the sum is near that end, or across it.
             _ => {
                 let k = (rng.next() % 17) as i64 - 8;
-                let offset = (rng.next() % 31) as i64 - 15;
+                let offset = (rng.next() % 61) as i64 - 30;
                 ((k as f64 * ulp / unit) as i64) + offset
             }
         };

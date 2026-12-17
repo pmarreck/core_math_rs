@@ -15,9 +15,9 @@
 //!
 //! Why the result is right. Let `2^k <= |fh| < 2^(k+1)`, `g = 2^(k-52)` the
 //! gap there and `hg = g/2`. The two sums `RN(fh + RN(fl + (shift +- w)))`, with
-//! `w` a quarter wider than `eps` (it absorbs the rounding of the inner sum,
-//! the least of the errors), bracket `v + shift` for every `v` within `eps` of
-//! `fh + fl`, so when both equal `D`, `RN(v + shift) = D`, where `shift` is
+//! `w` twice `eps` (the margin of one `eps` absorbs the rounding of the inner
+//! sums, the least of the errors), bracket `v + shift` for every `v` within
+//! `eps` of `fh + fl`, so when both equal `D`, `RN(v + shift) = D`, where `shift` is
 //! `+hg` upward, `-hg` downward, and toward zero `-hg` for a positive `fh` and
 //! `+hg` for a negative one. If `D` has the exponent and sign of `fh` and a nonzero
 //! mantissa field (it is not the power of two `2^k`, and has a neighbor on
@@ -32,10 +32,10 @@ use super::{Rounding, RoundingMode};
 const SIGN: u64 = 1 << 63;
 const EXPONENT: u64 = 0x7ff << 52;
 const MANTISSA: u64 = (1 << 52) - 1;
-/// 12 times 2^-52 (3 times 2^-50): `eps` must be at least 12 units in the last
-/// place of `|fl|` plus the half gap at `fh`, so that the inner sums round by a
-/// small part of `eps` (see the conditions below).
-pub(crate) const ULPS: f64 = f64::from_bits(0x3ce8_0000_0000_0000);
+/// 4 times 2^-52 (2^-50): `eps` must be at least 4 units in the last place of
+/// `|fl|` plus the half gap at `fh`, so that the inner sums round by less than
+/// the margin the widening leaves (see the conditions below).
+pub(crate) const ULPS: f64 = f64::from_bits(0x3cd0_0000_0000_0000);
 /// The least exponent field of an `fh` whose half gap 2^(k-53) is normal.
 pub(crate) const MIN_FIELD: u64 = 54 << 52;
 
@@ -46,12 +46,12 @@ pub(crate) const MIN_FIELD: u64 = 54 << 52;
 /// In a directed mode its conditions are checked, and outside them the answer
 /// is `None`: `fh` has an exponent field of at least 54 (|`fh`| is at least
 /// 2^-969, so that its half gap `2^(k-53)` is normal), and `eps` is at least
-/// 12 units in the last place of `|fl|` + the half gap, so that the inner sums
-/// `fl + (shift +- 1.25 eps)` and the C's `fl +- eps` round by a small part
-/// of `eps` (which also makes `eps` positive). Unchecked, SMT finds inputs
-/// where the answer is not the C's: a negative `eps`, a subnormal `fh`, an
-/// `eps` below 12 such units (6 are not enough). A caller whose `eps` failed
-/// the check would lose speed, not correctness: it then runs the C's test.
+/// 4 units in the last place of `|fl|` + the half gap, so that the inner sums
+/// `fl + (shift +- 2 eps)` and the C's `fl +- eps` round by less than the `eps`
+/// the widening adds (which also makes `eps` positive). Unchecked, SMT finds
+/// inputs where the answer is not the C's: a negative `eps`, a subnormal `fh`,
+/// an `eps` far below the gap at `fh`. A caller whose `eps` failed the check
+/// would lose speed, not correctness: it then runs the C's test.
 ///
 /// What it guarantees. `Some(r)` is a result the C's test also gives:
 /// [`c_test::<R>(fh, fl, eps)`](super::c_test) is `Some(r)` as well (the
@@ -70,7 +70,7 @@ pub(crate) fn round_pair_scaled<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Opti
     // Half the gap at fh: 2^(k-53), with the sign of the mode's direction. The
     // subtraction wraps for an `fh` below the contract, which the check refuses.
     let half_gap = (bits & EXPONENT).wrapping_sub(53 << 52);
-    // The power of two of `|fl|` + the half gap, times 12 2^-52: 12 units in its
+    // The power of two of `|fl|` + the half gap, times 4 2^-52: 4 units in its
     // last place, exactly (a subnormal unit included).
     let s = fl.abs() + f64::from_bits(half_gap);
     if !(bits & EXPONENT >= MIN_FIELD && eps >= ULPS * f64::from_bits(s.to_bits() & EXPONENT)) {
@@ -82,7 +82,7 @@ pub(crate) fn round_pair_scaled<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Opti
         // Toward zero: down for a positive result, up for a negative one.
         _ => f64::from_bits(half_gap | (!bits & SIGN)),
     };
-    let widened = eps + 0.25 * eps;
+    let widened = eps + eps;
     // Added to `fl` as two sums (not `fl + shift` first), so that the chain
     // after `fl` is two additions, as the C's test has.
     let ub = fh + (fl + (shift + widened));

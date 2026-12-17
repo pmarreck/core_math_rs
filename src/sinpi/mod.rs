@@ -150,12 +150,12 @@ pub(crate) fn decide<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
 
 /// `round_pair_scaled` (src/rounding/scaled.rs, whose documentation has the
 /// argument) with the interval's two ends each formed by one fused
-/// multiply-add, `shift +- 1.25 eps`, instead of a product and two sums: it
-/// is a little wider than the sums' (each end is rounded once instead of
-/// three times, so it is closer to the exact `shift +- 1.25 eps`, which is
-/// all the argument needs), and two operations shorter.
+/// multiply-add, `shift +- 2 eps`, instead of two sums (`eps + eps` is exact,
+/// then one more rounding): each end is rounded once, so it is as close to the
+/// exact `shift +- 2 eps` as the sums' ends, which is all the argument needs,
+/// and one operation shorter.
 #[inline(always)]
-fn scaled_test<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
+pub(crate) fn scaled_test<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     if R::MODE == RoundingMode::Nearest {
         return round_pair_scaled::<R>(fh, fl, eps);
     }
@@ -176,7 +176,7 @@ fn scaled_test<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
         RoundingMode::Downward => f64::from_bits(half_gap | SIGN),
         _ => f64::from_bits(half_gap | (!bits & SIGN)),
     };
-    let w = b(0x3ff4000000000000); // 1.25
+    let w = b(0x4000000000000000); // 2
     let ub = fh + (fl + fma(eps, w, shift));
     let lb = fh + (fl + fma(-eps, w, shift));
     let base = bits & (SIGN | EXPONENT);
@@ -556,6 +556,24 @@ mod tests {
             0xbe70_0000_0000_0000,
             0xb910_0400_0000_0000,
         );
+    }
+
+    /// The check at 4 units in the last place of `|fl|` + the half gap, as
+    /// `round_pair_scaled`'s (the_check_is_at_four_units there): `fl` = 2^-30 +
+    /// 2^-54 at `fh` = 1.5 puts the least `eps` at 2^-80. At it the test settles
+    /// on the C's result; one place below it, it declines.
+    #[test]
+    fn scaled_test_checks_eps_at_four_units() {
+        let (fh, fl, least) = (1.5, 2f64.powi(-30) + 2f64.powi(-54), 2f64.powi(-80));
+        let below = f64::from_bits(least.to_bits() - 1);
+        fn at<R: Rounding>(fh: f64, fl: f64, least: f64, below: f64) {
+            assert!(scaled_test::<R>(fh, fl, least).is_some(), "{:?}", R::MODE);
+            assert_eq!(scaled_test::<R>(fh, fl, least), c_test::<R>(fh, fl, least));
+            assert_eq!(scaled_test::<R>(fh, fl, below), None, "{:?}", R::MODE);
+        }
+        at::<Upward>(fh, fl, least, below);
+        at::<Downward>(fh, fl, least, below);
+        at::<TowardZero>(fh, fl, least, below);
     }
 
     /// decide_exact declines a tail that is not a number (an infinite or NaN

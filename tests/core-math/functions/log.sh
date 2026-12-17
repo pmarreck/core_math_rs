@@ -20,14 +20,21 @@ controls_log_modes() {
     control log-scaled-toward-zero-wrong-sign modes::log::toward_zero_matches_core_math src/rounding/scaled.rs '_ => f64::from_bits(half_gap | (!bits & SIGN)),' '_ => f64::from_bits(half_gap | SIGN),'
     unit_control log-scaled-power-of-two rounding::scaled::tests::a_result_in_another_binade_or_a_power_of_two_is_refused src/rounding/scaled.rs 'let field = ub.to_bits().wrapping_sub(base).wrapping_sub(1);' 'let field = ub.to_bits().wrapping_sub(base);'
     unit_control log-scaled-other-binade rounding::scaled::tests::a_result_in_another_binade_or_a_power_of_two_is_refused src/rounding/scaled.rs 'if ub == lb && field < MANTISSA {' 'if ub == lb {'
+    # round_pair_scaled's three conditions and its widening (proven in tests/proofs/round_pair_scaled_MODE.smt2): each
+    # dropped or loosened must fail a unit test (the lemma's controls drop them as well).
+    unit_control log-scaled-widening-dropped rounding::scaled::tests::a_certain_directed_result_is_the_exact_one_and_the_c_s src/rounding/scaled.rs 'let widened = eps + eps;' 'let widened = eps;'
+    unit_control log-scaled-eps-unchecked rounding::scaled::tests::the_check_is_at_four_units src/rounding/scaled.rs '&& eps >= ULPS * f64::from_bits(s.to_bits() & EXPONENT)' ''
+    unit_control log-scaled-eps-check-at-two-units rounding::scaled::tests::the_check_is_at_four_units src/rounding/scaled.rs 'f64::from_bits(0x3cd0_0000_0000_0000);' 'f64::from_bits(0x3cc0_0000_0000_0000);'
+    unit_control log-scaled-field-unchecked rounding::scaled::tests::the_conditions_are_checked src/rounding/scaled.rs 'bits & EXPONENT >= MIN_FIELD &&' ''
     # The error bounds of the two fast paths used too narrowly (CORE-MATH notes that its C fails with a
     # bound of 0x1.3fp-69 for x=0x1.71f7c59ede8ep+125 rndz without fma, and with eps 0x1.30p-62 for
     # x=0x1.006b89404c919p+0). The main path's bound is narrowed where it is defined, to 0.3 of itself,
-    # so both of its tests use it: round_pair_scaled declines when its eps is under 12 units in the last
+    # so both of its tests use it: round_pair_scaled declines when its eps is under 4 units in the last
     # place of |l| + the half gap, and then the C's test with the bound decides, so narrowing the bound
-    # passed to round_pair_scaled alone gives no wrong result on the oracle's inputs (2026-12-12).
+    # passed to round_pair_scaled alone gives no wrong result on the oracle's inputs (2026-12-12). The test widens
+    # eps to 2 eps, which hides a bound narrowed to 0.3 or 0.1: the tiny path's width is narrowed to 0.02 (2026-12-13).
     control log-fast-error-bound-narrow modes::log::toward_zero_matches_core_math src/log/mod.rs 'const ERR: f64 = b(0x3bab600000000000);' 'const ERR: f64 = b(0x3b906c0000000000);'
-    control log-tiny-error-bound-narrow modes::log::toward_zero_matches_core_math src/log/directed.rs 'let width = (TINY_EPS * r).abs();' 'let width = (TINY_EPS * r).abs() * 0.1;'
+    control log-tiny-error-bound-narrow modes::log::toward_zero_matches_core_math src/log/directed.rs 'let width = (TINY_EPS * r).abs();' 'let width = (TINY_EPS * r).abs() * 0.02;'
     # The accurate path's last sum as the plain sum (what round-to-nearest gives), in a directed mode.
     control log-accurate-final-sum-plain modes::log::upward_matches_core_math src/log/accurate.rs 'let rf = round_sum::<R>(b(r), if a.sgn == 0 { rd } else { -rd });' 'let rf = b(r) + if a.sgn == 0 { rd } else { -rd };'
     # The exact case, and the special cases of every mode.

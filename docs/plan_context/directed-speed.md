@@ -183,3 +183,46 @@ A copy of the working tree with round_pair_scaled's widening at 2 eps
   that says nothing; with the widening dropped (eps alone) both are sat in 0
   and 2 seconds, which makes that a control. The proofs run tonight, in both
   solvers, with the benchmark of the variant against the tree.
+
+### The variant made code (2026-12-13)
+
+round_pair_scaled and sinpi's scaled_test now widen the interval to 2 eps
+(`eps + eps`, exact; `fma(+-eps, 2, shift)` in scaled_test) and check eps at
+4 units in the last place of `|fl|` + the half gap (`ULPS` = 4 2^-52). The
+proofs (tests/proofs/round_pair_scaled_MODE.smt2 and scaled_test_MODE.smt2,
+in four pieces by the signs of fh and fl) run overnight; see proofs.md,
+"round_pair_scaled and scaled_test at 2 eps and 4 units".
+
+Declines on a million inputs of each function's benchmark domain (the
+perf program's generator and seed), per call of the helper, before (the
+12-unit check, a quarter of eps wider) and after, the same in the three
+directed modes (the results' digests are equal before and after in every
+case). Check is the share declined by the condition on eps or fh, test the
+share declined by the two sums (they then run the C's test, or for sinpi,
+cospi and tanpi, decide_exact):
+
+| Function | Before: check + test | After: check + test |
+| --- | --- | --- |
+| expm1 | 43.34% + 0.38% | 0.00% + 0.70% |
+| log | 0.05% + 0.03% | 0.00% + 0.04% |
+| log1p | 11.93% + 0.30% | 0.00% + 0.64% |
+| sin | 14.65% + 0.63% | 0.01% + 1.34% |
+| cos | 14.53% + 0.60% | 0.01% + 1.33% |
+| sinpi | 56.35% + 0.48% | 0.05% + 4.25% |
+| cospi | 56.39% + 0.48% | 0.05% + 4.51% |
+| tanpi | 0.01% + 0.02% | 0.00% + 0.03% |
+
+(Toward zero; upward and downward differ in the second decimal.) The
+sinpi family's test declines grow ninefold (its eps is large against the gap,
+so a wider interval touches more sums) and still total 4.3% to 4.6%, from
+57%; each decline there takes decide_exact, which is exact and cheap. The
+timing of the change is not measured: it needs the benchmark on a quiet
+machine (expm1, log1p, sin, cos, sinpi, cospi, tanpi and log, the three
+directed modes, throughput and latency).
+
+The widening to 2 eps hid two narrowed error bounds from their controls
+(tests/core-math/functions): log1p-scaled-error-narrow narrowed eps to 0.3 of
+itself and log-tiny-error-bound-narrow to 0.1; the test then took 0.6 and 0.2
+of the bound and the oracle found no wrong result. They now narrow to 0.15
+(4598 results differ from the C; 505 before the change, at 0.3) and 0.02 (7;
+1 before, at 0.1).

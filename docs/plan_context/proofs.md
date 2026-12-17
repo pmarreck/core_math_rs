@@ -763,3 +763,36 @@ The patch chain (.evidence/patches) applied to the changed working tree on
 2026-12-12: fma-vectors lost its hunk that parenthesized the two lines (the
 tree has it now); the seven then apply in order, and the result is
 rustfmt-clean, clippy-clean and passes the unit tests (85 passed, 8 ignored).
+
+## round_pair_scaled and scaled_test at 2 eps and 4 units (2026-12-13)
+
+The interval widened to 2 eps and the check at 4 units in the last place of
+`|fl|` + the half gap (directed-speed.md has why, and the declines). The
+lemmas are the 12-unit lemmas of tests/proofs's split form (four pieces, by
+the sign bits of fh and fl) with two changes: `ULPS` 0x3cd0... (4 2^-52) and
+the widening `eps + eps` (scaled_test: `w` = 2); each file's anchors name the
+changed source lines.
+
+- What had been proven before the move into tests/proofs: the same lemmas,
+  unsplit, with Bitwuzla unsat in all six (round_pair_scaled 3531 to 4722 s,
+  scaled_test 3752 to 4474 s, 2026-12-13); cvc5 on the whole lemmas was still
+  running when the files were written (its limit 6.5 hours), so each file's
+  `; solvers:` line names Bitwuzla alone, as the 12-unit lemmas' did (cvc5
+  did not finish piece hp-lp of those in 40 minutes).
+- Not yet run: the four pieces of each lemma, in Bitwuzla, 8 to 20 minutes
+  each by the 12-unit pieces' times. The pieces are the same query as the
+  whole lemma with the signs asserted, so the whole lemmas' unsat implies
+  theirs; lemma.sh runs them and checks that they cover every input and each
+  holds inputs the others do not (checked here, without the pieces: both
+  solvers, 16 seconds for the six).
+- The controls: for each lemma the check on eps dropped, the check on fh's
+  exponent field dropped and the widening dropped (w = 1 for scaled_test),
+  each in all three modes: 18, each sat in both solvers in 5 to 20 seconds.
+  At 4 units the 12-unit lemmas' widening, 1.25 eps, is not enough: the
+  lemma with it is sat in under a second (a probe of round_pair_scaled
+  upward, 2026-12-12), which is why the widening is 2 eps.
+- Vectors: families round_pair_scaled and scaled_test (312 lines in each mode,
+  src/proof_vectors/scaled.rs), confirmed against the lemmas' definitions in
+  both solvers; both ends of the check's boundary are in the files (lines with
+  eps within 1% of the least, with and without a result), and the unit tests
+  fail when ULPS moves by one place in either direction.

@@ -353,11 +353,11 @@ fn a_sum_that_overflows_is_refused() {
 }
 
 /// The conditions `round_pair_scaled` checks (`fh` at least 2^-969, `eps` at
-/// least 12 units in the last place of `|fl|` + the half gap). Unchecked, SMT
+/// least 4 units in the last place of `|fl|` + the half gap). Unchecked, SMT
 /// found these inputs, where its two sums agree on a result the C's test does
 /// not give: a subnormal `fh`, a negative `eps`, an `eps` far below the gap at
-/// `fh`, and (with a check of 6 units instead of 12) the last. Each gets
-/// `None` now, and the caller runs the C's test.
+/// `fh`, and (with a check of 6 units, at the first widening of 1.25 eps) the
+/// last. Each gets `None` now, and the caller runs the C's test.
 #[test]
 fn the_conditions_are_checked() {
     let b = f64::from_bits;
@@ -389,4 +389,72 @@ fn the_conditions_are_checked() {
         None,
         "the input found with 6 units"
     );
+    // A subnormal `fh` with a positive `eps` that passes the check on eps (its
+    // half gap wraps around to -2^972, which `fl` = 2^972 cancels, so `s` is
+    // zero), in every mode: the two sums agree on `fh`, the C's test does not.
+    for fl in [b(0x7cb0_0000_0000_0000), b(0xfcb0_0000_0000_0000)] {
+        let fh = b(0x0000_0000_8000_0000);
+        assert_eq!(round_pair_scaled::<Upward>(fh, fl, 1e-300), None);
+        assert_eq!(round_pair_scaled::<Downward>(fh, fl, 1e-300), None);
+        assert_eq!(round_pair_scaled::<TowardZero>(fh, fl, 1e-300), None);
+    }
+}
+
+/// The check's boundary: `fl` = 2^-30 + 2^-54 puts `|fl|` + the half gap at
+/// `fh` = 1.5 in the binade of 2^-30, whose last place is 2^-82, so the least
+/// `eps` is 4 of them, 2^-80. At it the test settles (the sum is a quarter of
+/// a gap above a double, `eps` far below that), in every mode; one place
+/// below it, the answer is `None`, and so it is for `eps` of 3 units.
+#[test]
+fn the_check_is_at_four_units() {
+    let fh = 1.5;
+    let fl = scaled(1, -30) + scaled(1, -54);
+    let least = scaled(1, -80);
+    let below = f64::from_bits(least.to_bits() - 1);
+    for eps in [least, scaled(5, -80), scaled(1, -70)] {
+        assert!(
+            round_pair_scaled::<Upward>(fh, fl, eps).is_some(),
+            "{eps:e}"
+        );
+        assert!(
+            round_pair_scaled::<Downward>(fh, fl, eps).is_some(),
+            "{eps:e}"
+        );
+        assert!(
+            round_pair_scaled::<TowardZero>(fh, fl, eps).is_some(),
+            "{eps:e}"
+        );
+    }
+    for eps in [below, scaled(3, -82), scaled(1, -90), 0.0, -least] {
+        assert!(
+            round_pair_scaled::<Upward>(fh, fl, eps).is_none(),
+            "{eps:e}"
+        );
+        assert!(
+            round_pair_scaled::<Downward>(fh, fl, eps).is_none(),
+            "{eps:e}"
+        );
+        assert!(
+            round_pair_scaled::<TowardZero>(fh, fl, eps).is_none(),
+            "{eps:e}"
+        );
+    }
+    // The exact value inside the widened interval: where the test settles at
+    // the least eps, the C's test settles on the same result.
+    for r in [
+        (
+            round_pair_scaled::<Upward>(fh, fl, least),
+            c_test::<Upward>(fh, fl, least),
+        ),
+        (
+            round_pair_scaled::<Downward>(fh, fl, least),
+            c_test::<Downward>(fh, fl, least),
+        ),
+        (
+            round_pair_scaled::<TowardZero>(fh, fl, least),
+            c_test::<TowardZero>(fh, fl, least),
+        ),
+    ] {
+        assert_eq!(r.0, r.1);
+    }
 }

@@ -206,6 +206,131 @@
     old = "(define-fun widened () Float64 (fp.add RNE eps (fp.mul RNE quarter eps)))";
     new = "(define-fun widened () Float64 eps)";
   }
+  # round_pair_scaled: eps unchecked (a negative eps, or one far below the gap at fh,
+  # made the two sums agree where the C's test does not), and the check that eps is
+  # at least 4 units in the last place of |fl| + the half gap, whatever the mode.
+  {
+    name = "round-pair-scaled-eps-unchecked-upward";
+    lemma = "round_pair_scaled_upward.smt2";
+    old = "(fp.geq eps (fp.mul RNE ulps ((_ to_fp 11 53) (bvand sb #x7FF0000000000000))))";
+    new = "true";
+  }
+  {
+    name = "round-pair-scaled-eps-unchecked-downward";
+    lemma = "round_pair_scaled_downward.smt2";
+    old = "(fp.geq eps (fp.mul RNE ulps ((_ to_fp 11 53) (bvand sb #x7FF0000000000000))))";
+    new = "true";
+  }
+  {
+    name = "round-pair-scaled-eps-unchecked-towardzero";
+    lemma = "round_pair_scaled_towardzero.smt2";
+    old = "(fp.geq eps (fp.mul RNE ulps ((_ to_fp 11 53) (bvand sb #x7FF0000000000000))))";
+    new = "true";
+  }
+  # round_pair_scaled: fh's exponent field unchecked (a subnormal fh, whose half gap
+  # wraps around to -2^972, which an fl of 2^972 cancels: both sums give fh, the C's
+  # test 2^972). Upward both solvers find it alone; cvc5 searches too long in the other
+  # modes, so the operands (fh = 0x80000000 2^-1074, fl = 2^972, eps = 2^-255) are
+  # given there.
+  {
+    name = "round-pair-scaled-field-unchecked-upward";
+    lemma = "round_pair_scaled_upward.smt2";
+    old = "(bvuge (bvand fhb #x7FF0000000000000) #x0360000000000000)";
+    new = "true";
+  }
+  {
+    name = "round-pair-scaled-field-unchecked-downward";
+    lemma = "round_pair_scaled_downward.smt2";
+    old = "(bvuge (bvand fhb #x7FF0000000000000) #x0360000000000000)";
+    new = "true";
+    assume = "(and (= fhb #x0000000080000000) (= flb #x7CB0000000000000) (= epsb #x3000000000000000))";
+  }
+  {
+    name = "round-pair-scaled-field-unchecked-towardzero";
+    lemma = "round_pair_scaled_towardzero.smt2";
+    old = "(bvuge (bvand fhb #x7FF0000000000000) #x0360000000000000)";
+    new = "true";
+    assume = "(and (= fhb #x0000000080000000) (= flb #x7CB0000000000000) (= epsb #x3000000000000000))";
+  }
+  # round_pair_scaled: the interval not widened (eps alone, narrower than the C's
+  # after its rounding of fl + eps and fl - eps in the mode).
+  {
+    name = "round-pair-scaled-not-widened-upward";
+    lemma = "round_pair_scaled_upward.smt2";
+    old = "(define-fun widened () Float64 (fp.add RNE eps eps))";
+    new = "(define-fun widened () Float64 eps)";
+  }
+  {
+    name = "round-pair-scaled-not-widened-downward";
+    lemma = "round_pair_scaled_downward.smt2";
+    old = "(define-fun widened () Float64 (fp.add RNE eps eps))";
+    new = "(define-fun widened () Float64 eps)";
+  }
+  {
+    name = "round-pair-scaled-not-widened-towardzero";
+    lemma = "round_pair_scaled_towardzero.smt2";
+    old = "(define-fun widened () Float64 (fp.add RNE eps eps))";
+    new = "(define-fun widened () Float64 eps)";
+  }
+  # sinpi's scaled_test: the same three conditions as round_pair_scaled's, each dropped
+  # in turn: eps's check, fh's exponent field, and the widening (w = 1, the ends
+  # fma(+-eps, 1, shift)).
+  {
+    name = "scaled-test-eps-unchecked-upward";
+    lemma = "scaled_test_upward.smt2";
+    old = "(fp.geq eps (fp.mul RNE ((_ to_fp 11 53) #x3CD0000000000000) ((_ to_fp 11 53) (bvand sb #x7FF0000000000000))))";
+    new = "true";
+  }
+  {
+    name = "scaled-test-eps-unchecked-downward";
+    lemma = "scaled_test_downward.smt2";
+    old = "(fp.geq eps (fp.mul RNE ((_ to_fp 11 53) #x3CD0000000000000) ((_ to_fp 11 53) (bvand sb #x7FF0000000000000))))";
+    new = "true";
+  }
+  {
+    name = "scaled-test-eps-unchecked-towardzero";
+    lemma = "scaled_test_towardzero.smt2";
+    old = "(fp.geq eps (fp.mul RNE ((_ to_fp 11 53) #x3CD0000000000000) ((_ to_fp 11 53) (bvand sb #x7FF0000000000000))))";
+    new = "true";
+  }
+  {
+    name = "scaled-test-field-unchecked-upward";
+    lemma = "scaled_test_upward.smt2";
+    old = "(bvuge (bvand fhb #x7FF0000000000000) #x0360000000000000)";
+    new = "true";
+  }
+  {
+    name = "scaled-test-field-unchecked-downward";
+    lemma = "scaled_test_downward.smt2";
+    old = "(bvuge (bvand fhb #x7FF0000000000000) #x0360000000000000)";
+    new = "true";
+    assume = "(and (= fhb #x0000000080000000) (= flb #x7CB0000000000000) (= epsb #x3000000000000000))";
+  }
+  {
+    name = "scaled-test-field-unchecked-towardzero";
+    lemma = "scaled_test_towardzero.smt2";
+    old = "(bvuge (bvand fhb #x7FF0000000000000) #x0360000000000000)";
+    new = "true";
+    assume = "(and (= fhb #x0000000080000000) (= flb #x7CB0000000000000) (= epsb #x3000000000000000))";
+  }
+  {
+    name = "scaled-test-not-widened-upward";
+    lemma = "scaled_test_upward.smt2";
+    old = "(define-fun w () Float64 ((_ to_fp 11 53) #x4000000000000000))";
+    new = "(define-fun w () Float64 ((_ to_fp 11 53) #x3FF0000000000000))";
+  }
+  {
+    name = "scaled-test-not-widened-downward";
+    lemma = "scaled_test_downward.smt2";
+    old = "(define-fun w () Float64 ((_ to_fp 11 53) #x4000000000000000))";
+    new = "(define-fun w () Float64 ((_ to_fp 11 53) #x3FF0000000000000))";
+  }
+  {
+    name = "scaled-test-not-widened-towardzero";
+    lemma = "scaled_test_towardzero.smt2";
+    old = "(define-fun w () Float64 ((_ to_fp 11 53) #x4000000000000000))";
+    new = "(define-fun w () Float64 ((_ to_fp 11 53) #x3FF0000000000000))";
+  }
   # exact_fma's value: the exponent bias one off.
   {
     name = "exact-fma-value-bias";

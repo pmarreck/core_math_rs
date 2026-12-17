@@ -12,7 +12,8 @@ controls_log1p() {
     control log1p-refine-split-fma log1p_matches_core_math src/log1p/refine.rs 'let tl = fma(t12, t34, -th);' 'let tl = t12 * t34 - th;'
     # The rounding modes of log1p: each decision made wrong in one directed mode must be caught by
     # log1p_with in that mode against the C run under fesetround.
-    control log1p-scaled-error-narrow modes::log1p::toward_zero_matches_core_math src/log1p/mod.rs 'round_pair_scaled::<R>(ln1, ln0, eps.abs())' 'round_pair_scaled::<R>(ln1, ln0, eps.abs() * 0.3)'
+    # eps is widened to 2 eps in the test, so the narrowing is to 0.15 (0.3 hid it behind the widening).
+    control log1p-scaled-error-narrow modes::log1p::toward_zero_matches_core_math src/log1p/mod.rs 'round_pair_scaled::<R>(ln1, ln0, eps.abs())' 'round_pair_scaled::<R>(ln1, ln0, eps.abs() * 0.15)'
     control log1p-test-upper-only modes::log1p::upward_matches_core_math src/log1p/mod.rs 'let lb = round_sum::<R>(ln1, round_sum::<R>(ln0, -eps));' 'let lb = round_sum::<R>(ln1, round_sum::<R>(ln0, eps));'
     control log1p-accurate-final-sum-plain modes::log1p::upward_matches_core_math src/log1p/refine.rs 'round_sum::<R>(ln22, ln21)' 'ln22 + ln21'
     # The tiny range, decided in closed form: which modes step below x, and the direction of the

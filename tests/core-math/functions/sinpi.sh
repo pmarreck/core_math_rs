@@ -38,6 +38,11 @@ controls_sinpi() {
     unit_control sinpi-plain-sub sinpi::tests::the_operations_round_in_each_directed_mode src/sinpi/mod.rs 'round_sum::<R>(a, -b)' 'a - b'
     unit_control sinpi-plain-mul sinpi::tests::the_operations_round_in_each_directed_mode src/sinpi/mod.rs 'round_product::<R>(a, b)' 'a * b'
     unit_control sinpi-plain-fma sinpi::tests::the_operations_round_in_each_directed_mode src/sinpi/mod.rs 'round_fma::<R>(a, b, c)' 'fma(a, b, c)'
+    # scaled_test, the fused form of round_pair_scaled's test (tests/proofs/scaled_test_MODE.smt2): the widening to 2 eps
+    # (w = 2) at 1.25 eps, and the check on eps and on fh's exponent field dropped.
+    unit_control sinpi-scaled-widening-narrow proof_vectors::scaled::the_scaled_test_vectors_are_what_the_code_computes src/sinpi/mod.rs 'let w = b(0x4000000000000000); // 2' 'let w = b(0x3ff4000000000000); // 1.25'
+    unit_control sinpi-scaled-eps-unchecked sinpi::tests::scaled_test_checks_eps_at_four_units src/sinpi/mod.rs '&& eps >= ULPS * f64::from_bits(s.to_bits() & EXPONENT)' ''
+    unit_control sinpi-scaled-field-unchecked sinpi::tests::scaled_test_gives_only_the_c_tests_result src/sinpi/mod.rs 'bits & EXPONENT >= MIN_FIELD &&' ''
     # The tiny range (|x| < 2^-960): the sum of the scaled pair, the nearest formula, and the
     # subnormal results in a directed mode (which side the magnitude rounds to, the ceiling
     # and the floor of the pair).

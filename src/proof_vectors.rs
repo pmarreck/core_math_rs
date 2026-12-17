@@ -7,9 +7,15 @@
 //! The tests here hold the files to the code; the proof check of ./test
 //! (tests/proofs/vectors.sh) holds the same lines to the lemmas' definitions, so a
 //! lemma that does not say what the code computes fails one of the two.
-//! `write_vectors` (ignored) prints fresh files.
+//! `write_vectors` (ignored) prints fresh files. The families of the scaled
+//! rounding test (round_pair_scaled and sinpi's scaled_test) are in [`scaled`].
 
-use crate::rounding::{Downward, Rounding, RoundingMode, TowardZero, Upward};
+use crate::rounding::{
+    Downward, Rounding, RoundingMode, TowardZero, Upward, round_pair, round_product, round_sum,
+};
+use crate::{cbrt, rsqrt};
+
+mod scaled;
 
 const RSQRT: &str = include_str!("../tests/proofs/vectors/rsqrt_biased.txt");
 const CBRT: &str = include_str!("../tests/proofs/vectors/cbrt_biased.txt");
@@ -19,7 +25,7 @@ const ROUND_PAIR: &str = include_str!("../tests/proofs/vectors/round_pair.txt");
 
 /// The values rsqrt's fast path computes, as a vector line ends.
 fn rsqrt_values<R: Rounding>(rb: u64, db: u64) -> String {
-    match crate::rsqrt::fast_sum::<R>(f64::from_bits(rb), f64::from_bits(db)).0 {
+    match rsqrt::fast_sum::<R>(f64::from_bits(rb), f64::from_bits(db)).0 {
         Some(result) => format!("fast=true biased={:016x}", result.to_bits()),
         None => "fast=false".to_string(),
     }
@@ -28,10 +34,10 @@ fn rsqrt_values<R: Rounding>(rb: u64, db: u64) -> String {
 /// The values cbrt's fast path computes, and the C's test on its result.
 fn cbrt_values<R: Rounding>(yb: u64, db: u64) -> String {
     let (y, dy) = (f64::from_bits(yb), f64::from_bits(db));
-    match crate::cbrt::fast_sum::<R>(y, dy) {
+    match cbrt::fast_sum::<R>(y, dy) {
         // OFF[rm] is 0 in the directed modes
         Some(y1) => {
-            let second = crate::cbrt::first_test(y, y1, dy, 0.0).1;
+            let second = cbrt::first_test(y, y1, dy, 0.0).1;
             format!("fast=true y1={:016x} second={second}", y1.to_bits())
         }
         None => "fast=false".to_string(),
@@ -41,7 +47,7 @@ fn cbrt_values<R: Rounding>(yb: u64, db: u64) -> String {
 /// What round_sum computes. A NaN is written `nan`: its bits are not part of
 /// any claim (LLVM does not fix them, and SMT-LIB has one NaN).
 fn round_sum_values<R: Rounding>(ab: u64, bb: u64) -> String {
-    let sum = crate::rounding::round_sum::<R>(f64::from_bits(ab), f64::from_bits(bb));
+    let sum = round_sum::<R>(f64::from_bits(ab), f64::from_bits(bb));
     if sum.is_nan() {
         "result=nan".to_string()
     } else {
@@ -51,7 +57,7 @@ fn round_sum_values<R: Rounding>(ab: u64, bb: u64) -> String {
 
 /// What round_product computes, a NaN written `nan` (as for round_sum).
 fn round_product_values<R: Rounding>(ab: u64, bb: u64) -> String {
-    let product = crate::rounding::round_product::<R>(f64::from_bits(ab), f64::from_bits(bb));
+    let product = round_product::<R>(f64::from_bits(ab), f64::from_bits(bb));
     if product.is_nan() {
         "result=nan".to_string()
     } else {
@@ -62,16 +68,7 @@ fn round_product_values<R: Rounding>(ab: u64, bb: u64) -> String {
 /// What round_pair computes: whether it gives a result, and the result.
 fn round_pair_values<R: Rounding>(fh: u64, fl: u64, eps: u64) -> String {
     let (fh, fl, eps) = (f64::from_bits(fh), f64::from_bits(fl), f64::from_bits(eps));
-    match crate::rounding::round_pair::<R>(fh, fl, eps) {
-        Some(r) => format!("some=true ub={:016x}", r.to_bits()),
-        None => "some=false".to_string(),
-    }
-}
-
-/// What round_pair_scaled computes: whether it gives a result, and the result.
-fn round_pair_scaled_values<R: Rounding>(fh: u64, fl: u64, eps: u64) -> String {
-    let (fh, fl, eps) = (f64::from_bits(fh), f64::from_bits(fl), f64::from_bits(eps));
-    match crate::rounding::round_pair_scaled::<R>(fh, fl, eps) {
+    match round_pair::<R>(fh, fl, eps) {
         Some(r) => format!("some=true ub={:016x}", r.to_bits()),
         None => "some=false".to_string(),
     }
@@ -79,15 +76,6 @@ fn round_pair_scaled_values<R: Rounding>(fh: u64, fl: u64, eps: u64) -> String {
 
 fn values(family: &str, mode: RoundingMode, args: &[u64]) -> String {
     match (family, mode, args) {
-        ("round_pair_scaled", RoundingMode::Upward, &[fh, fl, eps]) => {
-            round_pair_scaled_values::<Upward>(fh, fl, eps)
-        }
-        ("round_pair_scaled", RoundingMode::Downward, &[fh, fl, eps]) => {
-            round_pair_scaled_values::<Downward>(fh, fl, eps)
-        }
-        ("round_pair_scaled", RoundingMode::TowardZero, &[fh, fl, eps]) => {
-            round_pair_scaled_values::<TowardZero>(fh, fl, eps)
-        }
         ("round_pair", RoundingMode::Upward, &[fh, fl, eps]) => {
             round_pair_values::<Upward>(fh, fl, eps)
         }
@@ -113,10 +101,12 @@ fn values(family: &str, mode: RoundingMode, args: &[u64]) -> String {
         ("cbrt", RoundingMode::Upward, &[a, b]) => cbrt_values::<Upward>(a, b),
         ("cbrt", RoundingMode::Downward, &[a, b]) => cbrt_values::<Downward>(a, b),
         ("cbrt", RoundingMode::TowardZero, &[a, b]) => cbrt_values::<TowardZero>(a, b),
-        _ => panic!(
-            "no vectors for {family} in {mode:?} with {} arguments",
-            args.len()
-        ),
+        _ => scaled::values(family, mode, args).unwrap_or_else(|| {
+            panic!(
+                "no vectors for {family} in {mode:?} with {} arguments",
+                args.len()
+            )
+        }),
     }
 }
 
@@ -476,79 +466,5 @@ fn write_vectors() {
             );
         }
     }
-    // round_pair_scaled: fh of either sign in binades from the least it takes
-    // (2^-969, exponent field 54) and below to large; fl a few half gaps from a
-    // multiple of the gap, there exactly, or a random size up to 2^-19 of fh; eps
-    // around its least, 12 units in the last place of |fl| + the half gap (from
-    // a quarter of it to four times it), or relative to fh as the callers' are;
-    // then NaN, infinities, zeros and the inputs SMT found when the conditions
-    // were not checked
-    let mut rng = Rng(0x7363_616c_6564_7061);
-    let mut triples: Vec<(f64, f64, f64)> = Vec::new();
-    for _ in 0..300 {
-        let field = match rng.next() % 4 {
-            0 => 50 + rng.next() % 8,
-            1 => 1000 + rng.next() % 50,
-            _ => 1 + rng.next() % 2046,
-        };
-        let sign = (rng.next() & 1) << 63;
-        let fh = f64::from_bits(sign | field << 52 | rng.next() >> 12);
-        let gap = f64::from_bits(field.saturating_sub(52).max(1) << 52);
-        let near = ((rng.next() % 17) as f64 - 8.0) * 0.5 * gap;
-        let size = fh.abs() * f64::from_bits(0x3ec0_0000_0000_0000 | rng.next() >> 12);
-        let fl = match rng.next() % 4 {
-            0 => near,
-            1 => near * (1.0 + f64::from_bits(0x3cb0_0000_0000_0000 | rng.next() >> 12)),
-            _ => offset(&mut rng, size),
-        };
-        let s = fl.abs() + gap * 0.5;
-        let unit =
-            f64::from_bits(s.to_bits() & (0x7ff << 52)) * f64::from_bits(0x3cb0_0000_0000_0000);
-        let eps = match rng.next() % 3 {
-            0 => 12.0 * unit * f64::from_bits(0x3fd0_0000_0000_0000 + ((rng.next() % 5) << 52)),
-            1 => 12.0 * unit * (1.0 + ((rng.next() % 3) as f64 - 1.0) * f64::EPSILON),
-            _ => fh.abs() * f64::from_bits(0x3b90_0000_0000_0000 + ((rng.next() % 16) << 52)),
-        };
-        triples.push((fh, fl, eps));
-    }
-    let b = f64::from_bits;
-    triples.extend([
-        (
-            b(0x0000_0000_8000_0000),
-            b(0x7cb0_0000_0000_0000),
-            b(0xbcb0_0000_6666_6666),
-        ),
-        (
-            b(0xffef_ffff_ffff_ffff),
-            b(0x7cb0_0000_0000_0000),
-            b(0x8000_0000_0000_0001),
-        ),
-        (
-            b(0x4422_0000_0000_0000),
-            b(0x8003_ffff_fffb_f3c0),
-            b(0x0000_0000_0110_0c5d),
-        ),
-        (
-            b(0xb998_8004_0800_0015),
-            b(0x3680_0000_0000_0007),
-            b(0x3368_000c_b9ff_ffff),
-        ),
-        (1.5, f64::NAN, 1e-18),
-        (1.5, 0.0, f64::NAN),
-        (f64::NAN, 0.0, 1e-18),
-        (f64::INFINITY, 0.0, 1e-18),
-        (1.5, f64::INFINITY, 1e-18),
-        (1.5, 0.0, f64::INFINITY),
-        (0.0, 1e-300, 1e-310),
-        (-0.0, 0.0, 1e-18),
-    ]);
-    for (fh, fl, eps) in triples {
-        for mode in modes {
-            let (hb, lb, eb) = (fh.to_bits(), fl.to_bits(), eps.to_bits());
-            println!(
-                "round_pair_scaled {mode} {hb:016x} {lb:016x} {eb:016x} {}",
-                values("round_pair_scaled", mode_of(mode), &[hb, lb, eb])
-            );
-        }
-    }
+    scaled::write(&modes);
 }
