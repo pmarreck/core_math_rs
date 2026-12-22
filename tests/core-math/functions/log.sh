@@ -26,6 +26,16 @@ controls_log_modes() {
     unit_control log-scaled-eps-unchecked rounding::scaled::tests::the_check_is_at_four_units src/rounding/scaled.rs '&& eps >= ULPS * f64::from_bits(s.to_bits() & EXPONENT)' ''
     unit_control log-scaled-eps-check-at-two-units rounding::scaled::tests::the_check_is_at_four_units src/rounding/scaled.rs 'f64::from_bits(0x3cd0_0000_0000_0000);' 'f64::from_bits(0x3cc0_0000_0000_0000);'
     unit_control log-scaled-field-unchecked rounding::scaled::tests::the_conditions_are_checked src/rounding/scaled.rs 'bits & EXPONENT >= MIN_FIELD &&' ''
+    # round_pair_scaled_fast (src/rounding/scaled_fast.rs): direction of shift,
+    # binade/power-of-two refusal, widening, and each guard condition.
+    control log-scaled-fast-downward-wrong-way modes::log::downward_matches_core_math src/rounding/scaled_fast.rs 'RoundingMode::Downward => (top12 | 0x800) - 53,' 'RoundingMode::Downward => fh_exp - 53,'
+    control log-scaled-fast-toward-zero-wrong-sign modes::log::toward_zero_matches_core_math src/rounding/scaled_fast.rs '_ => (top12 ^ 0x800) - 53,' '_ => (top12 | 0x800) - 53,'
+    unit_control log-scaled-fast-power-of-two rounding::scaled_fast::tests::power_of_two_and_other_binade_are_refused src/rounding/scaled_fast.rs 'let field = ub.to_bits().wrapping_sub(base).wrapping_sub(1);' 'let field = ub.to_bits().wrapping_sub(base);'
+    unit_control log-scaled-fast-other-binade rounding::scaled_fast::tests::power_of_two_and_other_binade_are_refused src/rounding/scaled_fast.rs 'if ub == lb && field < MANTISSA {' 'if ub == lb {'
+    unit_control log-scaled-fast-widening-dropped rounding::scaled_fast::tests::a_certain_directed_result_matches_scaled_and_c_test src/rounding/scaled_fast.rs 'let widened = eps + eps;' 'let widened = eps;'
+    unit_control log-scaled-fast-min-eps-unchecked rounding::scaled_fast::tests::guard_boundaries_are_enforced src/rounding/scaled_fast.rs 'eps >= FAST_MIN_EPS' 'true'
+    unit_control log-scaled-fast-exp-unchecked rounding::scaled_fast::tests::guard_boundaries_are_enforced src/rounding/scaled_fast.rs 'fh_exp.wrapping_sub(FAST_MIN_EXP) < FAST_EXP_SPAN' 'true'
+    unit_control log-scaled-fast-fl-unchecked rounding::scaled_fast::tests::guard_boundaries_are_enforced src/rounding/scaled_fast.rs 'fl.abs() < FAST_FL_BOUND' 'true'
     # The error bounds of the two fast paths used too narrowly (CORE-MATH notes that its C fails with a
     # bound of 0x1.3fp-69 for x=0x1.71f7c59ede8ep+125 rndz without fma, and with eps 0x1.30p-62 for
     # x=0x1.006b89404c919p+0). The main path's bound is narrowed where it is defined, to 0.3 of itself,

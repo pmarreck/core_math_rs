@@ -8,7 +8,7 @@ local function fail(message) error((name or "?") .. ": " .. message, 0) end
 local op, mode = name:match("^([%a_]+)_(%a+)$")
 local decode = op=="exact_fma" or op=="exact_fma_decoded"
 local spec = ({sum="add", product="mul",div="div"})[op]
-local optional = op == "pair" or op == "pair_scaled" or op == "test"
+local optional = op == "pair" or op == "pair_scaled" or op == "pair_scaled_fast" or op == "test"
 local directory = assert(arg[0]:match("^(.*/)"))
 local integer = dofile(directory.."integer.lua")
 local scaled = op=="scale" and dofile(directory.."scale.lua")

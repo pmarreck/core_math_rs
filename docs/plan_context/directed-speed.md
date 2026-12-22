@@ -1,5 +1,44 @@
 # Directed-mode speed: the functions over the 10% bar
 
+## Log `round_pair_scaled_fast` and quiet remeasurement, 2026-12-22
+
+Replaced `log`'s main fast-path `round_pair_scaled` call with
+`round_pair_scaled_fast` (`src/rounding/scaled_fast.rs`), marked `log_with`
+and its mode wrappers `#[inline(always)]` and `directed::tiny` `#[cold]`, and
+simplified the special/tiny range checks in `src/log/directed.rs` (leaving
+plain round-to-nearest `log` machine code byte-for-byte identical).
+`round_pair_scaled_fast` checks fixed bounds (`1010 <= fh_exp < 1042`,
+`|fl| < 0x1.fp-19`, `eps >= 2^-69`) instead of computing `|fl| + half_gap`,
+extracting its exponent, and multiplying by `ULPS`; SMT lemmas
+(`round_pair_scaled_fast_guard` and `round_pair_scaled_fast_{upward,downward,towardzero}`)
+chain directly to `round_pair_scaled` in Bitwuzla and cvc5, with `tools/ir`
+coverage across 356 binary64 vectors per mode.
+
+Measured before (`3c5e390`) and after on AMD Ryzen Threadripper 3990X with
+`./bm --functions log --rounding nearest,upward,downward,towardzero --samples 11 --count 100000 --repeat 50`
+(median per-call thread CPU ns, `Rust_fast / C_rm`, spreads 0–5% in directed modes;
+raw JSON in `.evidence/dec22-log/{baseline,final}.json`):
+
+| Mode | Throughput, 1 core (before -> after) | Throughput, 12 cores (before -> after) | Latency, 1 core (before -> after) | Latency, 12 cores (before -> after) |
+| --- | --- | --- | --- | --- |
+| Nearest | 0.96 -> 0.96 (5.48 -> 5.41 ns) | 0.97 -> 0.95 (5.73 -> 5.66 ns) | 0.93 -> 0.93 | 0.93 -> 0.93 |
+| Upward | 1.47 -> 1.45 (8.41 -> 8.12 ns) | 1.46 -> 1.47 (8.42 -> 8.34 ns) | 0.95 -> 0.92 | 0.95 -> 0.92 |
+| Downward | 1.56 -> 1.39 (8.93 -> 7.88 ns) | 1.56 -> 1.38 (8.97 -> 7.92 ns) | 0.96 -> 0.91 | 0.97 -> 0.90 |
+| Toward zero | 1.55 -> 1.45 (8.85 -> 8.16 ns) | 1.48 -> 1.44 (8.77 -> 8.18 ns) | 0.96 -> 0.92 | 0.97 -> 0.92 |
+
+All four rounding-mode digests matched C (`2e485c3baf5a1caf`,
+`36d2e9409ce165cb`, `d1e41572ba4a89ef`, `e4627ba84667f71f`). Directed latency
+improved to 0.90–0.92x C (8–10% faster than C), and directed throughput dropped
+by 0.29–1.05 ns/call (`7.88–8.34 ns` vs C's `5.61–5.74 ns`), still above the
+`1.10x` bar. Also tested and rejected: Fast2Sum directed test (higher retired
+instructions and +8–10 cycle latency), branchy `m >= sqrt(2)` split in
+`fast_approximate` (50/50 branch misprediction regressed throughput to 11.6 ns),
+and `mid = fl + shift` before `+- widened` (worse latency and broke the fast
+SMT bridge). Because even unchecked `round_pair_scaled` measured 1.18–1.20x C
+(`6.85 ns` vs `5.72 ns`), closing the remaining gap to `<= 1.10x` on a 5.6 ns
+function without relaxing directed-rounding guarantees or using AVX-512 static
+rounding remains open (`PLAN.md` `01a282737bc17d679795515d4b545bc4`).
+
 ## Log remeasurement with thread CPU time, 2026-12-17
 
 After the overnight checks finished, two runs on disjoint sets of physical

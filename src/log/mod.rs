@@ -232,9 +232,10 @@ pub fn log(x: f64) -> f64 {
 /// farther from zero. `log(1.0)` is +0 in every mode (never -0, even
 /// downward), `log(+-0.0)` is -inf, the logarithm of a negative number or of
 /// -inf is NaN, and `log(+inf)` is +inf, in every mode.
+#[inline(always)]
 pub fn log_with<R: Rounding>(x: f64) -> f64 {
     // One function for each mode, each a copy of the body with the mode
-    // folded in; they are `#[inline]`, so that a caller that uses one mode
+    // folded in; they are `#[inline(always)]`, so that a caller that uses one mode
     // gets the body in its own loop (a call costs a twentieth of the function,
     // and the constants stay in registers across calls), as it gets `log`
     // there. `log_with` must not hold the body itself: the nearest mode calls
@@ -247,17 +248,17 @@ pub fn log_with<R: Rounding>(x: f64) -> f64 {
     }
 }
 
-#[inline]
+#[inline(always)]
 fn log_upward(x: f64) -> f64 {
     directed::log_in::<Upward>(x)
 }
 
-#[inline]
+#[inline(always)]
 fn log_downward(x: f64) -> f64 {
     directed::log_in::<Downward>(x)
 }
 
-#[inline]
+#[inline(always)]
 fn log_toward_zero(x: f64) -> f64 {
     directed::log_in::<TowardZero>(x)
 }

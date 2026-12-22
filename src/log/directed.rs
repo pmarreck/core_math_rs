@@ -34,7 +34,9 @@ use super::accurate::cr_log_accurate_with;
 use super::{ERR, TINY_EPS, fast_approximate, tiny_approximate};
 use crate::b;
 use crate::nan::{DEFAULT_NAN, quieted};
-use crate::rounding::{Rounding, round_pair_scaled, round_product, round_sum};
+use crate::rounding::{
+    Rounding, round_pair_scaled, round_pair_scaled_fast, round_product, round_sum,
+};
 
 /// The cases of `cr_log` that are not a positive normal argument: a NaN or an
 /// infinity, a negative argument, a zero. `None` for a positive subnormal.
@@ -68,9 +70,9 @@ fn special(x: f64, e: i32) -> Option<f64> {
 #[inline(always)]
 pub(super) fn log_in<R: Rounding>(x: f64) -> f64 {
     let mut v = x.to_bits();
-    // The C's `int e = (v.u >> 52) - 0x3ff`: the 64-bit difference truncated to int.
-    let mut e = (v >> 52).wrapping_sub(0x3ff) as i32;
-    if e >= 0x400 || e == -0x3ff {
+    let exp = (v >> 52) as u32;
+    let mut e = (exp as i32) - 0x3ff;
+    if exp.wrapping_sub(1) >= 0x7fe {
         // x <= 0 or NaN/Inf or subnormal
         if let Some(result) = special(x, e) {
             return result;
@@ -80,13 +82,13 @@ pub(super) fn log_in<R: Rounding>(x: f64) -> f64 {
         e = (v >> 52).wrapping_sub(0x3ff).wrapping_sub(52) as i32;
     }
     // now x > 0
-    if (0x3feff00000000000u64..0x3ff0080000000000u64).contains(&v) {
+    if ((v >> 43) as u32).wrapping_sub(0x7fdfe) < 3 {
         return tiny::<R>(x);
     }
     // normalize v in [1,2)
     v = (0x3ffu64 << 52) | (v & 0xfffffffffffff);
     let (h, l) = fast_approximate(e, v);
-    if let Some(result) = round_pair_scaled::<R>(h, l, ERR) {
+    if let Some(result) = round_pair_scaled_fast::<R>(h, l, ERR) {
         return result;
     }
     c_test::<R>(x, h, l)
@@ -107,8 +109,9 @@ fn c_test<R: Rounding>(x: f64, h: f64, l: f64) -> f64 {
 }
 
 /// `cr_log_tiny` in the mode `R`, for 1-1/512 <= x < 1+1/512. Out of line
-/// like the plain function's.
+/// and cold so callers hoist fast-path constants out of loops.
 #[inline(never)]
+#[cold]
 fn tiny<R: Rounding>(x: f64) -> f64 {
     // log(1) = +0 in every mode.
     if x == 1.0 {

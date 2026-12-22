@@ -820,4 +820,57 @@
     new = "(_ bv74 128)";
     assume = "(and (= ab #x3FF0000000000000) (= bb #x7FEFFFFFFFFFFFFF) (= q #x00000000000002000000000000100000) (= r #x00000000000000000000000000100000))";
   }
+  # round_pair_scaled_fast_guard: each bound of the fast guard loosened, and a
+  # wrong shift sign, must violate the implication to round_pair_scaled.
+  {
+    name = "round-pair-scaled-fast-guard-fl-too-large";
+    lemma = "round_pair_scaled_fast_guard.smt2";
+    old = "#x3ECF000000000000";
+    new = "#x3EE0000000000000";
+  }
+  {
+    name = "round-pair-scaled-fast-guard-min-eps-too-small";
+    lemma = "round_pair_scaled_fast_guard.smt2";
+    old = "#x3BA0000000000000";
+    new = "#x3B90000000000000";
+  }
+  {
+    name = "round-pair-scaled-fast-guard-span-too-wide";
+    lemma = "round_pair_scaled_fast_guard.smt2";
+    old = "#x00000020";
+    new = "#x00000200";
+  }
+  {
+    name = "round-pair-scaled-fast-guard-wrong-shift";
+    lemma = "round_pair_scaled_fast_guard.smt2";
+    old = "(bvsub (bvor top12 #x00000800) #x00000035)";
+    new = "(bvsub fh_exp #x00000035)";
+  }
+  # round_pair_scaled_fast: solved whole with widening dropped (eps alone), and
+  # chain controls dropping the guard lemma or drifting the fl bound.
+  {
+    name = "round-pair-scaled-fast-not-widened-upward";
+    lemma = "round_pair_scaled_fast_upward.smt2";
+    old = "(define-fun widened () Float64 (fp.add RNE eps eps))";
+    new = "(define-fun widened () Float64 eps)";
+  }
+  {
+    name = "round-pair-scaled-fast-not-widened-downward";
+    lemma = "round_pair_scaled_fast_downward.smt2";
+    old = "(define-fun widened () Float64 (fp.add RNE eps eps))";
+    new = "(define-fun widened () Float64 eps)";
+  }
+  {
+    name = "round-pair-scaled-fast-not-widened-towardzero";
+    lemma = "round_pair_scaled_fast_towardzero.smt2";
+    old = "(define-fun widened () Float64 (fp.add RNE eps eps))";
+    new = "(define-fun widened () Float64 eps)";
+  }
+  {
+    name = "round-pair-scaled-fast-wrong-mode-glue-upward";
+    lemma = "round_pair_scaled_fast_upward.smt2";
+    old = "(define-fun cub () Float64 (fp.add RTP fh (fp.add RTP fl eps)))";
+    new = "(define-fun cub () Float64 (fp.add RTN fh (fp.add RTN fl eps)))";
+    rejects = "the glue of its chain";
+  }
 ]

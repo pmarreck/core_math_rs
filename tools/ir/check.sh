@@ -43,6 +43,7 @@ build original
 grep -Fx 'pub(crate) const EPS: f64 = b(0x3c0fd00000000000);' "$library/src/exp2/mod.rs"
 grep -Fx 'pub(crate) const PAIR_EPS: f64 = b(0x3c10000000000000);' "$library/src/exp2/mod.rs"
 families=(sum:round_sum product:round_product pair:round_pair pair_scaled:round_pair_scaled
+          pair_scaled_fast:round_pair_scaled_fast
           test:scaled_test scale:round_scaled div:round_div far:hypot_far tiny:sincos_tiny
           cube:cbrt_biased root:rsqrt_biased eps:exp2_eps fast:exp2_fast)
 for pair in "${families[@]}"; do
@@ -51,7 +52,8 @@ for pair in "${families[@]}"; do
     printf '%s\n' "${family}_"{upward,downward,towardzero}.smt2 >> lemmas.list
 done
 printf '%s\n' exact_fma_{value,decoded_product}.smt2 round_div_range.smt2 \
-    round_div_{cell,special}_{upward,downward,towardzero}.smt2 >> lemmas.list
+    round_div_{cell,special}_{upward,downward,towardzero}.smt2 \
+    round_pair_scaled_fast_guard.smt2 >> lemmas.list
 diff -u <(sort vectors.list) <(cd "$proofs/vectors" && printf '%s\n' *.txt | sort)
 diff -u <(sort lemmas.list) <(cd "$proofs" && printf '%s\n' *.smt2 | sort)
 for key in exact_fma_value exact_fma_decoded_product; do
