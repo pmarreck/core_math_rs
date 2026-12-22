@@ -1,1 +1,0 @@
-../CROSS_PROJECT_CLAUDE.md

@@ -7,3 +7,6 @@
 /inbox/
 /HANDOFF-*
 /core_math_rs-bench.json
+
+# session handoff docs (skill: handoff)
+HANDOFF*
