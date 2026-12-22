@@ -53,3 +53,76 @@ For public claims, the strongest defensible sentence is of the form: "For all in
 The research changes the question from "which verifier" to "which link in the chain is weakest". The choice among Rust verifiers is mostly settled by absence: none of them gives a directed-rounding spec, and the one that reaches real code, Kani, inherits CBMC bugs in exactly the operations the helpers use. The remaining weak links are the hand copy, which the translator removes, and the shared SymFPU encoding, which no tool in the notes removes and only an independent oracle can offset.
 
 Two items stay open and are not upgraded here. Alive2's behavior on fma-heavy binary64 IR under the current nixpkgs LLVM, and the backend lowering of `llvm.fma` on targets without hardware FMA, are untested or unconfirmed, as are the Kani issue reproducers and the packaging absence. Several 2026 arXiv items in the underlying notes were seen only through search summaries and were left out of this report for that reason.
+
+## Compiled helper checks, December 2026
+
+The Linux x86-64 check builds a test copy of the pinned crate with release
+optimization, one codegen unit, the musl target and x86-64-v3. Rust wrappers
+keep the directed monomorphizations in the IR. The test copy exposes the
+integer scaling helper and three projections of the private FMA decoder.
+These exports never enter the library package.
+
+```sh
+ir=$(nix build --extra-experimental-features ca-derivations --no-link \
+  --print-out-paths .#checks.x86_64-linux.ir)
+cat "$ir/summary.txt"
+```
+
+The check compares the list of lemmas and the list of vector files with its
+registry. It covers 48 lemma files at introduction. The 13 vector families
+account for 39 directed lemmas. Two lemmas use the exact FMA decoder. The
+remaining seven are the division range and the special and cell lemmas.
+The range query checks the scaling arguments of the compiled division in
+each mode. The cell query binds the actual scaling code to the cell inputs.
+The additional division `.chain.smt2` query uses the cell specification.
+The stronger division `.smt2` query asks for IEEE division directly.
+
+The translator in `tools/ir` accepts a subset of valid optimized LLVM IR
+from this compiler. It follows the reachable acyclic control flow and
+preserves bit representations, including signed zeros. An arithmetic NaN
+may have arbitrary NaN bits. The final comparison checks NaN class.
+The translator propagates poison through the selected arm or incoming edge
+and includes observed poison in the counterexample condition. Unrecognized
+instructions, attributes and wrapper shapes fail the build. This relies on
+the compiler producing valid IR and the backend implementing it faithfully.
+
+### Reading the evidence
+
+- The generated queries ask for a counterexample. A full proof needs
+  `unsat`. The presence of a file, a successful parse or agreement on fixed
+  inputs alone makes no universal claim. The existing lemma suite remains
+  required by `./test`.
+- The direct sum query hit the initial instruction budget. `sum.lua` instead
+  compares the IR with the existing model, abstracting the same additions
+  and subtractions on both sides. Each solver first checks that a NaN
+  propagates through addition and that the sign comparisons on a nearest
+  subtraction agree with comparisons of the operands. These facts are
+  instantiated in the abstract query. Dropping NaN propagation must allow
+  a counterexample for downward rounding. A final query checks that the
+  equivalence and the existing lemma imply the generated property. The
+  existing hand lemma itself remains a prerequisite in `checks.proofs`.
+- Bitwuzla and cvc5 run the direct product, tiny sincos and far hypot queries.
+  The tiny comparison uses the same domain as the original lemma. A signaling
+  NaN outside it must refute the unguarded downward comparison. Those solvers and Z3
+  check the sum links and FMA decoder field equivalences. The decoder
+  results cover the sign, exponent and significand, with the existing
+  arithmetic lemmas still needed to reason about the product.
+- Z3 checks all 15,369 binary64 vectors using its native conversion to IEEE
+  bits on non-NaN paths. The portable encoding instead relates fresh bits
+  to the floating-point result. Bitwuzla checks the portable encoding for
+  11 families. The two exp2 vector families use Z3 in this check and both
+  original solvers in the hand-model suite. Z3 is a test-only dependency
+  providing an additional floating-point implementation.
+- For addition and multiplication, the small-format check specializes
+  known constants and widths to three exponent bits and three bits of
+  precision. A Rust integer oracle enumerates all 4,096 pairs per mode,
+  including infinities, signed zeros and NaNs. Bitwuzla and Z3 check all
+  24,576 cases. The reduced-format result does not generalize to binary64.
+- A changed Rust step must give a counterexample in all three solvers.
+  Other controls reject fast math and distinguish discarded poison from
+  a selected invalid shift or an overflowing unsigned addition.
+
+Other unrestricted properties and equivalences are emitted for further
+solving. Keep the original proofs and controls until every replacement has
+reproduced its verdict. Neither proof method covers backend lowering,
+the software FMA implementation, or the upstream approximation bounds.

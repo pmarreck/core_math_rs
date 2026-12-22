@@ -208,6 +208,10 @@
           ${cargoSetup}
           nice -n 19 ${pkgs.util-linux}/bin/ionice -c 3 bash ${./benchmarks/math/check.sh} ${source} ${coreMathSource}
         '';
+        ir = import ./tools/ir/check.nix {
+          inherit pkgs tools cargoSetup librarySource;
+          proofs = ./tests/proofs;
+        };
         # The library for every ExNative target, at each target's baseline CPU.
         # An rlib needs no linker; gcc builds and links libm's build script for
         # the host.
@@ -326,6 +330,7 @@
           cp ${self.checks.${system}.anchors}/anchors.txt "$out/anchors.txt"
           cp ${self.checks.${system}.proofs}/summary.txt "$out/proofs.txt"
           cp ${self.checks.${system}.benchmark}/benchmark.txt "$out/benchmark.txt"
+          cp ${self.checks.${system}.ir}/summary.txt "$out/ir.txt"
         '';
       };
 
