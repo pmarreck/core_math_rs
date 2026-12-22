@@ -173,6 +173,15 @@
             ${self} ${coreMathSource} ${./benchmarks/math/perf.c} ${vendor} "$@"
         '';
       };
+      # The binary32 functions' benchmark (benchmarks/math/run32.sh), run as ./bm32.
+      benchmark32 = pkgs.writeShellApplication {
+        name = "core-math-benchmark32";
+        runtimeInputs = tools ++ [ pkgs.jq pkgs.util-linux ];
+        text = ''
+          exec bash ${./benchmarks/math/run32.sh} \
+            ${self} ${coreMathSource} ${./benchmarks/math/perf32.c} ${vendor} "$@"
+        '';
+      };
     in {
       packages.${system}.default = pkgs.runCommand "core_math_rs-0.1.0" {
         nativeBuildInputs = tools ++ [ pkgs.jq ];
@@ -339,6 +348,7 @@
       # complete check.
       devShells.${system}.default = pkgs.mkShell {
         packages = tools ++ [ pkgs.jq pkgs.luajit ];
+        CORE_MATH_SRC = coreMathSource;
         # Headers and libraries of the test-only MPFR program (tests/mpfr/atan2.c).
         buildInputs = [ pkgs.mpfr pkgs.gmp ];
       };
@@ -352,9 +362,17 @@
         queries = pkgs.lib.genAttrs lemmaNames (name: proofQuery "${name}.smt2");
       };
 
-      apps.${system}.benchmark = {
-        type = "app";
-        program = "${benchmark}/bin/core-math-benchmark";
+      # One attribute set: two dynamic attributes apps.${system}.NAME would define
+      # apps.${system} twice, which Nix refuses when apps is evaluated.
+      apps.${system} = {
+        benchmark = {
+          type = "app";
+          program = "${benchmark}/bin/core-math-benchmark";
+        };
+        benchmark32 = {
+          type = "app";
+          program = "${benchmark32}/bin/core-math-benchmark32";
+        };
       };
     };
 }

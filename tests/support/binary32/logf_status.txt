@@ -1,0 +1,57 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables32.rs; the file is the
+# function's entry in the manifest of binary32 functions with rounding modes and
+# status (see tests/support/functions32.rs); the format is that of expf_status.txt.
+#
+#! reaches I Z X
+#! never O U
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of logf that IEEE 754-2019 requires, written by hand from the
+# standard and from the logarithm's mathematics, not taken from CORE-MATH's C or
+# from this crate. One row per argument: NAME BITS NEAREST UPWARD DOWNWARD TOWARDZERO,
+# the flags letters of each rounding mode (I invalid, Z division by zero, O
+# overflow, U underflow, X inexact, - none).
+#
+# The reasoning, in short:
+#  - log(x) is transcendental for every positive algebraic x but 1, so no such
+#    argument has a representable result: those calls are inexact. log(1) = +0
+#    and log(+inf) = +inf are exact.
+#  - log(+-0) = -inf is an exact infinite result of finite arguments: division
+#    by zero. A negative argument, -inf included, has no logarithm: invalid.
+#  - A quiet NaN argument gives a quiet NaN silently; a signaling NaN is invalid.
+#  - The results are between log(2^-149) = -103.28 and log(MAX) = 88.72 in
+#    magnitude, and at least 1.19e-7 (for the float next to 1), so none overflows
+#    or underflows.
++zero                0x00000000  Z   Z   Z   Z
+-zero                0x80000000  Z   Z   Z   Z
+one                  0x3f800000  -   -   -   -
+two                  0x40000000  X   X   X   X
+half                 0x3f000000  X   X   X   X
+ten                  0x41200000  X   X   X   X
+after-one            0x3f800001  X   X   X   X
+before-one           0x3f7fffff  X   X   X   X
+least-subnormal      0x00000001  X   X   X   X
+largest-subnormal    0x007fffff  X   X   X   X
+least-normal         0x00800000  X   X   X   X
+largest-float        0x7f7fffff  X   X   X   X
+near-one-branch      0x3f802000  X   X   X   X
+below-near-one-branch 0x3f7fc000 X   X   X   X
+e                    0x402df854  X   X   X   X
++inf                 0x7f800000  -   -   -   -
+-inf                 0xff800000  I   I   I   I
+minus-one            0xbf800000  I   I   I   I
+minus-least-subnormal 0x80000001 I   I   I   I
+minus-largest-float  0xff7fffff  I   I   I   I
+minus-tiny           0xb3000000  I   I   I   I
+quiet-nan            0x7fc00000  -   -   -   -
+quiet-nan-payload    0x7fc00001  -   -   -   -
+negative-quiet-nan   0xffc00000  -   -   -   -
+signaling-nan        0x7fa00000  I   I   I   I
+signaling-nan-payload 0x7f800001 I   I   I   I
+negative-signaling-nan 0xffa00000 I  I   I   I
+negative-signaling-nan-payload 0xff800001 I I I I
+one-point-five       0x3fc00000  X   X   X   X
+zero-point-nine      0x3f666666  X   X   X   X
+one-thousand         0x447a0000  X   X   X   X

@@ -28,13 +28,15 @@
 --     modes, and every variant needs its plain function.
 
 local FORMATS = {
-  -- directory, display name, and `exports` for the one format whose
-  -- functions src/lib.rs exports under the plain C names. Only binary64 has any; when
-  -- another format is ported, decide its naming here, and any export that
-  -- no format claims keeps failing until then. The order is the order of the
+  -- directory, display name, and `exports` for a format whose functions
+  -- src/lib.rs exports under the C names, with the `suffix` of the C's names
+  -- for the format (binary32's C functions are cr_expf for the directory exp:
+  -- the export `expf` is the directory exp's, in the format that has the `f`).
+  -- When another format is ported, decide its naming here; any export that no
+  -- format claims keeps failing until then. The order is the order of the
   -- port (PLAN.md), so the README shows the formats with ported functions first.
-  { dir = "binary64", title = "binary64 (double precision)", exports = true },
-  { dir = "binary32", title = "binary32 (single precision)" },
+  { dir = "binary64", title = "binary64 (double precision)", exports = true, suffix = "" },
+  { dir = "binary32", title = "binary32 (single precision)", exports = true, suffix = "f" },
   { dir = "binary16", title = "binary16 (half precision)" },
   { dir = "binaryb16", title = "bfloat16 (binaryb16 upstream)" },
   { dir = "binary128", title = "binary128 (quadruple precision)" },
@@ -160,16 +162,23 @@ local function defines_generic(crate, name)
   return false
 end
 
--- Capabilities per function name of the exporting format.
-local function capabilities(crate, names, format_functions)
+-- Capabilities per exporting format and function directory name: caps[dir][name].
+-- An export `NAME`, `NAME_with`, `NAME_status` or `try_NAME` belongs to the first
+-- exporting format whose function `FUNCTION` has the name NAME is FUNCTION followed by
+-- the format's suffix.
+local function capabilities(crate, names, formats)
   local known = {}
-  for _, f in ipairs(format_functions) do known[f.name] = true end
+  for _, format in ipairs(formats) do
+    known[format.dir] = {}
+    for _, f in ipairs(format.functions) do known[format.dir][f.name .. format.suffix] = f.name end
+  end
   local set = {}
   for _, n in ipairs(names) do set[n] = true end
   local caps = {}
-  local function cap(base)
-    caps[base] = caps[base] or { plain = false, with = false, status = false, try = false }
-    return caps[base]
+  for _, format in ipairs(formats) do caps[format.dir] = {} end
+  local function cap(format, base)
+    caps[format.dir][base] = caps[format.dir][base] or { plain = false, with = false, status = false, try = false }
+    return caps[format.dir][base]
   end
   for _, n in ipairs(names) do
     local base, kind = n, "plain"
@@ -186,8 +195,12 @@ local function capabilities(crate, names, format_functions)
       if not set[value] then fail("the export %s requires %s", n, value) end
       base = "lgamma"
     end
-    if not known[base] then
-      fail("the export %s has no function %s in the pinned C of the exporting format "
+    local owner
+    for _, format in ipairs(formats) do
+      if known[format.dir][base] then owner = format; break end
+    end
+    if not owner then
+      fail("the export %s has no function %s in the pinned C of the exporting formats "
         .. "(add the format's naming to FORMATS if it belongs to another format)", n, base)
     end
     if kind ~= "plain" and not set[base] then
@@ -196,37 +209,43 @@ local function capabilities(crate, names, format_functions)
     if (kind == "with" or kind == "status") and not defines_generic(crate, n) then
       fail("the export %s is not defined as `pub fn %s<R: Rounding>(`", n, n)
     end
-    cap(base)[kind] = true
+    cap(owner, known[owner.dir][base])[kind] = true
   end
   return caps
 end
 
 local function generate(c_source, crate)
   local out = { BEGIN_LINE, "" }
-  local exporting
+  local exporting = {}
   for _, format in ipairs(FORMATS) do
-    if format.exports then exporting = format end
+    if format.exports then
+      exporting[#exporting + 1] = { dir = format.dir, suffix = format.suffix, functions = functions_of(c_source, format) }
+    end
   end
   local names = exports_of(crate)
-  local caps = capabilities(crate, names, functions_of(c_source, exporting))
+  local caps = capabilities(crate, names, exporting)
   local total, ported_total = 0, 0
   local summary, sections = {}, {}
   for _, format in ipairs(FORMATS) do
     local functions = functions_of(c_source, format)
-    local fcaps = format.exports and caps or {}
+    local fcaps = caps[format.dir] or {}
     local ported = 0
     local rows = {}
     for _, f in ipairs(functions) do
       local c = fcaps[f.name]
+      -- A format with a suffix lists the C's names (cr_expf: `expf`), which are also the
+      -- crate's exports; the other formats list the directory's name. So no row of one format
+      -- is the line of another's (the check compares lines).
+      local shown = f.name .. (format.suffix or "")
       local mark = function(on) return on and "yes" or "-" end
       if c then
         ported = ported + 1
-        rows[#rows + 1] = string.format("| `%s` | ported | %s | %s | %s | %s |", f.name,
+        rows[#rows + 1] = string.format("| `%s` | ported | %s | %s | %s | %s |", shown,
           mark(c.plain), mark(c.with), mark(c.status), mark(c.try))
       elseif f.has_c then
-        rows[#rows + 1] = string.format("| `%s` | not yet ported |  |  |  |  |", f.name)
+        rows[#rows + 1] = string.format("| `%s` | not yet ported |  |  |  |  |", shown)
       else
-        rows[#rows + 1] = string.format("| `%s` | pending upstream (worst cases only) |  |  |  |  |", f.name)
+        rows[#rows + 1] = string.format("| `%s` | pending upstream (worst cases only) |  |  |  |  |", shown)
       end
     end
     total = total + #functions

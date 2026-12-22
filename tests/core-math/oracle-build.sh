@@ -64,6 +64,23 @@ done
 cc -O2 -Wall -Wextra -Werror -DFUNCTION=atan2pi -DARITY=2 -o "$work/mpfr/atan2pi" tests/mpfr/invpi.c -lmpfr -lgmp
 export CORE_MATH_ADJUDICATOR_ATANPI=$work/mpfr/atanpi CORE_MATH_ADJUDICATOR_ASINPI=$work/mpfr/asinpi
 export CORE_MATH_ADJUDICATOR_ACOSPI=$work/mpfr/acospi CORE_MATH_ADJUDICATOR_ATAN2PI=$work/mpfr/atan2pi
+# The binary32 oracle (tests/oracle32): CORE-MATH's C of src/binary32 for the functions of
+# tests/oracle32/functions.txt (NAME DIR: cr_NAME in DIR/NAME.c), built with the same flags, and the
+# test-only MPFR program of the functions of one binary32 argument (tests/mpfr/univariate32.c, built
+# once for each function) that adjudicates a difference between the port and the C.
+mkdir "$work/oracle32"
+objects=()
+while read -r f dir; do
+    printf 'FUNCTION1(%s)\n' "$f" >>"$work/oracle32/functions.h"
+    cc "${cflags[@]}" -I"$core_math/src/binary32/$dir" -c "$core_math/src/binary32/$dir/$f.c" -o "$work/oracle32/$f.o"
+    objects+=("$work/oracle32/$f.o")
+    cc -O2 -Wall -Wextra -Werror -DMPFR_FUNCTION=mpfr_$dir -o "$work/mpfr/$f" tests/mpfr/univariate32.c -lmpfr -lgmp
+    var=CORE_MATH_ADJUDICATOR_${f^^}
+    export "$var=$work/mpfr/$f"
+done <tests/oracle32/functions.txt
+cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/oracle32" -o "$work/oracle32/oracle32" tests/oracle32/oracle32.c \
+    "${objects[@]}" -lm
+export CORE_MATH_ORACLE32=$work/oracle32/oracle32
 # A second oracle whose C prints on standard output and error in every way and
 # gives up on one argument (tests/oracle/chatty.c): the results must be the same.
 mkdir "$work/chatty"

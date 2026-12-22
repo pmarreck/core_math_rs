@@ -1,0 +1,5 @@
+# The inputs on which CORE-MATH's C for binary32 is wrong and the port is right (MPFR
+# confirms it), counted by class: lines `NAME KIND MODE KEY=COUNT ...` with KIND `rounding`
+# or `status` and KEY `c_wrong_result` or `c_wrong_flags`. A class absent from a line is
+# zero. A new deviation, or one the C's authors fix, changes a count and fails the check
+# until this file is reviewed. None is known for expf, logf and sinf.

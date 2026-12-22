@@ -112,7 +112,7 @@ crate=$1 upstream=$2
 cd -- "$crate" || fail "cannot enter crate"
 count=0
 while IFS= read -r file; do
-  source=$(sed -nE 's@.*translated .* into Rust from (src/binary64/[^[:space:]]+).*@\1@p' "$file")
+  source=$(sed -nE 's@.*translated .* into Rust from (src/binary[0-9]+/[^[:space:]]+).*@\1@p' "$file")
   [[ -n "$source" && -f "$upstream/$source" ]] || fail "missing upstream source for $file"
   actual=$(notice "$file") || fail "cannot read $file"
   expected=$(notice "$upstream/$source") || fail "cannot read $source"

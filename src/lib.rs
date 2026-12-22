@@ -1,4 +1,5 @@
-//! Correctly rounded binary64 functions, translated from CORE-MATH
+//! Correctly rounded binary64 functions (and, as the pilot of the binary32
+//! ones, `expf`, `logf` and `sinf`), translated from CORE-MATH
 //! (<https://core-math.gitlabpages.inria.fr/>) so that a program computes the
 //! same bits on every platform.
 //!
@@ -31,6 +32,7 @@ mod exp10m1;
 mod exp2;
 mod exp2m1;
 mod exp_family;
+mod expf;
 mod expm1;
 mod fma;
 mod hyperbolic;
@@ -42,6 +44,7 @@ mod log10p1;
 mod log1p;
 mod log2;
 mod log2p1;
+mod logf;
 mod modefloat;
 mod nan;
 mod pow;
@@ -51,6 +54,7 @@ mod rounding;
 mod rsqrt;
 mod sin;
 mod sincos;
+mod sinf;
 mod sinh;
 mod sinpi;
 mod status;
@@ -81,6 +85,7 @@ pub use exp2::{exp2, exp2_status, exp2_with};
 pub use exp2m1::{exp2m1, exp2m1_status, exp2m1_with};
 pub use exp10::{exp10, exp10_status, exp10_with};
 pub use exp10m1::{exp10m1, exp10m1_status, exp10m1_with};
+pub use expf::{expf, expf_status, expf_with};
 pub use expm1::{expm1, expm1_status, expm1_with};
 pub use fma::HARDWARE_FMA;
 pub use hypot::{hypot, hypot_status, hypot_with};
@@ -91,11 +96,13 @@ pub use log2::{log2, log2_status, log2_with};
 pub use log2p1::{log2p1, log2p1_status, log2p1_with};
 pub use log10::{log10, log10_status, log10_with};
 pub use log10p1::{log10p1, log10p1_status, log10p1_with};
+pub use logf::{logf, logf_status, logf_with};
 pub use pow::{pow, pow_status, pow_with, try_pow};
 pub use rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward};
 pub use rsqrt::{rsqrt, rsqrt_status, rsqrt_with};
 pub use sin::{sin, sin_status, sin_with};
 pub use sincos::{sincos, sincos_status, sincos_with};
+pub use sinf::{sinf, sinf_status, sinf_with};
 pub use sinh::{sinh, sinh_status, sinh_with};
 pub use sinpi::{sinpi, sinpi_status, sinpi_with};
 pub use status::Status;

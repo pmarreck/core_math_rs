@@ -32,6 +32,11 @@ use core::ops::{BitOr, BitOrAssign};
 /// which detects tininess before rounding, would raise it. The flags here are
 /// computed, not read from hardware, so they are the same on every platform.
 ///
+/// The functions of binary32 (`expf`, ...) use the same type with the binary32
+/// thresholds: overflow is a rounded result beyond the largest float, and
+/// underflow a tiny inexact result, the rounded result being below 2^-126 in
+/// magnitude.
+///
 /// There is no errno: that belongs to a C interface and is derived from these
 /// flags there.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]

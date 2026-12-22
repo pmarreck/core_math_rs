@@ -1,0 +1,78 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify.sh) and by tests/status_tables32.rs; the file is the
+# function's entry in the manifest of binary32 functions with rounding modes and
+# status (see tests/support/functions32.rs):
+#
+#   #! reaches LETTERS   flags the inputs of the comparison must reach in every
+#                        rounding mode, and the table must show in some row
+#   #! never LETTERS     flags the C must never raise (no input, no row)
+#   #! min_random N      the least number of random inputs per mode
+#   #! min_rows N        the least number of rows
+#
+#! reaches I O U X
+#! never Z
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of expf that IEEE 754-2019 requires, written by hand from the
+# standard and from exp's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary32 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - exp(x) is transcendental for every nonzero algebraic x, so no finite
+#    nonzero argument has a representable result: those calls are inexact.
+#  - exp(+-0) = 1, exp(-inf) = +0 and exp(+inf) = +inf are exact. A quiet NaN
+#    argument gives a quiet NaN silently; a signaling NaN is invalid.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest float, in every mode. Underflow is signaled
+#    when that rounded result is below 2^-126 (tininess after rounding, the
+#    x86-64 convention) and the result is inexact (IEEE 754-2019, 7.5).
+#  - 128 ln 2 = 88.72283911167..., so 0x1.62e430p+6 = 88.7228393555... is the
+#    least float whose exp exceeds 2^128 (by a relative 2.4e-7), and the float
+#    before it, 88.7228317261..., has an exp below the largest float
+#    2^128 (1 - 2^-24), which is above 2^128 e^-1e-7.
+#  - -126 ln 2 = -87.33654475055...: the float -87.3365402222... has an exp
+#    above 2^-126 (a normal result), and the next float down, -87.3365478516...,
+#    below it by a relative 3.1e-6, far more than any rounding could repair.
+#  - -150 ln 2 = -103.9720770839...: the float -103.972076416... has an exp
+#    above half the least subnormal and the next float down, -103.972084045...,
+#    below it; both results are tiny and inexact.
++zero                0x00000000  -   -   -   -
+-zero                0x80000000  -   -   -   -
+one                  0x3f800000  X   X   X   X
+minus-one            0xbf800000  X   X   X   X
+least-subnormal      0x00000001  X   X   X   X
+minus-least-subnormal 0x80000001 X   X   X   X
+two-pow-minus-25     0x33000000  X   X   X   X
+tiny-branch-end      0x37c9c09f  X   X   X   X
+above-tiny-branch    0x37c9c0a0  X   X   X   X
+eighty               0x42a00000  X   X   X   X
+minus-eighty         0xc2a00000  X   X   X   X
++inf                 0x7f800000  -   -   -   -
+-inf                 0xff800000  -   -   -   -
+quiet-nan            0x7fc00000  -   -   -   -
+quiet-nan-payload    0x7fc00001  -   -   -   -
+negative-quiet-nan   0xffc00000  -   -   -   -
+signaling-nan        0x7fa00000  I   I   I   I
+signaling-nan-payload 0x7f800001 I   I   I   I
+negative-signaling-nan 0xffa00000 I  I   I   I
+negative-signaling-nan-payload 0xff800001 I I I I
+below-overflow       0x42b17217  X   X   X   X
+overflow-threshold   0x42b17218  OX  OX  OX  OX
+above-overflow       0x42b17219  OX  OX  OX  OX
+one-hundred          0x42c80000  OX  OX  OX  OX
+largest-float        0x7f7fffff  OX  OX  OX  OX
+last-normal-result   0xc2aeac4f  X   X   X   X
+first-below-normal   0xc2aeac50  UX  UX  UX  UX
+minus-ninety         0xc2b40000  UX  UX  UX  UX
+minus-branch-start   0xc2ce8ec0  UX  UX  UX  UX
+above-half-least     0xc2cff1b4  UX  UX  UX  UX
+below-half-least     0xc2cff1b5  UX  UX  UX  UX
+minus-one-hundred-fifty 0xc3160000 UX UX UX UX
+minus-largest-float  0xff7fffff  UX  UX  UX  UX

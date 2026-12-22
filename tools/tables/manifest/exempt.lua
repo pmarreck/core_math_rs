@@ -4,6 +4,13 @@
 return {
   exempt = {
     {
+      file = "src/sinf/mod.rs",
+      names = { "DATABASE" },
+      reason = "the four hard cases of as_sinf_database (`st` of the C): each an argument with the two floats "
+        .. "(high and low part) of its result, which no kind of the generator reads (a struct of three floats); "
+        .. "the oracle reaches the cases of the first two arguments and the unit tests all four.",
+    },
+    {
       file = "src/atan2/known.rs",
       names = { "KNOWN", "MODES" },
       reason = "KNOWN holds the inputs on which CORE-MATH's atan2 gives up, with results computed by MPFR "

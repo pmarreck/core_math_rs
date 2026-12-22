@@ -2,7 +2,7 @@
 name = "core_math_rs"
 version = "0.1.0"
 edition = "2024"
-description = "Correctly rounded binary64 math functions ported from CORE-MATH"
+description = "Correctly rounded binary64 and binary32 math functions ported from CORE-MATH"
 repository = "https://github.com/pmarreck/core_math_rs"
 license = "MIT"
 publish = false

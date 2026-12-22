@@ -106,8 +106,10 @@ grep -q 'differs from the table regenerated from the pinned C: src/exp/tables.rs
 say "control table-ulp fails as it should: ${mismatches}"
 
 # 3b. A digit of an array of the C changed (a copy of the C source).
-# The copy links every directory of the C but exp's, whose exp.c is edited.
+# The copy links every directory of binary64's C but exp's, whose exp.c is edited.
 mkdir -p "$work/control-c/src/binary64/exp"
+# The tables of the binary32 functions are read from src/binary32, which the copy shares.
+ln -s "$core_math/src/binary32" "$work/control-c/src/binary32"
 while IFS= read -r dir; do
     [[ ${dir##*/} == exp ]] || ln -s "$dir" "$work/control-c/src/binary64/${dir##*/}"
 done < <(find "$core_math/src/binary64" -mindepth 1 -maxdepth 1 -type d)

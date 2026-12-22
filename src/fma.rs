@@ -28,3 +28,19 @@ pub(crate) fn fma(a: f64, b: f64, c: f64) -> f64 {
 pub(crate) fn fma(a: f64, b: f64, c: f64) -> f64 {
     libm::fma(a, b, c)
 }
+
+/// `a * b + c` for floats computed with a single rounding: the C's `fmaf`
+/// (`__builtin_fmaf`) to nearest. The binary32 functions use it through
+/// `crate::rounding::fma32`, which also gives it in the other modes.
+#[cfg(any(target_feature = "fma", target_arch = "aarch64"))]
+#[inline(always)]
+pub(crate) fn fmaf(a: f32, b: f32, c: f32) -> f32 {
+    a.mul_add(b, c)
+}
+
+/// `a * b + c` for floats computed with a single rounding.
+#[cfg(not(any(target_feature = "fma", target_arch = "aarch64")))]
+#[inline(always)]
+pub(crate) fn fmaf(a: f32, b: f32, c: f32) -> f32 {
+    libm::fmaf(a, b, c)
+}

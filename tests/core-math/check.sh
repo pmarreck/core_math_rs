@@ -63,6 +63,8 @@ source "$parts/static-checks.sh"
 source "$parts/oracle-build.sh"
 source "$parts/lib.sh"
 source "$parts/verify.sh"
+source "$parts/verify32.sh"
+source "$parts/controls32.sh"
 source "$parts/controls-general.sh"
 mapfile -t function_names < <(awk '{ print $1 }' tests/oracle/functions.txt)
 # Each function of tests/oracle/functions.txt has its file of controls (and its checks, if any),
@@ -79,6 +81,16 @@ done < <(find "$parts/functions" -name '*.sh')
 for f in "${registered[@]}"; do
     grep -q "^$f " tests/oracle/functions.txt || die "$f has a table of exception flags but is not in tests/oracle/functions.txt"
 done
+# The binary32 functions (tests/oracle32/functions.txt) have their own files of controls.
+while read -r f _; do
+    [[ -f $parts/functions32/$f.sh ]] || die "$parts/functions32/$f.sh (the controls of $f) does not exist"
+    source "$parts/functions32/$f.sh"
+    declare -F "controls_$f" >/dev/null || die "$parts/functions32/$f.sh does not define controls_$f"
+done <tests/oracle32/functions.txt
+while read -r file; do
+    f=$(basename "$file" .sh)
+    grep -q "^$f " tests/oracle32/functions.txt || die "$file is the file of a function that is not in tests/oracle32/functions.txt"
+done < <(find "$parts/functions32" -name '*.sh')
 
 digests=()
 for mode in fma libm; do
@@ -130,6 +142,7 @@ for mode in fma libm; do
         verify_status "$f"
         verify_table "$f"
     done
+    verify_binary32
 done
 verify_agreement
 printf '%s\n' "${digests[@]}" >"$out/digests.txt"
@@ -138,6 +151,8 @@ printf '%s\n' "${digests[@]}" >"$out/digests.txt"
 # `control` or `unit_control` run as they are declared), then run, control_lanes at a time.
 control_number=0
 for f in "${function_names[@]}"; do "controls_$f"; done
+while read -r f _; do "controls_$f"; done <tests/oracle32/functions.txt
+controls_binary32_helpers
 controls_general
 printf 'controls: %s declared, run in %s lanes\n' "${#control_queue[@]}" "$control_lanes"
 run_controls "$work/control-jobs" "$control_lanes" || die 'a control did not fail as it should (above)'

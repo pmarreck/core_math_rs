@@ -15,7 +15,9 @@
 -- Usage: generate.lua --c CORE_MATH_SRC [--crate DIR] (--write | --out DIR)
 --                     [--adopt] [--new] [--literals] [--manifest DIR]
 --
---   --c DIR       the CORE-MATH checkout (the directory holding src/binary64)
+--   --c DIR       the CORE-MATH checkout (the directory holding src/binary64;
+--                 a manifest entry with C file `binary32/exp/expf.c` reads
+--                 src/binary32/exp/expf.c of it)
 --   --crate DIR   the crate (default: the current directory)
 --   --write       rewrite the generated regions of the crate's files in place
 --   --out DIR     write the regenerated files under DIR instead (the check
@@ -73,7 +75,15 @@ end
 if not options.c then fail("--c CORE_MATH_SRC is required") end
 if not options.write and not options.out and not options.literals then fail("one of --write, --out DIR or --literals is required") end
 if options.write and options.out then fail("--write and --out are exclusive") end
-local c_root = options.c .. "/src/binary64/"
+local c_root = options.c .. "/src/"
+
+-- source_path(c_file): the path of a manifest's C file under src of the
+-- checkout. A manifest names a binary64 file without its format (`exp/exp.c`)
+-- and a file of another format with it (`binary32/exp/expf.c`).
+local function source_path(c_file)
+  if c_file:match("^binary%d+/") then return c_file end
+  return "binary64/" .. c_file
+end
 
 -- Manifest ------------------------------------------------------------------------
 
@@ -99,7 +109,7 @@ end
 local c_cache = {}
 local function c_tokens(c_file)
   if not c_cache[c_file] then
-    local text = files.read(c_root .. c_file)
+    local text = files.read(c_root .. source_path(c_file))
     if not text then fail("the C file " .. c_file .. " is not in the CORE-MATH checkout") end
     c_cache[c_file] = { tokens = clex.tokenize(text), text = text }
   end
@@ -211,7 +221,7 @@ local function template(file, regs)
   while lines[#lines] == "//" do lines[#lines] = nil end
   while lines[1] == "//" do table.remove(lines, 1) end
   local out = { table.concat(lines, "\n"), "//",
-    string.format("// ExNative translated these tables into Rust from src/binary64/%s of CORE-MATH at the revision pinned in flake.nix.", entry.c),
+    string.format("// ExNative translated these tables into Rust from src/%s of CORE-MATH at the revision pinned in flake.nix.", source_path(entry.c)),
     "", "//! " .. (entry.doc or ("The tables of the port of " .. entry.c .. ".")), "" }
   local seen = {}
   for _, region in ipairs(regs) do

@@ -332,7 +332,9 @@ What atan2 added (`Two(atan2_with)`, `TryTwo(atan2_status)`: pow's shapes, no `t
   exhaustively in all four modes in `./test`.
 - binary32 univariate functions can be checked exhaustively (2^32 inputs per
   mode) in a long campaign outside `./test`, which keeps worst cases, special
-  values and random inputs, as for binary64.
+  values and random inputs, as for binary64. This is built, for `expf`, `logf`
+  and `sinf`: `tools/exhaustive32/run.sh` and the oracle of `tests/oracle32`;
+  `binary32.md` has the design and the recipe for the other functions.
 - binary128 and binary80 follow the binary64 pattern.
 
 ### Types

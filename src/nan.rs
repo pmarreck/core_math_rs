@@ -17,6 +17,10 @@
 //!   quiet one, else the first ([`quieted_of_two`]): AArch64's order (owner,
 //!   2026-12-13).
 //!
+//! The binary32 functions follow the same rules with a float's bits:
+//! [`DEFAULT_NAN32`] is `0x7fc00000` and [`quieted32`] sets the quiet bit
+//! `0x00400000` of a NaN argument.
+//!
 //! CORE-MATH's C returns `0.0 / 0.0` or `x - x` for an invalid operation and
 //! `x + x` for a NaN argument, whose bits are the target's. Of two NaN
 //! arguments, its `pow` returns `x + x` whatever `y` is, and its `atan2`
@@ -47,6 +51,30 @@ pub(crate) const fn quieted(x: f64) -> f64 {
     }
 }
 
+/// The quiet bit of a binary32 NaN: the leading bit of its significand.
+const QUIET32: u32 = 1 << 22;
+
+/// The bits of +infinity as a binary32: a float whose bits without the sign
+/// exceed them is a NaN.
+const INFINITY32: u32 = 0x7f80_0000;
+
+/// The NaN of an invalid operation of a binary32 function: positive, quiet,
+/// with zero payload, the binary32 counterpart of [`DEFAULT_NAN`].
+pub(crate) const DEFAULT_NAN32: f32 = f32::from_bits(0x7fc0_0000);
+
+/// `x` with its quiet bit set if it is a NaN, its sign and payload kept; any
+/// other `x` unchanged: [`quieted`] for a binary32 argument. Where the C
+/// returns `x + x` for a float `x`, this is the same value with the NaN's bits
+/// fixed.
+pub(crate) const fn quieted32(x: f32) -> f32 {
+    let bits = x.to_bits();
+    if bits & !(1 << 31) > INFINITY32 {
+        f32::from_bits(bits | QUIET32)
+    } else {
+        x
+    }
+}
+
 /// Whether `bits` are those of a signaling NaN: a NaN with its quiet bit
 /// clear.
 const fn is_signaling(bits: u64) -> bool {
@@ -70,7 +98,7 @@ pub(crate) const fn quieted_of_two(a: f64, b: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_NAN, quieted, quieted_of_two};
+    use super::{DEFAULT_NAN, DEFAULT_NAN32, quieted, quieted_of_two, quieted32};
 
     #[test]
     fn of_two_nans_a_signaling_one_comes_first_then_the_first_argument() {
@@ -105,6 +133,39 @@ mod tests {
                 quieted_of_two(f64::from_bits(a), f64::from_bits(b)).to_bits(),
                 result,
                 "{a:#018x} {b:#018x}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_binary32_default_nan_is_positive_quiet_with_zero_payload() {
+        assert_eq!(DEFAULT_NAN32.to_bits(), 0x7fc0_0000);
+        assert!(DEFAULT_NAN32.is_nan());
+    }
+
+    #[test]
+    fn a_binary32_nan_keeps_its_sign_and_payload_and_becomes_quiet() {
+        let cases = [
+            (0x7f80_0001u32, 0x7fc0_0001u32),
+            (0x7fa0_0000, 0x7fe0_0000),
+            (0xff80_0123, 0xffc0_0123),
+            (0x7fc0_0000, 0x7fc0_0000),
+            (0xffc0_0000, 0xffc0_0000),
+            (0x7fff_ffff, 0x7fff_ffff),
+            (0xffbf_ffff, 0xffff_ffff),
+            // Not NaNs: the infinities, the zeros and the finite floats.
+            (0x7f80_0000, 0x7f80_0000),
+            (0xff80_0000, 0xff80_0000),
+            (0, 0),
+            (0x8000_0000, 0x8000_0000),
+            (0x7f7f_ffff, 0x7f7f_ffff),
+            (1, 1),
+        ];
+        for (argument, result) in cases {
+            assert_eq!(
+                quieted32(f32::from_bits(argument)).to_bits(),
+                result,
+                "{argument:#010x}"
             );
         }
     }

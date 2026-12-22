@@ -45,12 +45,12 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | Format | Ported |
 | --- | --- |
 | binary64 (double precision) | 41 of 41 |
-| binary32 (single precision) | 0 of 42 |
+| binary32 (single precision) | 3 of 42 |
 | binary16 (half precision) | 0 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 41 of 195 |
+| all formats | 44 of 195 |
 
 <details open>
 <summary>binary64 (double precision): 41 of 41 functions ported</summary>
@@ -101,53 +101,53 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 </details>
 
-<details>
-<summary>binary32 (single precision): 0 of 42 functions ported</summary>
+<details open>
+<summary>binary32 (single precision): 3 of 42 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
-| `acos` | not yet ported |  |  |  |  |
-| `acosh` | not yet ported |  |  |  |  |
-| `acospi` | not yet ported |  |  |  |  |
-| `asin` | not yet ported |  |  |  |  |
-| `asinh` | not yet ported |  |  |  |  |
-| `asinpi` | not yet ported |  |  |  |  |
-| `atan` | not yet ported |  |  |  |  |
-| `atan2` | not yet ported |  |  |  |  |
-| `atan2pi` | not yet ported |  |  |  |  |
-| `atanh` | not yet ported |  |  |  |  |
-| `atanpi` | not yet ported |  |  |  |  |
-| `cbrt` | not yet ported |  |  |  |  |
-| `compound` | not yet ported |  |  |  |  |
-| `cos` | not yet ported |  |  |  |  |
-| `cosh` | not yet ported |  |  |  |  |
-| `cospi` | not yet ported |  |  |  |  |
-| `erf` | not yet ported |  |  |  |  |
-| `erfc` | not yet ported |  |  |  |  |
-| `exp` | not yet ported |  |  |  |  |
-| `exp10` | not yet ported |  |  |  |  |
-| `exp10m1` | not yet ported |  |  |  |  |
-| `exp2` | not yet ported |  |  |  |  |
-| `exp2m1` | not yet ported |  |  |  |  |
-| `expm1` | not yet ported |  |  |  |  |
-| `hypot` | not yet ported |  |  |  |  |
-| `lgamma` | not yet ported |  |  |  |  |
-| `log` | not yet ported |  |  |  |  |
-| `log10` | not yet ported |  |  |  |  |
-| `log10p1` | not yet ported |  |  |  |  |
-| `log1p` | not yet ported |  |  |  |  |
-| `log2` | not yet ported |  |  |  |  |
-| `log2p1` | not yet ported |  |  |  |  |
-| `pow` | not yet ported |  |  |  |  |
-| `rsqrt` | not yet ported |  |  |  |  |
-| `sin` | not yet ported |  |  |  |  |
-| `sincos` | not yet ported |  |  |  |  |
-| `sinh` | not yet ported |  |  |  |  |
-| `sinpi` | not yet ported |  |  |  |  |
-| `tan` | not yet ported |  |  |  |  |
-| `tanh` | not yet ported |  |  |  |  |
-| `tanpi` | not yet ported |  |  |  |  |
-| `tgamma` | not yet ported |  |  |  |  |
+| `acosf` | not yet ported |  |  |  |  |
+| `acoshf` | not yet ported |  |  |  |  |
+| `acospif` | not yet ported |  |  |  |  |
+| `asinf` | not yet ported |  |  |  |  |
+| `asinhf` | not yet ported |  |  |  |  |
+| `asinpif` | not yet ported |  |  |  |  |
+| `atanf` | not yet ported |  |  |  |  |
+| `atan2f` | not yet ported |  |  |  |  |
+| `atan2pif` | not yet ported |  |  |  |  |
+| `atanhf` | not yet ported |  |  |  |  |
+| `atanpif` | not yet ported |  |  |  |  |
+| `cbrtf` | not yet ported |  |  |  |  |
+| `compoundf` | not yet ported |  |  |  |  |
+| `cosf` | not yet ported |  |  |  |  |
+| `coshf` | not yet ported |  |  |  |  |
+| `cospif` | not yet ported |  |  |  |  |
+| `erff` | not yet ported |  |  |  |  |
+| `erfcf` | not yet ported |  |  |  |  |
+| `expf` | ported | yes | yes | yes | - |
+| `exp10f` | not yet ported |  |  |  |  |
+| `exp10m1f` | not yet ported |  |  |  |  |
+| `exp2f` | not yet ported |  |  |  |  |
+| `exp2m1f` | not yet ported |  |  |  |  |
+| `expm1f` | not yet ported |  |  |  |  |
+| `hypotf` | not yet ported |  |  |  |  |
+| `lgammaf` | not yet ported |  |  |  |  |
+| `logf` | ported | yes | yes | yes | - |
+| `log10f` | not yet ported |  |  |  |  |
+| `log10p1f` | not yet ported |  |  |  |  |
+| `log1pf` | not yet ported |  |  |  |  |
+| `log2f` | not yet ported |  |  |  |  |
+| `log2p1f` | not yet ported |  |  |  |  |
+| `powf` | not yet ported |  |  |  |  |
+| `rsqrtf` | not yet ported |  |  |  |  |
+| `sinf` | ported | yes | yes | yes | - |
+| `sincosf` | not yet ported |  |  |  |  |
+| `sinhf` | not yet ported |  |  |  |  |
+| `sinpif` | not yet ported |  |  |  |  |
+| `tanf` | not yet ported |  |  |  |  |
+| `tanhf` | not yet ported |  |  |  |  |
+| `tanpif` | not yet ported |  |  |  |  |
+| `tgammaf` | not yet ported |  |  |  |  |
 
 </details>
 
@@ -997,6 +997,34 @@ default NaN's sign, drop a payload, return a negative NaN for `cos(-inf)`,
 take the first of two NaNs before a signaling one or the second of two, and
 require each to fail.
 
+## binary32
+
+The functions of CORE-MATH's `src/binary32` are exported under the C's names
+(`expf`, `logf`, `sinf`, ...), each with `NAMEf_with::<R>` for the four rounding
+modes and `NAMEf_status::<R>` for the exception flags, as the binary64 ones are,
+taking and returning `f32`. The coverage table lists them. Three are ported so
+far (`expf`, `logf`, `sinf`), as the pilot of the others
+(`docs/plan_context/binary32.md` has the design, the evidence and the recipe).
+
+The C of a binary32 function computes in `double` (and, in a few branches, in
+`float`) and converts the result to `float`, all under the rounding mode the
+caller set with `fesetround`: every operation of it is directed in a directed
+mode, and so is the conversion. The port does the conversion exactly in the mode
+(`to_f32::<R>` in `src/rounding/single.rs`: overflow, the subnormal range, ties),
+emulates the float operations of the C in the mode (`mul32`, `add32`, `fma32`),
+and emulates mode-sensitive double operations in the requested mode. Any
+shortcut needs a proof, even for a function of one argument. As an additional
+check, `tools/exhaustive32/run.sh` compares all 2^32 inputs of a univariate
+function in each mode, including flags and both FMA builds. See
+`docs/plan_context/binary32.md` for the campaign and the pilot results.
+
+A NaN result is the positive quiet NaN
+with zero payload, `0x7fc00000`, for an invalid operation, and a NaN argument
+returned with its quiet bit set (`src/nan.rs`). `tests/oracle32` compares the
+ports with the C in each mode and with flags on special and random inputs, as
+`tests/oracle` does for binary64 (CORE-MATH has no worst-case file for these
+functions), and `./bm32` times them against the C.
+
 ## Proofs
 
 Where the port's correctness rests on reasoning of its own, a rounding
@@ -1360,6 +1388,9 @@ generic.
   tests that run in parallel, so `nix build --rebuild` reproduces it exactly.
 - Locally, with the toolchain and the vendored `libm` available:
   `tests/core-math/check.sh CRATE_DIR CORE_MATH_SOURCE OUT_DIR`.
+- Exhaustive comparison of the binary32 functions with the C (not part of `./test`):
+  `tools/exhaustive32/run.sh [--functions "expf logf sinf"] [--threads N] OUT_DIR`
+  (`docs/plan_context/binary32.md`). The binary32 benchmark is `./bm32` (the options of `./bm`).
 - Benchmark: `./bm [--json FILE] [--functions a,b] [--samples N]
   [--count N] [--repeat M] [--jobs 12] [--cpu x86-64-v3]
   [--rounding nearest,upward,downward,towardzero] [--status]`. It follows CORE-MATH's `perf.sh`:

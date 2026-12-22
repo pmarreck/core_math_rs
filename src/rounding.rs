@@ -27,6 +27,7 @@ mod divide;
 mod exact_fma;
 mod scale;
 pub(crate) mod scaled;
+mod single;
 pub(crate) use a_mul::a_mul_in;
 pub(crate) use biased::{c_test, round_pair};
 pub(crate) use biased_sum::{below_half_gap, round_sum_biased};
@@ -36,6 +37,7 @@ pub(crate) use divide::round_div;
 pub(crate) use scale::round_scaled;
 pub(crate) use scale::{int_to_f64, scale_pow2, sqrt, square};
 pub(crate) use scaled::round_pair_scaled;
+pub(crate) use single::{add32, fma32, mul32, to_f32};
 
 use crate::fma::fma;
 use exact_fma::exact_fma;
