@@ -19,11 +19,10 @@ controls_exp10() {
     control exp10-near-zero-plain-sum modes::exp10::upward_matches_core_math src/exp10/accurate.rs 'round_sum::<R>(th, f64::from_bits(ix))' 'th + f64::from_bits(ix)'
     # The exact results: the integer arguments taken as inexact ones.
     control exp10-integer-not-exact modes::exp10::upward_matches_core_math src/exp10/mod.rs 'if ix << 16 == 0 && (aix >> 48) <= 0x4036 {' 'if false {'
-    # The error bound of the rounding tests, too narrow in a directed mode, and the tail under which
-    # the staged accurate path leaves the sign of the error to the emulation.
+    # The error bound of the rounding tests, too narrow in a directed mode.
     control exp10-eps-narrow modes::exp10::toward_zero_matches_core_math src/exp10/mod.rs 'const EPS: f64 = b(0x3c1003039c8661a6);' 'const EPS: f64 = b(0x3b00000000000000);'
-    control exp10-staged-tail-zero modes::exp10::downward_matches_core_math src/exp10/accurate.rs 'const TAIL: f64 = b(0x3ab0000000000000);' 'const TAIL: f64 = b(0x0000000000000000);'
-    unit_control exp10-staged-tail-small exp10::accurate::tests::the_cases_of_the_database_and_their_neighbors src/exp10/accurate.rs 'const TAIL: f64 = b(0x3ab0000000000000);' 'const TAIL: f64 = b(0x0000000000000000);'
+    # The accurate path computed in round-to-nearest arithmetic in a directed mode.
+    control exp10-accurate-nearest modes::exp10::downward_matches_core_math src/exp10/accurate.rs 'emulated_in::<R>(x)' 'emulated_in::<Nearest>(x)'
     # The exception flags of exp10 (src/exp10/status.rs): each decision made wrong in one mode must
     # be caught by the comparison with the flags the C raises under fesetround of that mode. The
     # exact results (the range of the integers narrowed at each end), the inexact decision (the

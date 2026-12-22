@@ -31,7 +31,8 @@ use super::tables::{T0, T1};
 use super::{as_ldexp, as_todenormal, fastsum, fasttwosum, muldd, opolydd};
 use crate::b;
 use crate::fma::fma;
-use crate::rounding::{Nearest, Rounding, RoundingMode, round_product, round_sum, round_tail};
+use crate::round_ties_even;
+use crate::rounding::{Nearest, Rounding, round_product, round_sum};
 
 /// List of exceptional cases for which the accurate path does not yield
 /// the correctly-rounded value for at least one rounding mode.
@@ -180,42 +181,17 @@ pub(super) fn as_exp_accurate_with<R: Rounding>(x: f64) -> f64 {
     accurate_in::<R>(x)
 }
 
-/// The body of both, with the rounding mode `R`.
+/// The body of both, with the rounding mode `R`: the C's accurate path, every
+/// operation rounded in the mode.
 ///
-/// In a directed mode the double-double of the C's accurate path is first
-/// computed in round-to-nearest arithmetic, 30 times faster than the C's
-/// operations emulated one by one, and rounded in the mode when its tail is
-/// far enough from zero for the sign (which side of the double the exact
-/// value is on) to be certain: [`staged`]. The rest, which is where `exp(x)`
-/// is within 2^-84 of a double (about 2^-31 of the arguments, among them the
-/// hardest cases of CORE-MATH's list), takes the emulation.
+/// A directed mode does not compute the double-double in round-to-nearest
+/// arithmetic and round it by the sign of its tail, although that is about 30
+/// times faster on this path: the result would equal the C's only if both
+/// double-doubles were within a bound of `exp(x)` that was observed on samples
+/// but never proven, and an unproven shortcut stays out of the default path.
 #[inline(always)]
 fn accurate_in<R: Rounding>(x: f64) -> f64 {
-    if R::MODE != RoundingMode::Nearest
-        && x.to_bits() <= 0xc086232bdd7abcd2
-        && let Some(r) = staged::<R>(x)
-    {
-        return r;
-    }
     emulated_in::<R>(x)
-}
-
-/// The bound under which the tail of the accurate double-double, in
-/// round-to-nearest arithmetic, does not tell the side of a double that
-/// `exp(x)` is on: 2^-84. The double-double's error is about 2^-100 in
-/// relative terms, which the check of this bound (`staged_equals_emulated`,
-/// and the oracle's inputs) never came near.
-const TAIL: f64 = b(0x3ab0000000000000);
-
-/// The accurate path of the C in round-to-nearest arithmetic, rounded in the
-/// mode `R` by the sign of the tail (the exact error of `fh + fl`), or `None`
-/// where the tail is within [`TAIL`] of zero. For a result that is a normal
-/// double (|x| below the subnormal results' range).
-#[inline(always)]
-fn staged<R: Rounding>(x: f64) -> Option<f64> {
-    let (fh, fl, ie) = double_double::<Nearest>(x);
-    let (s, e) = fasttwosum::<Nearest>(fh, fl);
-    round_tail::<R>(s, e, TAIL).map(|r| as_ldexp(r, ie))
 }
 
 /// The C's accurate path with every operation rounded in the mode `R`, as the
@@ -261,7 +237,7 @@ fn double_double<R: Rounding>(x: f64) -> (f64, f64, i64) {
     ];
     // END GENERATED CH
     const S: f64 = b(0x40b71547652b82fe);
-    let t = crate::round_ties_even(round_product::<R>(x, S));
+    let t = round_ties_even(round_product::<R>(x, S));
     let jt = t as i64;
     let i0 = ((jt >> 6) & 0x3f) as usize;
     let i1 = (jt & 0x3f) as usize;

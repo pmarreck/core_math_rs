@@ -6,8 +6,9 @@
 library will underlie many other important things." CORE-MATH proves its own
 algorithms; the port adds reasoning of its own wherever it replaces the C's
 hardware rounding in a directed mode with something cheaper than exact
-emulation (round_pair, round_pair_scaled, round_tail, the biased sum of cbrt
-and rsqrt). Tests against the C cover millions of inputs, but the inputs where
+emulation (round_pair, round_pair_scaled and the biased sums of cbrt and
+rsqrt). The exponential family no longer uses round_tail because its error
+bound was unproved. Tests against the C cover millions of inputs, but the inputs where
 such reasoning can fail are rare by construction (sums within a tiny distance
 of a double), so random testing almost never reaches them. Those statements
 are to be proven for every input they cover.

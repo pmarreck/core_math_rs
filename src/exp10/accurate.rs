@@ -24,7 +24,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/exp10/exp10.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `opolydd` is lines 102-113; `as_exp10_database` is lines 153-190; `as_exp10_accurate` is lines 262-308, with its double-double (up to the branch on the range of `x`) in `double_double`, the normal branch in `emulated_in` and the part of it that the staged path shares in `normal_sum`.
+// Source map: `opolydd` is lines 102-113; `as_exp10_database` is lines 153-190; `as_exp10_accurate` is lines 262-308, with its double-double (up to the branch on the range of `x`) in `double_double`, the normal branch in `emulated_in`.
 
 //! The accurate path of `cr_exp10` (`as_exp10_accurate` of CORE-MATH).
 
@@ -32,7 +32,8 @@ use super::tables::{T0, T1};
 use crate::b;
 use crate::exp_family::{as_ldexp, as_todenormal, fastsum, fasttwosum, muldd};
 use crate::fma::fma;
-use crate::rounding::{Nearest, Rounding, RoundingMode, round_product, round_sum, round_tail};
+use crate::round_ties_even;
+use crate::rounding::{Nearest, Rounding, round_product, round_sum};
 
 /// `opolydd` of CORE-MATH: a double-double polynomial in a double-double
 /// argument.
@@ -163,44 +164,12 @@ const NORMAL: u64 = 0xc0733a7146f72a42;
 /// The bits of a double without its sign and exponent.
 const MANTISSA: u64 = !0u64 >> 12;
 
-/// The body of both, with the rounding mode `R`.
-///
-/// In a directed mode the double-double of the C's accurate path is first
-/// computed in round-to-nearest arithmetic, and rounded in the mode when its
-/// tail is far enough from zero for the sign (which side of the double the
-/// exact value is on) to be certain: [`staged`], as `exp`'s. The rest takes
-/// the emulation.
+/// The body of both, with the rounding mode `R`: the C's accurate path, every
+/// operation rounded in the mode, with no round-to-nearest shortcut in a
+/// directed mode (see `exp`'s).
 #[inline(always)]
 fn accurate_in<R: Rounding>(x: f64) -> f64 {
-    if R::MODE != RoundingMode::Nearest
-        && x.to_bits() < NORMAL
-        && let Some(r) = staged::<R>(x)
-    {
-        return r;
-    }
     emulated_in::<R>(x)
-}
-
-/// The bound under which the tail of the accurate double-double, in
-/// round-to-nearest arithmetic, does not tell the side of a double that
-/// 10^x is on: 2^-84 (see `exp`).
-const TAIL: f64 = b(0x3ab0000000000000);
-
-/// The accurate path of the C in round-to-nearest arithmetic, rounded in the
-/// mode `R` by the sign of the tail (the exact error of `fh + fl`), or `None`
-/// where the tail is within [`TAIL`] of zero, or where `jt` is a multiple of
-/// 4096 (the C ends that branch with one sum that drops a term, which the
-/// sign of a tail does not capture). For a result that is a normal double.
-#[inline(always)]
-fn staged<R: Rounding>(x: f64) -> Option<f64> {
-    let (th, tl, fh, fl, jt) = double_double::<Nearest>(x);
-    if jt & 0xfff == 0 {
-        return None;
-    }
-    let (fh, fl) = muldd::<Nearest>(fh, fl, th, tl);
-    let (fh, fl) = fastsum::<Nearest>(th, tl, fh, fl);
-    let (s, e) = fasttwosum::<Nearest>(fh, fl);
-    round_tail::<R>(s, e, TAIL).map(|r| as_ldexp(r, jt >> 12))
 }
 
 /// The C's accurate path with every operation rounded in the mode `R`, as the
@@ -261,7 +230,7 @@ fn double_double<R: Rounding>(x: f64) -> (f64, f64, f64, f64, i64) {
     ];
     // END GENERATED C
     const S: f64 = b(0x40ca934f0979a371);
-    let t = crate::round_ties_even(round_product::<R>(S, x));
+    let t = round_ties_even(round_product::<R>(S, x));
     let jt = t as i64;
     let i1 = (jt & 0x3f) as usize;
     let i0 = ((jt >> 6) & 0x3f) as usize;

@@ -369,6 +369,7 @@ per-mode functions (a call and a return per call, predicted) and `is_finite`
   relative over 2 x 10^7 arguments (so 2^-84 leaves a margin of 2^18), and the
   results are equal wherever the stage answers on 6 x 10^7 argument and mode
   pairs (`staged_at_scale`, run on request). 2400 cycles became about 100.
+  The shortcut has since been removed. See “Accurate exponential paths” below.
 - `exp` (nearest) is the same code: the disassembly of `exp` is identical
   instruction for instruction before and after (only the addresses of the
   jumps differ), and `as_exp_accurate`, the nearest accurate path, has the
@@ -877,6 +878,24 @@ same effect gives 1.18) and its fallback test; the C's own `ub != lb` test is
 what the nearest path runs. A cheaper test for the two halves of expm1 (its
 |x| < 0.25 result lies in [-0.22, 0.28], any binade) was not found in this
 chunk; this is the open question of log's throughput again.
+
+## Accurate exponential paths (2026-12-17)
+
+The accurate paths for `exp`, `exp2`, `exp10` and `expm1` now emulate the
+C operations in the requested mode. The former `round_tail` shortcut used
+the sign of a tail computed in round-to-nearest. Its justification required
+a bound on both double-double evaluations relative to the exact value.
+Sampling could not establish that bound on all inputs. The library offers
+only the correctly rounded exponential.
+
+The regression tests retain the random samples and the neighborhoods of
+the exceptional inputs. They now compare the public directed result with
+the emulated accurate path for every selected input. The controls force
+each accurate path into round-to-nearest in a directed mode, including both
+branches of `expm1`. The C oracle must detect those changes.
+
+Historical timings in the previous sections used a different implementation.
+The 10% target still requires measurement on a quiet host with the CPU clock.
 
 ## NaN bits (owner, 2026-12-12)
 

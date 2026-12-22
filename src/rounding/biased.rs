@@ -96,23 +96,5 @@ pub(crate) fn c_test<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     if ub == lb { Some(lb) } else { None }
 }
 
-/// `s`, the round-to-nearest sum of a double-double `s + e` (`e` its exact
-/// tail), rounded in the mode, when the tail is surely on the side its sign
-/// says: `|e| > eps`, where `eps` bounds the error of the double-double (a
-/// stage past a fast path's, whose own error bound is looser). `None` within
-/// `eps` of zero, where the exact value may be on either side of `s`.
-///
-/// For finite `s` and `e` with `s` the nearest double to `s + e`, as `directed`
-/// requires; and the exact value is `s + e` up to `eps`, so that no double lies
-/// between it and `s`.
-#[inline(always)]
-pub(crate) fn round_tail<R: Rounding>(s: f64, e: f64, eps: f64) -> Option<f64> {
-    if e.abs() > eps {
-        Some(super::directed::<R>(s, e))
-    } else {
-        None
-    }
-}
-
 #[cfg(test)]
 mod tests;

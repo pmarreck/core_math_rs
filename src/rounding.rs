@@ -28,7 +28,7 @@ mod exact_fma;
 mod scale;
 pub(crate) mod scaled;
 pub(crate) use a_mul::a_mul_in;
-pub(crate) use biased::{c_test, round_pair, round_tail};
+pub(crate) use biased::{c_test, round_pair};
 pub(crate) use biased_sum::{below_half_gap, round_sum_biased};
 pub(crate) use decide::decide;
 pub(crate) use divide::round_div;

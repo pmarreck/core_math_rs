@@ -32,7 +32,8 @@ use super::tables::{T0, T1};
 use crate::b;
 use crate::exp_family::{as_ldexp, fastsum, fasttwosum, muldd};
 use crate::fma::fma;
-use crate::rounding::{Nearest, Rounding, RoundingMode, round_product, round_sum, round_tail};
+use crate::round_ties_even;
+use crate::rounding::{Nearest, Rounding, round_product, round_sum};
 
 /// `mulddd` of CORE-MATH: the product of a double-double and a double.
 #[inline(always)]
@@ -169,60 +170,16 @@ const MANTISSA: u64 = !0u64 >> 12;
 /// 0.25, as the bits of |x|.
 const QUARTER: u64 = 0x3fd0000000000000;
 
-/// The body of both, with the rounding mode `R`.
-///
-/// In a directed mode the double-double of the C's accurate path is first
-/// computed in round-to-nearest arithmetic, and rounded in the mode when its
-/// tail is far enough from zero for the sign (which side of the double the
-/// exact value is on) to be certain: [`staged_small`] and [`staged_large`], as
-/// `exp`'s. The rest takes the emulation.
+/// The body of both, with the rounding mode `R`: the C's accurate path, every
+/// operation rounded in the mode, with no round-to-nearest shortcut in a
+/// directed mode (see `exp`'s).
 #[inline(always)]
 fn accurate_in<R: Rounding>(x: f64) -> f64 {
-    let small = x.to_bits() & (!0u64 >> 1) < QUARTER;
-    if small {
-        if R::MODE != RoundingMode::Nearest
-            && let Some(r) = staged_small::<R>(x)
-        {
-            return r;
-        }
+    if x.to_bits() & (!0u64 >> 1) < QUARTER {
         emulated_small::<R>(x)
     } else {
-        if R::MODE != RoundingMode::Nearest
-            && let Some(r) = staged_large::<R>(x)
-        {
-            return r;
-        }
         emulated_large::<R>(x)
     }
-}
-
-/// The bound, relative to the rounded sum, under which the tail of the
-/// accurate double-double, in round-to-nearest arithmetic, does not tell the
-/// side of a double that the exact result is on: 2^-84 (see `exp`).
-const TAIL: f64 = b(0x3ab0000000000000);
-
-/// The accurate path of the C for |x| < 0.25 in round-to-nearest arithmetic,
-/// rounded in the mode `R` by the sign of the tail, or `None` where the tail
-/// is within [`TAIL`] of zero (or a power of two, or zero, the C's cases of
-/// a result that may be an exact tie).
-#[inline(always)]
-fn staged_small<R: Rounding>(x: f64) -> Option<f64> {
-    let (v0, v1, _) = small_double_double::<Nearest>(x);
-    if v1.to_bits() & MANTISSA == 0 {
-        return None;
-    }
-    let (s, e) = fasttwosum::<Nearest>(v0, v1);
-    round_tail::<R>(s, e, TAIL * s.abs())
-}
-
-/// The accurate path of the C for |x| >= 0.25 in round-to-nearest
-/// arithmetic, rounded in the mode `R` by the sign of the tail, or `None`
-/// where the tail is within [`TAIL`] (relative) of zero.
-#[inline(always)]
-fn staged_large<R: Rounding>(x: f64) -> Option<f64> {
-    let (fh, fl, ie) = large_double_double::<Nearest>(x);
-    let (s, e) = fasttwosum::<Nearest>(fh, fl);
-    round_tail::<R>(s, e, TAIL * s.abs()).map(|r| as_ldexp(r, ie))
 }
 
 /// The C's accurate path for |x| < 0.25 with every operation rounded in the
@@ -318,7 +275,7 @@ fn large_double_double<R: Rounding>(x: f64) -> (f64, f64, i64) {
     ];
     // END GENERATED CH_LARGE
     const S: f64 = b(0x40b71547652b82fe); // 2^12 / ln(2)
-    let t = crate::round_ties_even(round_product::<R>(x, S));
+    let t = round_ties_even(round_product::<R>(x, S));
     let jt = t as i64;
     let i0 = ((jt >> 6) & 0x3f) as usize;
     let i1 = (jt & 0x3f) as usize;

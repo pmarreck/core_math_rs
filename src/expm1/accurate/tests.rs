@@ -1,8 +1,8 @@
-//! The staged accurate path (round-to-nearest double-double, rounded by the
-//! sign of its tail) against the C's accurate path emulated operation by
-//! operation, which it must equal wherever it answers.
+//! Compare the public directed result, including the fast path, with the
+//! operation-by-operation emulation of the accurate path.
 
 use super::*;
+use crate::expm1_with;
 use crate::rounding::{Downward, TowardZero, Upward};
 
 /// splitmix64.
@@ -26,14 +26,6 @@ fn is_small(x: f64) -> bool {
     x.abs() < 0.25
 }
 
-fn staged<R: Rounding>(x: f64) -> Option<f64> {
-    if is_small(x) {
-        staged_small::<R>(x)
-    } else {
-        staged_large::<R>(x)
-    }
-}
-
 fn emulated<R: Rounding>(x: f64) -> f64 {
     if is_small(x) {
         emulated_small::<R>(x)
@@ -42,29 +34,22 @@ fn emulated<R: Rounding>(x: f64) -> f64 {
     }
 }
 
-/// Checks `x` in the mode and says whether the staged path answered.
-fn check<R: Rounding>(x: f64) -> bool {
-    match staged::<R>(x) {
-        Some(r) => {
-            let want = emulated::<R>(x);
-            assert!(
-                r.to_bits() == want.to_bits(),
-                "{:?}: x {:#018x}: staged {:#018x}, emulated {:#018x}",
-                R::MODE,
-                x.to_bits(),
-                r.to_bits(),
-                want.to_bits()
-            );
-            true
-        }
-        None => false,
-    }
+fn check<R: Rounding>(x: f64) {
+    let result = expm1_with::<R>(x);
+    let expected = emulated::<R>(x);
+    assert_eq!(
+        result.to_bits(),
+        expected.to_bits(),
+        "{:?} at x={:#018x}",
+        R::MODE,
+        x.to_bits()
+    );
 }
 
-fn check_all(x: f64) -> usize {
-    usize::from(check::<Upward>(x))
-        + usize::from(check::<Downward>(x))
-        + usize::from(check::<TowardZero>(x))
+fn check_all(x: f64) {
+    check::<Upward>(x);
+    check::<Downward>(x);
+    check::<TowardZero>(x);
 }
 
 /// Whether the accurate path is called for `x`: not a tiny argument, and not
@@ -74,9 +59,9 @@ fn applies(x: f64) -> bool {
 }
 
 #[test]
-fn the_staged_path_equals_the_emulation_wherever_it_answers() {
+fn directed_results_match_the_accurate_path() {
     let mut rng = Rng(0x5eed);
-    let (mut total, mut answered) = (0usize, 0usize);
+    let mut checked = 0;
     for i in 0..300_000 {
         // The arguments of the benchmark, the fast path's whole range, the
         // neighborhood of 0 where e^x - 1 is about x.
@@ -89,43 +74,34 @@ fn the_staged_path_equals_the_emulation_wherever_it_answers() {
         if !applies(x) {
             continue;
         }
-        total += 3;
-        answered += check_all(x);
+        check_all(x);
+        checked += 1;
     }
-    assert!(
-        answered * 1000 > total * 999,
-        "answered {answered} of {total}"
-    );
+    assert_eq!(checked, 299_736);
 }
 
 #[test]
 fn the_cases_of_the_database_and_their_neighbors() {
-    // The database's arguments are those where e^x - 1 is within 2^-104 of a
-    // double or a midpoint; the staged path must leave the first kind to the
-    // emulation and agree on the second.
-    let mut near_double = 0;
+    let mut checked = 0;
     for bits in DB {
         for step in -40i64..=40 {
             let x = f64::from_bits(bits.wrapping_add_signed(step));
             if !applies(x) {
                 continue;
             }
-            if check_all(x) < 3 {
-                near_double += 1;
-            }
+            check_all(x);
+            checked += 1;
         }
     }
-    assert!(near_double > 0, "no argument was left to the emulation");
+    assert_eq!(checked, 3_078);
 }
 
-/// At scale, in release: `cargo test --release -- --ignored staged_at_scale
-/// --nocapture`: the staged path equals the emulation wherever it answers,
-/// on 20 million arguments in each directed mode.
+/// Check 20 million draws in each directed mode in the release build.
 #[test]
 #[ignore]
-fn staged_at_scale() {
+fn directed_at_scale() {
     let mut rng = Rng(0xfeed);
-    let (mut total, mut answered) = (0u64, 0u64);
+    let mut checked = 0;
     for i in 0..20_000_000u64 {
         let x = if i % 2 == 0 {
             -1.0 + 2.0 * rng.unit()
@@ -135,9 +111,9 @@ fn staged_at_scale() {
         if !applies(x) {
             continue;
         }
-        total += 3;
-        answered += check_all(x) as u64;
+        check_all(x);
+        checked += 1;
     }
-    println!("answered {answered} of {total}");
-    assert!(answered * 1000 > total * 999);
+    println!("checked {checked} inputs");
+    assert!(checked >= 19_000_000);
 }

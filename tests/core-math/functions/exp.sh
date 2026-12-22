@@ -13,6 +13,8 @@ controls_exp() {
     # least subnormal), and 1 + x for tiny x as the plain sum (upward gives the double after 1).
     control exp-overflow-downward-infinity modes::exp::downward_matches_core_math src/exp/mod.rs 'return overflow::<R>(false);' 'return f64::INFINITY;'
     control exp-underflow-upward-zero modes::exp::upward_matches_core_math src/exp/mod.rs 'return underflow::<R>(false);' 'return 0.0;'
+    # The accurate path computed in round-to-nearest arithmetic in a directed mode.
+    control exp-accurate-nearest modes::exp::toward_zero_matches_core_math src/exp/accurate.rs 'emulated_in::<R>(x)' 'emulated_in::<Nearest>(x)'
     control exp-tiny-upward-plain-sum modes::exp::upward_matches_core_math src/exp/mod.rs 'return round_sum::<R>(1.0, x);' 'return 1.0 + x;'
     # The exceptional cases of the accurate path, rounded as a plain sum instead of in the mode.
     control exp-database-plain-sum modes::exp::downward_matches_core_math src/exp/accurate.rs 'return round_sum::<R>(DB[lo][1], DB[lo][2]);' 'return DB[lo][1] + DB[lo][2];'

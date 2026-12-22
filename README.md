@@ -1130,8 +1130,11 @@ test on given values: that the C reaches those values rests on CORE-MATH's
 error bounds, as above.
 
 Not yet proven, and argued only: the other rounding helpers
-(`round_pair_scaled`, `round_tail`, the scaling helpers, and `round_fma`,
-whose integer path is checked as above); their proofs are under way.
+(`round_pair_scaled`, the scaling helpers, and `round_fma`,
+whose integer path is checked as above); their proofs are under way. An
+accurate path whose agreement with the C rested on an error bound that was
+observed but not proven (`round_tail`, in exp, exp2, exp10 and expm1) was
+removed: those paths run the C's operations in the mode.
 
 ## Translation conventions
 

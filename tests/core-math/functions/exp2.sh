@@ -19,14 +19,13 @@ controls_exp2() {
     # The exact results: an integer argument taken as an inexact one (the rounding test and the
     # accurate path then run on a power of two, which they do not round correctly).
     control exp2-integer-not-exact modes::exp2::upward_matches_core_math src/exp2/mod.rs 'if integral {' 'if false {'
-    # The error bound of the rounding tests, too narrow in a directed mode, and the tail under which
-    # the staged accurate path leaves the sign of the error to the emulation. The bound narrowed is
+    # The error bound of the rounding tests, too narrow in a directed mode. The bound narrowed is
     # the C's (EPS, which the C's test uses): PAIR_EPS, the one handed to round_pair, is the least
     # eps round_pair takes (2^-62), so narrowed it is declined and the C's test decides, with no
     # wrong result (2026-12-12).
     control exp2-eps-narrow modes::exp2::toward_zero_matches_core_math src/exp2/mod.rs 'const EPS: f64 = b(0x3c0fd00000000000);' 'const EPS: f64 = b(0x3b00000000000000);'
-    control exp2-staged-tail-zero modes::exp2::downward_matches_core_math src/exp2/accurate.rs 'const TAIL: f64 = b(0x3ab0000000000000);' 'const TAIL: f64 = b(0x0000000000000000);'
-    unit_control exp2-staged-tail-small exp2::accurate::tests::the_cases_of_the_database_and_their_neighbors src/exp2/accurate.rs 'const TAIL: f64 = b(0x3ab0000000000000);' 'const TAIL: f64 = b(0x0000000000000000);'
+    # The accurate path computed in round-to-nearest arithmetic in a directed mode.
+    control exp2-accurate-nearest modes::exp2::downward_matches_core_math src/exp2/accurate.rs 'emulated_in::<R>(x)' 'emulated_in::<Nearest>(x)'
     # The exception flags of exp2 (src/exp2/status.rs): each decision made wrong in one mode must
     # be caught by the comparison with the flags the C raises under fesetround of that mode. The
     # exact results (the range of the integers narrowed at each end), the inexact decision (the

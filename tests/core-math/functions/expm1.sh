@@ -24,12 +24,13 @@ controls_expm1() {
     control expm1-database-plain-sum modes::expm1::downward_matches_core_math src/expm1/accurate.rs 'return round_sum::<R>(f64::from_bits(r), dr);' 'return f64::from_bits(r) + dr;'
     # The final sum of the accurate path for |x| < 0.25, as the plain sum.
     control expm1-small-final-plain modes::expm1::upward_matches_core_math src/expm1/accurate.rs 'round_sum::<R>(v0, v1)' 'v0 + v1'
-    # The error bounds of the two fast paths, too narrow in a directed mode, and the tail under
-    # which the staged accurate path leaves the sign of the error to the emulation.
+    # The error bounds of the two fast paths, too narrow in a directed mode.
     control expm1-large-eps-narrow modes::expm1::toward_zero_matches_core_math src/expm1/mod.rs 'let eps = b(0x3c0833beace2b6fe) * th; // 1.64e-19 * th' 'let eps = 0.001 * b(0x3c0833beace2b6fe) * th;'
     control expm1-small-eps-narrow modes::expm1::downward_matches_core_math src/expm1/mod.rs 'let eps = z2 * E0 + b(0x3970000000000000);' 'let eps = 0.001 * (z2 * E0 + b(0x3970000000000000));'
-    control expm1-staged-tail-zero modes::expm1::downward_matches_core_math src/expm1/accurate.rs 'const TAIL: f64 = b(0x3ab0000000000000);' 'const TAIL: f64 = b(0x0000000000000000);'
-    unit_control expm1-staged-tail-small expm1::accurate::tests::the_cases_of_the_database_and_their_neighbors src/expm1/accurate.rs 'const TAIL: f64 = b(0x3ab0000000000000);' 'const TAIL: f64 = b(0x0000000000000000);'
+    # The accurate path computed in round-to-nearest arithmetic in a directed mode, for |x| < 0.25
+    # and for the rest.
+    control expm1-accurate-small-nearest modes::expm1::downward_matches_core_math src/expm1/accurate.rs 'emulated_small::<R>(x)' 'emulated_small::<Nearest>(x)'
+    control expm1-accurate-large-nearest modes::expm1::upward_matches_core_math src/expm1/accurate.rs 'emulated_large::<R>(x)' 'emulated_large::<Nearest>(x)'
     # The exception flags of expm1 (src/expm1/status.rs): each decision made wrong in one mode must
     # be caught by the comparison with the flags the C raises under fesetround of that mode. The
     # inexact decision (the tiny arguments taken as exact), the underflow decision (the threshold
