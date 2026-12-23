@@ -1146,16 +1146,23 @@ solvers' division confirm the code's result at 524 lines per mode
 
 `round_pair` has lemmas of its own (`round_pair_*.smt2`: where it gives
 `Some(r)`, the C's test in the mode gives `r`). exp2's rounding step is proven
-in the same way (`exp2_eps_*.smt2` and `exp2_fast_*.smt2`). exp2 asks
-`round_pair` for its result at `PAIR_EPS` (2^-62, the least eps `round_pair`
-takes), while the C's own test uses the smaller `EPS` (0x1.fdp-63). For every
-pair of doubles `fh` and `fl`, where the C's test (each addition rounded in the
-mode) passes at `PAIR_EPS` it passes at `EPS` with the same result
-(`exp2_eps_*`, in four pieces by the signs of `fh` and `fl`), and so where
-`round_pair` gives `r` the C's test at `EPS` gives `r` (`exp2_fast_*`, which
-follows from that and from `round_pair`'s own lemma). What this shows is the
-test on given values: that the C reaches those values rests on CORE-MATH's
-error bounds, as above.
+in the same way (`exp2_fast_*.smt2`). exp2 asks `round_pair` for its result at
+`PAIR_EPS` (2^-62, the least eps `round_pair` takes), while the C's own test
+uses the smaller `EPS` (0x1.fdp-63). Where `round_pair` gives `r` the C's test
+at `EPS` gives `r`: the proof is the narrow form, from `round_pair`'s own lemma
+alone, which confines `fh` to (1 + 2^-11, 2 - 2^-11) and `|fl|` to below about
+2.441e-4, where both solvers prove the rest. The step for every pair of
+doubles (`exp2_eps_*.smt2`: where the C's test passes at `PAIR_EPS` it passes
+at `EPS` with the same result, in four pieces by the signs of `fh` and `fl`)
+is kept as a fallback and an oracle, outside the default proof and `./test`:
+a lemma carrying a line `; fallback: REASON` is left out of `checks.proofs`
+(so out of `nix flake check` too), still held to its anchors
+(`checks.anchors`), controls and vectors. Prove them with
+`nix build --extra-experimental-features ca-derivations .#proofsFallback`
+(hours: Bitwuzla took 2839 to 6569 s whole per mode, cvc5 9186 s toward zero
+and did not finish the others in 4 hours). What this shows is the test on given
+values: that the C reaches those values rests on CORE-MATH's error bounds, as
+above.
 
 Not yet proven, and argued only: the other rounding helpers
 (`round_pair_scaled`, the scaling helpers, and `round_fma`,

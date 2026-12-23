@@ -1,15 +1,18 @@
 ; exp2_in::<TowardZero> (src/exp2/mod.rs): for every double-double fh + fl (their
 ; bits fhb and flb), where round_pair::<TowardZero>(fh, fl, PAIR_EPS) gives Some(r),
 ; the C's own test c_test::<TowardZero>(fh, fl, EPS) gives Some(r) as well, so
-; exp2's fast path returns what the C returns (toward zero). It follows from two
-; lemmas, each proven on its own: round_pair_towardzero.smt2 at eps = PAIR_EPS
-; (round_pair's Some(r) is the C's test's at PAIR_EPS) and exp2_eps_towardzero.smt2
-; (where the C's test passes at PAIR_EPS it passes at EPS, with the same
-; result). This file states exp2's two calls and asserts that round_pair gives
-; Some and the negation of the conclusion; the glue of chain.lua must be unsat.
+; exp2's fast path returns what the C returns (toward zero). The proof is the narrow
+; form: it follows from round_pair_towardzero.smt2 at eps = PAIR_EPS alone (round_pair's
+; Some(r) is the C's test's at PAIR_EPS), and the solvers do the rest on the
+; inputs round_pair accepts: there fh is in (1 + 2^-11, 2 - 2^-11) and |fl| is
+; below about 2.441e-4, so the C's test at EPS, smaller than PAIR_EPS, passes
+; with the same result. This file states exp2's two calls and round_pair's
+; conditions and asserts that round_pair gives Some and the negation of the
+; conclusion; the glue of chain.lua must be unsat, in both solvers. The step
+; for every pair of doubles (exp2_eps_towardzero.smt2, the fallback: see its header)
+; is not used here.
 ;
 ; by round_pair_towardzero ((fhb fhb) (flb flb) (epsb pair_epsb))
-; by exp2_eps_towardzero ((fhb fhb) (flb flb))
 ;
 ; anchor src/exp2/mod.rs: if let Some(r) = round_pair::<R>(fh, fl, PAIR_EPS) {
 ; anchor src/exp2/mod.rs: return scale(r, ie);
@@ -35,10 +38,9 @@
 (declare-const flb (_ BitVec 64))
 (define-fun fh () Float64 ((_ to_fp 11 53) fhb))
 (define-fun fl () Float64 ((_ to_fp 11 53) flb))
-; exp2's PAIR_EPS, what round_pair takes, and EPS, the C's
-(define-fun pair_epsb () (_ BitVec 64) #x3C10000000000000)
+; exp2's PAIR_EPS, what round_pair takes, and EPS, the C's (the swap control replaces this line)
+(define-fun pair_epsb () (_ BitVec 64) #x3C10000000000000) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))
 (define-fun pair_eps () Float64 ((_ to_fp 11 53) pair_epsb))
-(define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))
 ; round_pair at PAIR_EPS: round_pair_towardzero.smt2's definitions, its eps named pair_eps
 (define-fun margin () Float64 ((_ to_fp 11 53) #x3F40000000000000))
 (define-fun half_gap () Float64 ((_ to_fp 11 53) #x3CA0000000000000))

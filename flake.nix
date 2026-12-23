@@ -135,6 +135,38 @@
             else map (mode: "${mode}=${proofQuery "${family}_${mode}.smt2"}") [ "upward" "downward" "towardzero" ];
           vectors = builtins.path { path = ./tests/proofs/vectors + "/${family}.txt"; name = "${family}.txt"; };
         in proofStep "vectors-${family}" "vectors.sh" [ ] ([ family "${vectors}" ] ++ lemmas) { });
+      # The fallback lemmas: those with a line "; fallback: REASON". They are
+      # proven in full as the oracle of a narrower lemma that replaced them in
+      # the default proof (README, Proofs). Everything that belongs to them (a
+      # control of such a lemma, a vector family whose lemmas they are) is the
+      # fallback too: checks.proofs, hence ./test and nix flake check, leave
+      # them out, and proofsFallback (below) builds them, anchors included
+      # (checks.anchors reads every lemma).
+      isFallbackLemma = name:
+        pkgs.lib.hasInfix "\n; fallback: " ("\n" + builtins.readFile (proofFile "${name}.smt2"));
+      fallbackLemmaNames = builtins.filter isFallbackLemma lemmaNames;
+      defaultLemmaNames = builtins.filter (name: !isFallbackLemma name) lemmaNames;
+      isFallbackFamily = family: isFallbackLemma (if proofFiles ? "${family}.smt2" then family else "${family}_upward");
+      fallbackFamilies = builtins.filter isFallbackFamily vectorFamilies;
+      defaultFamilies = builtins.filter (family: !isFallbackFamily family) vectorFamilies;
+      controlPairs = pkgs.lib.zipListsWith (control: step: { inherit control step; }) proofControls controlSteps;
+      controlsOfLemmas = names: map (pair: pair.step)
+        (builtins.filter (pair: builtins.elem (pkgs.lib.removeSuffix ".smt2" pair.control.lemma) names) controlPairs);
+      # A default lemma follows from default lemmas only.
+      defaultChainsHold = pkgs.lib.all (name: pkgs.lib.all (used: !isFallbackLemma used) (usedLemmas "${name}.smt2")) defaultLemmaNames;
+      # The proof of a set of lemmas: their summaries, then their controls' and vector families'.
+      proofSummary = outName: names: families:
+        pkgs.runCommand outName { } ''
+          set -o pipefail
+          mkdir -p "$out"
+          {
+            ${pkgs.lib.concatMapStrings (name: "cat ${lemmaSteps.${name}}/summary.txt\n") names}
+            ${pkgs.lib.concatMapStrings (step: "cat ${step}/summary.txt\n") (controlsOfLemmas names)}
+            ${pkgs.lib.concatMapStrings (family: "cat ${vectorSteps.${family}}/control.txt\n") families}
+            cat ${pkgs.lib.concatMapStringsSep " " (family: "${vectorSteps.${family}}/vectors.txt") families} |
+              LC_ALL=C sort
+          } | tee "$out/summary.txt"
+        '';
       # What the coverage check reads: the exports, the README and the generator.
       coverageSource = pkgs.lib.fileset.toSource {
         root = ./.;
@@ -270,22 +302,13 @@
         # anchors to the source. The summary lists the lemmas, the controls
         # (those of controls.nix, then each vector family's) and the vectors.
         proofs =
-          assert pkgs.lib.assertMsg (lemmaNames != [ ] && vectorFamilies != [ ]) "tests/proofs: no lemma or no vectors";
+          assert pkgs.lib.assertMsg (defaultLemmaNames != [ ] && defaultFamilies != [ ]) "tests/proofs: no lemma or no vectors";
+          assert pkgs.lib.assertMsg defaultChainsHold "tests/proofs: a default lemma follows from a fallback lemma";
           assert pkgs.lib.assertMsg (pkgs.lib.allUnique (map (control: control.name) proofControls))
             "tests/proofs/controls.nix: two controls of one name";
           assert pkgs.lib.assertMsg (uncontrolledLemmas == [ ])
             "tests/proofs/controls.nix: no control the solvers refute for ${pkgs.lib.concatStringsSep ", " uncontrolledLemmas}";
-          pkgs.runCommand "core_math_rs-proofs" { } ''
-            set -o pipefail
-            mkdir -p "$out"
-            {
-              ${pkgs.lib.concatMapStrings (name: "cat ${lemmaSteps.${name}}/summary.txt\n") lemmaNames}
-              ${pkgs.lib.concatMapStrings (step: "cat ${step}/summary.txt\n") controlSteps}
-              ${pkgs.lib.concatMapStrings (family: "cat ${vectorSteps.${family}}/control.txt\n") vectorFamilies}
-              cat ${pkgs.lib.concatMapStringsSep " " (family: "${vectorSteps.${family}}/vectors.txt") vectorFamilies} |
-                LC_ALL=C sort
-            } | tee "$out/summary.txt"
-          '';
+          proofSummary "core_math_rs-proofs" defaultLemmaNames defaultFamilies;
 
         # Every anchored line of the lemmas of tests/proofs is in the source
         # (tests/proofs/anchors.sh).
@@ -355,11 +378,15 @@
 
       # Each step of checks.proofs on its own, for a focused build of one lemma,
       # control or vector family, and each lemma's query.
-      legacyPackages.${system}.proofSteps = {
-        lemmas = lemmaSteps;
-        controls = builtins.listToAttrs (map (step: { name = step.name; value = step; }) controlSteps);
-        vectors = vectorSteps;
-        queries = pkgs.lib.genAttrs lemmaNames (name: proofQuery "${name}.smt2");
+      legacyPackages.${system} = {
+        # The fallback lemmas' proof (nix build .#proofsFallback), outside checks.
+        proofsFallback = proofSummary "core_math_rs-proofs-fallback" fallbackLemmaNames fallbackFamilies;
+        proofSteps = {
+          lemmas = lemmaSteps;
+          controls = builtins.listToAttrs (map (step: { name = step.name; value = step; }) controlSteps);
+          vectors = vectorSteps;
+          queries = pkgs.lib.genAttrs lemmaNames (name: proofQuery "${name}.smt2");
+        };
       };
 
       # One attribute set: two dynamic attributes apps.${system}.NAME would define

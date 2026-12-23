@@ -10,6 +10,9 @@
 ; PAIR_EPS and the negation of the conclusion, in four pieces (the signs of fh
 ; and fl), each a query of its own (lemma.sh).
 ;
+; fallback: the step for every pair of doubles, kept as an oracle and not in the default proof (the narrow
+; form, exp2_fast_upward.smt2, does not use it); the flake builds it as proofsFallback, see README
+;
 ; solvers: bitwuzla (cvc5 did not finish upward in 4 hours (14400 s, 2026-12-12); Bitwuzla proves the whole lemma unsat in 6187 s (2026-12-11), and here each of the four pieces)
 ;
 ; anchor src/exp2/mod.rs: if let Some(r) = round_pair::<R>(fh, fl, PAIR_EPS) {

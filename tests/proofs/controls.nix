@@ -474,6 +474,165 @@
     new = "(define-fun pair_epsb () (_ BitVec 64) #x3C00000000000000)";
     rejects = "its hypotheses: bitwuzla answered unsat, not sat";
   }
+  # exp2's claim in its narrow form (exp2_fast_*, from round_pair's lemma alone; the
+  # step for every pair of doubles, exp2_eps_*, is the fallback). No control can drop
+  # the fact it follows from and leave the glue sat: the claim is true on its own
+  # (the glue without round_pair's fact is unsat too, measured upward: Bitwuzla 36 s,
+  # cvc5 344 s; the fact at another eps: Bitwuzla 51 s), so a missing fact cannot make
+  # the glue sat.
+  # What the controls change instead is what the glue relates: the two bounds
+  # swapped (round_pair then gets an eps below its least one and accepts nothing:
+  # the chain's hypotheses hold for no input), each condition of round_pair's Some
+  # dropped from the chain's copy (round_pair's fact no longer covers the copy's
+  # inputs: the glue is sat), and each constant of the copy's conditions changed
+  # (the copy differs from round_pair's lemma: sat).
+  {
+    name = "exp2-fast-bounds-swapped-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(define-fun pair_epsb () (_ BitVec 64) #x3C10000000000000) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun pair_epsb () (_ BitVec 64) #x3C0FD00000000000) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C10000000000000))";
+    rejects = "its hypotheses: bitwuzla answered unsat, not sat";
+  }
+  {
+    name = "exp2-fast-hypothesis-dropped-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(assert some)";
+    new = "(assert true)";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-inside-dropped-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(and checked inside (fp.eq ub lb))";
+    new = "(and checked (fp.eq ub lb))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-checked-dropped-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(and checked inside (fp.eq ub lb))";
+    new = "(and inside (fp.eq ub lb))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-copy-half-gap-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(define-fun half_gap () Float64 ((_ to_fp 11 53) #x3CA0000000000000))";
+    new = "(define-fun half_gap () Float64 ((_ to_fp 11 53) #x3CB0000000000000))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-copy-margin-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(define-fun margin () Float64 ((_ to_fp 11 53) #x3F40000000000000))";
+    new = "(define-fun margin () Float64 ((_ to_fp 11 53) #x3F10000000000000))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-copy-max-spread-upward";
+    lemma = "exp2_fast_upward.smt2";
+    old = "(define-fun max_spread () Float64 ((_ to_fp 11 53) #x3F2FFEA308AE246B))";
+    new = "(define-fun max_spread () Float64 ((_ to_fp 11 53) #x3F5FFEA308AE246B))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-bounds-swapped-downward";
+    lemma = "exp2_fast_downward.smt2";
+    old = "(define-fun pair_epsb () (_ BitVec 64) #x3C10000000000000) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun pair_epsb () (_ BitVec 64) #x3C0FD00000000000) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C10000000000000))";
+    rejects = "its hypotheses: bitwuzla answered unsat, not sat";
+  }
+  {
+    name = "exp2-fast-hypothesis-dropped-downward";
+    lemma = "exp2_fast_downward.smt2";
+    old = "(assert some)";
+    new = "(assert true)";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-inside-dropped-downward";
+    lemma = "exp2_fast_downward.smt2";
+    old = "(and checked inside (fp.eq ub lb))";
+    new = "(and checked (fp.eq ub lb))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-checked-dropped-downward";
+    lemma = "exp2_fast_downward.smt2";
+    old = "(and checked inside (fp.eq ub lb))";
+    new = "(and inside (fp.eq ub lb))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-copy-half-gap-downward";
+    lemma = "exp2_fast_downward.smt2";
+    old = "(define-fun half_gap () Float64 ((_ to_fp 11 53) #x3CA0000000000000))";
+    new = "(define-fun half_gap () Float64 ((_ to_fp 11 53) #x3CB0000000000000))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-copy-margin-downward";
+    lemma = "exp2_fast_downward.smt2";
+    old = "(define-fun margin () Float64 ((_ to_fp 11 53) #x3F40000000000000))";
+    new = "(define-fun margin () Float64 ((_ to_fp 11 53) #x3F10000000000000))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-copy-max-spread-downward";
+    lemma = "exp2_fast_downward.smt2";
+    old = "(define-fun max_spread () Float64 ((_ to_fp 11 53) #x3F2FFEA308AE246B))";
+    new = "(define-fun max_spread () Float64 ((_ to_fp 11 53) #x3F5FFEA308AE246B))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-bounds-swapped-towardzero";
+    lemma = "exp2_fast_towardzero.smt2";
+    old = "(define-fun pair_epsb () (_ BitVec 64) #x3C10000000000000) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C0FD00000000000))";
+    new = "(define-fun pair_epsb () (_ BitVec 64) #x3C0FD00000000000) (define-fun eps () Float64 ((_ to_fp 11 53) #x3C10000000000000))";
+    rejects = "its hypotheses: bitwuzla answered unsat, not sat";
+  }
+  {
+    name = "exp2-fast-hypothesis-dropped-towardzero";
+    lemma = "exp2_fast_towardzero.smt2";
+    old = "(assert some)";
+    new = "(assert true)";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-inside-dropped-towardzero";
+    lemma = "exp2_fast_towardzero.smt2";
+    old = "(and checked inside (fp.eq ub lb))";
+    new = "(and checked (fp.eq ub lb))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-checked-dropped-towardzero";
+    lemma = "exp2_fast_towardzero.smt2";
+    old = "(and checked inside (fp.eq ub lb))";
+    new = "(and inside (fp.eq ub lb))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-copy-half-gap-towardzero";
+    lemma = "exp2_fast_towardzero.smt2";
+    old = "(define-fun half_gap () Float64 ((_ to_fp 11 53) #x3CA0000000000000))";
+    new = "(define-fun half_gap () Float64 ((_ to_fp 11 53) #x3CB0000000000000))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-copy-margin-towardzero";
+    lemma = "exp2_fast_towardzero.smt2";
+    old = "(define-fun margin () Float64 ((_ to_fp 11 53) #x3F40000000000000))";
+    new = "(define-fun margin () Float64 ((_ to_fp 11 53) #x3F10000000000000))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
+  {
+    name = "exp2-fast-copy-max-spread-towardzero";
+    lemma = "exp2_fast_towardzero.smt2";
+    old = "(define-fun max_spread () Float64 ((_ to_fp 11 53) #x3F2FFEA308AE246B))";
+    new = "(define-fun max_spread () Float64 ((_ to_fp 11 53) #x3F5FFEA308AE246B))";
+    rejects = "the glue of its chain: bitwuzla answered sat";
+  }
   # hypot_far: upward, the result without the step to the next double (the claim is false).
   {
     name = "hypot-far-result-unchanged-upward";

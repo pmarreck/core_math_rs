@@ -809,8 +809,9 @@ in the mode) passes at the larger eps, it passes at the smaller with the same
 result. The alternative, lowering round_pair's least eps to `EPS`, is not
 taken: round_pair's code is unchanged.
 
-- `exp2_eps_{upward,downward,towardzero}.smt2`: the step, for every pair of
-  doubles fh and fl (no hypothesis on them but the test's passing at
+- `exp2_eps_{upward,downward,towardzero}.smt2`: the step, the FALLBACK since
+  2026-12-14 (see "The narrow form" below: the default proof does not use it),
+  for every pair of doubles fh and fl (no hypothesis on them but the test's passing at
   `PAIR_EPS`). Proven whole on the night of 2026-12-11: Bitwuzla unsat in
   6187 s (upward), 6569 s (downward) and 2839 s (toward zero); cvc5 unsat
   toward zero in 9186 s and stopped at 4 hours (14400 s) upward and
@@ -825,11 +826,10 @@ taken: round_pair's code is unchanged.
   swap control replaces both.
 - `exp2_fast_{upward,downward,towardzero}.smt2`: exp2's claim, a chain lemma:
   where `round_pair::<R>(fh, fl, PAIR_EPS)` gives `Some(r)`, `c_test::<R>(fh,
-  fl, EPS)` gives `Some(r)`. It follows from round_pair_MODE at eps =
-  PAIR_EPS and exp2_eps_MODE; its definitions copy round_pair's (eps renamed),
-  so a difference between them leaves the glue sat. The glue is unsat in both
-  solvers in about a second, and its hypotheses (round_pair gives a result)
-  hold for some input.
+  fl, EPS)` gives `Some(r)`. Since 2026-12-14 it follows from round_pair_MODE
+  at eps = PAIR_EPS alone (the narrow form, below); its definitions copy
+  round_pair's (eps renamed), so a difference between them leaves the glue
+  sat, and its hypotheses (round_pair gives a result) hold for some input.
 - Vectors: families `exp2_eps` and `exp2_fast` (620 lines per mode,
   src/proof_vectors/exp2.rs): the code's `c_test` at both bounds, and
   round_pair at `PAIR_EPS` against `c_test` at `EPS`. They include lines where
@@ -848,12 +848,52 @@ taken: round_pair's code is unchanged.
   round_pair's `Some` confines fh to (1 + 2^-11, 2 - 2^-11) and |fl| to below
   2.441e-4, where the monotonicity is easy (cvc5 did not finish the upward one
   in 10 minutes). The step lemma is hard because it is for every pair of
-  doubles. It is kept in full generality as proven; a step with those two
-  hypotheses, or the chain from round_pair alone, would run in seconds and
-  is not landed (a decision for the owner).
+  doubles. The owner chose the narrow form (2026-12-14), see below.
 - `c_test` is `round_sum` in each addition, and round_sum_MODE states that this
   is the addition rounded in the mode; the lemmas here use the rounded addition
   itself, as round_pair_MODE does, and their anchors name c_test's lines.
+
+### The narrow form and the fallback (2026-12-14)
+
+The owner's decision: use the narrow form, and leave the longer one available
+as a fallback and oracle. exp2_fast_MODE now follows from round_pair_MODE at
+PAIR_EPS alone (its `; by exp2_eps_MODE` line is gone, and the two bounds sit on
+one line for the swap control). Measured on the glue, nice 19, 600 s limit
+(Bitwuzla 0.9.1, cvc5 1.4.2 --incremental): Bitwuzla unsat in 36 s (upward),
+23 s (downward) and 11 s (toward zero); cvc5 unsat in 390 s, 143 s and 146 s.
+So both solvers prove every mode in minutes and the lemma has no `; solvers:`
+line. The other route measured, the step restricted to round_pair's two
+conditions at PAIR_EPS (fh inside (1 + 2^-11, 2 - 2^-11), |fl| + 2 PAIR_EPS
+below 2.441e-4) and glued as before, was also proven by both (Bitwuzla 7 to
+23 s, cvc5 153 to 378 s, glue about 1 s) and was not taken: it adds a lemma, its
+vectors and its controls for the same cost.
+
+The general lemmas stay as the oracle. A lemma with a line `; fallback: REASON`
+(exp2_eps_*) is excluded from checks.proofs, hence from ./test and `nix flake
+check`; the flake discovers it by that line, together with its controls and
+the vector family whose lemmas it is, and builds them as
+`.#proofsFallback` (`nix build --extra-experimental-features ca-derivations
+.#proofsFallback`; a single lemma or control is
+`.#proofSteps.lemmas.exp2_eps_upward` and so on). checks.anchors still reads
+every lemma, fallback included; every lemma, fallback included, must have a
+control the solvers refute (checked when checks.proofs evaluates); and the
+flake refuses a default lemma that follows from a fallback one. The fallback's
+proof is the overnight job, not the suite: Bitwuzla took 2839 to 6569 s whole
+per mode.
+
+Controls of the narrow form (exp2_fast_MODE, each rejected by lemma.sh): the
+two bounds swapped (round_pair then gets an eps below its least and accepts no
+input: hypotheses hold for none); the hypothesis dropped; each condition of
+round_pair's Some dropped from the chain's copy (`inside`, `checked`); each
+constant of the copy changed (half_gap, margin, max_spread); and the earlier
+EPS and PAIR_EPS drift controls. No control removes round_pair's fact and
+leaves the glue sat: the claim is true by itself. Measured upward, the glue
+without round_pair's fact is unsat in Bitwuzla (36 s) and cvc5 (344 s), and with
+the fact at another eps (2^-61) Bitwuzla proves it in 51 s while cvc5 did not
+answer in 600 s. So the narrow proof needs the fact for neither solver to
+finish; it is kept because the chain should state what the claim is about (the
+code round_pair's lemma is anchored to), and the controls above are what
+make a drifted copy visible.
 
 ## round_div and round_scaled: what is proven and what is not (2026-12-13)
 
