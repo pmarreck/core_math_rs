@@ -263,11 +263,20 @@
           ${cargoSetup}
           cd ${librarySource}
           mkdir -p "$out"
+          pids=()
           for target in ${pkgs.lib.escapeShellArgs exnativeTargets}; do
-            cargo build --target "$target" --release --lib --offline --frozen \
-              --message-format=json > "$TMPDIR/$target.jsonl"
-            jq -e 'select(.reason == "compiler-artifact" and .target.name == "core_math_rs")
-              | .filenames[] | select(endswith(".rlib"))' "$TMPDIR/$target.jsonl" >/dev/null
+            (
+              CARGO_TARGET_DIR="$TMPDIR/target-$target" cargo build --target "$target" --release --lib --offline --frozen \
+                --message-format=json > "$TMPDIR/$target.jsonl"
+              jq -e 'select(.reason == "compiler-artifact" and .target.name == "core_math_rs")
+                | .filenames[] | select(endswith(".rlib"))' "$TMPDIR/$target.jsonl" >/dev/null
+            ) &
+            pids+=("$!")
+          done
+          failed=0
+          for pid in "''${pids[@]}"; do wait "$pid" || failed=1; done
+          ((failed == 0)) || exit 1
+          for target in ${pkgs.lib.escapeShellArgs exnativeTargets}; do
             printf '%s: library built\n' "$target" | tee -a "$out/targets.txt"
           done
         '';

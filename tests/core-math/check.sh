@@ -31,7 +31,7 @@
 #    place of the port, must fail with the harness's own message. Each control runs
 #    only the test it targets, and its output is kept in OUT_DIR/controls. The
 #    controls of each function are in tests/core-math/functions/NAME.sh. They
-#    run eight at a time, in fixed lanes, and report in the order they are
+#    run sixteen at a time, in fixed lanes, and report in the order they are
 #    declared (run_controls in lib.sh).
 # 4. OUT_DIR is the same from one run to the next (so `nix build --rebuild`
 #    can confirm the check reproduces): its logs keep everything cargo and the

@@ -7,7 +7,7 @@
 //! used to leave one named directory per case, full of the input list, and
 //! enough of those fill a memory-backed temp filesystem. At most
 //! [`ORACLE_CASES_AT_ONCE`] cases hold those inputs at once, the same bound as
-//! `tests/core-math/lib.sh` (`--test-threads=3`).
+//! `tests/core-math/lib.sh` (`--test-threads=16`).
 
 use super::{MANTISSA, SIGN};
 use std::fs::{self, File};
@@ -27,7 +27,7 @@ mod unnamed_file;
 pub const BAILED: u64 = 0x7ff0_dead_0c0d_e001;
 
 /// How many cases may hold their input lists, and an oracle result file, at once.
-pub const ORACLE_CASES_AT_ONCE: usize = 3;
+pub const ORACLE_CASES_AT_ONCE: usize = 16;
 
 struct Slots {
     free: Mutex<usize>,
@@ -327,10 +327,10 @@ fn words_reach_the_oracle_in_native_order() {
 }
 
 #[test]
-fn only_three_oracle_cases_hold_their_inputs_at_once() {
+fn only_sixteen_oracle_cases_hold_their_inputs_at_once() {
     assert_eq!(
-        ORACLE_CASES_AT_ONCE, 3,
-        "the check runs three tests at a time"
+        ORACLE_CASES_AT_ONCE, 16,
+        "the check runs sixteen tests at a time"
     );
     let slots = Arc::new(Slots {
         free: Mutex::new(ORACLE_CASES_AT_ONCE),
@@ -342,7 +342,7 @@ fn only_three_oracle_cases_hold_their_inputs_at_once() {
     }
     assert!(
         try_acquire(&slots).is_none(),
-        "a fourth case started while three were holding their inputs"
+        "a seventeenth case started while sixteen were holding their inputs"
     );
     held.pop();
     assert!(

@@ -29,15 +29,18 @@ build() {
 }
 translate() { luajit "$scripts/translate.lua" "$@"; }
 expect() {
-    local solver=$1 file=$2 want=$3 count=$4
+    local solver=$1 file=$2 want=$3 count=$4 answers
     shift 4
-    "$solver" "$@" "$file" > answers
+    answers=$(mktemp)
+    "$solver" "$@" "$file" > "$answers"
     awk -v want="$want" -v n="$count" '
         $0!=want {print FILENAME, NR, $0 > "/dev/stderr"; exit 1}
-        END {if (NR!=n) exit 1}' answers || {
+        END {if (NR!=n) exit 1}' "$answers" || {
+        rm -f "$answers"
         echo "$solver: $file expected $count $want answers" >&2
         exit 1
     }
+    rm -f "$answers"
 }
 build original
 # Refuse to silently omit a new lemma or vector family.
@@ -137,9 +140,9 @@ check_family() {
 # Each lane gets isolated scratch files. Wait for all children and replay
 # their output in registry order, even if an earlier lane failed.
 root=$PWD
-for ((first=0; first<${#families[@]}; first+=4)); do
+for ((first=0; first<${#families[@]}; first+=16)); do
     pids=()
-    for pair in "${families[@]:first:4}"; do
+    for pair in "${families[@]:first:16}"; do
         lane=$root/lane-${pair%:*}
         mkdir "$lane"
         (
@@ -151,7 +154,7 @@ for ((first=0; first<${#families[@]}; first+=4)); do
     done
     failed=0
     for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
-    for pair in "${families[@]:first:4}"; do
+    for pair in "${families[@]:first:16}"; do
         cat "$root/lane-${pair%:*}/log" | tee -a "$out/summary.txt"
     done
     ((failed == 0)) || exit 1
@@ -174,17 +177,21 @@ for mode in upward downward towardzero; do
         expect bitwuzla "${op}_step_$mode.bw.smt2" unsat "$count"
     done
 done
+pids=()
 for solver in bitwuzla cvc5 z3; do
-    expect "$solver" "$out/sum_facts.smt2" unsat 1
-    expect "$solver" "$out/sum_missing_nan.smt2" sat 1
+    expect "$solver" "$out/sum_facts.smt2" unsat 1 & pids+=("$!")
+    expect "$solver" "$out/sum_missing_nan.smt2" sat 1 & pids+=("$!")
     for mode in upward downward towardzero; do
-        expect "$solver" "$out/sum_$mode.abstract.smt2" unsat 1
-        expect "$solver" "$out/sum_$mode.join.smt2" unsat 1
+        expect "$solver" "$out/sum_$mode.abstract.smt2" unsat 1 & pids+=("$!")
+        expect "$solver" "$out/sum_$mode.join.smt2" unsat 1 & pids+=("$!")
         if [[ $solver != z3 ]]; then
-            expect "$solver" "$out/product_$mode.smt2" unsat 1
+            expect "$solver" "$out/product_$mode.smt2" unsat 1 & pids+=("$!")
         fi
     done
 done
+failed=0
+for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+((failed == 0)) || exit 1
 echo 'Sum links and negative control checked in three solvers, product in two' >> "$out/summary.txt"
 # Removing unused wide definitions must never drop a needed dependency.
 sed '/^; claim/i (assert (= result (rscaled negative m e)))' \

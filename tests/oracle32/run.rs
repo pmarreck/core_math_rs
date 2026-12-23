@@ -5,7 +5,7 @@
 //! path, an unnamed file (`tests/support/unnamed_file.rs`) so that a killed run
 //! leaves nothing in a memory-backed temporary directory. At most
 //! [`ORACLE_CASES_AT_ONCE`] cases hold their inputs at once, the same bound as
-//! the f64 oracle and tests/core-math/lib.sh (`--test-threads=3`).
+//! the f64 oracle and tests/core-math/lib.sh (`--test-threads=16`).
 
 use std::fs;
 use std::io::{Read, Write};
@@ -18,7 +18,7 @@ use std::thread;
 mod unnamed_file;
 
 /// How many cases may hold their input lists, and an oracle result file, at once.
-pub const ORACLE_CASES_AT_ONCE: usize = 3;
+pub const ORACLE_CASES_AT_ONCE: usize = 16;
 
 static FREE: Mutex<usize> = Mutex::new(ORACLE_CASES_AT_ONCE);
 static ROOM: Condvar = Condvar::new();
@@ -196,10 +196,10 @@ fn a_float_is_written_as_the_c_writes_it() {
 }
 
 #[test]
-fn only_three_oracle_cases_hold_their_inputs_at_once() {
+fn only_sixteen_oracle_cases_hold_their_inputs_at_once() {
     assert_eq!(
-        ORACLE_CASES_AT_ONCE, 3,
-        "the check runs three tests at a time"
+        ORACLE_CASES_AT_ONCE, 16,
+        "the check runs sixteen tests at a time"
     );
 }
 

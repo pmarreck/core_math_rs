@@ -24,7 +24,7 @@ run_tests() {
     while (($#)) && [[ $1 != -- ]]; do cargo_arguments+=("$1"); shift; done
     if (($#)); then shift; fi
     (cd "$dir" && RUSTFLAGS="-C overflow-checks=on $flags" CARGO_TARGET_DIR="$target" \
-        cargo test --offline --frozen --release "${cargo_arguments[@]}" -- --show-output --test-threads=3 "$@") \
+        cargo test --offline --frozen --release "${cargo_arguments[@]}" -- --show-output --test-threads=16 "$@") \
         >"$log.stdout" 2>"$log.stderr" || status=$?
     cat "$log.stderr" "$log.stdout" >"$log"
     return "$status"
@@ -182,7 +182,7 @@ unit_control_run() {
 # fails stops every lane before its next control; then the first failed control in the order of
 # declaration is reported with what it printed, and run_controls returns 1. Otherwise it prints
 # each control's line in the order of declaration, and every control must have run.
-control_lanes=8
+control_lanes=16
 run_controls() {
     local jobs=$1 lanes=$2 k i pids=() pid
     mkdir "$jobs"
