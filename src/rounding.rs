@@ -33,6 +33,8 @@ pub(crate) use a_mul::a_mul_in;
 pub(crate) use biased::{c_test, round_pair};
 pub(crate) use biased_sum::{below_half_gap, round_sum_biased};
 pub(crate) use decide::decide;
+#[cfg(test)]
+pub(crate) use decide::decide_exact;
 pub(crate) use divide::round_div;
 #[cfg(test)]
 pub(crate) use scale::round_scaled;

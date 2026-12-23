@@ -24,7 +24,7 @@ controls_cos() {
     control cos-scaled-downward-wrong-way modes::cos::downward_matches_core_math src/rounding/scaled.rs 'RoundingMode::Downward => f64::from_bits(half_gap | SIGN),' 'RoundingMode::Downward => f64::from_bits(half_gap),'
     control cos-scaled-toward-zero-wrong-sign modes::cos::toward_zero_matches_core_math src/rounding/scaled.rs '_ => f64::from_bits(half_gap | (!bits & SIGN)),' '_ => f64::from_bits(half_gap | SIGN),'
     # A fast path that decides within eps of a double (the accurate path's cases).
-    control cos-decide-threshold modes::cos::downward_matches_core_math src/rounding/decide.rs 'let decides = e.abs() > eps;' 'let decides = e.abs() > 0.0;'
+    control cos-decide-threshold modes::cos::downward_matches_core_math src/rounding/decide.rs 'let decides = e.abs() > eps && s.is_finite();' 'let decides = e.abs() > 0.0 && s.is_finite();'
     # The directed fast paths' own approximations (src/cos/approx.rs): the sine's polynomial of each path
     # with a sign changed.
     control cos-approx-moderate-polynomial modes::cos::upward_matches_core_math src/cos/approx.rs 'let sh = r * (1.0 - b(0x3fc55555553068f0) * r2);' 'let sh = r * (1.0 + b(0x3fc55555553068f0) * r2);'
@@ -37,7 +37,13 @@ controls_cos() {
     unit_control cos-exceptions-never-consulted cos::accurate::tests::exceptions_are_rounded_in_each_directed_mode src/cos/accurate.rs 'if d <= 3 {' 'if d <= 3 && d > 3 {'
     # The unit tests of the directed paths: the shared decision against the integer accurate path, and
     # the closed form of the tiny range.
-    unit_control cos-unit-decide-nan-tail rounding::decide::tests::a_tail_that_is_not_a_number_is_declined src/rounding/decide.rs 'let decides = e.abs() > eps;' 'let decides = !(e.abs() <= eps);'
+    unit_control cos-unit-decide-nan-tail rounding::decide::tests::a_tail_that_is_not_a_number_is_declined src/rounding/decide.rs 'let decides = e.abs() > eps && s.is_finite();' 'let decides = e.abs() > eps;'
+    # The vectors of the lemma of decide_exact (tests/proofs/vectors/decide_exact.txt) against the code: the tail taken from the
+    # operands in the given order (exact only when the larger comes first), the finite test of the sum dropped, and the second copy
+    # (sinpi) held to the first.
+    unit_control decide-vectors-unordered proof_vectors::decide::the_decide_exact_vectors_are_what_the_code_computes src/rounding/decide.rs 'let e = small - (s - big);' 'let e = fl - (s - fh);'
+    unit_control decide-vectors-finite-test proof_vectors::decide::the_decide_exact_vectors_are_what_the_code_computes src/rounding/decide.rs 'let decides = e.abs() > eps && s.is_finite();' 'let decides = e.abs() > eps;'
+    unit_control decide-vectors-sinpi-copy proof_vectors::decide::the_decide_exact_vectors_are_what_the_code_computes src/sinpi/mod.rs 'let decides = e.abs() > eps && s.is_finite();' 'let decides = e.abs() > eps;'
     unit_control cos-unit-decide-upward cos::modes::tests::the_fast_path_agrees_with_the_accurate_path_upward src/rounding/decide.rs 'RoundingMode::Upward => i64::from(e_positive) * sign,' 'RoundingMode::Upward => i64::from(!e_positive) * sign,'
     unit_control cos-unit-tiny-as-nearest cos::modes::tests::the_tiny_range_toward_zero_is_the_closed_form src/cos/modes.rs 'return round_fma::<R>(x, -x, 1.0);' 'return round_fma::<crate::Nearest>(x, -x, 1.0);'
     # The tiny range (|x| < 2^-27, the C's fma(x, -x, 1.0) in the mode): rounded in another mode, the

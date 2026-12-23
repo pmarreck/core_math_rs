@@ -24,7 +24,7 @@ controls_sinpi() {
     control sinpi-scaled-toward-zero-wrong-sign modes::sinpi::toward_zero_matches_core_math src/sinpi/mod.rs '_ => f64::from_bits(half_gap | (!bits & SIGN)),' '_ => f64::from_bits(half_gap | SIGN),'
     control sinpi-scaled-no-field-check modes::sinpi::upward_matches_core_math src/sinpi/mod.rs 'if ub == lb && field < MANTISSA {' 'if ub == lb {'
     # A fast path that decides within eps of a double (the accurate path's cases).
-    control sinpi-decide-threshold modes::sinpi::downward_matches_core_math src/sinpi/mod.rs 'let decides = e.abs() > eps;' 'let decides = e.abs() > 0.0;'
+    control sinpi-decide-threshold modes::sinpi::downward_matches_core_math src/sinpi/mod.rs 'let decides = e.abs() > eps && s.is_finite();' 'let decides = e.abs() > 0.0 && s.is_finite();'
     # The last sum of each path as a plain sum: the large arguments, the small range, the accurate
     # paths, and the arithmetic of the accurate paths (the sums of the mode).
     control sinpi-large-plain-sum modes::sinpi::upward_matches_core_math src/sinpi/mod.rs 'return round_sum::<R>(sh, sl);' 'return sh + sl;'

@@ -24,7 +24,7 @@ controls_erf() {
     # A fast path that decides within the bound of a double (the accurate path's cases), one that ignores
     # the bound, and one that is given the bound with the sign of the argument (negative for a negative
     # argument, which every decision then passes).
-    control erf-decide-threshold modes::erf::downward_matches_core_math src/rounding/decide.rs 'let decides = e.abs() > eps;' 'let decides = e.abs() > 0.0;'
+    control erf-decide-threshold modes::erf::downward_matches_core_math src/rounding/decide.rs 'let decides = e.abs() > eps && s.is_finite();' 'let decides = e.abs() > 0.0 && s.is_finite();'
     control erf-err-ignored modes::erf::upward_matches_core_math src/erf/modes.rs 'decide::<R>(u, v, bound(u, err))' 'decide::<R>(u, v, 0.0)'
     control erf-bound-signed modes::erf::downward_matches_core_math src/erf/modes.rs 'u.abs() * (err * WIDEN)' 'u * (err * WIDEN)'
     unit_control erf-unit-bound-too-small erf::modes::tests::the_bound_covers_the_fast_path_error src/erf/modes.rs 'u.abs() * (err * WIDEN)' 'u.abs() * (err * 0.25)'

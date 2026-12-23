@@ -168,3 +168,105 @@ fn a_zero_fh_is_declined() {
         }
     }
 }
+
+/// The `decide_exact` of before 2026-12-14, with the tail of TwoSum.
+fn decide_exact_twosum<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
+    let s = fh + fl;
+    let z = s - fh;
+    let e = (fh - (s - z)) + (fl - z);
+    let decides = e.abs() > eps;
+    if !decides {
+        return None;
+    }
+    let (s_positive, e_positive) = (s > 0.0, e > 0.0);
+    let sign = 2 * i64::from(s_positive) - 1;
+    let delta = match R::MODE {
+        crate::rounding::RoundingMode::Nearest => 0,
+        crate::rounding::RoundingMode::Upward => i64::from(e_positive) * sign,
+        crate::rounding::RoundingMode::Downward => i64::from(!e_positive) * -sign,
+        crate::rounding::RoundingMode::TowardZero => -i64::from(s_positive != e_positive),
+    };
+    Some(f64::from_bits(s.to_bits().wrapping_add(delta as u64)))
+}
+
+/// The Fast2Sum `decide_exact` answers wherever the TwoSum one did, and the
+/// same; it answers where TwoSum's tail was NaN only for a pair near the
+/// overflow (a double of magnitude at least 2^1022 in it, where `s - fh` of
+/// TwoSum can leave the range although the sum does not) and never for a sum
+/// that is not finite. The lemmas tests/proofs/decide_exact_*.smt2 state the
+/// Fast2Sum code for every pair; this compares it with the old one.
+fn same_as_twosum<R: Rounding>(seed: u64) {
+    let mut rng = Rng(seed);
+    let any_bits = |rng: &mut Rng| match rng.next() % 4 {
+        0 => f64::from_bits(rng.next()),
+        1 => f64::from_bits(
+            (rng.next() & !EXPONENT)
+                | (1021 + rng.next() % 3) << 52
+                | (rng.next() & 0x8000_0000_0000_0000),
+        ),
+        2 => any_fh(rng) * 2f64.powi((rng.next() % 2000) as i32 - 1000),
+        _ => f64::from_bits(rng.next() & !FRACTION),
+    };
+    let epss = [0.0, 1e-300, 1e-30, 1e-17, 0.5, f64::INFINITY, f64::NAN];
+    for _ in 0..200_000 {
+        let fh = any_bits(&mut rng);
+        let fl = if rng.next() % 2 == 0 {
+            any_bits(&mut rng)
+        } else {
+            fh * f64::from_bits(rng.next() & 0x3fef_ffff_ffff_ffff)
+        };
+        for eps in epss {
+            let new = decide_exact::<R>(fh, fl, eps);
+            let old = decide_exact_twosum::<R>(fh, fl, eps);
+            match (new, old) {
+                (Some(a), Some(b)) => assert_eq!(a.to_bits(), b.to_bits(), "{fh:e} {fl:e} {eps:e}"),
+                (None, None) => {}
+                (None, Some(_)) => {
+                    panic!("Fast2Sum declined where TwoSum decided: {fh:e} {fl:e} {eps:e}")
+                }
+                (Some(_), None) => {
+                    assert!(
+                        (fh + fl).is_finite() && fh.abs().max(fl.abs()) >= 2f64.powi(1022),
+                        "Fast2Sum decided where TwoSum declined: {fh:e} {fl:e} {eps:e}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn fast2sum_decides_as_twosum_upward() {
+    same_as_twosum::<Upward>(1);
+}
+
+#[test]
+fn fast2sum_decides_as_twosum_downward() {
+    same_as_twosum::<Downward>(2);
+}
+
+#[test]
+fn fast2sum_decides_as_twosum_toward_zero() {
+    same_as_twosum::<TowardZero>(3);
+}
+
+/// A finite pair whose sum overflows is declined (its Fast2Sum tail is
+/// infinite, not NaN as TwoSum's was), and so is a finite sum of a pair whose
+/// TwoSum tail overflowed.
+#[test]
+fn an_overflowing_sum_is_declined() {
+    for (fh, fl) in [
+        (f64::MAX, f64::MAX),
+        (f64::MAX, f64::MAX / 2.0),
+        (-f64::MAX, -f64::MAX),
+        (f64::MAX, 1e292),
+    ] {
+        assert_eq!(decide_exact::<Upward>(fh, fl, 1.0), None, "{fh:e} {fl:e}");
+        assert_eq!(decide_exact::<Downward>(fh, fl, 0.0), None, "{fh:e} {fl:e}");
+        assert_eq!(
+            decide_exact::<TowardZero>(fh, fl, 0.0),
+            None,
+            "{fh:e} {fl:e}"
+        );
+    }
+}

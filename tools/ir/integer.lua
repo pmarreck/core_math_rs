@@ -40,6 +40,14 @@ return function(s, poison, value, app, neg, eq, ite)
     if flags=="nneg " then poison(app("bvslt",x,bv(0,n))) end
     return "i"..r,extend("zero",m-n,x)
   end
+  w,x,r = s:match("^sext i(%d+) (%S+) to i(%d+)$")
+  if w then
+    local n,m = tonumber(w),tonumber(r)
+    assert(n<m)
+    x = value("i"..w,x)
+    if n==1 then x = ite(x,"#b1","#b0") end
+    return "i"..r,extend("sign",m-n,x)
+  end
   a,b = s:match("^icmp ult i32 (%S+), (%S+)$")
   if a then return "i1",app("bvult",value("i32",a),value("i32",b)) end
   local pred

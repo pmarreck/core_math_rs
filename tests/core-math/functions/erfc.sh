@@ -31,7 +31,7 @@ controls_erfc() {
     control erfc-scaled-downward-wrong-way modes::erfc::downward_matches_core_math src/rounding/scaled.rs 'RoundingMode::Downward => f64::from_bits(half_gap | SIGN),' 'RoundingMode::Downward => f64::from_bits(half_gap),'
     # A fast path that decides within the bound of a double (the accurate path's cases), one that ignores
     # the bound, and one that is given it with the wrong sign (which every decision then passes).
-    control erfc-decide-threshold modes::erfc::downward_matches_core_math src/rounding/decide.rs 'let decides = e.abs() > eps;' 'let decides = e.abs() > 0.0;'
+    control erfc-decide-threshold modes::erfc::downward_matches_core_math src/rounding/decide.rs 'let decides = e.abs() > eps && s.is_finite();' 'let decides = e.abs() > 0.0 && s.is_finite();'
     control erfc-err-ignored modes::erfc::upward_matches_core_math src/erfc/modes.rs 'decide::<R>(h, l, err)' 'decide::<R>(h, l, 0.0)'
     control erfc-err-negated modes::erfc::downward_matches_core_math src/erfc/modes.rs 'decide::<R>(h, l, err)' 'decide::<R>(h, l, -err)'
     # The ranges the C decides before its fast path, as the C's operations in the mode: a plain operation

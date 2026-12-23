@@ -1032,4 +1032,79 @@
     new = "(define-fun cub () Float64 (fp.add RTN fh (fp.add RTN fl eps)))";
     rejects = "the glue of its chain";
   }
+  # decide_exact (Fast2Sum with the larger operand first): the smaller operand
+  # taken as the second whatever the order of the magnitudes (exact only when
+  # the first is the larger).
+  {
+    name = "decide-tail-unordered";
+    lemma = "decide_tail_exact.smt2";
+    old = "(define-fun small () Float64 (ite (fp.geq (fp.abs fh) (fp.abs fl)) fl fh))";
+    new = "(define-fun small () Float64 fl)";
+    assume = "(and (= fhb #x7720000000000010) (= flb #x7A2FFFFFFFFFFFFF))";
+  }
+  # decide_exact: a pair whose sum overflows has an infinite tail (TwoSum's was
+  # NaN), which is not the error of the sum.
+  {
+    name = "decide-tail-overflow-unguarded";
+    lemma = "decide_tail_exact.smt2";
+    old = "(assert (not (fp.isInfinite s)))";
+    new = "";
+    assume = "(and (= fhb #x7FEFFFFFFFFFFFFF) (= flb #x7FEFFFFFFFFFFFFF))";
+  }
+  # decide_exact: the test that the sum is finite dropped from the decision
+  # (an overflowing pair then decides from an infinite tail).
+  {
+    name = "decide-exact-finite-test-dropped-upward";
+    lemma = "decide_exact_upward.smt2";
+    old = "(define-fun some () Bool (and (fp.gt (fp.abs e) eps) (not (fp.isInfinite s)) (not (fp.isNaN s))))";
+    new = "(define-fun some () Bool (fp.gt (fp.abs e) eps))";
+  }
+  # decide_exact: the test that the sum is finite dropped from the decision
+  # (an overflowing pair then decides from an infinite tail).
+  {
+    name = "decide-exact-finite-test-dropped-downward";
+    lemma = "decide_exact_downward.smt2";
+    old = "(define-fun some () Bool (and (fp.gt (fp.abs e) eps) (not (fp.isInfinite s)) (not (fp.isNaN s))))";
+    new = "(define-fun some () Bool (fp.gt (fp.abs e) eps))";
+  }
+  # decide_exact: the test that the sum is finite dropped from the decision
+  # (an overflowing pair then decides from an infinite tail).
+  {
+    name = "decide-exact-finite-test-dropped-towardzero";
+    lemma = "decide_exact_towardzero.smt2";
+    old = "(define-fun some () Bool (and (fp.gt (fp.abs e) eps) (not (fp.isInfinite s)) (not (fp.isNaN s))))";
+    new = "(define-fun some () Bool (fp.gt (fp.abs e) eps))";
+  }
+  # decide_exact: the bound on the tail (2 |e| at most the gap on e's side)
+  # dropped, where the eps-ball can leave the interval between the doubles.
+  {
+    name = "decide-inside-bound-dropped-upward";
+    lemma = "decide_inside_upward.smt2";
+    old = "(assert bounded)";
+    new = "";
+  }
+  # decide_exact: the bound on the tail (2 |e| at most the gap on e's side)
+  # dropped, where the eps-ball can leave the interval between the doubles.
+  {
+    name = "decide-inside-bound-dropped-downward";
+    lemma = "decide_inside_downward.smt2";
+    old = "(assert bounded)";
+    new = "";
+  }
+  # decide_exact: the bound on the tail (2 |e| at most the gap on e's side)
+  # dropped, where the eps-ball can leave the interval between the doubles.
+  {
+    name = "decide-inside-bound-dropped-towardzero";
+    lemma = "decide_inside_towardzero.smt2";
+    old = "(assert bounded)";
+    new = "";
+  }
+  # decide_exact: the bound is 2 |e| at most the gap; 4 |e| at most the gap is
+  # false (the error of a rounding to nearest can be half the gap).
+  {
+    name = "decide-tail-bounded-factor-four";
+    lemma = "decide_tail_bounded.smt2";
+    old = "(define-fun two () Float64 ((_ to_fp 11 53) #x4000000000000000))";
+    new = "(define-fun two () Float64 ((_ to_fp 11 53) #x4010000000000000))";
+  }
 ]

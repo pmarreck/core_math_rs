@@ -138,7 +138,7 @@ pub(crate) fn polydd<R: Rounding>(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (
 /// direction of the mode, a chain two additions long), and where it declines
 /// (the sum leaves the binade of `fh` or lands on its power of two, or the
 /// arguments are outside `round_pair_scaled`'s conditions, a zero `fh`
-/// among them), `decide_exact` splits the sum by TwoSum. `eps` is positive.
+/// among them), `decide_exact` splits the sum by Fast2Sum. `eps` is positive.
 #[inline(always)]
 pub(crate) fn decide<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     match scaled_test::<R>(fh, fl, eps) {
@@ -197,14 +197,21 @@ pub(crate) fn scaled_test<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64
 /// mode chooses. The choice is a change to the bits of `s`: one more is the
 /// next double away from zero, one less the next toward zero.
 #[inline(always)]
-fn decide_exact<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
+pub(crate) fn decide_exact<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     let s = fh + fl;
-    let z = s - fh;
-    let e = (fh - (s - z)) + (fl - z);
-    // Only a tail above `eps` decides: a NaN one (from a sum or a TwoSum that
-    // is not finite, or a NaN `fh` or `fl`) fails the comparison and declines,
-    // as any does against a NaN `eps`.
-    let decides = e.abs() > eps;
+    // Fast2Sum with the operand of larger magnitude first (as `round_sum`):
+    // exact for every pair of doubles whose sum is finite.
+    let (big, small) = if fh.abs() >= fl.abs() {
+        (fh, fl)
+    } else {
+        (fl, fh)
+    };
+    let e = small - (s - big);
+    // Only a tail above `eps` of a finite sum decides: a NaN tail (a NaN `fh`
+    // or `fl`, or an infinite one) fails the comparison and declines, as any
+    // does against a NaN `eps`; where a finite pair overflows, `s` is infinite
+    // and `e` too, and the test of `s` declines.
+    let decides = e.abs() > eps && s.is_finite();
     if !decides {
         return None;
     }

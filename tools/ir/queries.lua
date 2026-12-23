@@ -83,7 +83,8 @@ elseif query == "vectors" then
         other=bits(other)
       elseif optional then
         local key = op == "test" and "gives" or "some"
-        m,x,y,eps,z = line:match("^(%a+) (%x+) (%x+) (%x+) "..key.."=true ub=(%x+)$")
+        local field = op == "decide" and "result" or "ub"
+        m,x,y,eps,z = line:match("^(%a+) (%x+) (%x+) (%x+) "..key.."=true "..field.."=(%x+)$")
         expected = "true"
         if not m then
           m,x,y,eps = line:match("^(%a+) (%x+) (%x+) (%x+) "..key.."=false$")
@@ -197,7 +198,7 @@ elseif query == "equivalence" or query=="special" or query=="range" or query=="c
     if op=="fast" then emit(wrong("ub","some","passes_c","c_lb"))
     else emit(wrong("result_pair","passes_pair","passes_c","result_c")) end
   else
-    emit(wrong(optional and "ub" or "result",op=="test" and "gives" or "some"))
+    emit(wrong(op=="decide" and "result" or optional and "ub" or "result",op=="test" and "gives" or "some"))
   end
   emit("(check-sat)")
 else
@@ -224,6 +225,26 @@ else
     emit(refute(app("=>",present,app("and",passes,eq(actual,bound)))))
   elseif scaled then
     emit(wrong(scaled.specification(rounding)))
+  elseif op == "decide" then
+    emit("(define-fun ir_up ((x (_ BitVec 64))) (_ BitVec 64) (ite (= (bvand x #x7FFFFFFFFFFFFFFF) #x0000000000000000) #x0000000000000001 (ite (= ((_ extract 63 63) x) #b0) (bvadd x #x0000000000000001) (bvsub x #x0000000000000001))))")
+    emit("(define-fun ir_down ((x (_ BitVec 64))) (_ BitVec 64) (bvxor (ir_up (bvxor x #x8000000000000000)) #x8000000000000000))")
+    emit("(define-fun ir_F ((x Float64)) (_ FloatingPoint 15 113) ((_ to_fp 15 113) RNE x))")
+    local lo,hi
+    if mode == "upward" then
+      lo,hi = "(ir_down "..result..")", result
+    elseif mode == "downward" then
+      lo,hi = result, "(ir_up "..result..")"
+    else
+      local nonneg = "(= ((_ extract 63 63) "..result..") #b0)"
+      lo = "(ite "..nonneg.." "..result.." (ir_down "..result.."))"
+      hi = "(ite "..nonneg.." (ir_up "..result..") "..result..")"
+    end
+    emit("(assert (fp.geq "..fp("epsb").." (_ +zero 11 53)))")
+    local sum_lo = "(fp.add RTN (ir_F "..fp("fhb")..") (ir_F "..fp("flb").."))"
+    local sum_hi = "(fp.add RTP (ir_F "..fp("fhb")..") (ir_F "..fp("flb").."))"
+    local below = "(fp.sub RTN (fp.sub RTN "..sum_lo.." (ir_F "..fp(lo)..")) (ir_F "..fp("epsb").."))"
+    local above = "(fp.sub RTN (fp.sub RTN (ir_F "..fp(hi)..") "..sum_hi..") (ir_F "..fp("epsb").."))"
+    emit(refute(app("=>",present,app("and",app("fp.gt",below,"(_ +zero 15 113)"),app("fp.gt",above,"(_ +zero 15 113)")))))
   elseif optional then
     local function endpoint(inner)
       return app("fp.add",rounding,fp("fhb"),app("fp."..inner,rounding,fp("flb"),fp("epsb")))

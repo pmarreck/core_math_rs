@@ -2,8 +2,8 @@
 // optimized monomorphizations in the emitted IR without changing visibility
 // of any helper, disabling forbid(unsafe_code), or exporting a C symbol.
 use rounding::{
-    proof_scaled as round_scaled, round_div, round_pair, round_pair_scaled,
-    round_pair_scaled_fast, round_product, round_sum,
+    proof_decide_exact as decide_exact, proof_scaled as round_scaled, round_div, round_pair,
+    round_pair_scaled, round_pair_scaled_fast, round_product, round_sum,
 };
 use sinpi::scaled_test;
 
@@ -44,6 +44,9 @@ optional!(pair_scaled_towardzero, round_pair_scaled, TowardZero);
 optional!(pair_scaled_fast_upward, round_pair_scaled_fast, Upward);
 optional!(pair_scaled_fast_downward, round_pair_scaled_fast, Downward);
 optional!(pair_scaled_fast_towardzero, round_pair_scaled_fast, TowardZero);
+optional!(decide_upward, decide_exact, Upward);
+optional!(decide_downward, decide_exact, Downward);
+optional!(decide_towardzero, decide_exact, TowardZero);
 optional!(test_upward, scaled_test, Upward);
 optional!(test_downward, scaled_test, Downward);
 optional!(test_towardzero, scaled_test, TowardZero);

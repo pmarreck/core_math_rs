@@ -39,7 +39,7 @@ controls_tan() {
     control tan-scaled-toward-zero-wrong-sign modes::tan::toward_zero_matches_core_math src/rounding/scaled.rs '_ => f64::from_bits(half_gap | (!bits & SIGN)),' '_ => f64::from_bits(half_gap | SIGN),'
     # A fast path that decides within err of a double (the accurate path's cases), and one that is given
     # the signed bound (negative for a negative quotient), which every decision then passes.
-    control tan-decide-threshold modes::tan::downward_matches_core_math src/rounding/decide.rs 'let decides = e.abs() > eps;' 'let decides = e.abs() > 0.0;'
+    control tan-decide-threshold modes::tan::downward_matches_core_math src/rounding/decide.rs 'let decides = e.abs() > eps && s.is_finite();' 'let decides = e.abs() > 0.0 && s.is_finite();'
     control tan-err-ignored modes::tan::upward_matches_core_math src/tan/modes.rs 'decide::<R>(h, l, err.abs())' 'decide::<R>(h, l, 0.0)'
     control tan-err-signed modes::tan::downward_matches_core_math src/tan/modes.rs 'decide::<R>(h, l, err.abs())' 'decide::<R>(h, l, err)'
     # The accurate path's last operations (src/tan/dint.rs `dint_tod`): the sum of the 53 upper bits and
@@ -61,7 +61,7 @@ controls_tan() {
     control tan-exceptions-wrong-addend-sign-upward modes::tan::upward_matches_core_math src/tan/accurate.rs 'b(0xb6c658bcedb6e1d4), // -0x1.658bcedb6e1d4p-147' 'b(0x36c658bcedb6e1d4), // -0x1.658bcedb6e1d4p-147'
     control tan-exceptions-plain-sum-negative-upward modes::tan::upward_matches_core_math src/tan/accurate.rs 'round_sum::<R>(-e[1], -e[2])' '-e[1] - e[2]'
     control tan-exceptions-plain-sum-downward modes::tan::downward_matches_core_math src/tan/accurate.rs 'round_sum::<R>(e[1], e[2])' 'e[1] + e[2]'
-    unit_control tan-unit-exceptions-reached tan::modes::tests::each_exception_reaches_the_table_in_the_modes_the_fast_path_cannot_decide_it src/rounding/decide.rs 'let decides = e.abs() > eps;' 'let decides = e.abs() > 0.0;'
+    unit_control tan-unit-exceptions-reached tan::modes::tests::each_exception_reaches_the_table_in_the_modes_the_fast_path_cannot_decide_it src/rounding/decide.rs 'let decides = e.abs() > eps && s.is_finite();' 'let decides = e.abs() > 0.0 && s.is_finite();'
     # The unit tests of the directed paths: the shared decision against the integer accurate path, and the
     # closed form of the tiny range.
     unit_control tan-unit-decide-upward tan::modes::tests::the_fast_path_agrees_with_the_accurate_path_upward src/rounding/decide.rs 'RoundingMode::Upward => i64::from(e_positive) * sign,' 'RoundingMode::Upward => i64::from(!e_positive) * sign,'

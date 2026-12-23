@@ -964,3 +964,20 @@ get there, measured:
 The attempts are staged for a night in .evidence/proof-rounddiv/night.sh
 (not tracked), and a result there would let the chain's claim be restated as
 `fp.div`. Until then the chain's claim is the cell rounding.
+
+## decide_exact: the tail by ordered Fast2Sum (2026-12-14)
+
+The TwoSum chain of `decide_exact` (above) was proven in every link but one conjunct of the exactness of TwoSum's steps (the two sums
+equal), whose pieces with |fl| > |fh| did not finish in Bitwuzla in 40 minutes. `decide_exact` (rounding/decide.rs, and its copy in
+sinpi/mod.rs) now takes the tail as `round_sum` does: the operand of larger magnitude first, `e = small - (s - big)`, and decides
+only for a finite sum (`e.abs() > eps && s.is_finite()`: for a finite pair whose sum overflows the tail is infinite, TwoSum's was NaN).
+The chain: `decide_tail_exact` (s and e are the exact sum and error, in eight pieces by the order of the magnitudes and the signs,
+223 to 417 s each in Bitwuzla, the whole lemma not finished in either solver in 10 minutes; cvc5 did not finish any piece in 10
+minutes either, so the lemma is Bitwuzla alone), `decide_tail_bounded` (58 s in Bitwuzla), `decide_inside_MODE` (unchanged) and the
+glue `decide_exact_MODE` (34 to 64 s). The claim is the old one. Controls: the unordered tail, the unguarded overflow, the finite
+test dropped, the bound dropped, the factor 4. The vector family decide_exact (proof_vectors/decide.rs) holds both copies of the code
+to the lemma's definitions; src/proof_vectors.rs was split (roots.rs, sums.rs, decide.rs).
+
+Behavior: where TwoSum's tail was a number, the new tail is the same number (|fh| >= |fl|: solver, 252 s; a unit test compares the two on
+random pairs); the new code also decides for a pair with a double of magnitude at least 2^1022 whose TwoSum tail overflowed (fh =
+0x7fcffffffffffffe, fl = -DBL_MAX). The callers of sin, cos, tan, sinpi and cospi have |fh| <= 1.

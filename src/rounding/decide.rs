@@ -15,7 +15,7 @@ use super::{Rounding, RoundingMode, round_pair_scaled};
 /// Exact for any `fh` and `fl`, with a chain of seven dependent operations
 /// between the sum and the result.
 ///
-/// `fh + fl = s + e` exactly (TwoSum is exact for finite operands), `s` the
+/// `fh + fl = s + e` exactly (Fast2Sum is exact for finite operands whose sum is finite), `s` the
 /// double nearest to it, so `|e|` is at most half the gap between `s` and its
 /// neighbor on `e`'s side. If `|e| > eps`, the value `v` is within `eps` of
 /// `s + e` and so strictly on `e`'s side of `s` (and short of that neighbor:
@@ -26,14 +26,21 @@ use super::{Rounding, RoundingMode, round_pair_scaled};
 /// change to the bits of `s`: one more is the next double away from zero, one
 /// less the next toward zero.
 #[inline(always)]
-fn decide_exact<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
+pub(crate) fn decide_exact<R: Rounding>(fh: f64, fl: f64, eps: f64) -> Option<f64> {
     let s = fh + fl;
-    let z = s - fh;
-    let e = (fh - (s - z)) + (fl - z);
-    // Only a tail above `eps` decides: a NaN one (from a sum or a TwoSum that
-    // is not finite, or a NaN `fh` or `fl`) fails the comparison and declines,
-    // as any does against a NaN `eps`.
-    let decides = e.abs() > eps;
+    // Fast2Sum with the operand of larger magnitude first (as `round_sum`):
+    // exact for every pair of doubles whose sum is finite.
+    let (big, small) = if fh.abs() >= fl.abs() {
+        (fh, fl)
+    } else {
+        (fl, fh)
+    };
+    let e = small - (s - big);
+    // Only a tail above `eps` of a finite sum decides: a NaN tail (a NaN `fh`
+    // or `fl`, or an infinite one) fails the comparison and declines, as any
+    // does against a NaN `eps`; where a finite pair overflows, `s` is infinite
+    // and `e` too, and the test of `s` declines.
+    let decides = e.abs() > eps && s.is_finite();
     if !decides {
         return None;
     }
