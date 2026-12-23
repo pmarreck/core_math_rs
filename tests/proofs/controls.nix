@@ -1107,4 +1107,190 @@
     old = "(define-fun two () Float64 ((_ to_fp 11 53) #x4000000000000000))";
     new = "(define-fun two () Float64 ((_ to_fp 11 53) #x4010000000000000))";
   }
+  # step (f64): the upward step taken for a negative number, not a positive one.
+  {
+    name = "step-f64-up-for-negative";
+    lemma = "step_f64.smt2";
+    old = "(plus_minus (fp.gt x (_ +zero 11 53)))";
+    new = "(plus_minus (fp.lt x (_ +zero 11 53)))";
+  }
+  # step (f64): a zero not sent to the least subnormal.
+  {
+    name = "step-f64-zero-not-to-least-subnormal";
+    lemma = "step_f64.smt2";
+    old = "(bvand (bvsub #x0000000000000001 xb) (mask (fp.isZero x)))";
+    new = "(bvand (bvsub #x0000000000000000 xb) (mask (fp.isZero x)))";
+  }
+  # step (f64): both conditions at once taking both steps (up must win).
+  {
+    name = "step-f64-down-without-excluding-up";
+    lemma = "step_f64.smt2";
+    old = "(mask (and d (not u)))";
+    new = "(mask d)";
+  }
+  # step (f32): the upward step taken for a negative number, not a positive one.
+  {
+    name = "step-f32-up-for-negative";
+    lemma = "step_f32.smt2";
+    old = "(plus_minus (fp.gt x (_ +zero 8 24)))";
+    new = "(plus_minus (fp.lt x (_ +zero 8 24)))";
+  }
+  # step (f32): a zero not sent to the least subnormal.
+  {
+    name = "step-f32-zero-not-to-least-subnormal";
+    lemma = "step_f32.smt2";
+    old = "(bvand (bvsub #x00000001 xb) (mask (fp.isZero x)))";
+    new = "(bvand (bvsub #x00000000 xb) (mask (fp.isZero x)))";
+  }
+  # step (f32): both conditions at once taking both steps (up must win).
+  {
+    name = "step-f32-down-without-excluding-up";
+    lemma = "step_f32.smt2";
+    old = "(mask (and d (not u)))";
+    new = "(mask d)";
+  }
+  # round_sum_step_upward: the step's lemma used at the wrong up condition, so the glue is sat.
+  {
+    name = "round_sum_step-upward-glue-up-flipped";
+    lemma = "round_sum_step_upward.smt2";
+    old = "(ite up_condition #b1 #b0)";
+    new = "(ite up_condition #b0 #b1)";
+    rejects = "the glue of its chain";
+  }
+  # round_sum_step_upward: the code's step given its conditions swapped, so the glue is sat.
+  {
+    name = "round_sum_step-upward-glue-code-swapped";
+    lemma = "round_sum_step_upward.smt2";
+    old = "(step_bits s sb up down)";
+    new = "(step_bits s sb down up)";
+    rejects = "the glue of its chain";
+  }
+  # round_sum_step_upward: the claim negated (a result that is not the IEEE one).
+  {
+    name = "round_sum_step-upward-claim-negated";
+    lemma = "round_sum_step_upward.smt2";
+    old = "(= result (add_upward a b))";
+    new = "(= result (fp.neg (add_upward a b)))";
+    assume = "(and (= ab #x3FF0000000000000) (= bb #x3FF0000000000000))";
+  }
+  # round_sum_step_downward: the step's lemma used at the wrong up condition, so the glue is sat.
+  {
+    name = "round_sum_step-downward-glue-up-flipped";
+    lemma = "round_sum_step_downward.smt2";
+    old = "(ite up_condition #b1 #b0)";
+    new = "(ite up_condition #b0 #b1)";
+    rejects = "the glue of its chain";
+  }
+  # round_sum_step_downward: the code's step given its conditions swapped, so the glue is sat.
+  {
+    name = "round_sum_step-downward-glue-code-swapped";
+    lemma = "round_sum_step_downward.smt2";
+    old = "(step_bits s sb up down)";
+    new = "(step_bits s sb down up)";
+    rejects = "the glue of its chain";
+  }
+  # round_sum_step_downward: the claim negated (a result that is not the IEEE one).
+  {
+    name = "round_sum_step-downward-claim-negated";
+    lemma = "round_sum_step_downward.smt2";
+    old = "(= result (add_downward a b))";
+    new = "(= result (fp.neg (add_downward a b)))";
+    assume = "(and (= ab #x3FF0000000000000) (= bb #x3FF0000000000000))";
+  }
+  # round_sum_step_towardzero: the step's lemma used at the wrong up condition, so the glue is sat.
+  {
+    name = "round_sum_step-towardzero-glue-up-flipped";
+    lemma = "round_sum_step_towardzero.smt2";
+    old = "(ite up_condition #b1 #b0)";
+    new = "(ite up_condition #b0 #b1)";
+    rejects = "the glue of its chain";
+  }
+  # round_sum_step_towardzero: the code's step given its conditions swapped, so the glue is sat.
+  {
+    name = "round_sum_step-towardzero-glue-code-swapped";
+    lemma = "round_sum_step_towardzero.smt2";
+    old = "(step_bits s sb up down)";
+    new = "(step_bits s sb down up)";
+    rejects = "the glue of its chain";
+  }
+  # round_sum_step_towardzero: the claim negated (a result that is not the IEEE one).
+  {
+    name = "round_sum_step-towardzero-claim-negated";
+    lemma = "round_sum_step_towardzero.smt2";
+    old = "(= result (add_towardzero a b))";
+    new = "(= result (fp.neg (add_towardzero a b)))";
+    assume = "(and (= ab #x3FF0000000000000) (= bb #x3FF0000000000000))";
+  }
+  # round_product_step_upward: the step's lemma used at the wrong up condition, so the glue is sat.
+  {
+    name = "round_product_step-upward-glue-up-flipped";
+    lemma = "round_product_step_upward.smt2";
+    old = "(ite up_condition #b1 #b0)";
+    new = "(ite up_condition #b0 #b1)";
+    rejects = "the glue of its chain";
+  }
+  # round_product_step_upward: the code's step given its conditions swapped, so the glue is sat.
+  {
+    name = "round_product_step-upward-glue-code-swapped";
+    lemma = "round_product_step_upward.smt2";
+    old = "(step_bits s sb up down)";
+    new = "(step_bits s sb down up)";
+    rejects = "the glue of its chain";
+  }
+  # round_product_step_upward: the claim negated (a result that is not the IEEE one).
+  {
+    name = "round_product_step-upward-claim-negated";
+    lemma = "round_product_step_upward.smt2";
+    old = "(= result (mul_upward a b))";
+    new = "(= result (fp.neg (mul_upward a b)))";
+    assume = "(and (= ab #x3FF0000000000000) (= bb #x3FF0000000000000))";
+  }
+  # round_product_step_downward: the step's lemma used at the wrong up condition, so the glue is sat.
+  {
+    name = "round_product_step-downward-glue-up-flipped";
+    lemma = "round_product_step_downward.smt2";
+    old = "(ite up_condition #b1 #b0)";
+    new = "(ite up_condition #b0 #b1)";
+    rejects = "the glue of its chain";
+  }
+  # round_product_step_downward: the code's step given its conditions swapped, so the glue is sat.
+  {
+    name = "round_product_step-downward-glue-code-swapped";
+    lemma = "round_product_step_downward.smt2";
+    old = "(step_bits s sb up down)";
+    new = "(step_bits s sb down up)";
+    rejects = "the glue of its chain";
+  }
+  # round_product_step_downward: the claim negated (a result that is not the IEEE one).
+  {
+    name = "round_product_step-downward-claim-negated";
+    lemma = "round_product_step_downward.smt2";
+    old = "(= result (mul_downward a b))";
+    new = "(= result (fp.neg (mul_downward a b)))";
+    assume = "(and (= ab #x3FF0000000000000) (= bb #x3FF0000000000000))";
+  }
+  # round_product_step_towardzero: the step's lemma used at the wrong up condition, so the glue is sat.
+  {
+    name = "round_product_step-towardzero-glue-up-flipped";
+    lemma = "round_product_step_towardzero.smt2";
+    old = "(ite up_condition #b1 #b0)";
+    new = "(ite up_condition #b0 #b1)";
+    rejects = "the glue of its chain";
+  }
+  # round_product_step_towardzero: the code's step given its conditions swapped, so the glue is sat.
+  {
+    name = "round_product_step-towardzero-glue-code-swapped";
+    lemma = "round_product_step_towardzero.smt2";
+    old = "(step_bits s sb up down)";
+    new = "(step_bits s sb down up)";
+    rejects = "the glue of its chain";
+  }
+  # round_product_step_towardzero: the claim negated (a result that is not the IEEE one).
+  {
+    name = "round_product_step-towardzero-claim-negated";
+    lemma = "round_product_step_towardzero.smt2";
+    old = "(= result (mul_towardzero a b))";
+    new = "(= result (fp.neg (mul_towardzero a b)))";
+    assume = "(and (= ab #x3FF0000000000000) (= bb #x3FF0000000000000))";
+  }
 ]

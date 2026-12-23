@@ -3,7 +3,7 @@
 // of any helper, disabling forbid(unsafe_code), or exporting a C symbol.
 use rounding::{
     proof_decide_exact as decide_exact, proof_scaled as round_scaled, round_div, round_pair,
-    round_pair_scaled, round_pair_scaled_fast, round_product, round_sum,
+    round_pair_scaled, round_pair_scaled_fast, round_product, round_sum, step, step32,
 };
 use sinpi::scaled_test;
 
@@ -22,6 +22,16 @@ wrapper!(sum_towardzero, round_sum, TowardZero);
 wrapper!(product_upward, round_product, Upward);
 wrapper!(product_downward, round_product, Downward);
 wrapper!(product_towardzero, round_product, TowardZero);
+
+#[inline(never)]
+pub fn step_f64(s: f64, c: u8) -> f64 {
+    step(s, c & 1 == 1, c & 2 == 2)
+}
+
+#[inline(never)]
+pub fn step_f32(s: f32, c: u8) -> f64 {
+    f64::from(step32(s, c & 1 == 1, c & 2 == 2))
+}
 
 // Keep the tag and payload separate, including zeros and NaNs. The payload
 // on the None branch is initialized and the proof ignores it.

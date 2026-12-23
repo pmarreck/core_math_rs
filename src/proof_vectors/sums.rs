@@ -9,6 +9,8 @@ use crate::rounding::{
 
 const ROUND_SUM: &str = include_str!("../../tests/proofs/vectors/round_sum.txt");
 const ROUND_PRODUCT: &str = include_str!("../../tests/proofs/vectors/round_product.txt");
+const ROUND_SUM_STEP: &str = include_str!("../../tests/proofs/vectors/round_sum_step.txt");
+const ROUND_PRODUCT_STEP: &str = include_str!("../../tests/proofs/vectors/round_product_step.txt");
 const ROUND_PAIR: &str = include_str!("../../tests/proofs/vectors/round_pair.txt");
 
 /// What round_sum computes. A NaN is written `nan`: its bits are not part of
@@ -53,16 +55,24 @@ pub(super) fn values(family: &str, mode: RoundingMode, args: &[u64]) -> Option<S
         ("round_pair", RoundingMode::TowardZero, &[fh, fl, eps]) => {
             round_pair_values::<TowardZero>(fh, fl, eps)
         }
-        ("round_product", RoundingMode::Upward, &[a, b]) => round_product_values::<Upward>(a, b),
-        ("round_product", RoundingMode::Downward, &[a, b]) => {
+        ("round_product" | "round_product_step", RoundingMode::Upward, &[a, b]) => {
+            round_product_values::<Upward>(a, b)
+        }
+        ("round_product" | "round_product_step", RoundingMode::Downward, &[a, b]) => {
             round_product_values::<Downward>(a, b)
         }
-        ("round_product", RoundingMode::TowardZero, &[a, b]) => {
+        ("round_product" | "round_product_step", RoundingMode::TowardZero, &[a, b]) => {
             round_product_values::<TowardZero>(a, b)
         }
-        ("round_sum", RoundingMode::Upward, &[a, b]) => round_sum_values::<Upward>(a, b),
-        ("round_sum", RoundingMode::Downward, &[a, b]) => round_sum_values::<Downward>(a, b),
-        ("round_sum", RoundingMode::TowardZero, &[a, b]) => round_sum_values::<TowardZero>(a, b),
+        ("round_sum" | "round_sum_step", RoundingMode::Upward, &[a, b]) => {
+            round_sum_values::<Upward>(a, b)
+        }
+        ("round_sum" | "round_sum_step", RoundingMode::Downward, &[a, b]) => {
+            round_sum_values::<Downward>(a, b)
+        }
+        ("round_sum" | "round_sum_step", RoundingMode::TowardZero, &[a, b]) => {
+            round_sum_values::<TowardZero>(a, b)
+        }
         _ => return None,
     })
 }
@@ -88,6 +98,19 @@ fn the_round_product_vectors_are_what_the_code_computes() {
     assert!(
         lines >= 900 && nan >= 30 && subnormal >= 100,
         "round_product vectors: {lines} lines, {nan} NaN, {subnormal} subnormal or zero"
+    );
+}
+
+/// The lemmas round_sum_step_* and round_product_step_* state the code with the branch-free step
+/// (rounding/step.rs); their vectors are the same lines as the round_sum and round_product ones,
+/// which the code computes too.
+#[test]
+fn the_step_versions_of_the_round_sum_and_round_product_vectors_are_what_the_code_computes() {
+    let (_, sums) = check("round_sum_step", ROUND_SUM_STEP);
+    let (_, products) = check("round_product_step", ROUND_PRODUCT_STEP);
+    assert!(
+        sums >= 300 && products >= 300,
+        "{sums} sum lines, {products} product lines"
     );
 }
 

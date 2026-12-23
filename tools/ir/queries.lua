@@ -1,6 +1,7 @@
 -- Counterexample queries for the translated return values.
 return function(ctx)
 local op,mode,query,extra = ctx.op,ctx.mode,ctx.query,ctx.extra
+local step_kind = ctx.step_kind
 local inputs,widths,spec = ctx.inputs,ctx.widths,ctx.spec
 local scaled,optional,roots,exp2 = ctx.scaled,ctx.optional,ctx.roots,ctx.exp2
 local app,eq,neg,fp,emit = ctx.app,ctx.eq,ctx.neg,ctx.fp,ctx.emit
@@ -98,6 +99,9 @@ elseif query == "vectors" then
       elseif scaled then
         m,x,y,eps,z = line:match("^(%a+) ([01]) (%x+) (%x+) result=(%x+)$")
         assert(m and #y==32 and #eps==16 and #z==16, line)
+      elseif step_kind then
+        m,x,y,z = line:match("^(%a+) (%x+) (%x) result=(%w+)$")
+        assert(m and #x==(step_kind==32 and 8 or 16) and #y==1 and (z=="nan" or (#z==16 and z:match("^%x+$"))), line)
       else
         assert(m and #x == 16 and (second or #y == 16) and (z == "nan" or (#z == 16 and z:match("^%x+$"))), line)
       end
@@ -197,6 +201,8 @@ elseif query == "equivalence" or query=="special" or query=="range" or query=="c
   elseif exp2 then
     if op=="fast" then emit(wrong("ub","some","passes_c","c_lb"))
     else emit(wrong("result_pair","passes_pair","passes_c","result_c")) end
+  elseif step_kind == 64 then
+    emit(refute(eq(result, "result_bits")))
   else
     emit(wrong(op=="decide" and "result" or optional and "ub" or "result",op=="test" and "gives" or "some"))
   end
@@ -225,6 +231,18 @@ else
     emit(refute(app("=>",present,app("and",passes,eq(actual,bound)))))
   elseif scaled then
     emit(wrong(scaled.specification(rounding)))
+  elseif step_kind == 64 then
+    emit("(define-fun ir_s () Float64 ((_ to_fp 11 53) sb))")
+    emit("(define-fun ir_up ((x Float64) (xb (_ BitVec 64))) (_ BitVec 64) (ite (fp.isZero x) #x0000000000000001 (ite (fp.gt x (_ +zero 11 53)) (bvadd xb #x0000000000000001) (bvsub xb #x0000000000000001))))")
+    emit("(define-fun ir_down ((x Float64) (xb (_ BitVec 64))) (_ BitVec 64) (bvxor #x8000000000000000 (ir_up (fp.neg x) (bvxor xb #x8000000000000000))))")
+    emit("(define-fun ir_spec () (_ BitVec 64) (ite (= ((_ extract 0 0) cb) #b1) (ir_up ir_s sb) (ite (= ((_ extract 1 1) cb) #b1) (ir_down ir_s sb) sb)))")
+    emit(refute(eq(result, "ir_spec")))
+  elseif step_kind == 32 then
+    emit("(define-fun ir_s () Float32 ((_ to_fp 8 24) sb))")
+    emit("(define-fun ir_up ((x Float32) (xb (_ BitVec 32))) (_ BitVec 32) (ite (fp.isZero x) #x00000001 (ite (fp.gt x (_ +zero 8 24)) (bvadd xb #x00000001) (bvsub xb #x00000001))))")
+    emit("(define-fun ir_down ((x Float32) (xb (_ BitVec 32))) (_ BitVec 32) (bvxor #x80000000 (ir_up (fp.neg x) (bvxor xb #x80000000))))")
+    emit("(define-fun ir_spec () (_ BitVec 32) (ite (= ((_ extract 0 0) cb) #b1) (ir_up ir_s sb) (ite (= ((_ extract 1 1) cb) #b1) (ir_down ir_s sb) sb)))")
+    emit(wrong("((_ to_fp 11 53) RNE ((_ to_fp 8 24) ir_spec))"))
   elseif op == "decide" then
     emit("(define-fun ir_up ((x (_ BitVec 64))) (_ BitVec 64) (ite (= (bvand x #x7FFFFFFFFFFFFFFF) #x0000000000000000) #x0000000000000001 (ite (= ((_ extract 63 63) x) #b0) (bvadd x #x0000000000000001) (bvsub x #x0000000000000001))))")
     emit("(define-fun ir_down ((x (_ BitVec 64))) (_ BitVec 64) (bvxor (ir_up (bvxor x #x8000000000000000)) #x8000000000000000))")

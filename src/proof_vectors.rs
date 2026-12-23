@@ -19,6 +19,7 @@ mod exp2;
 mod roots;
 mod round2;
 mod scaled;
+mod step;
 mod sums;
 
 fn values(family: &str, mode: RoundingMode, args: &[u64]) -> String {
@@ -56,14 +57,14 @@ fn check(family: &str, text: &str) -> (usize, usize) {
         .filter(|line| !line.starts_with('#') && !line.is_empty())
     {
         let words: Vec<&str> = line.split(' ').collect();
-        let mode = mode_of(words[0]);
         let n = 1 + words[1..].iter().position(|w| w.contains('=')).unwrap();
         let args: Vec<u64> = words[1..n]
             .iter()
             .map(|w| u64::from_str_radix(w, 16).unwrap())
             .collect();
         let stated = words[n..].join(" ");
-        let computed = values(family, mode, &args);
+        let computed = step::values(family, words[0], &args)
+            .unwrap_or_else(|| values(family, mode_of(words[0]), &args));
         assert_eq!(
             stated, computed,
             "{family} vector {line}: the code computes {computed}"

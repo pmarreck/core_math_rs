@@ -18,7 +18,7 @@ controls_cbrt() {
     control cbrt-sum-plain-in-directed-mode modes::cbrt::upward_matches_core_math src/rounding.rs 'directed::<R>(s, e)' 's'
     control cbrt-sum-upward-direction modes::cbrt::upward_matches_core_math src/rounding.rs 'RoundingMode::Upward => e > 0.0,' 'RoundingMode::Upward => e < 0.0,'
     control cbrt-sum-downward-direction modes::cbrt::downward_matches_core_math src/rounding.rs 'RoundingMode::Downward => e < 0.0,' 'RoundingMode::Downward => e > 0.0,'
-    control cbrt-sum-toward-zero-side modes::cbrt::toward_zero_matches_core_math src/rounding.rs 'RoundingMode::TowardZero => s > 0.0 && e < 0.0,' 'RoundingMode::TowardZero => s > 0.0 && e > 0.0,'
+    control cbrt-sum-toward-zero-side modes::cbrt::toward_zero_matches_core_math src/rounding.rs 'RoundingMode::TowardZero => (s > 0.0) & (e < 0.0),' 'RoundingMode::TowardZero => (s > 0.0) & (e > 0.0),'
     control cbrt-sum-error-wrong-sign modes::cbrt::downward_matches_core_math src/rounding.rs 'let e = small - (s - big);' 'let e = (s - big) - small;'
     # The biased sum of the first iteration (fast_sum) made plain, and its bias toward zero on the
     # wrong side. Its conditions (the margins of |y|, the bound on |dy|) and the redo where the C's

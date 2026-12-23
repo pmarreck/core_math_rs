@@ -18,14 +18,18 @@
 //! exact result across a float, and the exhaustive campaign
 //! (`docs/plan_context/binary32.md`) checks that on every input.
 
-use super::{Rounding, RoundingMode, round_sum, sum_to_odd};
+use super::{Rounding, RoundingMode, round_sum, step32, sum_to_odd};
 use crate::fma::fmaf;
 
+// The two functions below are the reference of the tests: `to_f32` steps with `step32`, which
+// tests/proofs/step_f32.smt2 states equal to `if up { next_up32(s) } else if down { next_down32(s) }
+// else { s }`.
 /// The float after `s` toward positive infinity, for a float that is not a
 /// NaN or +infinity. Adding one to the bits of a positive float gives the next
 /// one up (the largest finite float goes to infinity); a negative float goes
 /// toward zero by subtracting one, the least negative subnormal to -0, and
 /// either zero to the least subnormal.
+#[cfg(test)]
 #[inline(always)]
 fn next_up32(s: f32) -> f32 {
     if s == 0.0 {
@@ -39,6 +43,7 @@ fn next_up32(s: f32) -> f32 {
 
 /// The float after `s` toward negative infinity, for a float that is not a NaN
 /// or -infinity.
+#[cfg(test)]
 #[inline(always)]
 fn next_down32(s: f32) -> f32 {
     -next_up32(-s)
@@ -81,13 +86,7 @@ pub(crate) fn to_f32<R: Rounding>(d: f64) -> f32 {
         RoundingMode::Downward => m > d,
         RoundingMode::TowardZero => d > 0.0 && m > d,
     };
-    if up {
-        next_up32(n)
-    } else if down {
-        next_down32(n)
-    } else {
-        n
-    }
+    step32(n, up, down)
 }
 
 /// `a * b` for floats, rounded in the mode: the C's float product under

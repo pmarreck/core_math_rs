@@ -29,6 +29,7 @@ mod scale;
 pub(crate) mod scaled;
 pub(crate) mod scaled_fast;
 mod single;
+mod step;
 pub(crate) use a_mul::a_mul_in;
 pub(crate) use biased::{c_test, round_pair};
 pub(crate) use biased_sum::{below_half_gap, round_sum_biased};
@@ -42,6 +43,7 @@ pub(crate) use scale::{int_to_f64, scale_pow2, sqrt, square};
 pub(crate) use scaled::round_pair_scaled;
 pub(crate) use scaled_fast::round_pair_scaled_fast;
 pub(crate) use single::{add32, fma32, mul32, to_f32};
+pub(crate) use step::{step, step32};
 
 use crate::fma::fma;
 use exact_fma::exact_fma;
@@ -181,20 +183,14 @@ pub(crate) fn directed<R: Rounding>(s: f64, e: f64) -> f64 {
     let up = match R::MODE {
         RoundingMode::Nearest | RoundingMode::Downward => false,
         RoundingMode::Upward => e > 0.0,
-        RoundingMode::TowardZero => s < 0.0 && e > 0.0,
+        RoundingMode::TowardZero => (s < 0.0) & (e > 0.0),
     };
     let down = match R::MODE {
         RoundingMode::Nearest | RoundingMode::Upward => false,
         RoundingMode::Downward => e < 0.0,
-        RoundingMode::TowardZero => s > 0.0 && e < 0.0,
+        RoundingMode::TowardZero => (s > 0.0) & (e < 0.0),
     };
-    if up {
-        next_up(s)
-    } else if down {
-        next_down(s)
-    } else {
-        s
-    }
+    step(s, up, down)
 }
 
 /// `a + b` rounded in the mode, from round-to-nearest arithmetic: the C's
@@ -283,15 +279,9 @@ pub(crate) fn round_product<R: Rounding>(a: f64, b: f64) -> f64 {
         RoundingMode::Nearest => (false, false),
         RoundingMode::Upward => (above(), false),
         RoundingMode::Downward => (false, below()),
-        RoundingMode::TowardZero => (s < 0.0 && above(), s > 0.0 && below()),
+        RoundingMode::TowardZero => ((s < 0.0) & above(), (s > 0.0) & below()),
     };
-    if up {
-        next_up(s)
-    } else if down {
-        next_down(s)
-    } else {
-        s
-    }
+    step(s, up, down)
 }
 
 /// `a + b` rounded to odd: the exact sum when it is a double, and otherwise

@@ -18,8 +18,8 @@
 ; anchor src/rounding.rs: -next_up(-s)
 ; anchor src/rounding.rs: let magnitude = if infinity { f64::INFINITY } else { f64::MAX };
 ; anchor src/rounding.rs: if negative { -magnitude } else { magnitude }
-; anchor src/rounding.rs: RoundingMode::TowardZero => s < 0.0 && e > 0.0,
-; anchor src/rounding.rs: RoundingMode::TowardZero => s > 0.0 && e < 0.0,
+; anchor src/rounding.rs: RoundingMode::TowardZero => (s < 0.0) & (e > 0.0),
+; anchor src/rounding.rs: RoundingMode::TowardZero => (s > 0.0) & (e < 0.0),
 ; anchor src/rounding.rs: RoundingMode::TowardZero => false,
 (set-logic QF_BVFP)
 (declare-const ab (_ BitVec 64))

@@ -5,7 +5,9 @@ local file, name, query, extra = ...
 local z3 = query=="z3-vectors" or query=="z3-property"
 if z3 then query = query:sub(4) end
 local function fail(message) error((name or "?") .. ": " .. message, 0) end
-local op, mode = name:match("^([%a_]+)_(%a+)$")
+local step_kind = name == "step_f64" and 64 or name == "step_f32" and 32
+local op, mode
+if step_kind then op, mode = name, "any" else op, mode = name:match("^([%a_]+)_(%a+)$") end
 local decode = op=="exact_fma" or op=="exact_fma_decoded"
 local spec = ({sum="add", product="mul",div="div"})[op]
 local optional = op == "pair" or op == "pair_scaled" or op == "pair_scaled_fast" or op == "decide" or op == "test"
@@ -17,17 +19,18 @@ local tiny = op=="tiny"
 local exp2 = op=="eps" or op=="fast"
 local branch_inputs = {far={"ub","vb"}, cube={"yb","db"}, root={"rb","db"},
                        tiny={"xb"}, eps={"fhb","flb"}, fast={"fhb","flb"}}
-assert(decode or scaled or optional or spec or branch_inputs[op], "unknown wrapper family")
-local rounding = decode or assert(({upward="RTP", downward="RTN", towardzero="RTZ"})[mode])
+assert(step_kind or decode or scaled or optional or spec or branch_inputs[op], "unknown wrapper family")
+local rounding = (decode or step_kind) or assert(({upward="RTP", downward="RTN", towardzero="RTZ"})[mode])
 local function app(f, ...) return "(" .. f .. " " .. table.concat({...}, " ") .. ")" end
 local function neg(x) return app("not", x) end
 local function fp(x) return app("(_ to_fp 11 53)", x) end
+local function fp32(x) return app("(_ to_fp 8 24)", x) end
 local function ite(c, a, b) return app("ite", c, a, b) end
 local function eq(x, y) return app("=", x, y) end
 
 -- Use bit vectors for both double and i64. Arithmetic NaNs have arbitrary
 -- payload and sign. Bit casts, fabs and fneg preserve the other bits.
-local sort = {i32="(_ BitVec 32)",i4="(_ BitVec 4)", i8="(_ BitVec 8)", i128="(_ BitVec 128)", i1="Bool", double="(_ BitVec 64)", i64="(_ BitVec 64)"}
+local sort = {float="(_ BitVec 32)", i32="(_ BitVec 32)",i4="(_ BitVec 4)", i8="(_ BitVec 8)", i128="(_ BitVec 128)", i1="Bool", double="(_ BitVec 64)", i64="(_ BitVec 64)"}
 local output, serial, bad = {}, 0, {}
 local function emit(line) output[#output+1] = line end
 local function fresh()
@@ -63,6 +66,9 @@ end
 if scaled then
   args = {["%negative"]="(= ((_ extract 0 0) nb) #b1)", ["%m"]="m", ["%e"]="e"}
   types = {["%negative"]="i1", ["%m"]="i128", ["%e"]="i64"}
+elseif step_kind then
+  args = {["%s"]="sb", ["%c"]="((_ zero_extend 4) cb)"}
+  types = {["%s"]=step_kind == 32 and "float" or "double", ["%c"]="i8"}
 end
 local special = {
   ["1.000000e+00"]="#x3ff0000000000000",
@@ -85,6 +91,9 @@ local function value(t, s)
     if special[s] then return special[s] end
     local hex = s:match("^f0x(%x+)$")
     if hex and #hex == 16 then return "#x" .. hex end
+  elseif t == "float" then
+    if s == "0.000000e+00" then return "#x00000000" end
+    if s == "-0.000000e+00" then return "#x80000000" end
   elseif (t == "i64" or t=="i128" or t=="i8" or t=="i32") and s:match("^%-?%d+$") then
     -- Keep the numerals as strings. Many are not representable by Lua numbers.
     local bv = "(_ bv" .. s:gsub("^%-", "") .. " " .. t:sub(2) .. ")"
@@ -136,18 +145,36 @@ local function instruction(s, poison)
   if a then return "double", app("bvand", value("double",a), "#x7fffffffffffffff") end
   a = s:match("^fneg double (%S+)$")
   if a then return "double", app("bvxor", value("double",a), "#x8000000000000000") end
+  a = s:match("^fpext float (%S+) to double$")
+  if a then
+    local v = fresh()
+    emit(app("declare-const", v, sort.double))
+    local operation = app("(_ to_fp 11 53)", "RNE", fp32(value("float", a)))
+    if z3 then
+      emit(app("assert", app("fp.isNaN", fp(v))))
+      v = define("double", ite(app("fp.isNaN", operation), v, app("fp.to_ieee_bv", operation)))
+    else
+      emit(app("assert", eq(fp(v), operation)))
+    end
+    return "double", v
+  end
   t,a,b = s:match("^bitcast (%w+) (%S+) to (%w+)$")
   if t and sort[t] and sort[t] == sort[b] then return b, value(t,a) end
   t,a,b = s:match("^fcmp (%a+) double (%S+), (%S+)$")
   if t then return "i1", compare(t, fp(value("double",a)), fp(value("double",b))) end
+  t,a,b = s:match("^fcmp (%a+) float (%S+), (%S+)$")
+  if t then return "i1", compare(t, fp32(value("float",a)), fp32(value("float",b))) end
+  local it
   t,a,b = s:match("^icmp samesign (%a+) i64 (%S+), (%S+)$")
   if t then
+    it = "i64"
     poison(neg(eq(sign(value("i64",a)),sign(value("i64",b)))))
   else
-    t,a,b = s:match("^icmp (%a+) i64 (%S+), (%S+)$")
+    t,it,a,b = s:match("^icmp (%a+) (i%d+) (%S+), (%S+)$")
+    if it ~= "i64" and it ~= "i32" and it ~= "i8" then t = nil end
   end
   if t then
-    a,b = value("i64",a), value("i64",b)
+    a,b = value(it,a), value(it,b)
     if t == "eq" then return "i1", eq(a,b) end
     if t == "ne" then return "i1", neg(eq(a,b)) end
     if t:match("^[su][gl][te]$") then return "i1", app("bv"..t,a,b) end
@@ -172,7 +199,9 @@ local function instruction(s, poison)
         poison(app("bvuge",b,"(_ bv64 64)"))
         return t, app("bv"..code,a,b)
       end
-      if code == "add" or code == "sub" or code == "mul" then return t, app("bv"..code,a,b) end
+    end
+    if (t == "i64" or t == "i32") and (code == "add" or code == "sub" or code == "mul") then
+      return t, app("bv"..code,a,b)
     end
   end
   fail("unsupported instruction " .. s)
@@ -181,9 +210,9 @@ end
 -- Build a DAG first. A phi input is selected by its incoming edge, not
 -- simply by whether the predecessor block ran.
 emit("(set-logic QF_BVFP)")
-local inputs = op=="exact_fma" and {"xb"} or branch_inputs[op] or scaled and {"nb","m","e"} or optional and {"fhb","flb","epsb"} or {"ab","bb"}
+local inputs = step_kind and {"sb","cb"} or op=="exact_fma" and {"xb"} or branch_inputs[op] or scaled and {"nb","m","e"} or optional and {"fhb","flb","epsb"} or {"ab","bb"}
 if branch_inputs[op] then args["%x"],args["%y"]=unpack(inputs) end
-local widths = {nb=4,m=128,e=64}
+local widths = {nb=4,cb=4,sb=step_kind or 64,m=128,e=64}
 for _,v in ipairs(inputs) do emit(app("declare-const",v,sort["i"..(widths[v] or 64)])) end
 local symbol = "@_RNv%w+_12core_math_rs" .. #name .. name
 local scale_signature
@@ -246,6 +275,8 @@ local function compile(symbol, signature_override, initial, tuple, depth, scalar
     if line:match("^define .*"..symbol.."%(") then
       assert(not found, "duplicate wrapper")
       local signature = signature_override
+        or step_kind == 64 and "noundef double @%S+%(double noundef %%s, i8 noundef %%c%)"
+        or step_kind == 32 and "noundef double @%S+%(float noundef %%s, i8 noundef %%c%)"
         or tiny and "{ double, double } @%S+%(double noundef %%x%)"
         or roots and "{ double, i8 } @%S+%(double noundef %%x, double noundef %%y%)"
         or op=="far" and mode~="upward" and "noundef double @%S+%(double noundef returned %%x, double noundef %%y%)"
@@ -455,7 +486,7 @@ else
   result,present = compile(symbol,scale_signature,"true",scaled or roots or tiny,0)
 end
 dofile(directory.."queries.lua")({
-  op=op, mode=mode, z3=z3, decode=decode, division=division, query=query, extra=extra, inputs=inputs, widths=widths, spec=spec,
+  op=op, mode=mode, step_kind=step_kind, z3=z3, decode=decode, division=division, query=query, extra=extra, inputs=inputs, widths=widths, spec=spec,
   scaled=scaled, optional=optional, roots=roots, exp2=exp2, rounding=rounding,
   app=app, eq=eq, neg=neg, fp=fp, emit=emit, output=output, bad=bad,
   result=result, present=present, lower=lower, passes=passes,

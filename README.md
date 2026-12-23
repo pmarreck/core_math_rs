@@ -1171,6 +1171,15 @@ accurate path whose agreement with the C rested on an error bound that was
 observed but not proven (`round_tail`, in exp, exp2, exp10 and expm1) was
 removed: those paths run the C's operations in the mode.
 
+The last step of every directed result (the neighbor of the nearest result, or the
+result itself) is chosen without a branch (`src/rounding/step.rs`: a branch on the
+sign of the rounding error is mispredicted about half the time, which made the
+directed `sinf` more than thirty times slower than its C). `step_f64` and
+`step_f32` state that selection equal, for every bit pattern and both conditions,
+to the `if up { next_up } else if down { next_down } else { s }` that
+`round_sum_*.smt2` and `round_product_*.smt2` model (both solvers, under a
+second each).
+
 ## Translation conventions
 
 A port follows the C operation for operation: same branch structure, same

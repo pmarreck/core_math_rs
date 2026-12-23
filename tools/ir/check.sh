@@ -52,12 +52,33 @@ for pair in "${families[@]}"; do
     echo "$family.txt" >> vectors.list
     printf '%s\n' "${family}_"{upward,downward,towardzero}.smt2 >> lemmas.list
 done
+printf '%s\n' step_f64.txt step_f32.txt round_sum_step.txt round_product_step.txt >> vectors.list
 printf '%s\n' exact_fma_{value,decoded_product}.smt2 round_div_range.smt2 \
     round_div_{cell,special}_{upward,downward,towardzero}.smt2 \
     round_pair_scaled_fast_guard.smt2 \
-    decide_tail_{exact,bounded}.smt2 decide_inside_{upward,downward,towardzero}.smt2 >> lemmas.list
+    decide_tail_{exact,bounded}.smt2 decide_inside_{upward,downward,towardzero}.smt2 \
+    step_f64.smt2 step_f32.smt2 \
+    round_sum_step_{upward,downward,towardzero}.smt2 \
+    round_product_step_{upward,downward,towardzero}.smt2 >> lemmas.list
 diff -u <(sort vectors.list) <(cd "$proofs/vectors" && printf '%s\n' *.txt | sort)
 diff -u <(sort lemmas.list) <(cd "$proofs" && printf '%s\n' *.smt2 | sort)
+for name in step_f64 step_f32; do
+    translate original.ll "$name" property "$proofs/$name.smt2" > "$out/$name.smt2"
+    translate original.ll "$name" equivalence "$proofs/$name.smt2" > "$out/$name.equiv.smt2"
+    for q in "$out/$name.smt2" "$out/$name.equiv.smt2"; do
+        cvc5 --fp-exp --parse-only "$q"
+        bitwuzla --parse-only "$q"
+        for solver in bitwuzla cvc5; do expect "$solver" "$q" unsat 1; done
+    done
+    vectors=$proofs/vectors/$name.txt
+    count=$(awk '$1=="any"{n++} END{print n+0}' "$vectors")
+    ((count > 0))
+    translate original.ll "$name" z3-vectors "$vectors" > "$name.z3.smt2"
+    expect z3 "$name.z3.smt2" unsat "$count"
+    translate original.ll "$name" vectors "$vectors" > "$name.bw.smt2"
+    expect bitwuzla "$name.bw.smt2" unsat "$count"
+    echo "$name: property, equivalence (2 solvers) and $count vectors checked" | tee -a "$out/summary.txt"
+done
 for key in exact_fma_value exact_fma_decoded_product; do
     for query in property equivalence; do
         translate original.ll "$key" "$query" "$proofs/$key.smt2" > "$out/$key.$query.smt2"
@@ -139,6 +160,19 @@ done
 for mode in upward downward towardzero; do
     luajit "$scripts/sum.lua" "$mode" "$out/sum_$mode.equiv.smt2" \
         "$proofs/round_sum_$mode.smt2" "$out"
+    for pair in sum:round_sum_step product:round_product_step; do
+        op=${pair%:*} family=${pair#*:}
+        translate original.ll "${op}_$mode" equivalence "$proofs/${family}_$mode.smt2" > "$out/${op}_step_$mode.equiv.smt2"
+        cvc5 --fp-exp --parse-only "$out/${op}_step_$mode.equiv.smt2"
+        bitwuzla --parse-only "$out/${op}_step_$mode.equiv.smt2"
+        vectors=$proofs/vectors/$family.txt
+        count=$(awk -v m="$mode" '$1==m{n++} END{print n+0}' "$vectors")
+        ((count > 0))
+        translate original.ll "${op}_$mode" z3-vectors "$vectors" > "${op}_step_$mode.z3.smt2"
+        expect z3 "${op}_step_$mode.z3.smt2" unsat "$count"
+        translate original.ll "${op}_$mode" vectors "$vectors" > "${op}_step_$mode.bw.smt2"
+        expect bitwuzla "${op}_step_$mode.bw.smt2" unsat "$count"
+    done
 done
 for solver in bitwuzla cvc5 z3; do
     expect "$solver" "$out/sum_facts.smt2" unsat 1
@@ -166,11 +200,11 @@ grep -Fx '(assert (= xb #x7ff0000000000001))' outside.smt2
 expect bitwuzla outside.smt2 sat 1
 echo 'Tiny and far properties and equivalences checked in two solvers' >> "$out/summary.txt"
 # Require an actual counterexample after misrouting the positive step of
-# next_up. Compiler or parser errors do not count as detection.
-sed 's/f64::from_bits(s.to_bits() + 1)/f64::from_bits(s.to_bits() - 1)/' \
-    "$library/src/rounding.rs" > broken.rs
-! cmp -s broken.rs "$library/src/rounding.rs" || exit 1
-expose_scale broken.rs
+# step::to_up. Compiler or parser errors do not count as detection.
+sed 's/let step = plus_minus!(u64, s > 0.0);/let step = plus_minus!(u64, s < 0.0);/' \
+    "$library/src/rounding/step.rs" > broken_step.rs
+! cmp -s broken_step.rs "$library/src/rounding/step.rs" || exit 1
+mv broken_step.rs crate/src/rounding/step.rs
 build broken
 translate broken.ll sum_upward property > broken.smt2
 for solver in bitwuzla cvc5 z3; do

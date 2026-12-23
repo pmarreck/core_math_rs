@@ -53,6 +53,11 @@ return {
       reason = "the rounding modes a test loops over; not a table of the C.",
     },
     {
+      file = "src/rounding/step.rs",
+      names = { "CONDITIONS" },
+      reason = "the four pairs of the up and down conditions the step tests loop over; not a table of the C.",
+    },
+    {
       file = "src/status.rs",
       names = { "NAMES" },
       reason = "the names of the five exception flags, which Debug prints; not a table of the C.",
