@@ -12,10 +12,48 @@ parent was restricted to the original list.
 Commit `0b42897` fixes both runners. With the original masks, both
 selected exactly the twelve requested CPUs and reproduced the result
 digests in short runs. Discard the earlier timings for qualification.
-Repeat the one- and twelve-core comparisons on quiet cores and check
-the reported CPU sets against the launch masks before judging the 10%
-target. The [sinpi and cospi comparison](rattle.md) used a single CPU
-directly and was independent of this selection code.
+The binary64 comparison still needs a fresh run. The [sinpi and cospi
+comparison](rattle.md) used a single CPU directly and was independent
+of this selection code.
+
+### Binary32 repeat with verified CPU selection
+
+All three functions met the 10% target in round-to-nearest. All three
+exceeded it in upward, downward and toward-zero rounding. Each cell
+gives the range of Rust/C ratios for median thread CPU time per call
+across one and twelve workers. The nearest column combines both tests.
+Latency measures dependent calls and throughput measures independent
+calls. A ratio above one means Rust used more CPU time.
+
+| Function | Rust opt-level | Nearest | Directed latency | Directed throughput |
+| --- | --- | --- | --- | --- |
+| sinf | 3 | 1.006–1.016 | 6.650–8.432 | 16.268–22.863 |
+| sinf | s | 1.006–1.017 | 6.802–8.329 | 16.441–22.469 |
+| expf | 3 | 1.009–1.015 | 6.021–7.799 | 17.446–23.477 |
+| expf | s | 1.004–1.024 | 6.040–7.832 | 17.664–23.667 |
+| logf | 3 | 1.001–1.012 | 5.318–6.746 | 15.212–19.479 |
+| logf | s | 0.997–1.014 | 5.354–6.752 | 15.277–19.437 |
+
+We measured the library at `0ced924` with the affinity fix from
+`0b42897` on an AMD Ryzen Threadripper 3990X targeting x86-64-v3.
+The C reference used `-O3`, with `-frounding-math` for directed modes.
+
+```sh
+./bm32 --functions sinf,expf,logf --rounding nearest,upward,downward,towardzero \
+  --count 100000 --repeat 20 --samples 11 --jobs 12 --json results.json
+```
+
+The host was 94.8% idle before the run and 89.9% idle with the benchmark
+included. Each selected core's sibling stayed at least 95.9% idle on
+average. The reported CPUs matched the requested set. All 156 cases
+passed the digest and sample checks. For twelve workers we averaged
+their CPU times within each sample before taking the median.
+
+The largest sample spread (range divided by median) was 12.3% for C
+and 6.1% for Rust. Even the largest Rust sample divided by the smallest
+C sample stayed below 1.10 for every nearest comparison. The smallest
+Rust sample divided by the largest C sample exceeded 1.10 in every
+directed comparison.
 
 ## Log `round_pair_scaled_fast` and quiet remeasurement, 2026-12-22
 
