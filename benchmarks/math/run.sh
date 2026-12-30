@@ -143,14 +143,9 @@ done
 ((status == 0 || rounding_given == 1)) || die '--status needs --rounding'
 ((status == 0)) || only_with_modes '--status'
 
-# CPUs: one per physical core among those this process may use.
-allowed=$(taskset -pc $$ | sed 's/.*: //' | tr -d ' ')
-mapfile -t cpus < <(lscpu -p=CPU,CORE | grep -v '^#' | awk -F, -v allowed="$allowed" '
-    function ok(c,   n, parts, i, r) { n = split(allowed, parts, ","); for (i = 1; i <= n; i++) { if (split(parts[i], r, "-") == 2) { if (c >= r[1] && c <= r[2]) return 1 } else if (c == parts[i]) return 1 } return 0 }
-    ok($1) && !seen[$2]++ { print $1 }')
-((${#cpus[@]} >= jobs)) || die "need $jobs distinct physical cores, have ${#cpus[@]} (allowed: $allowed)"
-many=$(IFS=,; echo "${cpus[*]:0:jobs}")
-one=${cpus[0]}
+source "$crate/benchmarks/math/measure.sh"
+many=$(benchmark_cpus "$jobs")
+one=${many%%,*}
 
 # A function with two results through pointers (marked 1P in the oracle's table of functions) is
 # timed through its sum (-DPAIR in perf.c).
@@ -184,8 +179,6 @@ build_rust() {
 }
 build_rust fast 3
 build_rust default s
-
-source "$crate/benchmarks/math/measure.sh"
 
 : >"$work/cases.jsonl"
 impls=(c rust-fast rust-default)

@@ -5,6 +5,25 @@ crate=$1 core=$2
 work=$PWD
 source "$crate/benchmarks/math/measure.sh"
 die() { echo "$*" >&2; exit 1; }
+# Reproduce two sparse masks from real runs. Use a fixed topology so
+# the test also runs in sandboxes with one core or an unrestricted mask.
+(
+    taskset() { echo "pid 123's current affinity list: $mask"; }
+    lscpu() {
+        echo '# CPU,Core'
+        awk 'BEGIN { for (i=0; i<128; i++) print i "," i%64 }'
+    }
+    mask=11,23,25-33:4,35,41,44,45,47,56,58
+    [[ $(benchmark_cpus 12) == 11,23,25,29,33,35,41,44,45,47,56,58 ]]
+    mask=1,20,23,25,26,28,29,31,36,59-63:2
+    [[ $(benchmark_cpus 12) == 1,20,23,25,26,28,29,31,36,59,61,63 ]]
+    mask=0-2,64-68
+    [[ $(benchmark_cpus 4) == 0,1,2,67 ]]
+    for mask in 0,64 2-8:0 4-2 1-3:bad; do
+        if benchmark_cpus 2 > bad-cpus; then die "accepted affinity $mask"; fi
+        test ! -s bad-cpus
+    done
+)
 declare -A domain=([log]='3fd78b56362cef38 4005bf0a8b145769')
 count=4096 repeat=2 samples=9
 mkdir -p c-rm "$out"
