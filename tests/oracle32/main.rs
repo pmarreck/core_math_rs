@@ -16,10 +16,13 @@
 //!   matters to the function, and uniform values of an interval around where
 //!   the function is not trivial.
 //!
-//! CORE-MATH has no worst-case file for these functions. The campaign that
+//! CORE-MATH has no worst-case file for the functions of one argument. The campaign that
 //! compares every one of the 2^32 inputs (tools/exhaustive32) is not part of
 //! this check; it is what the report rests on for the arithmetic the port does
-//! in round-to-nearest (docs/plan_context/binary32.md).
+//! in round-to-nearest (docs/plan_context/binary32.md). A function of two arguments takes pairs
+//! (the arguments in the C's order): CORE-MATH's worst cases of the function (`NAME.wc`, parsed
+//! by `oracle32 parse2`), special pairs and random pairs; 2^64 pairs cannot be compared, so
+//! those functions rest on these and on emulating every operation of the C in the mode.
 //!
 //! A NaN result is equal to any NaN; every other result, signed zero included,
 //! must have the same bits as the C's, and a NaN result of the port must have
@@ -37,6 +40,7 @@
 mod functions;
 mod cases;
 mod compare;
+mod hypotf_cases;
 mod inputs;
 #[path = "../support/ports32.rs"]
 mod ports;
@@ -44,21 +48,37 @@ mod run;
 
 pub use ports::{Port32, StatusPort32};
 
+/// Where the random values of one argument of a function go.
+#[derive(Clone, Copy)]
+pub struct Range {
+    /// The argument is positive only.
+    pub positive: bool,
+    /// Biased exponents the second kind of random values spreads over.
+    pub exponents: (u32, u32),
+    /// The interval the third kind of random values fills.
+    pub interval: (f32, f32),
+}
+
 /// One function under test and what is particular to it.
 #[derive(Clone, Copy)]
 pub struct Case {
     pub name: &'static str,
     pub port: Port32,
-    /// Bits where the C changes branch or the result its character.
+    /// Bits where the C changes branch or the result its character (for each argument of a
+    /// function of two).
     pub thresholds: &'static [u32],
-    /// The inputs are positive only.
-    pub positive: bool,
-    /// Biased exponents the second kind of random inputs spreads over.
-    pub exponents: (u32, u32),
-    /// The interval the third kind of random inputs fills.
-    pub interval: (f32, f32),
-    /// More special inputs, particular to the function.
+    /// The random values of each argument (the second is read by a function of two only).
+    pub ranges: [Range; 2],
+    /// More special inputs, particular to the function: one word each, or two (the arguments in
+    /// the C's order) for a function of two arguments.
     pub extra: fn(&mut Vec<u32>),
+    /// CORE-MATH's worst-case file of a function of two arguments, relative to
+    /// `src/binary32` of the pinned source.
+    pub worst_cases: Option<&'static str>,
+    /// For a function of two arguments whose behavior depends on how far the exponents of the
+    /// arguments are apart (`hypotf`, `atan2f`): in the second kind of random pairs, the
+    /// biased exponent of the second argument is that of the first plus or minus up to this.
+    pub spread: Option<u32>,
 }
 
 /// The tests written once for every function of the registry
@@ -126,6 +146,11 @@ macro_rules! generated_tests {
                 #[test]
                 fn core_math_c_raises_the_flags_of_ieee_754_on_the_table() {
                     crate::compare::check_c_against_table(stringify!($name));
+                }
+
+                #[test]
+                fn mpfr_raises_the_flags_of_ieee_754_on_the_table() {
+                    crate::compare::check_mpfr_against_table(stringify!($name));
                 }
             }
         )*}

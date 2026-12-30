@@ -75,6 +75,26 @@ pub(crate) const fn quieted32(x: f32) -> f32 {
     }
 }
 
+/// Whether `bits` are those of a signaling binary32 NaN: a NaN with its quiet
+/// bit clear.
+const fn is_signaling32(bits: u32) -> bool {
+    bits & !(1 << 31) > INFINITY32 && bits & QUIET32 == 0
+}
+
+/// The NaN result of a binary32 function of two arguments, `a` the first, at
+/// least one a NaN: [`quieted_of_two`] for floats (a signaling NaN before a
+/// quiet one, else the first NaN, quieted; with one NaN argument, that one,
+/// quieted; with none, `b` unchanged). Integer operations only.
+pub(crate) const fn quieted_of_two32(a: f32, b: f32) -> f32 {
+    let (a_bits, b_bits) = (a.to_bits(), b.to_bits());
+    let a_is_nan = a_bits & !(1 << 31) > INFINITY32;
+    if is_signaling32(a_bits) || (a_is_nan && !is_signaling32(b_bits)) {
+        quieted32(a)
+    } else {
+        quieted32(b)
+    }
+}
+
 /// Whether `bits` are those of a signaling NaN: a NaN with its quiet bit
 /// clear.
 const fn is_signaling(bits: u64) -> bool {
@@ -98,7 +118,7 @@ pub(crate) const fn quieted_of_two(a: f64, b: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_NAN, DEFAULT_NAN32, quieted, quieted_of_two, quieted32};
+    use super::{DEFAULT_NAN, DEFAULT_NAN32, quieted, quieted_of_two, quieted_of_two32, quieted32};
 
     #[test]
     fn of_two_nans_a_signaling_one_comes_first_then_the_first_argument() {
@@ -133,6 +153,41 @@ mod tests {
                 quieted_of_two(f64::from_bits(a), f64::from_bits(b)).to_bits(),
                 result,
                 "{a:#018x} {b:#018x}"
+            );
+        }
+    }
+
+    #[test]
+    fn of_two_binary32_nans_a_signaling_one_comes_first_then_the_first_argument() {
+        // (a, b, result), the bits written out: q quiet, s signaling.
+        let (q1, q2) = (0x7fc0_0001u32, 0xffc0_0002u32);
+        let (s1, s2) = (0x7f80_0003u32, 0xffa0_0004u32);
+        let (s1_quiet, s2_quiet) = (0x7fc0_0003u32, 0xffe0_0004u32);
+        let one = 0x3f80_0000u32;
+        let cases = [
+            (q1, q2, q1),
+            (q2, q1, q2),
+            (s1, s2, s1_quiet),
+            (s2, s1, s2_quiet),
+            (q1, s2, s2_quiet),
+            (s2, q1, s2_quiet),
+            (q2, s1, s1_quiet),
+            (s1, q2, s1_quiet),
+            (one, q2, q2),
+            (q2, one, q2),
+            (one, s1, s1_quiet),
+            (s1, one, s1_quiet),
+            // An infinity is not a NaN.
+            (0x7f80_0000, q1, q1),
+            (q1, 0xff80_0000, q1),
+            // No NaN: the second argument unchanged.
+            (one, 0x4000_0000, 0x4000_0000),
+        ];
+        for (a, b, result) in cases {
+            assert_eq!(
+                quieted_of_two32(f32::from_bits(a), f32::from_bits(b)).to_bits(),
+                result,
+                "{a:#010x} {b:#010x}"
             );
         }
     }

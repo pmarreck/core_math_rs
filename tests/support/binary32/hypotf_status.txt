@@ -1,0 +1,99 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify32.sh) and by tests/status_tables32.rs; the file is the
+# function's entry in the manifest of binary32 functions with rounding modes and
+# status (see tests/support/functions32.rs); the format is that of sinf_status.txt, with
+# two argument columns.
+#
+#! reaches I O U X
+#! never Z
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of hypotf that IEEE 754-2019 requires, written by hand from the
+# standard and from hypot's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per pair of arguments:
+#
+#   NAME  X_BITS  Y_BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# X_BITS and Y_BITS are the binary32 patterns of the two arguments. Each of the
+# four columns is the flags a call raises in that rounding mode: letters from
+# I (invalid), Z (division by zero), O (overflow), U (underflow), X (inexact),
+# or - for none.
+#
+# The reasoning, in short:
+#  - hypot(x, y) = sqrt(x^2 + y^2) is exact when it is a float: a zero
+#    argument (the result is the absolute value of the other), an infinity
+#    (the result is +inf, even beside a quiet NaN) and the Pythagorean pairs
+#    (3, 4), (5, 12) and their multiples by powers of two, subnormal ones
+#    included. Those raise nothing. Every other finite pair has an
+#    irrational hypot (or one that needs more than 24 bits), so the call is
+#    inexact, in every mode.
+#  - A signaling NaN argument is invalid, beside an infinity too. A quiet NaN
+#    argument gives a quiet NaN silently, unless the other is an infinity.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest float: hypot(MAX, MAX) always, and hypot(MAX, 1)
+#    only where the rounding goes up (the exact value is above MAX by less
+#    than half an ulp, so round-to-nearest returns MAX).
+#  - Underflow needs a tiny inexact result: only subnormal arguments give one
+#    (the result is at least the larger argument). hypot(2^-149, 2^-149) is
+#    sqrt(2) * 2^-149, tiny and inexact. With the largest subnormal and the
+#    least subnormal the exact value is 2^-126 - 2^-149 + 2^-172...: tiny in
+#    every mode, because the rounding grid below 2^-126 has a spacing of 2^-150
+#    and the value is more than half a spacing below 2^-126.
+#
+# name                 x           y           N   U   D   Z
++zero-+zero                              0x00000000  0x00000000  -   -   -   -
+-zero-+zero                              0x80000000  0x00000000  -   -   -   -
++zero-minus-three                        0x00000000  0xc0400000  -   -   -   -
+minus-zero-minus-zero                    0x80000000  0x80000000  -   -   -   -
+three-four                               0x40400000  0x40800000  -   -   -   -
+four-three                               0x40800000  0x40400000  -   -   -   -
+minus-five-twelve                        0xc0a00000  0x41400000  -   -   -   -
+five-twelve-two-pow-100                  0x72a00000  0x73400000  -   -   -   -
+three-four-subnormal-two-pow-minus-139   0x00000c00  0x00001000  -   -   -   -
+three-four-two-pow-110                   0x77400000  0x77800000  -   -   -   -
+three-four-least-subnormals              0x00000003  0x00000004  -   -   -   -
+zero-least-normal                        0x00000000  0x00800000  -   -   -   -
+zero-largest-float                       0x7f7fffff  0x00000000  -   -   -   -
+largest-float-minus-zero                 0x7f7fffff  0x80000000  -   -   -   -
+one-one                                  0x3f800000  0x3f800000  X   X   X   X
+one-two                                  0x3f800000  0x40000000  X   X   X   X
+one-minus-one                            0x3f800000  0xbf800000  X   X   X   X
+one-tenth                                0x3f800000  0x3dcccccd  X   X   X   X
+one-two-pow-minus-13                     0x3f800000  0x39000000  X   X   X   X
+one-two-pow-minus-12                     0x3f800000  0x39800000  X   X   X   X
+one-two-pow-minus-30                     0x3f800000  0x30800000  X   X   X   X
+two-pow-100-one                          0x71800000  0x3f800000  X   X   X   X
+pi-e                                     0x40490fdb  0x402df854  X   X   X   X
+largest-float-one                        0x7f7fffff  0x3f800000  X   OX  X   X
+one-largest-float                        0x3f800000  0x7f7fffff  X   OX  X   X
+largest-float-largest-float              0x7f7fffff  0x7f7fffff  OX  OX  OX  OX
+minus-largest-float-largest-float        0xff7fffff  0x7f7fffff  OX  OX  OX  OX
+two-pow-127-two-pow-127                  0x7f000000  0x7f000000  X   X   X   X
+two-pow-127-two-pow-126                  0x7f000000  0x7e800000  X   X   X   X
+overflow-below-half-float-away           0x7f3504f3  0x7f3504f3  OX  OX  X   X
+overflow-all-modes                       0x7f3504f4  0x7f3504f4  OX  OX  OX  OX
+no-overflow-below                        0x7f3504f2  0x7f3504f2  X   X   X   X
+least-subnormal-least-subnormal          0x00000001  0x00000001  UX  UX  UX  UX
+least-subnormal-two                      0x00000001  0x00000002  UX  UX  UX  UX
+largest-subnormal-least-subnormal        0x007fffff  0x00000001  UX  UX  UX  UX
+largest-subnormal-largest-subnormal      0x007fffff  0x007fffff  X   X   X   X
+least-normal-least-subnormal             0x00800000  0x00000001  X   X   X   X
+least-normal-least-normal                0x00800000  0x00800000  X   X   X   X
+largest-subnormal-sixteen                0x007fffff  0x00000010  UX  UX  UX  UX
++inf-three                               0x7f800000  0x40400000  -   -   -   -
+three--inf                               0x40400000  0xff800000  -   -   -   -
++inf-+inf                                0x7f800000  0x7f800000  -   -   -   -
+-inf-+zero                               0xff800000  0x00000000  -   -   -   -
++inf-quiet-nan                           0x7f800000  0x7fc00000  -   -   -   -
+quiet-nan-minus-inf                      0x7fc00001  0xff800000  -   -   -   -
++inf-signaling-nan                       0x7f800000  0x7fa00000  I   I   I   I
+signaling-nan-minus-inf                  0x7f800001  0xff800000  I   I   I   I
+quiet-nan-three                          0x7fc00000  0x40400000  -   -   -   -
+three-negative-quiet-nan                 0x40400000  0xffc00001  -   -   -   -
+quiet-nan-quiet-nan                      0x7fc00000  0x7fc00001  -   -   -   -
+signaling-nan-three                      0x7fa00000  0x40400000  I   I   I   I
+three-signaling-nan                      0x40400000  0x7f800001  I   I   I   I
+signaling-nan-quiet-nan                  0x7f800001  0x7fc00000  I   I   I   I
+quiet-nan-signaling-nan                  0xffc00000  0xffa00000  I   I   I   I
+signaling-nan-zero                       0x7fa00000  0x00000000  I   I   I   I

@@ -22,6 +22,7 @@ macro_rules! for_each_function32 {
             expf: One(expf_with), One(expf_status);
             logf: One(logf_with), One(logf_status);
             sinf: One(sinf_with), One(sinf_status);
+            hypotf: Two(hypotf_with), Two(hypotf_status);
         }
     };
 }

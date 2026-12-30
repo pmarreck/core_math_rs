@@ -11,7 +11,8 @@
 use super::cases::case_named;
 use super::inputs::Inputs;
 use super::run::{
-    distinct_inputs, environment, hex_float, is_nan, nan_rule, oracle_slot, run_oracle_words, same,
+    describe_arguments, distinct_inputs, environment, is_nan, nan_rule, oracle_slot,
+    run_oracle_words, same,
 };
 use super::{Port32, StatusPort32};
 use core_math_rs::{HARDWARE_FMA, Status};
@@ -76,9 +77,9 @@ fn mode_index(mode: &str) -> usize {
         .unwrap_or_else(|| panic!("unknown rounding mode {mode}"))
 }
 
-/// What MPFR says for each of the `inputs`: the result bits and the flags in
+/// What MPFR says for each of the `inputs` (`arity` words each): the result bits and the flags in
 /// each of the four modes, or none where check.sh built no program.
-fn reference(name: &str, inputs: &[u32]) -> Option<Vec<[(u32, u32); 4]>> {
+fn reference(name: &str, inputs: &[u32], arity: usize) -> Option<Vec<[(u32, u32); 4]>> {
     if inputs.is_empty() {
         return Some(Vec::new());
     }
@@ -89,7 +90,13 @@ fn reference(name: &str, inputs: &[u32]) -> Option<Vec<[(u32, u32); 4]>> {
         .spawn()
         .unwrap();
     let mut stdin = child.stdin.take().unwrap();
-    let lines: Vec<String> = inputs.iter().map(|bits| format!("{bits:08x}\n")).collect();
+    let lines: Vec<String> = inputs
+        .chunks(arity)
+        .map(|bits| {
+            let words: Vec<String> = bits.iter().map(|word| format!("{word:08x}")).collect();
+            format!("{}\n", words.join(" "))
+        })
+        .collect();
     let writer = std::thread::spawn(move || {
         for line in lines {
             stdin.write_all(line.as_bytes()).unwrap();
@@ -103,12 +110,12 @@ fn reference(name: &str, inputs: &[u32]) -> Option<Vec<[(u32, u32); 4]>> {
         .lines()
         .map(|line| {
             let fields: Vec<&str> = line.split_whitespace().collect();
-            assert_eq!(fields.len(), 9, "the MPFR program wrote {line}");
+            assert_eq!(fields.len(), arity + 8, "the MPFR program wrote {line}");
             let mut answer = [(0, 0); 4];
             for (mode, slot) in answer.iter_mut().enumerate() {
                 *slot = (
-                    u32::from_str_radix(fields[1 + 2 * mode], 16).unwrap(),
-                    fields[2 + 2 * mode].parse().unwrap(),
+                    u32::from_str_radix(fields[arity + 2 * mode], 16).unwrap(),
+                    fields[arity + 1 + 2 * mode].parse().unwrap(),
                 );
             }
             answer
@@ -116,7 +123,7 @@ fn reference(name: &str, inputs: &[u32]) -> Option<Vec<[(u32, u32); 4]>> {
         .collect();
     assert_eq!(
         answers.len(),
-        inputs.len(),
+        inputs.len() / arity,
         "the MPFR program answered a different count"
     );
     Some(answers)
@@ -159,9 +166,9 @@ fn require_recorded(name: &str, kind: &str, mode: &str, found: &[(String, usize)
     }
 }
 
-/// An input on which the port is not the C: its input bits, and the result and
-/// flags of the port and of the C.
-type Difference = (u32, (u32, u32), (u32, u32));
+/// An input on which the port is not the C: its input bits (one word for each argument), and
+/// the result and flags of the port and of the C.
+type Difference = (Vec<u32>, (u32, u32), (u32, u32));
 
 /// MPFR's verdict on the differences: how many the C is wrong in its result
 /// and in its flags (the port being MPFR's), and the lines of those where the
@@ -172,8 +179,8 @@ fn adjudicate(
     differing: &[Difference],
     with_flags: bool,
 ) -> (usize, usize, Vec<String>) {
-    let inputs: Vec<u32> = differing.iter().map(|d| d.0).collect();
-    let adjudicated = reference(name, &inputs);
+    let inputs: Vec<u32> = differing.iter().flat_map(|d| d.0.clone()).collect();
+    let adjudicated = reference(name, &inputs, case_named(name).port.arity());
     let (mut c_wrong_result, mut c_wrong_flags, mut failures) = (0, 0, Vec::new());
     let describe = |(result, flags): (u32, u32)| {
         if with_flags {
@@ -182,7 +189,8 @@ fn adjudicate(
             format!("{result:#010x}")
         }
     };
-    for (n, &(x, port, c)) in differing.iter().enumerate() {
+    for (n, (x, port, c)) in differing.iter().enumerate() {
+        let (port, c) = (*port, *c);
         let correct = adjudicated.as_ref().map(|all| all[n][mode_index(mode)]);
         // Without flags (the rounding comparison) only the results are held.
         let key = |(result, flags): (u32, u32)| (result, if with_flags { flags } else { 0 });
@@ -196,8 +204,8 @@ fn adjudicate(
                 c_wrong_flags += usize::from(with_flags && c.1 != m.1);
             }
             None => failures.push(format!(
-                "x={} port={} CORE-MATH={} MPFR={}",
-                hex_float(x),
+                "{} port={} CORE-MATH={} MPFR={}",
+                describe_arguments(x),
                 describe(port),
                 describe(c),
                 correct.map_or("not available".to_string(), describe)
@@ -246,28 +254,29 @@ fn compare_rounding(name: &str, mode: &str, port: Port32, label: &str) {
     let oracle = environment("CORE_MATH_ORACLE32");
     let Inputs {
         all: inputs,
+        arity,
+        worst,
         special,
         random,
     } = Inputs::build(case);
     let expected = run_oracle_words(&oracle, &["evalm", mode, name], &inputs);
     assert_eq!(
         expected.len(),
-        inputs.len(),
+        inputs.len() / arity,
         "the oracle answered a different count"
     );
     let mut mismatches = Vec::new();
     let mut count = 0usize;
     let mut digest = FNV_OFFSET;
     let mut differing: Vec<Difference> = Vec::new();
-    let Port32::One(function) = port;
-    for (&x, &want) in inputs.iter().zip(&expected) {
-        let got = function(f32::from_bits(x)).to_bits();
+    for (x, &want) in inputs.chunks(arity).zip(&expected) {
+        let got = port.call_bits(x);
         if let Some(required) = nan_rule(x, got) {
             count += 1;
             if mismatches.len() < 10 {
                 mismatches.push(format!(
-                    "NAN BITS {name}: x={} port={got:#010x} the rule's={required:#010x}",
-                    hex_float(x)
+                    "NAN BITS {name}: {} port={got:#010x} the rule's={required:#010x}",
+                    describe_arguments(x)
                 ));
             }
         }
@@ -275,7 +284,7 @@ fn compare_rounding(name: &str, mode: &str, port: Port32, label: &str) {
         let canonical = if is_nan(got) { 0x7fc0_0000 } else { got };
         digest = (digest ^ u64::from(canonical)).wrapping_mul(FNV_PRIME);
         if !same(got, want) {
-            differing.push((x, (got, 0), (want, 0)));
+            differing.push((x.to_vec(), (got, 0), (want, 0)));
         }
     }
     let (c_wrong_result, _, failures) = adjudicate(name, mode, &differing, false);
@@ -287,14 +296,14 @@ fn compare_rounding(name: &str, mode: &str, port: Port32, label: &str) {
         mismatches.push(format!("MISMATCH {name} mode={mode}: {failure}"));
     }
     println!(
-        "{label} hardware_fma={HARDWARE_FMA} special={special} random={random} total={} distinct={} mismatches={count} c_wrong_result={c_wrong_result} digest={digest:016x}",
-        inputs.len(),
-        distinct_inputs(&inputs),
+        "{label} hardware_fma={HARDWARE_FMA} worst={worst} special={special} random={random} total={} distinct={} mismatches={count} c_wrong_result={c_wrong_result} digest={digest:016x}",
+        inputs.len() / arity,
+        distinct_inputs(&inputs, arity),
     );
     assert!(
         count == 0,
         "{count} of {} results differ from CORE-MATH's:\n{}",
-        inputs.len(),
+        inputs.len() / arity,
         mismatches.join("\n")
     );
     require_recorded(
@@ -315,13 +324,15 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort32) {
     let oracle = environment("CORE_MATH_ORACLE32");
     let Inputs {
         all: inputs,
+        arity,
+        worst,
         special,
         random,
     } = Inputs::build(case);
     let answers = run_oracle_words(&oracle, &["evalf", mode, name], &inputs);
     assert_eq!(
         answers.len(),
-        2 * inputs.len(),
+        2 * (inputs.len() / arity),
         "the oracle answered a different count"
     );
     let mut mismatches = Vec::new();
@@ -329,16 +340,16 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort32) {
     let mut raised = [0usize; 5];
     let mut digest = FNV_OFFSET;
     let mut differing: Vec<Difference> = Vec::new();
-    for (&x, pair) in inputs.iter().zip(answers.chunks(2)) {
+    for (x, pair) in inputs.chunks(arity).zip(answers.chunks(2)) {
         let (want, want_flags) = (pair[0], pair[1]);
-        let (results, status) = port.call(&[f32::from_bits(x)]);
-        let (got, got_flags) = (results[0].to_bits(), word(status));
+        let (got, status) = port.call_bits(x);
+        let got_flags = word(status);
         if let Some(required) = nan_rule(x, got) {
             count += 1;
             if mismatches.len() < 10 {
                 mismatches.push(format!(
-                    "NAN BITS {name} mode={mode}: x={} port={got:#010x} the rule's={required:#010x}",
-                    hex_float(x)
+                    "NAN BITS {name} mode={mode}: {} port={got:#010x} the rule's={required:#010x}",
+                    describe_arguments(x)
                 ));
             }
         }
@@ -350,7 +361,7 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort32) {
             digest = (digest ^ u64::from(part)).wrapping_mul(FNV_PRIME);
         }
         if !same(got, want) || got_flags != want_flags {
-            differing.push((x, (got, got_flags), (want, want_flags)));
+            differing.push((x.to_vec(), (got, got_flags), (want, want_flags)));
         }
     }
     let (c_wrong_result, c_wrong_flags, failures) = adjudicate(name, mode, &differing, true);
@@ -364,8 +375,8 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort32) {
     if show_deviations() > 0 {
         for (x, port_answer, c_answer) in differing.iter().take(show_deviations()) {
             println!(
-                "oracle32-deviation {name} mode={mode} x={} port={:#010x} {} CORE-MATH={:#010x} {}",
-                hex_float(*x),
+                "oracle32-deviation {name} mode={mode} {} port={:#010x} {} CORE-MATH={:#010x} {}",
+                describe_arguments(x),
                 port_answer.0,
                 names(port_answer.1),
                 c_answer.0,
@@ -374,9 +385,9 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort32) {
         }
     }
     println!(
-        "oracle32-compare-status {name} mode={mode} hardware_fma={HARDWARE_FMA} special={special} random={random} total={} distinct={} mismatches={count} c_wrong_result={c_wrong_result} c_wrong_flags={c_wrong_flags} invalid={} divide_by_zero={} overflow={} underflow={} inexact={} digest={digest:016x}",
-        inputs.len(),
-        distinct_inputs(&inputs),
+        "oracle32-compare-status {name} mode={mode} hardware_fma={HARDWARE_FMA} worst={worst} special={special} random={random} total={} distinct={} mismatches={count} c_wrong_result={c_wrong_result} c_wrong_flags={c_wrong_flags} invalid={} divide_by_zero={} overflow={} underflow={} inexact={} digest={digest:016x}",
+        inputs.len() / arity,
+        distinct_inputs(&inputs, arity),
         raised[0],
         raised[1],
         raised[2],
@@ -386,7 +397,7 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort32) {
     assert!(
         count == 0,
         "{count} of {} results differ from CORE-MATH's (result bits or exception flags):\n{}",
-        inputs.len(),
+        inputs.len() / arity,
         mismatches.join("\n")
     );
     require_recorded(
@@ -404,8 +415,9 @@ pub fn compare_status(name: &str, mode: &str, port: &StatusPort32) {
 /// modes.
 pub fn check_c_against_table(name: &str) {
     let oracle = environment("CORE_MATH_ORACLE32");
-    let rows = rows(name);
-    let inputs: Vec<u32> = rows.iter().map(|row| row.bits).collect();
+    let arity = case_named(name).port.arity();
+    let rows = rows(name, arity);
+    let inputs: Vec<u32> = rows.iter().flat_map(|row| row.bits.clone()).collect();
     let mut wrong = Vec::new();
     let mut differing = 0usize;
     for (column, mode) in MODES.iter().enumerate() {
@@ -422,17 +434,18 @@ pub fn check_c_against_table(name: &str) {
             differing += usize::from(differs);
             if differs && !known {
                 wrong.push(format!(
-                    "{} (x={:#010x}) in the {mode} mode: the C raised {} and returned {result:#010x}, IEEE 754 requires {} and {}",
+                    "{} ({}) in the {mode} mode: the C raised {} and returned {result:#010x}, IEEE 754 requires {} and {}",
                     row.name,
-                    row.bits,
+                    describe_arguments(&row.bits),
                     names(got),
                     names(want),
                     row.values[column].map_or("any result".to_string(), |v| format!("{v:#010x}"))
                 ));
             } else if !differs && known {
                 wrong.push(format!(
-                    "{} (x={:#010x}) in the {mode} mode: the C is listed as differing from IEEE 754 (`#! c_differs`) and no longer does",
-                    row.name, row.bits
+                    "{} ({}) in the {mode} mode: the C is listed as differing from IEEE 754 (`#! c_differs`) and no longer does",
+                    row.name,
+                    describe_arguments(&row.bits)
                 ));
             }
         }
@@ -448,6 +461,46 @@ pub fn check_c_against_table(name: &str) {
         "{} of {} table entries differ from IEEE 754's flags in the C:\n{}",
         wrong.len(),
         rows.len() * MODES.len(),
+        wrong.join("\n")
+    );
+}
+
+/// MPFR's flags (and the results the table gives) on the rows of the table of `name`, in each of
+/// the four modes: the table is written by hand from IEEE 754, and the independent MPFR program
+/// (tests/mpfr, the adjudicator) must agree with it on every row.
+pub fn check_mpfr_against_table(name: &str) {
+    let arity = case_named(name).port.arity();
+    let rows = rows(name, arity);
+    let inputs: Vec<u32> = rows.iter().flat_map(|row| row.bits.clone()).collect();
+    let answers = reference(name, &inputs, arity)
+        .unwrap_or_else(|| panic!("check.sh built no MPFR program for {name}"));
+    let mut wrong = Vec::new();
+    for (k, row) in rows.iter().enumerate() {
+        for (column, mode) in MODES.iter().enumerate() {
+            let (result, flags) = answers[k][column];
+            let want = word_of_letters(row.flags[column]);
+            let wrong_result = row.values[column].is_some_and(|value| !same(result, value));
+            if flags != want || wrong_result {
+                wrong.push(format!(
+                    "{} ({}) in the {mode} mode: MPFR gives {} and {result:#010x}, the table has {}",
+                    row.name,
+                    describe_arguments(&row.bits),
+                    names(flags),
+                    names(want)
+                ));
+            }
+        }
+    }
+    println!(
+        "oracle32-table-mpfr {name} rows={} modes={} mismatches={}",
+        rows.len(),
+        MODES.len(),
+        wrong.len()
+    );
+    assert!(
+        wrong.is_empty(),
+        "{} table entries differ from MPFR's flags:\n{}",
+        wrong.len(),
         wrong.join("\n")
     );
 }

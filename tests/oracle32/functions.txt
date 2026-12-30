@@ -1,3 +1,4 @@
 expf exp
 logf log
 sinf sin
+hypotf hypot 2

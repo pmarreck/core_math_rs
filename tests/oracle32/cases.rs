@@ -1,10 +1,11 @@
 //! What is particular to each binary32 function: where the C changes branch,
 //! where the results change character, and where the random inputs should go.
 
-use super::Case;
 use super::Port32;
+use super::hypotf_cases::hypotf_extra;
 use super::inputs::{SIGN, around};
-use core_math_rs::{expf, logf, sinf};
+use super::{Case, Range};
+use core_math_rs::{expf, hypotf, logf, sinf};
 
 /// The special inputs of `expf`: the arguments whose result is near a power of
 /// two (where the result changes exponent), the ends of the ranges of the
@@ -73,7 +74,7 @@ fn sinf_extra(inputs: &mut Vec<u32>) {
     }
 }
 
-pub const CASES: [Case; 3] = [
+pub const CASES: [Case; 4] = [
     Case {
         name: "expf",
         port: Port32::One(expf),
@@ -81,20 +82,28 @@ pub const CASES: [Case; 3] = [
         // not overflow) and -0x1.9d1d8p+6 (where the result is below half the
         // least subnormal), -0x1.5d58ap+6 (where the result is subnormal).
         thresholds: &[0x37c9_c09f, 0x42b1_7217, 0xc2ce_8ec0, 0xc2ae_ac50],
-        positive: false,
-        exponents: (100, 133),
-        interval: (-104.5, 89.0),
+        ranges: [Range {
+            positive: false,
+            exponents: (100, 133),
+            interval: (-104.5, 89.0),
+        }; 2],
         extra: expf_extra,
+        worst_cases: None,
+        spread: None,
     },
     Case {
         name: "logf",
         port: Port32::One(logf),
         // 1, 1 +- 2^-10 (the C's own path near 1) and the least normal.
         thresholds: &[0x3f80_0000, 0x3f7f_c000, 0x3f80_2000, 0x0080_0000],
-        positive: false,
-        exponents: (0, 0xfe),
-        interval: (0.0, 4.0),
+        ranges: [Range {
+            positive: false,
+            exponents: (0, 0xfe),
+            interval: (0.0, 4.0),
+        }; 2],
         extra: logf_extra,
+        worst_cases: None,
+        spread: None,
     },
     Case {
         name: "sinf",
@@ -110,10 +119,28 @@ pub const CASES: [Case; 3] = [
             0x3f3a_dc51,
             0x3fa7_832a,
         ],
-        positive: false,
-        exponents: (100, 160),
-        interval: (-100.0, 100.0),
+        ranges: [Range {
+            positive: false,
+            exponents: (100, 160),
+            interval: (-100.0, 100.0),
+        }; 2],
         extra: sinf_extra,
+        worst_cases: None,
+        spread: None,
+    },
+    Case {
+        name: "hypotf",
+        port: Port32::Two(hypotf),
+        // The largest float and the ratio of the C's shortcut.
+        thresholds: &[0x7f7f_ffff, 0x0080_0000, 0x007f_ffff, 0x3f80_0000],
+        ranges: [Range {
+            positive: false,
+            exponents: (1, 254),
+            interval: (-4.0, 4.0),
+        }; 2],
+        extra: hypotf_extra,
+        worst_cases: Some("hypot/hypotf.wc"),
+        spread: Some(16),
     },
 ];
 

@@ -43,12 +43,12 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | Format | Ported |
 | --- | --- |
 | binary64 (double precision) | 41 of 41 |
-| binary32 (single precision) | 3 of 42 |
+| binary32 (single precision) | 4 of 42 |
 | binary16 (half precision) | 0 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 44 of 195 |
+| all formats | 45 of 195 |
 
 <details open>
 <summary>binary64 (double precision): 41 of 41 functions ported</summary>
@@ -100,7 +100,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 </details>
 
 <details open>
-<summary>binary32 (single precision): 3 of 42 functions ported</summary>
+<summary>binary32 (single precision): 4 of 42 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `exp2f` | not yet ported |  |  |  |  |
 | `exp2m1f` | not yet ported |  |  |  |  |
 | `expm1f` | not yet ported |  |  |  |  |
-| `hypotf` | not yet ported |  |  |  |  |
+| `hypotf` | ported | yes | yes | yes | - |
 | `lgammaf` | not yet ported |  |  |  |  |
 | `logf` | ported | yes | yes | yes | - |
 | `log10f` | not yet ported |  |  |  |  |
@@ -991,9 +991,8 @@ require each to fail.
 The functions of CORE-MATH's `src/binary32` are exported under the C's names
 (`expf`, `logf`, `sinf`, ...), each with `NAMEf_with::<R>` for the four rounding
 modes and `NAMEf_status::<R>` for the exception flags, as the binary64 ones are,
-taking and returning `f32`. The coverage table lists them. Three are ported so
-far (`expf`, `logf`, `sinf`), as the pilot of the others
-(`docs/plan_context/binary32.md` has the design, the evidence and the recipe).
+taking and returning `f32`. The coverage table lists the available functions.
+For two-argument functions, the arguments follow the C order.
 
 The C of a binary32 function computes in `double` (and, in a few branches, in
 `float`) and converts the result to `float`, all under the rounding mode the

@@ -1,5 +1,4 @@
-//! Correctly rounded binary64 functions (and, as the pilot of the binary32
-//! ones, `expf`, `logf` and `sinf`), translated from CORE-MATH
+//! Correctly rounded binary64 and binary32 functions translated from CORE-MATH
 //! (<https://core-math.gitlabpages.inria.fr/>) so that a program computes the
 //! same bits on every platform.
 //!
@@ -37,6 +36,7 @@ mod expm1;
 mod fma;
 mod hyperbolic;
 mod hypot;
+mod hypotf;
 mod lgamma;
 mod log;
 mod log10;
@@ -89,6 +89,7 @@ pub use expf::{expf, expf_status, expf_with};
 pub use expm1::{expm1, expm1_status, expm1_with};
 pub use fma::HARDWARE_FMA;
 pub use hypot::{hypot, hypot_status, hypot_with};
+pub use hypotf::{hypotf, hypotf_status, hypotf_with};
 pub use lgamma::{lgamma, lgamma_r, lgamma_r_status, lgamma_r_with, lgamma_status, lgamma_with};
 pub use log::{log, log_status, log_with};
 pub use log1p::{log1p, log1p_status, log1p_with};

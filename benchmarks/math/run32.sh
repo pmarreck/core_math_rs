@@ -50,10 +50,14 @@ declare -A domain=(
     [expf]='c1200000 41200000'
     [logf]='3ebc5ab2 402df854'
     [sinf]='c0490fdb 40490fdb'
+    # A function of two arguments: the domain of the first, then that of the second, as in CORE-MATH's
+    # random_under_test.h (hypotf, atan2f, atan2pif: both in [-10, 10]; powf: x in [0, 6], y in [-6, 6];
+    # compoundf: x in [-0.0002, 0.0002], y in [-1024, 1024]).
+    [hypotf]='c1200000 41200000 c1200000 41200000'
 )
 # The directory of each function in the C (tests/oracle32/functions.txt).
-declare -A dir=()
-while read -r f d; do dir[$f]=$d; done <"$crate/tests/oracle32/functions.txt"
+declare -A dir=() arity=()
+while read -r f d a; do dir[$f]=$d arity[$f]=${a:-1}; done <"$crate/tests/oracle32/functions.txt"
 [[ -n $functions ]] || functions=$(IFS=,; echo "${!dir[*]}")
 
 work=$(mktemp -d) || exit
@@ -92,8 +96,8 @@ cflags=(-O3 -march="$cpu" -ffp-contract=off -fno-fast-math)
 mkdir "$work/c" "$work/c-rm"
 for f in "${names[@]}"; do
     d=$core_math/src/binary32/${dir[$f]}
-    cc "${cflags[@]}" -I"$d" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -o "$work/c/$f" "$perf_c" "$d/$f.c" -lm
-    ((rounding_given)) && cc "${cflags[@]}" -frounding-math -I"$d" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -o "$work/c-rm/$f" "$perf_c" "$d/$f.c" -lm
+    cc "${cflags[@]}" -I"$d" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -DARITY="${arity[$f]}" -o "$work/c/$f" "$perf_c" "$d/$f.c" -lm
+    ((rounding_given)) && cc "${cflags[@]}" -frounding-math -I"$d" -DFUNCTION="cr_$f" -DNAME="\"$f\"" -DARITY="${arity[$f]}" -o "$work/c-rm/$f" "$perf_c" "$d/$f.c" -lm
 done
 
 # Rust, in the two profiles.

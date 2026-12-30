@@ -67,6 +67,28 @@ pub fn words_of(bytes: &[u8]) -> Vec<u32> {
 /// back through an unnamed file. What the C prints on standard output and error
 /// is captured apart, and shown when the run fails.
 pub fn run_oracle_words(oracle: &Path, args: &[&str], words: &[u32]) -> Vec<u32> {
+    run_oracle_with(oracle, args, |stdin| {
+        let mut bytes = Vec::with_capacity(4 * words.len());
+        for word in words {
+            bytes.extend_from_slice(&word.to_ne_bytes());
+        }
+        stdin.write_all(&bytes).err()
+    })
+}
+
+/// Runs the oracle with `args` and the file at `input` as its standard input (a worst-case file
+/// of CORE-MATH, for `parse2`).
+pub fn run_oracle_file(oracle: &Path, args: &[&str], input: &Path) -> Vec<u32> {
+    let mut file = fs::File::open(input)
+        .unwrap_or_else(|error| panic!("cannot open {}: {error}", input.display()));
+    run_oracle_with(oracle, args, |stdin| std::io::copy(&mut file, stdin).err())
+}
+
+fn run_oracle_with(
+    oracle: &Path,
+    args: &[&str],
+    feed: impl FnOnce(&mut std::process::ChildStdin) -> Option<std::io::Error>,
+) -> Vec<u32> {
     let (keep, results) = unnamed_file::open();
     let mut child = Command::new(oracle)
         .args(args)
@@ -84,11 +106,7 @@ pub fn run_oracle_words(oracle: &Path, args: &[&str], words: &[u32]) -> Vec<u32>
     let stderr_thread = thread::spawn(move || read_pipe(stderr, "standard error"));
     let write_error = {
         let mut stdin = child.stdin.take().unwrap();
-        let mut bytes = Vec::with_capacity(4 * words.len());
-        for word in words {
-            bytes.extend_from_slice(&word.to_ne_bytes());
-        }
-        stdin.write_all(&bytes).err()
+        feed(&mut stdin)
     };
     let status = child.wait().unwrap();
     let out = stdout_thread.join().unwrap();
@@ -151,38 +169,58 @@ pub fn same(a: u32, b: u32) -> bool {
     a == b || (is_nan(a) && is_nan(b))
 }
 
-/// The NaN rule of the port (src/nan.rs): a NaN result is the NaN argument
-/// with its quiet bit set, its sign and payload kept, or, when the argument is
-/// not a NaN, the positive quiet NaN with zero payload. The C does not follow
-/// it (its NaN bits are the target's), so the comparison with the C, which takes
-/// any NaN for any NaN, cannot check it. `None` where `result` follows the rule,
-/// or the bits the rule requires. The bits are written out here, not taken from
-/// the crate, so that a change to the crate's constant or its quieting fails
-/// here.
-pub fn nan_rule(argument: u32, result: u32) -> Option<u32> {
+/// The NaN rule of the port (src/nan.rs): a NaN result is the first signaling NaN argument,
+/// else the first NaN argument, with its quiet bit set, its sign and payload kept, or, when no
+/// argument is a NaN, the positive quiet NaN with zero payload. The C does not follow it (its NaN
+/// bits are the target's), so the comparison with the C, which takes any NaN for any NaN, cannot
+/// check it. `None` where `result` follows the rule, or the bits the rule requires. The bits are
+/// written out here, not taken from the crate, so that a change to the crate's constant, its
+/// quieting or its order fails here.
+pub fn nan_rule(arguments: &[u32], result: u32) -> Option<u32> {
     if !is_nan(result) {
         return None;
     }
-    let required = if is_nan(argument) {
-        argument | (1 << 22)
-    } else {
-        0x7fc0_0000
-    };
+    let signaling = |argument: u32| is_nan(argument) && argument & (1 << 22) == 0;
+    let required = arguments
+        .iter()
+        .find(|&&argument| signaling(argument))
+        .or_else(|| arguments.iter().find(|&&argument| is_nan(argument)))
+        .map_or(0x7fc0_0000, |&argument| argument | (1 << 22));
     (result != required).then_some(required)
 }
 
 #[test]
-fn the_nan_rule_quiets_a_nan_argument_or_gives_the_default_nan() {
+fn the_nan_rule_takes_a_signaling_nan_first_then_the_first_nan_quieted_or_the_default_nan() {
     let default = 0x7fc0_0000;
     // An invalid operation: only the default NaN passes.
-    assert_eq!(nan_rule(0xbf80_0000, default), None);
-    assert_eq!(nan_rule(0xbf80_0000, 0xffc0_0000), Some(default));
+    assert_eq!(nan_rule(&[0xbf80_0000], default), None);
+    assert_eq!(nan_rule(&[0xbf80_0000], 0xffc0_0000), Some(default));
     // A NaN argument: itself, quieted, sign and payload kept.
-    assert_eq!(nan_rule(0xff80_0123, 0xffc0_0123), None);
-    assert_eq!(nan_rule(0xff80_0123, default), Some(0xffc0_0123));
-    assert_eq!(nan_rule(0x7fc0_0001, 0x7fc0_0001), None);
-    // A number is not a NaN result, whatever the argument.
-    assert_eq!(nan_rule(0xff80_0123, 0x3f80_0000), None);
+    let signaling = 0xff80_0123;
+    assert_eq!(nan_rule(&[signaling], 0xffc0_0123), None);
+    assert_eq!(nan_rule(&[signaling], default), Some(0xffc0_0123));
+    assert_eq!(nan_rule(&[0x7fc0_0001], 0x7fc0_0001), None);
+    // A quiet and a signaling NaN: the signaling one, quieted, in either place.
+    let quiet = 0x7fc0_0001;
+    for arguments in [[quiet, signaling], [signaling, quiet]] {
+        assert_eq!(nan_rule(&arguments, 0xffc0_0123), None);
+        assert_eq!(nan_rule(&arguments, quiet), Some(0xffc0_0123));
+    }
+    // Two quiet NaNs, or two signaling ones: the first.
+    let other_quiet = 0xffc0_0456;
+    assert_eq!(nan_rule(&[quiet, other_quiet], quiet), None);
+    assert_eq!(nan_rule(&[quiet, other_quiet], other_quiet), Some(quiet));
+    let other_signaling = 0x7fa0_0000;
+    assert_eq!(nan_rule(&[other_signaling, signaling], 0x7fe0_0000), None);
+    assert_eq!(
+        nan_rule(&[other_signaling, signaling], 0xffc0_0123),
+        Some(0x7fe0_0000)
+    );
+    // A number is not a NaN result, whatever the arguments; a NaN result with no NaN argument is
+    // the default NaN.
+    assert_eq!(nan_rule(&[0xff80_0123], 0x3f80_0000), None);
+    assert_eq!(nan_rule(&[0x3f80_0000, 0x4000_0000], default), None);
+    assert_eq!(nan_rule(&[0x3f80_0000, 0x4000_0000], quiet), Some(default));
 }
 
 #[test]
@@ -204,10 +242,25 @@ fn only_sixteen_oracle_cases_hold_their_inputs_at_once() {
 }
 
 /// The number of distinct inputs among the input set (the set repeats inputs
-/// that two of its groups both produce), by bit pattern.
-pub fn distinct_inputs(inputs: &[u32]) -> usize {
+/// that two of its groups both produce), by bit pattern: `arity` words each.
+pub fn distinct_inputs(inputs: &[u32], arity: usize) -> usize {
     inputs
-        .iter()
+        .chunks(arity)
         .collect::<std::collections::HashSet<_>>()
         .len()
+}
+
+/// The arguments of an input as C hexadecimal floating-point literals, `x=...` for one argument, `first=... second=...` for two (in the C's order).
+pub fn describe_arguments(arguments: &[u32]) -> String {
+    let names: &[&str] = if arguments.len() == 1 {
+        &["x"]
+    } else {
+        &["first", "second"]
+    };
+    arguments
+        .iter()
+        .zip(names)
+        .map(|(&bits, name)| format!("{name}={}", hex_float(bits)))
+        .collect::<Vec<_>>()
+        .join(" ")
 }

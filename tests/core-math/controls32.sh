@@ -24,5 +24,7 @@ controls_binary32_helpers() {
     unit_control fma32-infinity-rounded rounding::single::tests::a_fused_product_of_zeros_infinities_and_nans_is_the_ieee_one_in_every_mode src/rounding/single.rs 'if R::MODE == RoundingMode::Nearest || !(product.is_finite() && addend.is_finite()) {' 'if R::MODE == RoundingMode::Nearest {'
     unit_control fma32-exact-zero-plain rounding::single::tests::a_fused_product_of_zeros_infinities_and_nans_is_the_ieee_one_in_every_mode src/rounding/single.rs 'return round_sum::<R>(product, addend) as f32;' 'return sum as f32;'
     unit_control nan-quieting-dropped nan::tests::a_binary32_nan_keeps_its_sign_and_payload_and_becomes_quiet src/nan.rs 'f32::from_bits(bits | QUIET32)' 'f32::from_bits(bits)'
+    unit_control nan-two-order nan::tests::of_two_binary32_nans_a_signaling_one_comes_first_then_the_first_argument src/nan.rs 'if is_signaling32(a_bits) || (a_is_nan && !is_signaling32(b_bits)) {' 'if a_is_nan {'
+    unit_control nan-two-signaling-test nan::tests::of_two_binary32_nans_a_signaling_one_comes_first_then_the_first_argument src/nan.rs 'bits & !(1 << 31) > INFINITY32 && bits & QUIET32 == 0' 'bits & !(1 << 31) > INFINITY32 && bits & QUIET32 != 0'
     unit_control nan32-default-negative nan::tests::the_binary32_default_nan_is_positive_quiet_with_zero_payload src/nan.rs 'f32::from_bits(0x7fc0_0000);' 'f32::from_bits(0xffc0_0000);'
 }

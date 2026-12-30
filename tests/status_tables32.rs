@@ -42,13 +42,13 @@ fn letters(status: Status) -> String {
 /// checked on the way.
 fn wrong_rows(name: &str, column: usize, modes: Port32, status: StatusPort32) -> Vec<String> {
     let mut wrong = Vec::new();
-    for row in rows(name) {
-        let argument = f32::from_bits(row.bits);
-        let (result, status) = status.call(&[argument]);
+    for row in rows(name, status.arity()) {
+        let arguments: Vec<f32> = row.bits.iter().map(|&bits| f32::from_bits(bits)).collect();
+        let (result, status) = status.call(&arguments);
         let got = letters(status);
         if got != row.flags[column] {
             wrong.push(format!(
-                "{} (x={:#010x}): raised {got}, IEEE 754 requires {}",
+                "{} ({:#010x?}): raised {got}, IEEE 754 requires {}",
                 row.name, row.bits, row.flags[column]
             ));
         }
@@ -59,13 +59,13 @@ fn wrong_rows(name: &str, column: usize, modes: Port32, status: StatusPort32) ->
             row.values[column].filter(|&want| first.to_bits() != want && !nan_as_nan(want))
         {
             wrong.push(format!(
-                "{} (x={:#010x}): returned {:#010x}, IEEE 754 requires {want:#010x}",
+                "{} ({:#010x?}): returned {:#010x}, IEEE 754 requires {want:#010x}",
                 row.name,
                 row.bits,
                 first.to_bits()
             ));
         }
-        for (result, plain) in result.iter().zip(modes.totals(&[argument])) {
+        for (result, plain) in result.iter().zip(modes.totals(&arguments)) {
             if result.to_bits() != plain.to_bits() && !(result.is_nan() && plain.is_nan()) {
                 wrong.push(format!(
                     "{}: the status function's result {:#010x} is not the rounding-mode function's {:#010x}",
@@ -85,7 +85,7 @@ fn check_table(name: &str, column: usize, modes: Port32, status: StatusPort32) {
         wrong.is_empty(),
         "{} of {} table entries differ from IEEE 754's flags in the {} mode:\n{}",
         wrong.len(),
-        rows(name).len(),
+        rows(name, status.arity()).len(),
         MODES[column],
         wrong.join("\n")
     );
@@ -127,7 +127,7 @@ macro_rules! table_tests {
             #[test]
             fn the_table_is_not_trivial() {
                 let name = stringify!($name);
-                let rows = rows(name);
+                let rows = rows(name, ports::<Nearest>().1.arity());
                 let table: Vec<&str> = rows.iter().flat_map(|row| row.flags).collect();
                 let reaches = directive(name, "reaches");
                 assert!(!reaches.is_empty(), "{name}_status.txt has no `#! reaches` directive");

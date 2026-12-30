@@ -36,6 +36,15 @@ verify_registry32() {
     done
 }
 
+# worst_cases32 NAME LINE: a function of two arguments (the third column of tests/oracle32/functions.txt is
+# 2) was compared on CORE-MATH's worst cases: the line counts some.
+worst_cases32() {
+    local f=$1 line=$2 worst
+    [[ $(awk -v f="$f" '$1 == f { print $3 }' tests/oracle32/functions.txt) == 2 ]] || return 0
+    worst=$(sed -nE 's/.* worst=([0-9]+) .*/\1/p' <<<"$line")
+    ((${worst:-0} > 0)) || die "the comparison of $f (binary32) ran on none of CORE-MATH's worst cases: $line"
+}
+
 # verify_deviations32 LINE FUNCTION KIND MODE: the counts of the inputs on which the C is wrong and the
 # port right (confirmed by MPFR) that LINE reports are those of tests/oracle32/deviations.txt.
 verify_deviations32() {
@@ -60,6 +69,7 @@ verify_modes32() {
     for rounding in "${rounding_modes[@]}"; do
         line=$(grep -E "^oracle32-compare-rounding $f mode=$rounding " "$log") || die "no binary32 comparison of $f in the $rounding mode ran with fma=$mode"
         verify_line "$line" "$f (binary32) in the $rounding mode" "$least"
+        worst_cases32 "$f" "$line"
         verify_deviations32 "$line" "$f" rounding "$rounding"
         digests+=("$mode $f-rounding-$rounding ${line##* digest=}")
         [[ $rounding == nearest ]] && nearest=${line##* digest=}
@@ -79,6 +89,7 @@ verify_status32() {
     for rounding in "${rounding_modes[@]}"; do
         line=$(grep -E "^oracle32-compare-status $f mode=$rounding " "$log") || die "no comparison of the exception flags of $f (binary32) in the $rounding mode ran with fma=$mode"
         verify_line "$line" "the flags of $f (binary32) in the $rounding mode" "$least"
+        worst_cases32 "$f" "$line"
         verify_deviations32 "$line" "$f" status "$rounding"
         for letter in $(table_directive32 "$f" never); do
             name=$(flag_name "$letter")
@@ -108,6 +119,11 @@ verify_table32() {
     for rounding in nearest upward downward toward_zero; do
         grep -qE "^test tables32::$f::matches_the_table_in_${rounding}_mode \.\.\. ok$" "$log" || die "$f's (binary32) status was not held to the table in the $rounding mode with fma=$mode"
     done
+    # The table against MPFR's flags (tests/mpfr), row by row.
+    line=$(grep -E "^oracle32-table-mpfr $f " "$log") || die "MPFR was not compared with the table of IEEE 754's flags for $f (binary32) with fma=$mode"
+    printf '  %s\n' "$line"
+    [[ $line =~ ^oracle32-table-mpfr\ $f\ rows=([0-9]+)\ modes=4\ mismatches=0$ ]] && ((BASH_REMATCH[1] >= least)) ||
+        die "MPFR and the table of IEEE 754's flags for $f (binary32) disagree, or the table is short: $line"
 }
 
 # verify_binary32: everything above, for each registered binary32 function, once for each build of

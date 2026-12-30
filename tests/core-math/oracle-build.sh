@@ -65,16 +65,21 @@ cc -O2 -Wall -Wextra -Werror -DFUNCTION=atan2pi -DARITY=2 -o "$work/mpfr/atan2pi
 export CORE_MATH_ADJUDICATOR_ATANPI=$work/mpfr/atanpi CORE_MATH_ADJUDICATOR_ASINPI=$work/mpfr/asinpi
 export CORE_MATH_ADJUDICATOR_ACOSPI=$work/mpfr/acospi CORE_MATH_ADJUDICATOR_ATAN2PI=$work/mpfr/atan2pi
 # The binary32 oracle (tests/oracle32): CORE-MATH's C of src/binary32 for the functions of
-# tests/oracle32/functions.txt (NAME DIR: cr_NAME in DIR/NAME.c), built with the same flags, and the
-# test-only MPFR program of the functions of one binary32 argument (tests/mpfr/univariate32.c, built
-# once for each function) that adjudicates a difference between the port and the C.
+# tests/oracle32/functions.txt (NAME DIR [ARITY]: cr_NAME in DIR/NAME.c, of one argument unless the third
+# column is 2), built with the same flags, and the test-only MPFR programs that adjudicate a difference
+# between the port and the C: tests/mpfr/univariate32.c (one binary32 argument, built once for each
+# function) and tests/mpfr/bivariate32.c (two arguments, built once for each function).
 mkdir "$work/oracle32"
 objects=()
-while read -r f dir; do
-    printf 'FUNCTION1(%s)\n' "$f" >>"$work/oracle32/functions.h"
+while read -r f dir arity; do
+    printf 'FUNCTION%s(%s)\n' "${arity:-1}" "$f" >>"$work/oracle32/functions.h"
     cc "${cflags[@]}" -I"$core_math/src/binary32/$dir" -c "$core_math/src/binary32/$dir/$f.c" -o "$work/oracle32/$f.o"
     objects+=("$work/oracle32/$f.o")
-    cc -O2 -Wall -Wextra -Werror -DMPFR_FUNCTION=mpfr_$dir -o "$work/mpfr/$f" tests/mpfr/univariate32.c -lmpfr -lgmp
+    if [[ ${arity:-1} == 2 ]]; then
+        cc -O2 -Wall -Wextra -Werror -DBIVARIATE_$f -o "$work/mpfr/$f" tests/mpfr/bivariate32.c -lmpfr -lgmp
+    else
+        cc -O2 -Wall -Wextra -Werror -DMPFR_FUNCTION=mpfr_$dir -o "$work/mpfr/$f" tests/mpfr/univariate32.c -lmpfr -lgmp
+    fi
     var=CORE_MATH_ADJUDICATOR_${f^^}
     export "$var=$work/mpfr/$f"
 done <tests/oracle32/functions.txt
@@ -90,3 +95,4 @@ cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/chatty" -o "$work/chatty/oracle
     "$work/chatty/chatty.o" -lm
 export CORE_MATH_CHATTY_ORACLE=$work/chatty/oracle
 export CORE_MATH_WORST_CASES=$core_math/src/binary64
+export CORE_MATH_WORST_CASES32=$core_math/src/binary32

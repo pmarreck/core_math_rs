@@ -79,7 +79,7 @@ Those inputs remain in `tests/oracle32` (`sinf_extra`).
   the table of IEEE 754's flags (`tests/support/binary32/NAMEf_status.txt`, written from
   the standard and the mathematics, and checked against MPFR: no difference). A
   difference from the C is accepted only if MPFR shows the port right and the C wrong,
-  and is then counted against `tests/oracle32/deviations.txt` (empty: none is known).
+  and is then counted against `tests/oracle32/deviations.txt` when MPFR confirms a C error.
 - `tests/mpfr/univariate32.c`: the independent adjudicator (MPFR, binary32's exponent
   range, tininess after rounding), built once for each function.
 - `tests/status_tables32.rs`: the port against the tables of flags.
@@ -224,3 +224,35 @@ Things the pilot did not meet and the others will:
   `fesetround` (a wiring run at 1000 inputs, not a measurement, showed an order of
   magnitude; expf and logf showed 1.1 to 3.7 times); the fast test `round_pair`/`decide` of binary64 could replace them
   once a function's rounding test is isolated, as in `src/log`.
+
+## Functions of two arguments
+
+CORE-MATH supplies five binary32 functions of two arguments. The Rust
+entry points keep the C argument order, including `atan2f(y, x)`. Each
+function has a plain form, a `_with::<R>` form and a `_status::<R>` form.
+The README coverage table shows which are available.
+
+There are 2^64 pairs. Sampling can catch errors but cannot establish
+equivalence. The translation emulates each mode-sensitive sum, product,
+quotient, fused multiply-add, square root and conversion using the
+helpers in `src/rounding`. A plain operation needs a reason that its
+result is exact or its use is equivalent in every mode. For example,
+the product of two finite floats fits exactly in a double.
+
+The oracle checks each mode on the upstream worst cases, special pairs
+and 12 million random pairs of three kinds. It compares result bits
+and all five flags. Hardware FMA and libm builds must agree in digest.
+For NaNs it checks the quieted payload of the first signaling argument,
+or the first NaN when both are quiet. MPFR independently checks every
+row of the status tables and adjudicates each difference with the C
+implementation. The controls in `tests/core-math/functions32` document
+which single-operation mutations these inputs do and do not detect.
+
+### hypotf
+
+The squares of finite binary32 operands fit in 48 bits. Near a rounding
+boundary, the port computes a residual and corrects the square root in
+double-double arithmetic. The status calculation compares the exact
+sum of squares as a TwoSum pair against squared thresholds. This keeps
+Pythagorean results exact and distinguishes overflow and underflow in
+each mode. The table has 55 rows.

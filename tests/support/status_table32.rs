@@ -5,12 +5,13 @@
 //! function and the C are each held to it.
 #![allow(dead_code)] // the oracle does not read the directives, the table tests do
 
-/// One row: an argument and the flags letters ("OX", "-" for none) of each
-/// rounding mode in the order nearest, upward, downward, toward zero.
+/// One row: an argument (or two, for a function of two arguments, in the C's
+/// order) and the flags letters ("OX", "-" for none) of each rounding mode in
+/// the order nearest, upward, downward, toward zero.
 pub struct Row {
     pub name: &'static str,
-    /// The bits of the argument.
-    pub bits: u32,
+    /// The bits of each argument.
+    pub bits: Vec<u32>,
     pub flags: [&'static str; 4],
     /// The result IEEE 754 requires in each mode, where the table says it
     /// (`#! value`): the rows where CORE-MATH's C returns another one.
@@ -52,14 +53,14 @@ fn bits(word: &str) -> u32 {
     u32::from_str_radix(word.strip_prefix("0x").unwrap(), 16).unwrap()
 }
 
-/// The rows of the table of `function`: `NAME BITS NEAREST UPWARD DOWNWARD
-/// TOWARDZERO`, and the directives `#! value NAME N U D Z` (hexadecimal
-/// result bits of each mode, `-` where the table does not say) and
-/// `#! c_differs NAME MODE...`.
-pub fn rows(function: &str) -> Vec<Row> {
+/// The rows of the table of `function`: `NAME BITS... NEAREST UPWARD DOWNWARD
+/// TOWARDZERO`, with as many BITS as the function has arguments, and the
+/// directives `#! value NAME N U D Z` (hexadecimal result bits of each mode,
+/// `-` where the table does not say) and `#! c_differs NAME MODE...`.
+pub fn rows(function: &str, arity: usize) -> Vec<Row> {
     let values = lines(function, "value");
     let differs = lines(function, "c_differs");
-    let table = rows_without_directives(function);
+    let table = rows_without_directives(function, arity);
     for line in values.iter().chain(&differs) {
         assert!(
             table.iter().any(|row| row.name == line[0]),
@@ -96,7 +97,7 @@ pub fn rows(function: &str) -> Vec<Row> {
         .collect()
 }
 
-fn rows_without_directives(function: &str) -> Vec<Row> {
+fn rows_without_directives(function: &str, arity: usize) -> Vec<Row> {
     text(function)
         .lines()
         .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
@@ -104,14 +105,20 @@ fn rows_without_directives(function: &str) -> Vec<Row> {
             let fields: Vec<&'static str> = line.split_whitespace().collect();
             assert_eq!(
                 fields.len(),
-                6,
-                "a row of {function}_status.txt has {} fields, not 6: {line}",
-                fields.len()
+                arity + 5,
+                "a row of {function}_status.txt has {} fields, not {}: {line}",
+                fields.len(),
+                arity + 5
             );
             Row {
                 name: fields[0],
-                bits: bits(fields[1]),
-                flags: [fields[2], fields[3], fields[4], fields[5]],
+                bits: fields[1..=arity].iter().map(|word| bits(word)).collect(),
+                flags: [
+                    fields[arity + 1],
+                    fields[arity + 2],
+                    fields[arity + 3],
+                    fields[arity + 4],
+                ],
                 values: [None; 4],
                 c_differs: Vec::new(),
             }

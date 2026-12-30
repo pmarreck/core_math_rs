@@ -40,6 +40,9 @@ fn status_function<R: Rounding>(name: &str) -> StatusFn {
             match name {
                 $(stringify!($n) => match StatusPort32::$sc($(core_math_rs::$sf::<R>),+) {
                     StatusPort32::One(f) => f,
+                    // 2^64 pairs cannot be compared one by one: the functions of two arguments
+                    // rest on the oracle's worst cases, special and random pairs (tests/oracle32).
+                    StatusPort32::Two(_) => panic!("{} has two arguments: no exhaustive campaign", stringify!($n)),
                 },)*
                 other => panic!("unknown function {other}"),
             }

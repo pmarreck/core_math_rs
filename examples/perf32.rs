@@ -5,7 +5,10 @@
 //! converted to float), generated before the timing, and the same loops as
 //! CORE-MATH's support/perf_common.h.
 //!
-//! perf32 FUNCTION MODE LO_BITS HI_BITS COUNT REPEAT SAMPLES [ROUNDING]
+//! perf32 FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES [ROUNDING]
+//!
+//! A function of two arguments takes the domain of the second after that of the first: the
+//! first arguments of all the inputs are drawn, then the second ones, from the same generator.
 //!
 //! ROUNDING is nearest (the default), upward, downward or towardzero, the mode
 //! of `NAME_with`, or one of those followed by `+status` (`upward+status`),
@@ -47,7 +50,11 @@ impl Rng {
     }
 }
 
-fn digest(f: impl Fn(f32) -> f32, inputs: &[f32]) -> u64 {
+/// The arguments of a call: one for a function of one argument (the second is not read), two
+/// for a function of two.
+type Arguments = [f32; 2];
+
+fn digest(f: impl Fn(Arguments) -> f32, inputs: &[Arguments]) -> u64 {
     let mut h = 0xcbf2_9ce4_8422_2325u64;
     for &x in inputs {
         h = (h ^ u64::from(f(x).to_bits())).wrapping_mul(0x0000_0100_0000_01b3);
@@ -56,7 +63,7 @@ fn digest(f: impl Fn(f32) -> f32, inputs: &[f32]) -> u64 {
 }
 
 #[inline(always)]
-fn throughput(f: impl Fn(f32) -> f32, inputs: &[f32], repeat: usize) -> u64 {
+fn throughput(f: impl Fn(Arguments) -> f32, inputs: &[Arguments], repeat: usize) -> u64 {
     let mut acc = 0u32;
     for _ in 0..repeat {
         for &x in inputs {
@@ -67,24 +74,24 @@ fn throughput(f: impl Fn(f32) -> f32, inputs: &[f32], repeat: usize) -> u64 {
 }
 
 #[inline(always)]
-fn latency(f: impl Fn(f32) -> f32, inputs: &[f32], repeat: usize) -> u64 {
+fn latency(f: impl Fn(Arguments) -> f32, inputs: &[Arguments], repeat: usize) -> u64 {
     let mut acc = 0.0f32;
     for _ in 0..repeat {
         for &x in inputs {
-            acc = f(x + 0.0 * acc);
+            acc = f([x[0] + 0.0 * acc, x[1]]);
         }
     }
     u64::from(acc.to_bits())
 }
 
 fn run(
-    f: impl Fn(f32) -> f32 + Copy,
+    f: impl Fn(Arguments) -> f32 + Copy,
     mode: &str,
-    inputs: &[f32],
+    inputs: &[Arguments],
     repeat: usize,
     samples: usize,
 ) -> (u64, Vec<f64>, u64) {
-    let kernel = |inputs: &[f32]| match mode {
+    let kernel = |inputs: &[Arguments]| match mode {
         "throughput" => throughput(f, inputs, repeat),
         "latency" => latency(f, inputs, repeat),
         _ => panic!("unknown mode {mode}"),
@@ -115,19 +122,33 @@ fn with_status(seen: &Cell<u8>, (result, status): (f32, Status)) -> f32 {
 }
 
 /// The time of one function of the registry in one rounding. The shape of a
-/// line of the registry (`One`) picks the closure timed, which is the function
-/// itself, as a call written by hand would be.
+/// line of the registry (`One` or `Two`) picks the closure timed, which is the
+/// function itself, as a call written by hand would be.
 macro_rules! run_nearest {
-    (One, $f:path, $($rest:expr),+) => { run($f, $($rest),+) };
+    (One, $f:path, $($rest:expr),+) => { run(|x| $f(x[0]), $($rest),+) };
+    (Two, $f:path, $($rest:expr),+) => { run(|x| $f(x[0], x[1]), $($rest),+) };
 }
 
 macro_rules! run_mode {
-    (One, ($f:ident), $r:ty, $($rest:expr),+) => { run(core_math_rs::$f::<$r>, $($rest),+) };
+    (One, ($f:ident), $r:ty, $($rest:expr),+) => { run(|x| core_math_rs::$f::<$r>(x[0]), $($rest),+) };
+    (Two, ($f:ident), $r:ty, $($rest:expr),+) => { run(|x| core_math_rs::$f::<$r>(x[0], x[1]), $($rest),+) };
 }
 
 macro_rules! run_status {
     (One, ($f:ident), $r:ty, $seen:expr, $($rest:expr),+) => {
-        run(|x| with_status($seen, core_math_rs::$f::<$r>(x)), $($rest),+)
+        run(|x| with_status($seen, core_math_rs::$f::<$r>(x[0])), $($rest),+)
+    };
+    (Two, ($f:ident), $r:ty, $seen:expr, $($rest:expr),+) => {
+        run(|x| with_status($seen, core_math_rs::$f::<$r>(x[0], x[1])), $($rest),+)
+    };
+}
+
+macro_rules! arity_of_shape {
+    (One) => {
+        1
+    };
+    (Two) => {
+        2
     };
 }
 
@@ -140,7 +161,7 @@ macro_rules! registered {
             name: &str,
             rounding: &str,
             mode: &str,
-            inputs: &[f32],
+            inputs: &[Arguments],
             repeat: usize,
             samples: usize,
             seen: &Cell<u8>,
@@ -165,26 +186,57 @@ macro_rules! registered {
 
 for_each_function32!(registered);
 
+/// The number of arguments of a function of the registry.
+macro_rules! arities {
+    ($($name:ident: $mc:ident($($mf:ident),+), $sc:ident($($sf:ident),+);)*) => {
+        fn arity(name: &str) -> usize {
+            match name {
+                $(stringify!($name) => arity_of_shape!($mc),)*
+                _ => panic!("unknown function {name}"),
+            }
+        }
+    };
+}
+
+for_each_function32!(arities);
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     assert!(
-        args.len() == 8 || args.len() == 9,
-        "usage: perf32 FUNCTION MODE LO_BITS HI_BITS COUNT REPEAT SAMPLES [ROUNDING]"
+        args.len() >= 4,
+        "usage: perf32 FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES [ROUNDING]"
     );
     let name = &args[1];
     let mode = &args[2];
-    let rounding = args.get(8).map_or("nearest", |s| s.as_str());
+    // The domains of the arguments come first: two words for each.
+    let first = 3 + 2 * arity(name);
+    assert!(
+        args.len() == first + 3 || args.len() == first + 4,
+        "usage: perf32 FUNCTION MODE LO_BITS HI_BITS [LO2_BITS HI2_BITS] COUNT REPEAT SAMPLES [ROUNDING]"
+    );
+    let rounding = args.get(first + 3).map_or("nearest", |s| s.as_str());
     let bits = |text: &String| f32::from_bits(u32::from_str_radix(text, 16).unwrap());
-    let (lo, hi) = (f64::from(bits(&args[3])), f64::from(bits(&args[4])));
+    let domain = |k: usize| {
+        (
+            f64::from(bits(&args[3 + 2 * k])),
+            f64::from(bits(&args[4 + 2 * k])),
+        )
+    };
     let (count, repeat, samples): (usize, usize, usize) = (
-        args[5].parse().unwrap(),
-        args[6].parse().unwrap(),
-        args[7].parse().unwrap(),
+        args[first].parse().unwrap(),
+        args[first + 1].parse().unwrap(),
+        args[first + 2].parse().unwrap(),
     );
     let mut rng = Rng(0x434f_5245_4d41_5448);
-    let inputs: Vec<f32> = (0..count)
-        .map(|_| (lo + (hi - lo) * ((rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64)) as f32)
-        .collect();
+    let mut inputs: Vec<Arguments> = vec![[0.0; 2]; count];
+    // The first arguments of all the inputs, then the second ones (a function of two).
+    for k in 0..arity(name) {
+        let (lo, hi) = domain(k);
+        for input in &mut inputs {
+            input[k] =
+                (lo + (hi - lo) * ((rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64)) as f32;
+        }
+    }
     let seen = Cell::new(0u8);
     let (digest, times, sink) =
         match run_registered(name, rounding, mode, &inputs, repeat, samples, &seen) {
