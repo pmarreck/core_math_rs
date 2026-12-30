@@ -80,3 +80,18 @@ pub fn atan2_extra(inputs: &mut Vec<u32>, per_pi: bool) {
 pub fn atan2f_extra(inputs: &mut Vec<u32>) {
     atan2_extra(inputs, false);
 }
+
+pub fn atan2pif_extra(inputs: &mut Vec<u32>) {
+    atan2_extra(inputs, true);
+    // The threshold product carries into bit 128. Include both signs
+    // and the adjacent y values on either side of the flag transition.
+    for (y, x) in [
+        (0x0149_2ccb, 0x3f80_126c),
+        (0x014b_a222, 0x3f81_a313),
+        (0x014c_bef2, 0x3f82_5864),
+    ] {
+        for bits in y - 1..=y + 1 {
+            signed_pairs(inputs, bits, x);
+        }
+    }
+}

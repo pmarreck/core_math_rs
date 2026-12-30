@@ -23,9 +23,10 @@ use crate::status::Status;
 ///   not a float (a multiple of pi, pi/2 or pi/4, or an arctangent of a
 ///   float, which is transcendental): inexact, in every mode.
 /// - Underflow, with inexact, when the result rounded with an unbounded
-///   exponent range is below 2^-126: for `x > 0` and `|y/x|` tiny, the angle
-///   is `y/x` less a relative 2^-2 (y/x)^2, so it is below 2^-126 where
-///   `|y/x|` is below the same thresholds as the result's rounding: `0x1.ffffffp-127`
+///   exponent range is below 2^-126. For `x > 0` and tiny `t = |y/x|`,
+///   `0 < t - atan(t) < t^3/3`. At the normal boundary this difference
+///   is too small to cross a rounding threshold unless `t` equals it.
+///   The thresholds are `0x1.ffffffp-127`
 ///   to nearest, `0x1.fffffep-127` away from zero and 2^-126 toward zero. A result
 ///   that is below 2^-126 is tiny; one that is 2^-126 is tiny where `|y| < T |x|` for
 ///   that threshold `T` (or equal to it: `T |x|` can be exactly `|y|` for the two thresholds of

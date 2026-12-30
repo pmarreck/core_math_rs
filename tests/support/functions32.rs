@@ -24,6 +24,7 @@ macro_rules! for_each_function32 {
             sinf: One(sinf_with), One(sinf_status);
             hypotf: Two(hypotf_with), Two(hypotf_status);
             atan2f: Two(atan2f_with), Two(atan2f_status);
+            atan2pif: Two(atan2pif_with), Two(atan2pif_status);
         }
     };
 }

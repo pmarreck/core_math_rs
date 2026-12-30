@@ -3,3 +3,4 @@ logf log
 sinf sin
 hypotf hypot 2
 atan2f atan2 2
+atan2pif atan2pi 2

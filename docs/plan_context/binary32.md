@@ -265,3 +265,45 @@ correction, tiny ratio branch and double-double refinement in the requested
 mode. A zero angle is exact. At the normal boundary the underflow test
 compares |y| with T |x| for a mode-dependent threshold T. The product has
 at most 49 bits and fits exactly in a double.
+
+### Why the underflow thresholds work
+
+Let `T` be the boundary for rounding to the least normal float with
+unbounded exponents, using the result sign and rounding mode. The three
+values are `0x1.ffffffp-127`, `0x1.fffffep-127` and `2^-126`. For positive
+finite `x` and finite nonzero `y`, put `z = |y| / (x T)`. If `z >= 1`,
+its reduced denominator is below `2^49`. The significands in the
+denominator have at most 24 and 25 bits. If a power of two increases
+the denominator, the numerator has at most 24 bits and bounds it.
+
+For `atan2f`, equality at `z = 1` gives an angle strictly below `T`.
+The next possible ratio above one exceeds one by at least `2^-49`.
+For `atan2pif`, the following fractions enclose π with more than
+`2^-105` to spare on each side.
+
+```text
+428224593349304 / 136308121570117 < π < 1424428998574701 / 453409832413204
+```
+
+To check this, bound π between `P / 2^126` and `(P + 1) / 2^126` for
+`P = 0xc90fdaa22168c234c4c6628b80dc1cd1`. These bounds follow by
+bracketing each arctangent in `16 atan(1/5) - 4 atan(1/239)` with its
+first 32 and 33 alternating terms. Cross multiplication gives the
+stated margins. The cross products of the two fractions differ by
+one, so any fraction strictly between them has denominator at least
+the sum of their denominators, 589717953983321, greater than `2^49`.
+Thus truncating π at 126 fractional bits preserves the comparison.
+
+Finally, for `b = 1` or `b = π`, compare the angle at
+`t = (b + 2^-105) T`. Integrating `u² / (1 + u²)` from zero to `t`
+gives `0 < t - atan(t) < t³/3`. Dividing this error by `T` gives
+less than `64 × 2^-252 / 3`, below `2^-105`. Monotonicity handles
+all larger ratios. For `z <= b` the angle is strictly below `b T`.
+
+### atan2pif
+
+The quadrant correction uses fractions of a half turn. The axes, diagonals
+and infinite arguments give exact fractions. The underflow comparison
+uses a 126-bit approximation of pi. The double-double product helpers in
+`src/rounding/dd_pair.rs` have different preconditions from the ones in
+`src/rounding/dd.rs`.

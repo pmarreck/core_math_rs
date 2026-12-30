@@ -1,0 +1,85 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify32.sh) and by tests/status_tables32.rs; see
+# tests/support/binary32/hypotf_status.txt for the two-argument format.
+#
+#! reaches I U X
+#! never Z O
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of atan2pif that IEEE 754-2019 requires, written by hand from the
+# standard and from the mathematics, not taken from CORE-MATH's C or from this crate. One row per
+# pair of arguments, in the C's order (Y then X):
+#
+#   NAME  Y_BITS  X_BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# The reasoning, in short:
+#  - atan2(y, x) / pi is exact where it is a multiple of 1/4: a zero or an infinity argument, or |y| = |x|
+#    (the angles 0, pi/4, pi/2, 3pi/4 and pi divided by pi), and +-0 for atan2(+-0, x) with x positive or +0
+#    and atan2(y, +inf). Those raise nothing. Every other result is the arctangent of a ratio of floats over
+#    pi, which is not a float: inexact, in every mode. A signaling NaN argument is invalid, a quiet one gives
+#    a quiet NaN silently. The function never overflows and never divides by zero.
+#  - Underflow needs a tiny inexact result: y/x tiny with x > 0 and a result below 2^-126 in magnitude
+#    (a subnormal or a zero), which is a ratio below about 3 * 2^-126; a result of 2^-126 has a ratio near
+#    pi * 2^-126, where the rounding on the unbounded grid decides.
+#
+# name                 y           x           N   U   D   Z
++zero-+zero                              0x00000000  0x00000000  -   -   -   -
+-zero-+zero                              0x80000000  0x00000000  -   -   -   -
++zero-minus-zero                         0x00000000  0x80000000  -   -   -   -
+-zero-minus-zero                         0x80000000  0x80000000  -   -   -   -
++zero-three                              0x00000000  0x40400000  -   -   -   -
+-zero-three                              0x80000000  0x40400000  -   -   -   -
++zero-minus-three                        0x00000000  0xc0400000  -   -   -   -
+-zero-minus-three                        0x80000000  0xc0400000  -   -   -   -
+three-+zero                              0x40400000  0x00000000  -   -   -   -
+minus-three-+zero                        0xc0400000  0x00000000  -   -   -   -
+three-minus-zero                         0x40400000  0x80000000  -   -   -   -
+minus-three-minus-zero                   0xc0400000  0x80000000  -   -   -   -
+one-one                                  0x3f800000  0x3f800000  -   -   -   -
+one-minus-one                            0x3f800000  0xbf800000  -   -   -   -
+minus-one-minus-one                      0xbf800000  0xbf800000  -   -   -   -
+one-two                                  0x3f800000  0x40000000  X   X   X   X
+two-one                                  0x40000000  0x3f800000  X   X   X   X
+minus-two-three                          0xc0000000  0x40400000  X   X   X   X
+one-two-pow-minus-24                     0x3f800000  0x33800000  X   X   X   X
+two-pow-minus-30-one                     0x30800000  0x3f800000  X   X   X   X
+one-two-pow-40                           0x3f800000  0x53800000  X   X   X   X
+two-pow-100-one                          0x71800000  0x3f800000  X   X   X   X
++inf-+inf                                0x7f800000  0x7f800000  -   -   -   -
++inf--inf                                0x7f800000  0xff800000  -   -   -   -
+-inf--inf                                0xff800000  0xff800000  -   -   -   -
++inf-three                               0x7f800000  0x40400000  -   -   -   -
+-inf-three                               0xff800000  0x40400000  -   -   -   -
+three-+inf                               0x40400000  0x7f800000  -   -   -   -
+minus-three-+inf                         0xc0400000  0x7f800000  -   -   -   -
+three--inf                               0x40400000  0xff800000  -   -   -   -
++zero--inf                               0x00000000  0xff800000  -   -   -   -
++zero-+inf                               0x00000000  0x7f800000  -   -   -   -
++inf-quiet-nan                           0x7f800000  0x7fc00000  -   -   -   -
+quiet-nan-minus-inf                      0x7fc00001  0xff800000  -   -   -   -
++inf-signaling-nan                       0x7f800000  0x7fa00000  I   I   I   I
+signaling-nan-minus-inf                  0x7f800001  0xff800000  I   I   I   I
+quiet-nan-three                          0x7fc00000  0x40400000  -   -   -   -
+three-negative-quiet-nan                 0x40400000  0xffc00001  -   -   -   -
+quiet-nan-quiet-nan                      0x7fc00000  0x7fc00001  -   -   -   -
+signaling-nan-three                      0x7fa00000  0x40400000  I   I   I   I
+three-signaling-nan                      0x40400000  0x7f800001  I   I   I   I
+signaling-nan-quiet-nan                  0x7f800001  0x7fc00000  I   I   I   I
+quiet-nan-signaling-nan                  0xffc00000  0xffa00000  I   I   I   I
+signaling-nan-zero                       0x7fa00000  0x00000000  I   I   I   I
+least-subnormal-one                      0x00000001  0x3f800000  UX  UX  UX  UX
+minus-least-subnormal-one                0x80000001  0x3f800000  UX  UX  UX  UX
+largest-subnormal-one                    0x007fffff  0x3f800000  UX  UX  UX  UX
+least-subnormal-largest-float            0x00000001  0x7f7fffff  UX  UX  UX  UX
+one-largest-float                        0x3f800000  0x7f7fffff  UX  UX  UX  UX
+two-pow-minus-100-one                    0x0d800000  0x3f800000  X   X   X   X
+least-normal-one                         0x00800000  0x3f800000  UX  UX  UX  UX
+minus-least-normal-one                   0x80800000  0x3f800000  UX  UX  UX  UX
+least-normal-minus-one                   0x00800000  0xbf800000  X   X   X   X
+above-least-normal-one                   0x00800001  0x3f800000  UX  UX  UX  UX
+# The product of pi, the threshold and x carries out of its low 128 bits.
+carry-nearest-above                      0x01492ccb  0x3f80126c  X   X   X   X
+carry-nearest-below                      0x014ba222  0x3f81a313  X   X   UX  UX
+carry-away-positive                      0x014cbef2  0x3f825864  X   X   UX  UX
+carry-away-negative                      0x814cbef2  0x3f825864  X   UX  X   UX

@@ -22,6 +22,7 @@ mod a_mul;
 mod biased;
 mod biased_sum;
 pub(crate) mod dd;
+pub(crate) mod dd_pair;
 mod decide;
 mod divide;
 mod exact_fma;

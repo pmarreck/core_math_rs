@@ -43,12 +43,12 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | Format | Ported |
 | --- | --- |
 | binary64 (double precision) | 41 of 41 |
-| binary32 (single precision) | 5 of 42 |
+| binary32 (single precision) | 6 of 42 |
 | binary16 (half precision) | 0 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 46 of 195 |
+| all formats | 47 of 195 |
 
 <details open>
 <summary>binary64 (double precision): 41 of 41 functions ported</summary>
@@ -100,7 +100,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 </details>
 
 <details open>
-<summary>binary32 (single precision): 5 of 42 functions ported</summary>
+<summary>binary32 (single precision): 6 of 42 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -112,7 +112,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `asinpif` | not yet ported |  |  |  |  |
 | `atanf` | not yet ported |  |  |  |  |
 | `atan2f` | ported | yes | yes | yes | - |
-| `atan2pif` | not yet ported |  |  |  |  |
+| `atan2pif` | ported | yes | yes | yes | - |
 | `atanhf` | not yet ported |  |  |  |  |
 | `atanpif` | not yet ported |  |  |  |  |
 | `cbrtf` | not yet ported |  |  |  |  |

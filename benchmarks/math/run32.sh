@@ -55,6 +55,7 @@ declare -A domain=(
     # compoundf: x in [-0.0002, 0.0002], y in [-1024, 1024]).
     [hypotf]='c1200000 41200000 c1200000 41200000'
     [atan2f]='c1200000 41200000 c1200000 41200000'
+    [atan2pif]='c1200000 41200000 c1200000 41200000'
 )
 # The directory of each function in the C (tests/oracle32/functions.txt).
 declare -A dir=() arity=()
