@@ -1,0 +1,7 @@
+from Prim.Native.Nat use ℕ, ◌-◌
+from native.Bool use ltb
+from std.Bool use cond
+
+-- Distance to the nearer multiple of pi on a half turn of 2048 ticks.
+abbrev pub distance : ℕ → ℕ
+distance t = cond (ltb t 1024) t (2048 - t)

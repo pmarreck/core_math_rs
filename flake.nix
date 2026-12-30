@@ -253,6 +253,15 @@
           inherit pkgs tools cargoSetup librarySource;
           proofs = ./tests/proofs;
         };
+        # The pilot's two integer identities and the Rust/Rattle source
+        # comparison. The research compiler stays outside the dependency tree.
+        quadrant = pkgs.runCommand "core_math_rs-quadrant" {
+          nativeBuildInputs = [ pkgs.bitwuzla pkgs.cvc5 ];
+        } ''
+          set -eo pipefail
+          bash ${./tests/rattle}/check.sh ${./src/sinpi/sincosn.rs} \
+            ${./src/sinpi/mod.rs} ${./src/cospi/mod.rs} | tee "$out"
+        '';
         # The library for every ExNative target, at each target's baseline CPU.
         # An rlib needs no linker; gcc builds and links libm's build script for
         # the host.
@@ -372,6 +381,7 @@
           cp ${self.checks.${system}.proofs}/summary.txt "$out/proofs.txt"
           cp ${self.checks.${system}.benchmark}/benchmark.txt "$out/benchmark.txt"
           cp ${self.checks.${system}.ir}/summary.txt "$out/ir.txt"
+          cp ${self.checks.${system}.quadrant} "$out/quadrant.txt"
         '';
       };
 

@@ -1,0 +1,39 @@
+#![targets("x86_64-linux")]
+
+#[total]
+fn indices(s: u32) -> (usize, usize, usize, usize, usize)
+    ensures { result.0 < 33 }
+    ensures { result.1 < 33 }
+    ensures { result.2 < 32 }
+    ensures { result.3 < 2 }
+    ensures { result.4 < 2 }
+    ensures { result.0 + result.1 ≡ 32 }
+    ensures { result.0 * 32 + result.2 ≡ specs.distance (s % 2048) }
+    ensures { result.3 ≡ s % 4096 / 2048 }
+    ensures { result.4 ≡ (s % 4096 + 1024) / 2048 % 2 }
+{
+    let phase = s % 4096;
+    let t = s % 2048;
+    let j = if t < 1024 { t } else { 2048 - t };
+    let is = j / 32;
+    let ic = 32 - is;
+    let jm = j % 32;
+    let ss = phase / 2048;
+    let sc = (phase + 1024) / 2048 % 2;
+    (
+        is as usize,
+        ic as usize,
+        jm as usize,
+        ss as usize,
+        sc as usize,
+    )
+}
+
+#[total]
+fn main() -> u8
+    ensures { result ≡ 0 }
+{
+    let x = indices(1024);
+    if x.0 != 32 || x.1 != 0 || x.2 != 0 || x.3 != 0 || x.4 != 1 { return 1; }
+    0
+}

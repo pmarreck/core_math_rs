@@ -52,13 +52,14 @@ pub(crate) fn cospi_in<R: Rounding>(x: f64) -> f64 {
     }
     let e = (ax >> 52) as i32;
     // e is the biased exponent, we have 2^(e-1023) <= |x| < 2^(e-1022)
-    let m = (ix & (!0u64 >> 12)) | (1u64 << 52);
+    // Replace e by 1, as for m0 in sinpi_in. The result is 2^52 + fraction.
+    let m = ax.wrapping_sub(((e - 1) as u64) << 52);
     let mut s = 1063 - e; // 2^(40-s) <= |x| < 2^(41-s)
     if s < 0 {
         // |x| >= 2^41
         if e == 0x7ff {
             // NaN or Inf
-            if ix << 12 == 0 {
+            if ax == f64::INFINITY.to_bits() {
                 // x is an infinity (the C raises the invalid exception).
                 return DEFAULT_NAN;
             }

@@ -41,19 +41,21 @@ pub(crate) type MTable = [[f64; 2]; 32];
 /// The index arithmetic common to `sincosn` and `sincosn2`: the index of the
 /// coarse table `is` and of its cosine `ic`, the index of the fine tables
 /// `jm`, and the sign selectors `ss` and `sc`.
+///
+/// A turn is 4096 ticks. Conversion to u32 preserves the low twelve bits
+/// even for negative angles. Fold each half turn onto [0, 1024], including
+/// the peak, so both coarse indices visibly fit the 33-entry table.
+/// tests/rattle checks this body against the one with the Rattle contract.
 #[inline(always)]
-fn indices(s: i32) -> (usize, usize, usize, usize, usize) {
-    let j = s & 0x3ff;
-    let it = -((s >> 10) & 1);
-    // `(uint32_t)it<<10` of the C: unsigned arithmetic.
-    let j = (!it & j)
-        .wrapping_sub(((it as u32) << 10) as i32)
-        .wrapping_sub(it & j);
-    let is = j >> 5;
-    let ic = 0x20 - is;
-    let jm = j & 0x1f;
-    let ss = (s >> 11) & 1;
-    let sc = (s.wrapping_add(1024) >> 11) & 1;
+fn indices(s: u32) -> (usize, usize, usize, usize, usize) {
+    let phase = s % 4096;
+    let t = s % 2048;
+    let j = if t < 1024 { t } else { 2048 - t };
+    let is = j / 32;
+    let ic = 32 - is;
+    let jm = j % 32;
+    let ss = phase / 2048;
+    let sc = (phase + 1024) / 2048 % 2;
     (
         is as usize,
         ic as usize,
@@ -67,7 +69,7 @@ fn indices(s: i32) -> (usize, usize, usize, usize, usize) {
 /// sin(pi s/2048) and cos(pi s/2048).
 #[inline(always)]
 pub(crate) fn sincosn(s: i32, sn: &SnTable, sm: &MTable, cm: &MTable) -> (f64, f64, f64, f64) {
-    let (is, ic, jm, ss, sc) = indices(s);
+    let (is, ic, jm, ss, sc) = indices(s as u32);
     let (sbh, sbl) = (sn[is][0], sn[is][1]);
     let (cbh, cbl) = (sn[ic][0], sn[ic][1]);
     let (slh, sll) = (sm[jm][0], sm[jm][1]);
@@ -99,7 +101,7 @@ pub(crate) fn sincosn2<R: Rounding>(
     sm: &MTable,
     cm: &MTable,
 ) -> (f64, f64, f64, f64) {
-    let (is, ic, jm, ss, sc) = indices(s);
+    let (is, ic, jm, ss, sc) = indices(s as u32);
     let (sbh, sbl) = (sn[is][0], sn[is][1]);
     let (cbh, cbl) = (sn[ic][0], sn[ic][1]);
     let (slh, sll) = (sm[jm][0], sm[jm][1]);
@@ -129,3 +131,27 @@ pub(crate) fn sincosn2<R: Rounding>(
 // BEGIN GENERATED SGN from sinpi/sinpi.c sgn (tools/tables)
 const SGN: [f64; 2] = [b(0x0000000000000000), b(0x8000000000000000)];
 // END GENERATED SGN
+
+#[test]
+fn every_quadrant_and_table_endpoint() {
+    for s in 0..4096_u32 {
+        let quadrant = s / 1024;
+        let tick = (s % 1024) as usize;
+        let distance = match quadrant {
+            0 | 2 => tick,
+            1 | 3 => 1024 - tick,
+            _ => unreachable!(),
+        };
+        let coarse = distance / 32;
+        let expected = (
+            coarse,
+            32 - coarse,
+            distance % 32,
+            usize::from(quadrant >= 2),
+            usize::from(matches!(quadrant, 1 | 2)),
+        );
+        for high in [0, 0x7fff_f000, 0x8000_0000, 0xffff_f000] {
+            assert_eq!(indices(high | s), expected, "phase {s}, high {high:#x}");
+        }
+    }
+}

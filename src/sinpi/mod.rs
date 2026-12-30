@@ -236,13 +236,16 @@ pub(crate) fn sinpi_in<R: Rounding>(x: f64) -> f64 {
         return x;
     }
     let e = (ax >> 52) as i32;
-    let m0 = (ix & (!0u64 >> 12)) | (1u64 << 52);
+    // ax = e * 2^52 + fraction. Replacing e by 1 gives the C's m0,
+    // even for e = 0 (the subtraction wraps). This avoids the partial
+    // register write for the 52-bit mask on x86-64 with BMI2.
+    let m0 = ax.wrapping_sub(((e - 1) as u64) << 52);
     let sgn = (ix as i64) >> 63;
     let m = ((m0 as i64) ^ sgn).wrapping_sub(sgn);
     let mut s = 1063 - e;
     if s < 0 {
         if e == 0x7ff {
-            if ix << 12 == 0 {
+            if ax == f64::INFINITY.to_bits() {
                 // x is an infinity (the C raises the invalid exception).
                 return DEFAULT_NAN;
             }

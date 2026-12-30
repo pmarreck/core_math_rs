@@ -1,6 +1,7 @@
 # The controls of sinpi, sourced by check.sh (see tests/core-math/lib.sh for `control` and
 # `unit_control`): each makes sinpi wrong in one way and requires the tests to fail.
 controls_sinpi() {
+    unit_control sinpi-quadrant-fold sinpi::sincosn::every_quadrant_and_table_endpoint src/sinpi/sincosn.rs '2048 - t' '2047 - t'
     # A table constant one ulp off (a high part, which the fast path reads, and the tables of the
     # accurate paths), and each fused multiply-add of the fast paths replaced by a product and a sum.
     control sinpi-table-ulp sinpi_matches_core_math src/sinpi/tables.rs 'b(0x3fa91f6600000000)' 'b(0x3fa91f6600000001)'
