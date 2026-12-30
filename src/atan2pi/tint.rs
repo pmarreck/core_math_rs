@@ -513,8 +513,14 @@ pub(super) fn div_tint(b: &Tint, a: &Tint) -> Tint {
 
 /// The same as div_tint, taking doubles, same relative error bound of 2^185.53.
 pub(super) fn div_tint_d(b: f64, a: f64) -> Tint {
-    let a = tint_fromd(a);
-    let b = tint_fromd(b);
+    // Keep the reciprocal in the normal range when both inputs are tiny.
+    let scale = if a.is_subnormal() && b.is_subnormal() {
+        f64::from_bits(0x43f0000000000000)
+    } else {
+        1.0
+    };
+    let a = tint_fromd(a * scale);
+    let b = tint_fromd(b * scale);
     div_tint(&b, &a)
 }
 

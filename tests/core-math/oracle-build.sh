@@ -8,8 +8,8 @@ objects=()
 while read -r f arity mark rest; do
     printf 'FUNCTION%s(%s)\n' "$arity" "$f" >>"$work/oracle/functions.h"
     # A function marked `inexact` is built with -DCORE_MATH_CHECK_INEXACT, the documented way to ask the C to
-    # raise the inexact flag (README of CORE-MATH, "Support of inexact exception"): the C of asinpi and acospi
-    # computes in integers, which raise no flag, and raises it by hand under that macro.
+    # raise the inexact flag. asinpi raises it explicitly after integer arithmetic.
+    # hypot needs the incoming flags saved before its first floating-point operation.
     extra=(); [[ " $mark $rest " == *" inexact "* ]] && extra=(-DCORE_MATH_CHECK_INEXACT)
     # exit is renamed so that a function that gives up on an input (atan2's
     # "Unexpected worst-case found") returns to the oracle instead of ending

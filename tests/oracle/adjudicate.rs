@@ -1,9 +1,8 @@
 //! Where the port and CORE-MATH's C differ, MPFR decides which is right.
 //!
 //! The port is meant to return the correctly rounded result and IEEE 754's
-//! exception flags, which CORE-MATH's C does not do in every case (it is wrong
-//! on a few inputs, which the tests count and the report to its authors
-//! lists). A mismatch with the C is therefore accepted only when
+//! exception flags. Earlier C revisions had exceptions documented in the
+//! upstream reports. A mismatch with the C is accepted only when
 //!
 //! - the test-only MPFR program of the function (`tests/mpfr/NAME.c`, run
 //!   through the `CORE_MATH_ADJUDICATOR_NAME` variable of check.sh) gives, in that

@@ -512,16 +512,8 @@ pub(crate) mod tests {
     /// matches them: each entry with the four sign combinations, scaled by 2^k
     /// for every seventh k that keeps both operands normal (and the largest),
     /// and scaled until y is subnormal wherever it stays exact. The port's
-    /// atan2 in each mode must be MPFR's correctly rounded result on each. It
-    /// gives up only where the C does: on the inputs with a subnormal y on
-    /// which upstream's match fails (it compares encodings; the C gives up on
-    /// 32 of them to nearest and on 164 in each directed mode, which the
-    /// test requires), where its closest result must be MPFR's, or in a
-    /// directed mode may be the double next to it: the conversion that gave up
-    /// cannot tell which side of a double the exact value is on, and where it
-    /// guesses the other side the directed result is one double off (4 inputs
-    /// of the 164, with `y` of either sign, downward and toward zero; the C run
-    /// to completion gives the same).
+    /// atan2 in each mode must return MPFR's correctly rounded result,
+    /// including all subnormal members of the families.
     #[test]
     #[ignore = "needs the MPFR program (CORE_MATH_MPFR_ATAN2): tests/core-math/check.sh runs it by name"]
     fn upstreams_exceptional_families_give_mpfrs_result() {
@@ -529,42 +521,19 @@ pub(crate) mod tests {
         let pairs: Vec<(u64, u64)> = inputs.iter().map(|&(y, x, _)| (y, x)).collect();
         let reference = mpfr(&pairs);
         let subnormal = inputs.iter().filter(|input| input.2).count();
-        let (mut wrong, mut gave_up, mut adjacent) = (Vec::new(), [0usize; 4], [0usize; 4]);
-        for (&(y, x, subnormal), results) in inputs.iter().zip(&reference) {
-            for (n, mode) in MODES.into_iter().enumerate() {
-                let want = results[n];
-                match in_mode(mode, f64::from_bits(y), f64::from_bits(x)) {
-                    Ok(r) if r.to_bits() == want => {}
-                    Err(e) if subnormal && e.to_bits() == want => gave_up[n] += 1,
-                    // the double next to MPFR's, in a directed mode only
-                    Err(e) if subnormal && n > 0 && e.to_bits().abs_diff(want) == 1 => {
-                        gave_up[n] += 1;
-                        adjacent[n] += 1;
-                    }
-                    other => wrong.push(format!(
-                        "atan2({y:#018x}, {x:#018x}) {mode:?}: {other:x?}, MPFR {want:#018x}"
-                    )),
-                }
+        for (&(y, x, _), results) in inputs.iter().zip(&reference) {
+            for (mode, want) in MODES.into_iter().zip(results) {
+                let got = in_mode(mode, f64::from_bits(y), f64::from_bits(x));
+                assert_eq!(
+                    got.map(f64::to_bits),
+                    Ok(*want),
+                    "atan2({y:#018x}, {x:#018x}) {mode:?}"
+                );
             }
         }
         println!(
-            "atan2 exception families: inputs={} subnormal_y={subnormal} gave_up={},{},{},{} next_to_mpfr={},{},{},{} wrong={}",
-            inputs.len(),
-            gave_up[0],
-            gave_up[1],
-            gave_up[2],
-            gave_up[3],
-            adjacent[0],
-            adjacent[1],
-            adjacent[2],
-            adjacent[3],
-            wrong.len()
-        );
-        assert_eq!(wrong, Vec::<String>::new(), "results that are not MPFR's");
-        assert_eq!(
-            gave_up,
-            [32, 164, 164, 164],
-            "the give-ups (subnormal y) are not the known ones"
+            "atan2 exception families: inputs={} subnormal_y={subnormal} modes=4 all_exact_matches",
+            inputs.len()
         );
     }
 }

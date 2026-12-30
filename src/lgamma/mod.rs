@@ -107,7 +107,7 @@ pub fn lgamma_r_status<R: Rounding>(x: f64) -> ((f64, i32), Status) {
 /// stores in `signgam`, is available from [`lgamma_r_with`].
 #[inline]
 pub fn lgamma_with<R: Rounding>(x: f64) -> f64 {
-    lgamma_in::<R>(x)
+    lgamma_in::<R>(x, lgamma_accurate::<R>)
 }
 
 /// The interval of the piecewise approximation that `au` (the bits of |x| shifted)
@@ -122,7 +122,7 @@ fn interval(au: u32) -> usize {
 
 /// `cr_lgamma` (lines 758-1030), without `signgam` and `errno`.
 #[inline(always)]
-fn lgamma_in<R: Rounding>(x: f64) -> f64 {
+fn lgamma_in<R: Rounding>(x: f64, accurate: impl FnOnce(f64) -> f64) -> f64 {
     let mut t = x.to_bits();
     let nx = t << 1;
     if nx >= 0xfeaea9b24f16a34c {
@@ -273,7 +273,9 @@ fn lgamma_in<R: Rounding>(x: f64) -> f64 {
                 z = ax - 2.0;
                 (h, l) = mulddd(z, h, l);
             }
-            eps = h.v().abs() * 8.7e-20 + 1e-24;
+            // CORE-MATH 940a911b widened the central bound after a
+            // toward-zero misrounding at 0x1.06200cb0ce568p+0.
+            eps = h.v().abs() * b(0x3bfc600000000000) + b(0x3af3600000000000);
             (fh, fl) = (h, l);
         }
         if t >> 63 != 0 {
@@ -290,7 +292,7 @@ fn lgamma_in<R: Rounding>(x: f64) -> f64 {
     // revision 221543c: fails with 0.965*eps and x=0x1.0ff6b5de60c12p+3 (rndz)
     match decide::<R>(fh.v(), fl.v(), eps) {
         Some(ub) => ub,
-        None => lgamma_accurate::<R>(x),
+        None => accurate(x),
     }
 }
 
@@ -298,6 +300,31 @@ fn lgamma_in<R: Rounding>(x: f64) -> f64 {
 mod tests {
     use super::*;
     use crate::rounding::{Downward, TowardZero, Upward};
+
+    // The original C witness rounds correctly in Rust even with the old
+    // bound. These nearby inputs distinguish the two bounds by dispatch.
+    #[test]
+    fn central_interval_dispatch() {
+        fn falls_back<R: Rounding>(bits: u64) -> bool {
+            let mut called = false;
+            lgamma_in::<R>(f64::from_bits(bits), |x| {
+                called = true;
+                lgamma_accurate::<R>(x)
+            });
+            called
+        }
+        let directed = 0x3ff0_6c81_47ae_147a;
+        assert!(falls_back::<Nearest>(0x3ff0_6200_7c8b_63cb));
+        assert!(falls_back::<Upward>(directed));
+        assert!(falls_back::<Downward>(directed));
+        assert!(falls_back::<TowardZero>(directed));
+
+        let fast = 0x3ff0_6200_7c8b_62bc;
+        assert!(!falls_back::<Nearest>(fast));
+        assert!(!falls_back::<Upward>(fast));
+        assert!(!falls_back::<Downward>(fast));
+        assert!(!falls_back::<TowardZero>(fast));
+    }
 
     /// The NaN rule (src/nan.rs): a NaN argument returns itself, quieted, in every mode, with its
     /// sign and payload. (lgamma has no invalid operation: its poles are divisions by zero.)

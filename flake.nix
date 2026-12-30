@@ -18,8 +18,8 @@
       coreMathSource = pkgs.fetchgit {
         name = "source";
         url = "https://gitlab.inria.fr/core-math/core-math.git";
-        rev = "b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502";
-        hash = "sha256-Hst3H6jIM/U5ANJS7rB8OUZ8KO/0W2mYWWGbSd19nDI=";
+        rev = "441f0ee772d5643ff21b223ebdaf320505302694";
+        hash = "sha256-/4lM3QZNOEW6h0Ndao/5uchzjUSJg99mUc0X/y/JfR4=";
       };
       # The library's own files: a change to the documentation or the plan
       # rebuilds neither the library nor its check.

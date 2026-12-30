@@ -38,9 +38,7 @@ use crate::rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upw
 /// the least subnormal where it is below half of it). A NaN argument gives a
 /// quiet NaN, as for [`atan2`](crate::atan2).
 ///
-/// Where CORE-MATH cannot establish the rounding (on 32 known inputs to
-/// nearest and on 164 in each directed mode, all with a subnormal `y`) the
-/// result is the closest one its accurate path reached, as for
+/// Where CORE-MATH cannot establish the rounding, the result is the closest one its accurate path reached, as for
 /// [`atan2`](crate::atan2); [`atan2_status`](crate::atan2_status) reports such
 /// inputs.
 pub fn atan2_with<R: Rounding>(y: f64, x: f64) -> f64 {

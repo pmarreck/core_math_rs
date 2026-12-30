@@ -10,12 +10,10 @@ Coverage by format and function is below. Every CORE-MATH function of every
 format has a row; the table is generated, and `./test` fails when it is stale.
 A function that is not ported yet is listed as such.
 
-- Pinned CORE-MATH revision: `b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502` of
-  `https://gitlab.inria.fr/core-math/core-math.git` (MIT). The pin lives in
-  `flake.nix` as `coreMathSource`. Each translated file names the revision
-  it was translated from: `4531625f`, or `b438e5e4` for the files of `atan2`
-  and `pow` that took upstream's fixes of the issues this port reported; the C
-  of every other ported function is the same at the pin.
+- Pinned CORE-MATH revision: `441f0ee772d5643ff21b223ebdaf320505302694` of
+  `https://gitlab.inria.fr/core-math/core-math.git` (MIT). The single
+  `coreMathSource` in `flake.nix` supplies the C oracle, worst cases,
+  tables and coverage inventory for every format.
 - The crate has no dependency except `libm` (for `fma` on targets without a
   fused multiply-add instruction) and no `unsafe`.
 - CORE-MATH's C is never part of a program. It is built only by tests, as an
@@ -547,10 +545,9 @@ multiply-add in the mode); for `erfc` `2.0 - 0x1p-54`, `fma(-x, 0x1p-54, 1.0)` a
 `0x1p-1074 * 0.25`. In the subnormal range of `erfc` (x from 0x1.a8b12fc6e4892p+4)
 the C's "special rounding" (the sum, the scaling by 2^e and a correction, each in the
 mode) is reproduced operation by operation, and a unit test compares it with the
-exact rounding of `(h + l) 2^e`. One row of `erfc`'s tables of exceptions (for x =
--0x1.b71f3a10691d9p-37) has a tail on the wrong side of its double in the directed
-modes (it only serves the nearest sum); it is never reached there, because the
-value is half a gap from a double and the fast path decides it.
+exact rounding of `(h + l) 2^e`. Upstream corrected the sign of the low term
+for -0x1.b71f3a10691d9p-37, so the same directed rounding check now applies
+to every row of the exception tables.
 
 For `pow`, the accurate phases are integer arithmetic, so only the conversions
 to a double depend on the mode (`dint_tod`, `qint_tod`, the exact cases of
@@ -579,14 +576,10 @@ of pi (the zeros and the infinities, and the quotient that underflows), in the
 tiny exact quotients (`t - 2^-54 t`), in the answer of the exceptional cases (the
 C's `y / x`, rounded in the mode: `src/atan2/quotient.rs`, from the quotient to
 nearest and the sign of its error), and in the first approximation of 1/a of its
-division (`1.0 / a`, which decides only the low bits of the 192-bit result, but
-those are what the give-up reports). Where the C gives up the closest result is
-the one the C finishes with in that mode (a unit test compares all 87,572 inputs
-of upstream's families, in the four modes, with the C run to completion);
-the give-ups are 32 inputs to nearest and 164 in each directed mode, and
-downward and toward zero the closest result (the C's own) is the double next to
-MPFR's on 4 of them, where the conversion that gave up guesses the other side of
-a double.
+division (`1.0 / a`). A unit test checks the seed through the low bits of the
+first Newton step. The exception lookup scales both arguments by 2^64 when
+`y` is subnormal and requires positive `x`. The tests compare 87,572 input
+pairs against C and MPFR in all four modes. Every pair must be decided.
 
 Where CORE-MATH's C is wrong, the port is right. The comparison with the C
 accepts a difference only when MPFR (the test-only program `tests/mpfr/pow.c`)
@@ -663,13 +656,12 @@ translates it operation for operation. `atan2pi` shares the 192-bit
 integer-pair arithmetic of `atan2` (`tint.rs`, with `tint_tod` ending in a fused
 multiply-add of the mode and a product that rounds the subnormal results); its fast path
 uses the same test as `atanpi`.
-On the rows of the oracle's input set (not deduplicated) the C of
-`asinpi` returns a result that MPFR contradicts for a few arguments of its
-generic exceptional case (`docs/plan_context/asinpi-upstream-report.md`; the
-counts per mode are in `tests/oracle/deviations.txt`), and the C of `atan2pi`
-raises an underflow flag that MPFR contradicts, or misses it, on some inputs
-(`docs/plan_context/atan2pi-upstream-report.md`); the port has MPFR's answer in
-each (`tests/mpfr/invpi.c`). None of the four has a `try_` form. The sources of
+Upstream corrected the `asinpi` generic exception for tiny arguments
+and the `atan2pi` underflow flags. The original reports are in
+`docs/plan_context/asinpi-upstream-report.md` and
+`docs/plan_context/atan2pi-upstream-report.md`. The comparisons require
+zero deviations in `tests/oracle/deviations.txt`. None of the four has a
+`try_` form. The sources of
 `atanpi`, `asinpi` and `acospi` contain no `exit`; that of `atan2pi` has one, in
 `tint_tod`, and the oracle's run met no give-up on any row of its input set
 (`aborts=0`), so no input is known to reach it. `atan2pi_status` returns
@@ -904,11 +896,8 @@ and underflow where the result rounded with an unbounded exponent range is below
 2^-1022: for a result below 2^-1022, and for a result of exactly 2^-1022 that the
 mode rounded up from below, which is decided by comparing `|y / x|` exactly (in
 integers) with the threshold of the mode (the angle is just under the quotient).
-The C raises a spurious underflow, in the second stage of its fast path
-(`zl = rdh * (fma(dh, -zh, nh) + ...)` of atan2.c), on 3 to 4 inputs of the
-comparison per mode, where `y` is about 2^-970 and the result is normal; MPFR
-adjudicates them (`tests/mpfr/atan2.c`), and `tests/oracle/deviations.txt` counts them
-(`docs/plan_context/atan2-upstream-report.md`).
+The fast path now scales at 2^-917. This fixes the spurious underflow
+reported in `docs/plan_context/atan2-upstream-report.md`.
 
 `pow_status::<R>(x, y)` returns `Result<(f64, Status), RoundingUnproven>`: the
 same, with the error where the C gives up. Its flags are IEEE 754's, computed
@@ -1242,8 +1231,8 @@ port; do not simplify.
   `NAME_status::<R>`, where the function has modes, returns
   `Result<(f64, Status), RoundingUnproven>`. `atan2` and `pow` also keep
   `try_NAME`, whose error is `RoundingUnproven`, from before the modes; later
-  functions get no `try_` form. `atan2` gives up in `tint_tod` (on the 32
-  known inputs below), and `pow` after its last phase (on no known input).
+  functions get no `try_` form. `atan2` can give up in `tint_tod` and `pow`
+  after its last phase. Neither has a known input that does so.
   Until revision b438e5e4 `atan2`
   gave up on 25 input pairs of its own worst-case file (26 lines, one listed
   twice), which this port reported; the C now answers them, and the pairs with
@@ -1255,11 +1244,9 @@ port; do not simplify.
   with Nix's `mpfr` and `gmp`, and compared with the table bit for bit).
   Another holds the port to MPFR on upstream's families themselves: every
   entry of its table with the four sign combinations, scaled across the
-  exponent range and until y is subnormal (87,572 inputs). To nearest, the C
-  still gives up on 32 of those with a subnormal y, whose encoding its match
-  does not recognize (in all four modes, on 164 such inputs), and so does the
-  port, with MPFR's result as its closest result.
-  The error remains for those and for any input nobody has found. The oracle build renames
+  exponent range and until y is subnormal (87,572 inputs). The pin resolves
+  the previously undecided subnormal pairs by normalizing both inputs.
+  The oracle build renames
   `exit` so that the C returns to the harness, which then requires the port to
   return MPFR's result on each input the C gives up on (`aborts=N` and
   `mpfr_checked=N` in its report; the digest still takes those inputs as the
@@ -1379,7 +1366,11 @@ generic.
 
 ## Taking an upstream change
 
-1. Diff `src/binary64/NAME/NAME.c` between the pinned revision and the new one.
+Track upstream by advancing the whole pin by default. Review a selective
+backport only if a specific upstream change blocks the update.
+
+1. Diff all formats between the pinned revision and the new one, including
+   headers, worst cases and compiler flags.
 2. Map each changed line through the source-map comments to our file and port
    it with the conventions above.
 3. Change `rev` and `hash` of `coreMathSource` in `flake.nix`, then regenerate

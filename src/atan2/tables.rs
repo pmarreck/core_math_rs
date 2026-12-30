@@ -1,6 +1,7 @@
 // Correctly-rounded atan2 function for two binary64 values.
 //
-// Copyright (c) 2024-2025 Paul Zimmermann and Alexei Sibidanov
+// Copyright (c) 2024-2026 Paul Zimmermann and Alexei Sibidanov
+// Copyright (c) 2026 eth100tx
 //
 // This file is part of the CORE-MATH project
 // (https://core-math.gitlabpages.inria.fr/).
@@ -23,7 +24,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 //
-// ExNative translated these tables into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502.
+// ExNative translated these tables into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision 441f0ee772d5643ff21b223ebdaf320505302694.
 // Source map: `T2` is `T2` of cr_atan2 (atan2.c lines 469-477), `F2` is `f2` (lines 478-511) and `O` is `O` (lines 512-516).
 
 //! The tables of the fast path of `cr_atan2`.

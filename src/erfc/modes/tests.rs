@@ -411,21 +411,9 @@ fn the_subnormal_rounding_is_exact_nearest() {
     the_subnormal_rounding_is_exact::<Nearest>(34);
 }
 
-/// The one row of the tables of exceptions whose `l` is on the wrong side of
-/// `h`: erfc(x) is `h` plus just under half a gap (MPFR, 1000 bits,
-/// `mpfr-erfc-exceptions.c`), and `l` is minus that, which also gives `h` to
-/// nearest. The other 67 rows have the side of `l` for the exact value (the
-/// ones near a double by a tail below 2^-100, the ones near a midpoint by
-/// the half gap that the nearest sum needs). A directed mode must follow the
-/// exact value, so for this row the accurate path alone (`cr_erfc_accurate`)
-/// would be wrong upward and downward; `erfc_with` is not, because the
-/// fast path decides it (the value is half a gap from a double) and the
-/// table is not consulted.
-const WRONG_SIDE_ARGUMENT: f64 = f64::from_bits(0xbdab_71f3_a106_91d9); // -0x1.b71f3a10691d9p-37
-
 /// The tables of exceptions give `h` and `l` with the exact value strictly
 /// between `h` and the double on the side of `l` (|l| less than the gap
-/// there), for every row but `WRONG_SIDE_ARGUMENT`'s: upward the double
+/// there), for every row: upward the double
 /// above if the value is above `h`, else `h`; downward the double below if it
 /// is below `h`, else `h`; toward zero the downward one (erfc is positive);
 /// nearest `h + l` (the C's own sum). The arguments of the three tables,
@@ -435,14 +423,8 @@ fn the_exceptions_are_rounded_in_each_mode() {
     let mut rows: Vec<[f64; 3]> = EXCEPTIONS_NEGATIVE.to_vec();
     rows.extend(EXCEPTIONS_POSITIVE);
     rows.extend(EXCEPTIONS_ASYMPT);
-    let mut wrong_side = 0;
     for [x, h, l] in rows {
-        let exact_above = if x == WRONG_SIDE_ARGUMENT {
-            wrong_side += 1;
-            l < 0.0
-        } else {
-            l > 0.0
-        };
+        let exact_above = l > 0.0;
         let (below, above) = if !exact_above {
             (f64::from_bits(h.to_bits() - 1), h)
         } else {
@@ -470,7 +452,6 @@ fn the_exceptions_are_rounded_in_each_mode() {
             "{x:e} nearest"
         );
     }
-    assert_eq!(wrong_side, 1);
 }
 
 /// The argument whose result is subnormal and cannot be put in the table

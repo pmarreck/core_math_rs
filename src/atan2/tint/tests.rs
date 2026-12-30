@@ -6,9 +6,7 @@ use crate::atan2::exact::{Rng, round_integer};
 use crate::atan2::known::correctly_rounded;
 use crate::rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward};
 
-/// The give-up of the conversion, reached directly (the known inputs of
-/// atan2 that reach it, with a subnormal `y`, are held to MPFR in known.rs),
-/// in a mode.
+/// The give-up of the conversion, reached directly in a mode.
 ///
 /// Each value is in [1, 2) (`ex` = 1), a tiny distance above a double or a
 /// midpoint, or below one, so that the error bound 2 leaves the rounding
@@ -74,6 +72,23 @@ fn the_give_up_reports_the_closest_result() {
     println!("atan2 give-up: 8 undecided values report the closest result in each of four modes");
 }
 
+// For a = 3/4 the two binary64 seeds for 4/3 differ by one ulp.
+// The Newton step r * (2 - 3r/4) is exact in 192 bits. Compute its
+// significand independently using the seed in units of 2^-52.
+#[test]
+fn inverse_starts_in_the_requested_mode() {
+    fn check<R: Rounding>(seed: u128) {
+        let result = super::inv_tint::<R>(&super::tint_fromd(0.75));
+        let numerator = seed * ((8u128 << 52) - 3 * seed);
+        assert_eq!((result.ex, result.sgn, result.l), (1, 0, 0));
+        assert_eq!(result.hm(), numerator << (127 - 106));
+    }
+    check::<Nearest>(0x15_5555_5555_5555);
+    check::<Upward>(0x15_5555_5555_5556);
+    check::<Downward>(0x15_5555_5555_5555);
+    check::<TowardZero>(0x15_5555_5555_5555);
+}
+
 /// The exceptional case answers `y / x` in the mode.
 #[test]
 fn the_exceptional_cases_answer_the_quotient_in_the_mode() {
@@ -81,6 +96,7 @@ fn the_exceptional_cases_answer_the_quotient_in_the_mode() {
         f64::from_bits(0x3cc8000000000003),
         f64::from_bits(0x3ff0000000000003),
     );
+    assert_eq!(super::exceptions::<Nearest>(y, -x), 0.0);
     let a = Tint::new(1u64 << 63, 0, 1, 1, 0);
     // atan2(y, x) of this pair is just below 2^-51 * 1.5 (see known.rs).
     for (mode, want) in [

@@ -40,7 +40,7 @@ fn signed(v: f64, negative: bool) -> f64 {
 }
 
 /// The exact value `(m + 1/2 - 2^-54) 2^q` rounded in the mode `R` once, for a
-/// 53-bit integer `m`, where the C rounds twice (the exponent fields 1 and 2 of the
+/// 53-bit integer `m`, where the old C rounded twice (the exponent fields 1 and 2 of the
 /// generic exceptional case: `h * t` is rounded to the subnormal grid before the
 /// addition, see docs/plan_context/asinpi-upstream-report.md), as a magnitude with the sign `negative` (the C's
 /// `fma(l, s, h * s)` with `h = m 2^-108` and `l = 0x1.fffffffffffffp-110`, `s`
@@ -99,11 +99,9 @@ pub(super) fn asinpi_tiny<R: Rounding>(x: f64) -> f64 {
     // deal with generic exceptional case +/-0x1.59af9a1194efe*2^e:
     // (0x1.b824198b94a89p-56 + 0x1.fffffffffffffp-110) 2^(e - 0x3c9)
     //
-    // The C applies this to a subnormal `x` too (exponent field 0: `x =
-    // 0x0.59af9a1194efep-1022`), where the pattern has no leading one and the
-    // value is another one: its result is then wrong (see
-    // docs/plan_context/asinpi-upstream-report.md), and the port, as atanpi's C
-    // does with its `(e & 0x7ff) > 2`, takes the generic path there.
+    // CORE-MATH now uses the exceptional FMA only for exponent fields
+    // above 2. Keep exact integer rounding for fields 1 and 2. Field
+    // zero lacks the implicit leading bit and follows the ordinary path.
     if au << 12 == 0x59af9a1194efe000 && au >> 52 != 0 {
         let e = ((t >> 52) & 0x7ff) as i64;
         if e <= 2 {
@@ -270,7 +268,7 @@ mod tests {
     /// `h * t` is exact), its fused multiply-add, in the mode, equals the exact rounding of
     /// `generic_exception`, in every mode and for both signs. That is what the exact integer
     /// rounding is checked against; it replaces the C's operation only for the fields 1 and 2,
-    /// where the C rounds twice.
+    /// where the old C rounded twice.
     #[test]
     fn the_exact_rounding_equals_the_c_s_fused_operation_where_it_rounds_once() {
         let m = 0x1b824198b94a89;

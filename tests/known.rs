@@ -75,3 +75,43 @@ fn exact_and_special_results() {
     assert!(acosh(-1.0).is_nan());
     assert!(acosh(f64::NAN).is_nan());
 }
+
+/// The CORE-MATH lgamma regression (8ef826f5), its neighbors and the
+/// central-interval dispatch cases. At 400 bits, both outward MPFR lgamma
+/// bounds round to the same binary64 value in each requested mode. Every
+/// result here is negative, so toward zero and upward agree.
+#[test]
+fn lgamma_central_interval() {
+    use core_math_rs::{
+        Downward, Nearest, Rounding, Status, TowardZero, Upward, lgamma, lgamma_r, lgamma_r_status,
+        lgamma_r_with, lgamma_status, lgamma_with,
+    };
+
+    fn check<R: Rounding>(x: f64, bits: u64) {
+        let expected = f64::from_bits(bits);
+        assert_eq!(lgamma_with::<R>(x).to_bits(), bits);
+        assert_eq!(lgamma_r_with::<R>(x), (expected, 1));
+        assert_eq!(lgamma_status::<R>(x), (expected, Status::INEXACT));
+        assert_eq!(lgamma_r_status::<R>(x), ((expected, 1), Status::INEXACT));
+    }
+
+    // Input, nearest, upward, downward.
+    #[rustfmt::skip]
+    let cases = [
+        (0x3ff06200cb0ce567, 0xbf8b54cba7057a39, 0xbf8b54cba7057a39, 0xbf8b54cba7057a3a),
+        (0x3ff06200cb0ce568, 0xbf8b54cba7057a7e, 0xbf8b54cba7057a7d, 0xbf8b54cba7057a7e),
+        (0x3ff06200cb0ce569, 0xbf8b54cba7057ac3, 0xbf8b54cba7057ac2, 0xbf8b54cba7057ac3),
+        (0x3ff062007c8b62bc, 0xbf8b54b6837202e5, 0xbf8b54b6837202e4, 0xbf8b54b6837202e5),
+        (0x3ff062007c8b63cb, 0xbf8b54b683724bdd, 0xbf8b54b683724bdd, 0xbf8b54b683724bde),
+        (0x3ff06c8147ae147a, 0xbf8e25fa59631652, 0xbf8e25fa59631651, 0xbf8e25fa59631652),
+    ];
+    for (input, nearest, upward, downward) in cases {
+        let x = f64::from_bits(input);
+        assert_eq!(lgamma(x).to_bits(), nearest);
+        assert_eq!(lgamma_r(x), (f64::from_bits(nearest), 1));
+        check::<Nearest>(x, nearest);
+        check::<TowardZero>(x, upward);
+        check::<Upward>(x, upward);
+        check::<Downward>(x, downward);
+    }
+}

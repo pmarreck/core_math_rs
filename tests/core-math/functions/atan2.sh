@@ -14,6 +14,8 @@ controls_atan2() {
     # controls of the give-up path itself are unit controls below: no known input reaches it
     # through the public functions.)
     control atan2-exceptions-bypassed atan2_matches_core_math src/atan2/tint.rs 'return quotient::<R>(y, x);' 'return 0.0;'
+    unit_control atan2-exceptions-no-scaling atan2::known::tests::upstreams_exceptional_families_give_mpfrs_result src/atan2/tint.rs 'if y.is_subnormal() {' 'if false {'
+    unit_control atan2-exceptions-negative-x atan2::tint::tests::the_exceptional_cases_answer_the_quotient_in_the_mode src/atan2/tint.rs 'if x <= 0.0 {' 'if x == 0.0 {'
     # The exceptional cases' answer one ulp off, against MPFR's correctly rounded results: on the
     # 25 reported pairs, and on upstream's families (every entry, signs and scalings).
     unit_control atan2-exceptions-ulp atan2::known::tests::the_exceptional_cases_give_mpfrs_result src/atan2/tint.rs 'return quotient::<R>(y, x);' 'return f64::from_bits(quotient::<R>(y, x).to_bits() + 1);'
@@ -74,9 +76,8 @@ controls_atan2() {
     unit_control atan2-unit-conversion-underflow-plain atan2::tint::tests::the_conversion_is_exact_rounding_in_every_mode src/atan2/tint.rs 'return Ok(round_product::<R>(least, 0.5));' 'return Ok(least * 0.5);'
     unit_control atan2-unit-conversion-overflow atan2::tint::tests::the_conversion_is_exact_rounding_in_every_mode src/atan2/tint.rs 'return Ok(overflow::<R>(a.sgn != 0));' 'return Ok(f64::INFINITY.copysign(if a.sgn != 0 { -1.0 } else { 1.0 }));'
     # The first approximation of 1/a in the accurate path, in the mode: the low bits of the 192-bit
-    # result, which the give-up reports, are the C's (the unit test compares with the C run to
-    # completion where it gives up, in each mode).
-    unit_control atan2-unit-inverse-plain-division atan2::modes::tests::the_give_ups_are_the_cs_in_every_mode src/atan2/tint.rs 'quotient::<R>(1.0, a)' '1.0 / a'
+    # result used to be visible through the give-ups. Check the Newton step directly.
+    unit_control atan2-unit-inverse-plain-division atan2::tint::tests::inverse_starts_in_the_requested_mode src/atan2/tint.rs 'quotient::<R>(1.0, a)' '1.0 / a'
     # The quotient in the mode (src/atan2/quotient.rs), against exact integer division: the final
     # step to the mode's result, the side of the exact quotient (for a positive and a negative
     # divisor), and the overflow.
@@ -158,7 +159,7 @@ verify_atan2() {
         die "the atan2 exceptions test is short: $exceptions_line"
     families_line=$(grep -E '^atan2 exception families: ' "$log") || die "the atan2 exception families test did not run with fma=$mode"
     printf '  %s\n' "$families_line"
-    [[ $families_line == 'atan2 exception families: inputs=87572 subnormal_y=328 gave_up=32,164,164,164 next_to_mpfr=0,0,4,4 wrong=0' ]] ||
+    [[ $families_line == 'atan2 exception families: inputs=87572 subnormal_y=328 modes=4 all_exact_matches' ]] ||
         die "the atan2 exception families test is short, or its give-ups are not the known ones: $families_line"
     giveup_line=$(grep -E '^atan2 give-up: ' "$log") || die "the atan2 give-up test did not run with fma=$mode"
     printf '  %s\n' "$giveup_line"
@@ -166,7 +167,7 @@ verify_atan2() {
         die "the atan2 give-up test is short: $giveup_line"
     line=$(grep -E '^atan2 give-ups against the C: ' "$log") || die "the atan2 give-ups were not compared with the C with fma=$mode"
     printf '  %s\n' "$line"
-    [[ $line == 'atan2 give-ups against the C: inputs=87572 gave_up=32,164,164,164' ]] ||
+    [[ $line == 'atan2 give-ups against the C: inputs=87572 gave_up=0,0,0,0' ]] ||
         die "the atan2 give-ups differ from the C's: $line"
     line=$(grep -E '^mpfr-compare atan2 modes ' "$log") || die "atan2 in the four modes was not compared with MPFR with fma=$mode"
     printf '  %s\n' "$line"

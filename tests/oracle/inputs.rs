@@ -223,6 +223,12 @@ impl Inputs {
             &[if stride == 1 { "parse" } else { "parse2" }],
             &worst_cases,
         );
+        if case.name == "lgamma" {
+            assert!(
+                wc.contains(&0x3ff0_6200_cb0c_e568),
+                "missing CORE-MATH 8ef826f5 witness"
+            );
+        }
         let special = special_inputs(case);
         let mut random = random_inputs(case);
         match control_random() {

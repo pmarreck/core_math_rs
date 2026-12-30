@@ -6,7 +6,6 @@
 #! never Z O
 #! min_random 10000000
 #! min_rows 60
-#! c_differs two-pow-minus-1021-over-one nearest downward towardzero
 #
 # The exception flags of atan2pi that IEEE 754-2019 requires, written by hand
 # from the standard (9.2.1: atan2Pi(y, x) = atan2(y, x) / pi) and from atan2pi's

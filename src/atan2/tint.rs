@@ -23,7 +23,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 //
-// ExNative translated this file into Rust from src/binary64/atan2/tint.h of CORE-MATH at the pinned revision b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502.
+// ExNative translated this file into Rust from src/binary64/atan2/tint.h of CORE-MATH at the pinned revision 441f0ee772d5643ff21b223ebdaf320505302694.
 // Source map: `Tint` is `tint_t` (lines 43-59) with `ZERO`, `ONE`, `PI`, `PI2` (lines 62-77); `mul_tint` is lines 99-154; `cmp_tint_abs` is lines 157-185; `rshift` is lines 187-218; `lshift` is lines 220-251; `add_tint` is lines 253-340; `tint_fromd` is lines 342-362; `as_ldexp` is lines 364-380 (the portable branch); `exceptions` is lines 382-477; `tint_tod` is lines 479-546 (it calls `exceptions` at lines 509-510; its report and exit, lines 511-513, return the rounded `a` as the error); `inv_tint` is lines 548-590; `div_tint` is lines 592-631; `div_tint_d` is lines 633-641.
 
 //! The 192-bit arithmetic of the accurate path of `cr_atan2`.
@@ -433,15 +433,24 @@ pub(super) const T: [[f64; 2]; 76] = [
 
 /// Deals with exceptional cases that would give "Unexpected worst-case found".
 /// Returns zero if no exception is found, otherwise the correctly rounded
-/// value. (The C's comment: all these cases have y/x near zero, thus maybe the
-/// correct rounding is simply y/x.) A pair matches an entry when, signs
+/// value. A pair with positive `x` matches an entry when, signs
 /// aside, its significands are the entry's and its two exponents differ from
 /// the entry's by the same amount. The answer is the C's `y / x` in the mode,
 /// which for every pair that matches (the quotient is about 2^-48 whatever the
 /// scaling) is the correctly rounded atan2 in each of the four modes (the
 /// tests hold it to MPFR).
 fn exceptions<R: Rounding>(y: f64, x: f64) -> f64 {
-    let (vy, vx) = (y.to_bits(), x.to_bits());
+    if x <= 0.0 {
+        return 0.0;
+    }
+    // A subnormal encoding lacks the implicit leading bit. Scaling
+    // both operands preserves their ratio and normalizes the significands.
+    let scale = if y.is_subnormal() {
+        b(0x43f0000000000000)
+    } else {
+        1.0
+    };
+    let (vy, vx) = ((y * scale).to_bits(), (x * scale).to_bits());
     for t in &T {
         let (yi, xi) = (t[0].to_bits(), t[1].to_bits());
         let (dy, dx) = (vy.wrapping_sub(yi), vx.wrapping_sub(xi));

@@ -1,6 +1,6 @@
 //! `atan2_with` against references that do not share its code: the four
 //! results of one pair bracket the angle, MPFR's correctly rounded results in
-//! each mode, and the C itself on the inputs it gives up on.
+//! each mode, and the C itself on the exceptional families.
 
 use super::*;
 use crate::atan2::exact::Rng;
@@ -227,11 +227,9 @@ fn run_oracle(program: &str, mode: &str, words: &[u64]) -> Vec<u64> {
         .collect()
 }
 
-/// On the inputs of upstream's exceptional cases (the families, which hold
-/// every input the C is known to give up on) the port gives up exactly where
-/// the C does, in each mode, and answers the C's result elsewhere; where it
-/// gives up its closest result is the one the C finishes with when its exit
-/// is made to return (the continuing oracle).
+/// Both the C and the port must decide every member of the exceptional
+/// families in every mode. If a give-up returns, compare its approximation
+/// with the continuing oracle before failing the count check.
 #[test]
 #[ignore = "needs the C oracles (CORE_MATH_ORACLE, CORE_MATH_CONTINUE_ORACLE): tests/core-math/check.sh runs it by name"]
 fn the_give_ups_are_the_cs_in_every_mode() {
@@ -269,5 +267,5 @@ fn the_give_ups_are_the_cs_in_every_mode() {
         gave_up[2],
         gave_up[3]
     );
-    assert_eq!(gave_up, [32, 164, 164, 164]);
+    assert_eq!(gave_up, [0; 4]);
 }

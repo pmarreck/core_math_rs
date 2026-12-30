@@ -1,18 +1,14 @@
-//! The functions whose accurate path can fail to prove its rounding (atan2
-//! and pow) report it with an error instead of ending the program, but none
-//! of the inputs known to make it fail is an error.
+//! The fallible atan2 and pow entry points report undecided rounding as an
+//! error. All previously undecided inputs must now succeed.
 //!
-//! The 25 inputs on which CORE-MATH's atan2 gives up are answered from a
-//! table of results correctly rounded by MPFR (src/atan2/known.rs); the oracle
-//! check (tests/oracle) holds the port to MPFR on every such input of
-//! CORE-MATH's worst-case files, and a unit test of the crate compares the
-//! whole table with MPFR in all four rounding modes. This file needs no
-//! oracle.
+//! The exception lookup now handles all 25 original pairs. Unit tests in
+//! src/atan2/known.rs compare the table and scaled families with MPFR in
+//! all four rounding modes. This file needs no oracle.
 
 use core_math_rs::{atan2, pow, try_atan2, try_pow};
 
 /// atan2.wc of the pinned CORE-MATH: `0x1.8000000000003p-51,0x1.0000000000003p+0`,
-/// the first of the 25 inputs on which the C gives up. It lies just below a
+/// the first of the 25 inputs on which the C once gave up. It lies just below a
 /// midpoint between two doubles: the correctly rounded result is the double
 /// above, `0x3cc7ffffffffffff`, which the C's own conversion of its
 /// approximation (`0x3cc7fffffffffffe`) misses.

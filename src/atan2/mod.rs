@@ -1,6 +1,7 @@
 // Correctly-rounded atan2 function for two binary64 values.
 //
-// Copyright (c) 2024-2025 Paul Zimmermann and Alexei Sibidanov
+// Copyright (c) 2024-2026 Paul Zimmermann and Alexei Sibidanov
+// Copyright (c) 2026 eth100tx
 //
 // This file is part of the CORE-MATH project
 // (https://core-math.gitlabpages.inria.fr/).
@@ -23,7 +24,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 //
-// ExNative translated this file into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision b438e5e4d8d3b0b6c2002fdc6230c3bb7a96b502.
+// ExNative translated this file into Rust from src/binary64/atan2/atan2.c of CORE-MATH at the pinned revision 441f0ee772d5643ff21b223ebdaf320505302694.
 // Source map: the constants are atan2.c lines 55-65; `fasttwosum` and `fastsum` are lines 403-415; `as_atan2_special` is lines 417-465 and `atan2_in` is cr_atan2, lines 467-592, with `atan2` and `try_atan2` its two public forms. The accurate path atan2_accurate (lines 205-401) is in refine.rs and its helpers (tint.h) in tint.rs. Rounding modes (`atan2_with`, `atan2_status`): the arithmetic stays in round-to-nearest, as in the C when it runs to nearest, and the operations whose rounding the C leaves to the hardware's mode are the mode's (see modes.rs); `quotient.rs` and `status.rs` are ours.
 
 //! Correctly rounded atan2 of two binary64 values: the fast path.
@@ -166,7 +167,7 @@ fn as_atan2_special<R: Rounding>(y0: f64, x0: f64) -> f64 {
 ///
 /// Where the accurate path cannot settle the rounding, the C's exceptional
 /// cases (`tint.h`'s `exceptions`: 76 pairs and the pairs with the same
-/// significands and both exponents shifted alike, either sign) give y/x, which
+/// significands and both exponents shifted alike, either sign of `y` and positive `x`) give y/x, which
 /// for the 25 pairs of its own worst-case file is MPFR's correctly rounded
 /// result (a unit test checks them, with `y` negated). Where the accurate path
 /// gives up, this is the closest result it reached: the correctly rounded
@@ -179,9 +180,8 @@ pub fn atan2(y0: f64, x0: f64) -> f64 {
 /// The correctly rounded `atan2(y0, x0)`, or [`RoundingUnproven`] with the
 /// closest result the accurate path reached where CORE-MATH cannot establish
 /// the rounding (where its C prints a request to report the input and exits).
-/// The known inputs that are an error are 32 scalings of the C's exceptional
-/// cases with a subnormal `y`, which its match of encodings misses; on each
-/// the closest result is the correctly rounded one.
+/// No known input reaches this error. The exceptional cases include
+/// exact scalings that make `y` subnormal.
 pub fn try_atan2(y0: f64, x0: f64) -> Result<f64, RoundingUnproven> {
     atan2_in::<Nearest>(y0, x0).map_err(RoundingUnproven::new)
 }
@@ -244,9 +244,9 @@ fn atan2_in<R: Rounding>(y0: f64, x0: f64) -> Result<f64, f64> {
     let mut fl = F2[jt][0] * 1.0f64.copysign(sgn);
     fh += O[kw][0];
     fl += O[kw][1];
-    if x < b(0x0670000000000000) {
-        x *= b(0x7970000000000000);
-        y *= b(0x7970000000000000);
+    if x < b(0x06a0000000000000) {
+        x *= b(0x7940000000000000);
+        y *= b(0x7940000000000000);
     }
     if x > b(0x7fd0000000000000) && jt != 0 {
         x *= b(0x3fe0000000000000);

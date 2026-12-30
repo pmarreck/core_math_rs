@@ -249,9 +249,9 @@ pub(crate) fn atan2pi_in<R: Rounding>(y: f64, x: f64) -> Result<f64, f64> {
     // now both y and x are neither NaN, nor +/-Inf, nor +/-0
 
     // atan2pi_fast requires 2^-969 <= |x|, |y| <= 2^1022 and 2^-969 <= |y/x| < 2^969:
-    // 2^-969 <= |x| <= 2^1022 translates into 54 <= ex <= 2044. |ey - ex| <= 341
+    // 2^-969 <= |x| <= 2^1022 translates into 54 <= ex <= 2044. |ey - ex| <= 339
     // avoids spurious underflow in the fast path.
-    if (54..=2044).contains(&ex) && (54..=2044).contains(&ey) && (-341..=341).contains(&(ey - ex)) {
+    if (54..=2044).contains(&ex) && (54..=2044).contains(&ey) && (-339..=339).contains(&(ey - ex)) {
         let (h, l, err) = atan2pi_fast(y, x);
         if R::MODE == RoundingMode::Nearest {
             let left = h + fma(h, -err, l);

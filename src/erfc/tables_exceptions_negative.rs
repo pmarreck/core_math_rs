@@ -24,7 +24,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 //
-// ExNative translated these tables into Rust from src/binary64/erfc/erfc.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
+// ExNative translated these tables into Rust from src/binary64/erfc/erfc.c of CORE-MATH at the pinned revision 441f0ee772d5643ff21b223ebdaf320505302694.
 // Source map: `EXCEPTIONS_NEGATIVE` is the table `EXCEPTIONS_NEGATIVE` of erfc.c (lines 1131-1147).
 
 //! The exceptional cases of `cr_erfc_accurate` for x < 0.
@@ -76,7 +76,7 @@ pub(super) const EXCEPTIONS_NEGATIVE: [[f64; 3]; 17] = [
     [
         b(0xbdab71f3a10691d9),
         b(0x3ff000000000f7bf),
-        b(0xbc9fffffffffffff),
+        b(0x3c9fffffffffffff),
     ],
     [
         b(0xbdfcea935ba73f4c),

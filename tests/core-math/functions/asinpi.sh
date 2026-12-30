@@ -25,12 +25,12 @@ controls_asinpi() {
     # The exact results and the domain.
     control asinpi-one-half modes::asinpi::upward_matches_core_math src/asinpi/mod.rs 'return x * 0.5;' 'return x * 0.25;'
     control asinpi-beyond-one modes::asinpi::nearest_matches_core_math src/asinpi/mod.rs 'if e == 0x400 && m != 0 {' 'if e == 0x400 && m != 1 {'
-    # The tiny range: the generic exception (the one for the subnormal argument the C gets wrong, and its
+    # The tiny range: the generic exception (the one for the subnormal argument the old C got wrong, and its
     # exact rounding), the four exceptions of the subnormal edge, the generic scaled sum.
-    control asinpi-generic-subnormal-guard modes::asinpi::nearest_matches_core_math src/asinpi/small.rs 'if au << 12 == 0x59af9a1194efe000 && au >> 52 != 0 {' 'if au << 12 == 0x59af9a1194efe000 {' 'tests/oracle/deviations.txt records'
+    control asinpi-generic-subnormal-guard modes::asinpi::nearest_matches_core_math src/asinpi/small.rs 'if au << 12 == 0x59af9a1194efe000 && au >> 52 != 0 {' 'if au << 12 == 0x59af9a1194efe000 {'
     control asinpi-generic-upward modes::asinpi::upward_matches_core_math src/asinpi/small.rs 'RoundingMode::Upward => remainder != 0 && !negative,' 'RoundingMode::Upward => remainder != 0 && negative,'
     control asinpi-generic-downward modes::asinpi::downward_matches_core_math src/asinpi/small.rs 'RoundingMode::Downward => remainder != 0 && negative,' 'RoundingMode::Downward => remainder != 0 && !negative,'
-    control asinpi-generic-unit modes::asinpi::nearest_matches_core_math src/asinpi/small.rs 'let unit = q.max(-1074);' 'let unit = q.max(-1073);' 'tests/oracle/deviations.txt records'
+    control asinpi-generic-unit modes::asinpi::nearest_matches_core_math src/asinpi/small.rs 'let unit = q.max(-1074);' 'let unit = q.max(-1073);'
     control asinpi-edge-exception modes::asinpi::upward_matches_core_math src/asinpi/small.rs 'if au == 0x0035cba89af1f855 {' 'if au == 0x0035cba89af1f856 {'
     control asinpi-edge-exception-sign modes::asinpi::downward_matches_core_math src/asinpi/small.rs 'return tail_fma::<R>(signed(b(0x00072e0bd768e9ad), negative), negative);' 'return tail_fma::<R>(signed(b(0x00072e0bd768e9ad), negative), !negative);'
     control asinpi-edge-exception-sign-1 modes::asinpi::upward_matches_core_math src/asinpi/small.rs 'return tail_fma::<R>(signed(b(0x001bc03df34e902c), negative), !negative);' 'return tail_fma::<R>(signed(b(0x001bc03df34e902c), negative), negative);'
@@ -40,7 +40,7 @@ controls_asinpi() {
     # more), the exact rounding where it rounds twice (1 and 2), the boundary between them, and the shared
     # scaled sum of atanpi (src/atanpi/small.rs) of the arguments that are not exceptions.
     control asinpi-generic-case-nearest modes::asinpi::upward_matches_core_math src/asinpi/small.rs 'round_fma::<R>(l, t, h * t)' 'crate::fma::fma(l, t, h * t)'
-    control asinpi-generic-boundary modes::asinpi::nearest_matches_core_math src/asinpi/small.rs 'if e <= 2 {' 'if e <= 1 {' 'tests/oracle/deviations.txt records'
+    control asinpi-generic-boundary modes::asinpi::nearest_matches_core_math src/asinpi/small.rs 'if e <= 2 {' 'if e <= 1 {'
     unit_control asinpi-generic-case-sign asinpi::small::tests::the_exact_rounding_equals_the_c_s_fused_operation_where_it_rounds_once src/asinpi/small.rs 'let t = if negative { -t } else { t };' 'let t = if negative { t } else { -t };'
     control asinpi-pi-scaled-last-nearest modes::asinpi::downward_matches_core_math src/atanpi/small.rs 'round_fma::<R>(corr, b(0x3950000000000000), h)' 'crate::fma::fma(corr, b(0x3950000000000000), h)'
     control asinpi-tiny-zero modes::asinpi::downward_matches_core_math src/asinpi/small.rs '        return x;' '        return 0.0;'

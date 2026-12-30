@@ -110,16 +110,34 @@ every operation in the mode through `F<R>`).
 
 ### Comparison with the C (shown by the oracle)
 
-14,277,557 distinct inputs (14,315,518 rows: 1,618,158 worst cases, special
+At CORE-MATH 441f0ee7 the oracle compared 14,277,558 distinct inputs
+(14,315,519 rows including 1,618,159 worst cases, special
 values, integers and half-integers, the C's table of exceptions, 12 million
 random): 0 mismatches in the four modes and in the flags, with the FMA
 instruction and with `libm::fma`. Rounding digests nearest, upward, downward,
-toward zero: c65501d5c9b05483 b9c9672df60e2ab7 b307b84794cc427c
-3ab36f30305eb585. The C and the port both equal the hand-written IEEE 754
+toward zero: 9df2315397b04859 3cb05a57dc945a26 853c2a28224a7dd6
+17ca386ea0d61e04. The C and the port both equal the hand-written IEEE 754
 table (46 rows, four modes). The C raised no underflow on any input. An
 instrumented run of the port's oracle in the directed modes reached the
 below-2^-969 product branch of its `F` for none of the lgamma or tgamma inputs
 (the branch no longer exists: see "How the modes are done here").
+
+### Central interval regression
+
+At `0x1.06200cb0ce568p+0` the previous C pin returned
+`-0x1.b54cba7057a7ep-7` toward zero, one ulp below the correct
+`-0x1.b54cba7057a7dp-7`. Both endpoints of a 400-bit MPFR enclosure
+round to the latter value. Upstream added this worst case in 8ef826f5
+and widened the error bound to `|fh| * 0x1.c6p-64 + 0x1.36p-80` in
+940a911b. The Rust port applies this bound before reflection.
+
+The original Rust result was already correct because the fast evaluation
+uses round-to-nearest even in directed modes. The test in `tests/known.rs`
+checks values, signs and flags against MPFR. The unit test
+`central_interval_dispatch` also checks nearby inputs that need the
+accurate path with the new bound and a nearby input that stays fast.
+The `lgamma-old-central-bound` control restores the previous bound and
+requires the dispatch test to fail.
 
 ### The sign of gamma
 

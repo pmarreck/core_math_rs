@@ -24,7 +24,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 //
-// ExNative translated this file into Rust from src/binary64/erfc/erfc.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
+// ExNative translated this file into Rust from src/binary64/erfc/erfc.c of CORE-MATH at the pinned revision 441f0ee772d5643ff21b223ebdaf320505302694.
 // Source map: `cr_erfc_accurate` is lines 1124-1200 of erfc.c. Its three tables of exceptional cases (lines 1126-1145 and 1160-1190) are in `tables_exceptions_negative.rs` and `tables_exceptions_positive.rs`.
 
 //! The accurate path of `cr_erfc`.
@@ -40,12 +40,10 @@ use crate::rounding::{Rounding, round_sum};
 /// `cr_erfc_accurate`: the accurate path, every operation the C's in the mode `R`.
 pub(super) fn cr_erfc_accurate<R: Rounding>(x: f64) -> f64 {
     if x < 0.0 {
-        let mut i = 0;
-        while i < 17 {
-            if x == EXCEPTIONS_NEGATIVE[i][0] {
-                return round_sum::<R>(EXCEPTIONS_NEGATIVE[i][1], EXCEPTIONS_NEGATIVE[i][2]);
+        for &[argument, hi, lo] in &EXCEPTIONS_NEGATIVE {
+            if x == argument {
+                return round_sum::<R>(hi, lo);
             }
-            i += 1;
         }
         let (h, l) = cr_erf_accurate::<R>(-x);
         let (h, t) = fasttwosum::<R>(1.0, h);

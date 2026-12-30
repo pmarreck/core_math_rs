@@ -1,6 +1,7 @@
 // Correctly-rounded atan2 function for two binary64 values.
 //
-// Copyright (c) 2024-2025 Paul Zimmermann and Alexei Sibidanov
+// Copyright (c) 2024-2026 Paul Zimmermann and Alexei Sibidanov
+// Copyright (c) 2026 eth100tx
 //
 // This file is part of the CORE-MATH project
 // (https://core-math.gitlabpages.inria.fr/).

@@ -61,3 +61,8 @@ Completed PLAN.md items retired by plan-retire, oldest retirement first.
 ## Retired 2026-12-22
 
 - [x] [Public API and qualification] Should the proof models be generated from optimized LLVM IR and independently checked? Yes. Build the full translator, a Z3 check and exhaustive tiny-format checks. (context: docs/plan_context/rust-fp-verification.md, tags: #proof, id: 01a25cbc00eb710792053786b70be087, impact: 10, exposure: 5, upfront: 1, carrying: 1, done: 2026-12-17T00:22:05.286439751-05:00)
+
+## Retired 2026-12-29
+
+- [x] [Full CORE-MATH port] Should exp expose a faster approximate directed mode? No. Keep only correctly rounded exp. The alternative measured in 345b926 missed a quarter of hard cases. (context: docs/plan_context/qualification.md, tags: #rounding-modes #performance #owner-decision, id: 01a258f0a5ce78f2a61f4687a0824d76, impact: 10, exposure: 5, upfront: 1, carrying: 1, done: 2026-12-17T00:22:05.416639228-05:00)
+- [x] [Full CORE-MATH port] Should directed log throughput at 1.18 to 1.20 times the C cost be accepted? No. Keep the 10% goal and repeat the measurements on a quiet machine. Prior analysis in 92c6c64. (context: docs/plan_context/qualification.md, tags: #rounding-modes #performance #owner-decision, id: 01a2595f30c27b7d9a4db651ae523e16, impact: 10, exposure: 5, upfront: 1, carrying: 1, done: 2026-12-17T00:22:05.590361931-05:00)
