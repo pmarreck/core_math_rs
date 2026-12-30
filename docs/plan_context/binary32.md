@@ -256,3 +256,12 @@ double-double arithmetic. The status calculation compares the exact
 sum of squares as a TwoSum pair against squared thresholds. This keeps
 Pythagorean results exact and distinguishes overflow and underflow in
 each mode. The table has 55 rows.
+
+### atan2f
+
+The fast path approximates the arctangent of the smaller magnitude divided
+by the larger one. The port emulates the rational approximation, quadrant
+correction, tiny ratio branch and double-double refinement in the requested
+mode. A zero angle is exact. At the normal boundary the underflow test
+compares |y| with T |x| for a mode-dependent threshold T. The product has
+at most 49 bits and fits exactly in a double.

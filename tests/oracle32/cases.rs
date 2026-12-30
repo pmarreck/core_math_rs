@@ -2,10 +2,11 @@
 //! where the results change character, and where the random inputs should go.
 
 use super::Port32;
+use super::atan2_cases::atan2f_extra;
 use super::hypotf_cases::hypotf_extra;
 use super::inputs::{SIGN, around};
 use super::{Case, Range};
-use core_math_rs::{expf, hypotf, logf, sinf};
+use core_math_rs::{atan2f, expf, hypotf, logf, sinf};
 
 /// The special inputs of `expf`: the arguments whose result is near a power of
 /// two (where the result changes exponent), the ends of the ranges of the
@@ -74,7 +75,7 @@ fn sinf_extra(inputs: &mut Vec<u32>) {
     }
 }
 
-pub const CASES: [Case; 4] = [
+pub const CASES: [Case; 5] = [
     Case {
         name: "expf",
         port: Port32::One(expf),
@@ -141,6 +142,21 @@ pub const CASES: [Case; 4] = [
         extra: hypotf_extra,
         worst_cases: Some("hypot/hypotf.wc"),
         spread: Some(16),
+    },
+    Case {
+        name: "atan2f",
+        port: Port32::Two(atan2f),
+        // The ratios where the C changes branch: an exponent difference of 25 and of 27, the
+        // ratios 1 and 1/2, and the least normal float.
+        thresholds: &[0x0080_0000, 0x3f80_0000, 0x3f00_0000, 0x7f7f_ffff],
+        ranges: [Range {
+            positive: false,
+            exponents: (1, 254),
+            interval: (-4.0, 4.0),
+        }; 2],
+        extra: atan2f_extra,
+        worst_cases: Some("atan2/atan2f.wc"),
+        spread: Some(30),
     },
 ];
 

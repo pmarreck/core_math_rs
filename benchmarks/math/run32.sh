@@ -54,6 +54,7 @@ declare -A domain=(
     # random_under_test.h (hypotf, atan2f, atan2pif: both in [-10, 10]; powf: x in [0, 6], y in [-6, 6];
     # compoundf: x in [-0.0002, 0.0002], y in [-1024, 1024]).
     [hypotf]='c1200000 41200000 c1200000 41200000'
+    [atan2f]='c1200000 41200000 c1200000 41200000'
 )
 # The directory of each function in the C (tests/oracle32/functions.txt).
 declare -A dir=() arity=()

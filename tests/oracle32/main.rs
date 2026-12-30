@@ -38,6 +38,7 @@
 #[macro_use]
 #[path = "../support/functions32.rs"]
 mod functions;
+mod atan2_cases;
 mod cases;
 mod compare;
 mod hypotf_cases;

@@ -2,3 +2,4 @@ expf exp
 logf log
 sinf sin
 hypotf hypot 2
+atan2f atan2 2
