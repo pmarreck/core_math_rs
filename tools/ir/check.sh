@@ -2,7 +2,8 @@
 # Inputs are read-only store paths. All writes stay in the build directory.
 set -euo pipefail
 library=$1 proofs=$2 scripts=$3
-mkdir -p "$out" crate/src/rounding
+# Create both mutation directories before copying the read-only source.
+mkdir -p "$out" crate/src/{rounding,sinpi}
 cp "$library"/Cargo.{toml,lock} crate/
 cp -r "$library/src/." crate/src/
 # Write fresh files rather than modifying the Rust sources in place.
@@ -42,7 +43,43 @@ expect() {
     }
     rm -f "$answers"
 }
+# The quadrant contract proves the table bounds. Independently check that
+# the pinned optimizer eliminates the direct panic calls on all eight paths.
+# Match the module and function suffix without depending on the crate hash.
+check_quadrant() {
+    awk -v broken="$2" '
+        BEGIN {
+            for (i = 0; i < 2; i++) {
+                f = i ? "sinpi" : "cospi"
+                prefix = "12core_math_rs5" f
+                wanted[prefix "5" f] = 1
+                wanted[prefix "12" f "_upward"] = 1
+                wanted[prefix "14" f "_downward"] = 1
+                wanted[prefix "17" f "_toward_zero"] = 1
+            }
+        }
+        /^define / {
+            name = $0
+            sub(/\(.*/, "", name)
+            sub(/^.*12core_math_rs5/, "12core_math_rs5", name)
+            active = (name in wanted)
+        }
+        active && /panic_bounds_check\(/ { calls[name]++ }
+        active && /^}/ { seen[name]++; active = 0 }
+        END {
+            for (name in wanted)
+                if (seen[name] != 1 || (calls[name] > 0) != broken) {
+                    print name, "definitions", seen[name]+0, "bounds calls", calls[name]+0 > "/dev/stderr"
+                    failed = 1
+                }
+            exit failed
+        }' "$1"
+}
 build original
+check_quadrant original.ll 0
+# An omitted function is never evidence that its bounds checks vanished.
+if check_quadrant /dev/null 0 2>missing-quadrant; then exit 1; fi
+[[ $(grep -c ' definitions 0 bounds calls 0$' missing-quadrant) == 8 ]]
 # Refuse to silently omit a new lemma or vector family.
 grep -Fx 'pub(crate) const EPS: f64 = b(0x3c0fd00000000000);' "$library/src/exp2/mod.rs"
 grep -Fx 'pub(crate) const PAIR_EPS: f64 = b(0x3c10000000000000);' "$library/src/exp2/mod.rs"
@@ -212,7 +249,14 @@ sed 's/let step = plus_minus!(u64, s > 0.0);/let step = plus_minus!(u64, s < 0.0
     "$library/src/rounding/step.rs" > broken_step.rs
 ! cmp -s broken_step.rs "$library/src/rounding/step.rs" || exit 1
 mv broken_step.rs crate/src/rounding/step.rs
+# The same IR build exercises a one-past-the-end complementary index.
+# Every checked function must regain at least one bounds failure path.
+sed 's/let ic = 32 - is;/let ic = 33 - is;/' "$library/src/sinpi/sincosn.rs" > broken_fold.rs
+! cmp -s broken_fold.rs "$library/src/sinpi/sincosn.rs" || exit 1
+mv broken_fold.rs crate/src/sinpi/sincosn.rs
 build broken
+check_quadrant broken.ll 1
+echo 'No direct bounds panic in eight sinpi/cospi paths. All eight detected the overrun and missing output.' >> "$out/summary.txt"
 translate broken.ll sum_upward property > broken.smt2
 for solver in bitwuzla cvc5 z3; do
     expect "$solver" broken.smt2 sat 1
