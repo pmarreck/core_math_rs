@@ -12,7 +12,7 @@ parent was restricted to the original list.
 Commit `0b42897` fixes both runners. With the original masks, both
 selected exactly the twelve requested CPUs and reproduced the result
 digests in short runs. Discard the earlier timings for qualification.
-The binary64 comparison still needs a fresh run. The [sinpi and cospi
+Both repeats below used the corrected runners. The [sinpi and cospi
 comparison](rattle.md) used a single CPU directly and was independent
 of this selection code.
 
@@ -54,6 +54,87 @@ and 6.1% for Rust. Even the largest Rust sample divided by the smallest
 C sample stayed below 1.10 for every nearest comparison. The smallest
 Rust sample divided by the largest C sample exceeded 1.10 in every
 directed comparison.
+
+### Binary64 repeat with verified CPU selection
+
+At Rust opt-level 3, only `rsqrt` missed the nearest target. Dependent
+calls took 12.2% more CPU time than C with one worker and 12.6% more
+with twelve. Even the fastest Rust sample exceeded the slowest C
+sample by more than 10% in both cases. At opt-level s, all 72 nearest
+median ratios were within target.
+
+In directed rounding, 173 of 216 median ratios exceeded 1.10 at
+opt-level 3 and 174 of 216 at opt-level s. The largest gap was in
+`atan` throughput, up to 3.668 times C's CPU time per call. For
+`log`, `atan2` and `atan2pi`, latency met the target in all three
+directed modes at both optimization levels. Throughput missed in all
+three.
+
+We used the same source, host, compiler options and sampling method
+as in the binary32 run above. The host was 92.1% idle before the run
+and 89.5% idle including the benchmark. The least idle sibling of a
+selected core averaged 96.6% idle during the run. All 936 cases passed
+the CPU selection, result digest and sample checks.
+
+```sh
+./bm --functions log,atan,atanpi,exp2m1,exp10m1,sinh,cosh,tanh,asinh,acosh,expm1,log1p,cbrt,rsqrt,tanpi,lgamma,atan2,atan2pi \
+  --rounding nearest,upward,downward,towardzero \
+  --count 100000 --repeat 20 --samples 11 --jobs 12 --json results.json
+```
+
+Each range covers ratios of median Rust to median C thread CPU time.
+The last two columns count ratios above 1.10 before rounding. Each
+function has four nearest comparisons (latency and throughput with
+one and twelve workers) and twelve directed comparisons (the same
+four in each of three modes).
+
+| Function | Rust opt-level | Nearest | Directed latency | Directed throughput | Nearest over | Directed over |
+| --- | --- | --- | --- | --- | --- | --- |
+| log | 3 | 0.925–0.963 | 0.901–0.920 | 1.392–1.451 | 0/4 | 6/12 |
+| atan | 3 | 0.974–0.993 | 1.932–2.088 | 3.305–3.668 | 0/4 | 12/12 |
+| atanpi | 3 | 0.992–0.997 | 1.896–2.039 | 2.730–2.992 | 0/4 | 12/12 |
+| exp2m1 | 3 | 0.843–0.996 | 1.575–1.653 | 2.235–2.351 | 0/4 | 12/12 |
+| exp10m1 | 3 | 0.846–0.995 | 1.582–1.669 | 2.207–2.315 | 0/4 | 12/12 |
+| sinh | 3 | 0.954–0.976 | 1.186–1.356 | 1.491–1.582 | 0/4 | 12/12 |
+| cosh | 3 | 0.963–1.007 | 1.259–1.341 | 1.562–1.654 | 0/4 | 12/12 |
+| tanh | 3 | 0.987–1.008 | 1.238–1.302 | 1.729–1.845 | 0/4 | 12/12 |
+| asinh | 3 | 0.994–0.999 | 1.304–1.345 | 2.148–2.199 | 0/4 | 12/12 |
+| acosh | 3 | 1.008–1.024 | 1.301–1.366 | 2.153–2.169 | 0/4 | 12/12 |
+| expm1 | 3 | 1.018–1.030 | 1.099–1.118 | 1.821–1.871 | 0/4 | 10/12 |
+| log1p | 3 | 1.027–1.042 | 1.110–1.204 | 1.385–1.416 | 0/4 | 12/12 |
+| cbrt | 3 | 0.966–1.028 | 1.018–1.035 | 1.078–1.103 | 0/4 | 1/12 |
+| rsqrt | 3 | 0.868–1.126 | 1.164–1.176 | 1.242–1.280 | 2/4 | 12/12 |
+| tanpi | 3 | 1.057–1.094 | 1.041–1.065 | 1.950–1.978 | 0/4 | 6/12 |
+| lgamma | 3 | 1.006–1.025 | 1.066–1.079 | 1.230–1.238 | 0/4 | 6/12 |
+| atan2 | 3 | 0.744–0.864 | 0.902–0.903 | 1.159–1.187 | 0/4 | 6/12 |
+| atan2pi | 3 | 1.017–1.049 | 1.000–1.009 | 1.231–1.247 | 0/4 | 6/12 |
+| log | s | 0.969–1.017 | 0.967–0.976 | 1.441–1.462 | 0/4 | 6/12 |
+| atan | s | 0.976–0.989 | 1.892–2.033 | 3.227–3.543 | 0/4 | 12/12 |
+| atanpi | s | 0.989–1.001 | 1.797–1.929 | 2.552–2.789 | 0/4 | 12/12 |
+| exp2m1 | s | 0.831–1.004 | 1.573–1.657 | 2.223–2.353 | 0/4 | 12/12 |
+| exp10m1 | s | 0.846–1.001 | 1.575–1.662 | 2.222–2.330 | 0/4 | 12/12 |
+| sinh | s | 0.991–1.047 | 1.168–1.252 | 1.552–1.608 | 0/4 | 12/12 |
+| cosh | s | 1.011–1.039 | 1.287–1.365 | 1.586–1.685 | 0/4 | 12/12 |
+| tanh | s | 0.990–1.006 | 1.245–1.333 | 1.734–1.897 | 0/4 | 12/12 |
+| asinh | s | 1.003–1.010 | 1.308–1.340 | 2.169–2.233 | 0/4 | 12/12 |
+| acosh | s | 1.006–1.020 | 1.307–1.366 | 2.155–2.205 | 0/4 | 12/12 |
+| expm1 | s | 1.027–1.031 | 1.109–1.130 | 1.375–1.415 | 0/4 | 12/12 |
+| log1p | s | 1.021–1.039 | 1.109–1.119 | 1.380–1.405 | 0/4 | 12/12 |
+| cbrt | s | 0.967–1.027 | 1.037–1.050 | 1.141–1.163 | 0/4 | 6/12 |
+| rsqrt | s | 0.869–0.984 | 1.036–1.055 | 1.206–1.274 | 0/4 | 6/12 |
+| tanpi | s | 1.037–1.043 | 1.017–1.027 | 1.287–1.303 | 0/4 | 6/12 |
+| lgamma | s | 1.003–1.033 | 1.056–1.068 | 1.224–1.233 | 0/4 | 6/12 |
+| atan2 | s | 0.743–0.876 | 0.902–0.905 | 1.162–1.174 | 0/4 | 6/12 |
+| atan2pi | s | 1.023–1.073 | 1.003–1.013 | 1.251–1.279 | 0/4 | 6/12 |
+
+To check sensitivity to sample variation, we also divided the smallest
+Rust sample by the largest C sample and vice versa. These bounds
+straddled 1.10 in ten of 576 comparisons. Three were nearest throughput
+at opt-level s (`tanh`, `log1p` and `atan2pi`). Seven were directed
+at opt-level 3 (two `expm1` latency, four `cbrt` throughput and one
+`lgamma` latency). The sole directed `cbrt` miss at opt-level 3 was
+among these seven. For the other 346 directed misses even the lower
+bound exceeded 1.10. These bounds describe the observed samples only.
 
 ## Log `round_pair_scaled_fast` and quiet remeasurement, 2026-12-22
 
@@ -136,11 +217,11 @@ specialization did not meet the target and was left out.
 
 ## Earlier measurements
 
-The bar (INTENT.md): every function at most 10% slower than the C, in every
-mode. Round-to-nearest meets it for every function ported so far. These
-directed-mode cases do not, as measured at the commits that brought them in
-(ratio of the Rust to the C's time per call, `./bm` under the shared lock,
-opt-level 3, x86-64-v3, the C built with `-frounding-math`):
+The target in [INTENT.md](../../INTENT.md) is at most 10% more CPU time
+than C for every function in every mode. The following directed cases
+missed that target at the commits shown. The ratios compare Rust with
+C per call using `./bm` under the shared lock at opt-level 3 on
+x86-64-v3, with `-frounding-math` for C.
 
 | Function | Directed throughput | Directed latency | Measured at | Details |
 | --- | --- | --- | --- | --- |

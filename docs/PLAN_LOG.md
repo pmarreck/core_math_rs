@@ -72,3 +72,4 @@ Completed PLAN.md items retired by plan-retire, oldest retirement first.
 ## Retired 2026-12-30
 
 - [x] [Full CORE-MATH port] Prefer signaling NaNs before quiet NaNs and preserve argument order for ties. Implemented with independent oracle and controls in ffd1dee. The later hypot and atan2pi translations use the same rule. (context: docs/plan_context/qualification.md, tags: #reproducibility #nan, impact: 5, exposure: 1, upfront: 1, carrying: 1, id: 01a26fdb61c370098dcda630b5c7a5b8, done: 2026-12-17T00:41:02.200070893-05:00)
+- [x] [Full CORE-MATH port] Complete the 16 remaining binary64 mode and status APIs. The full suites passed for cos, tan and the final fourteen through c895180. Track performance separately under directed speed. (context: docs/plan_context/full-port.md, tags: #binary64 #full-port, id: 01a256babca47002b559c8a7ea68f004, impact: 10, exposure: 10, upfront: 9, carrying: 4, done: 2026-12-17T00:41:02.376074880-05:00)
