@@ -1,5 +1,22 @@
 # Directed-mode speed: the functions over the 10% bar
 
+## CPU selection on December 30, 2026
+
+The first binary32 and binary64 measurements of CORE-MATH `441f0ee7`
+failed the CPU affinity check. Linux `taskset` can print a list of
+noncontiguous CPUs as a range with a stride. For example, `25-33:4`
+selects 25, 29 and 33. The previous runner also selected the intervening
+CPUs. Pinning a worker to one of those CPUs can succeed even when its
+parent was restricted to the original list.
+
+Commit `0b42897` fixes both runners. With the original masks, both
+selected exactly the twelve requested CPUs and reproduced the result
+digests in short runs. Discard the earlier timings for qualification.
+Repeat the one- and twelve-core comparisons on quiet cores and check
+the reported CPU sets against the launch masks before judging the 10%
+target. The [sinpi and cospi comparison](rattle.md) used a single CPU
+directly and was independent of this selection code.
+
 ## Log `round_pair_scaled_fast` and quiet remeasurement, 2026-12-22
 
 Replaced `log`'s main fast-path `round_pair_scaled` call with
