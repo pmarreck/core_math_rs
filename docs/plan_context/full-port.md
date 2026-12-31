@@ -329,7 +329,10 @@ What atan2 added (`Two(atan2_with)`, `TryTwo(atan2_status)`: pow's shapes, no `t
 ### The oracle, per format
 
 - binary16 and bfloat16 have 65,536 inputs: every function is checked
-  exhaustively in all four modes in `./test`.
+  exhaustively in all four modes in `./test`. For each registered binary16 function,
+  `tests/oracle16` compares the port and C against MPFR, including flags.
+  `binary16.md` has the design, the evidence and the recipe for the other
+  functions, and what bfloat16 will need.
 - binary32 univariate functions can be checked exhaustively (2^32 inputs per
   mode) in a long campaign outside `./test`, which keeps worst cases, special
   values and random inputs, as for binary64. This is built, for `expf`, `logf`
@@ -344,7 +347,9 @@ What atan2 added (`Two(atan2_with)`, `TryTwo(atan2_status)`: pow's shapes, no `t
   behind feature gates. The owner chose them (2026-12-08) over raw bits.
   They sit behind optional cargo features (`f16`, `f128`) that turn the
   gates on, so the rest of the crate still builds on stable Rust; once Rust
-  stabilizes the types, the features stop needing nightly.
+  stabilizes the types, the features stop needing nightly. The `f16` feature
+  exists (`Cargo.toml`; the binary16 functions and their tests need it, and
+  the check builds and tests the crate with and without it).
 - bfloat16 and binary80 have no Rust type: a newtype over their bits
   (`u16`; a 64-bit significand and a 16-bit sign and exponent). The C's
   binary80 code computes in x87 `long double`, so its port needs exact 80-bit

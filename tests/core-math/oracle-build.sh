@@ -90,6 +90,26 @@ done <tests/oracle32/functions.txt
 cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/oracle32" -o "$work/oracle32/oracle32" tests/oracle32/oracle32.c \
     "${objects[@]}" -lm
 export CORE_MATH_ORACLE32=$work/oracle32/oracle32
+# The binary16 oracle (tests/oracle16): CORE-MATH's C of src/binary16 for the functions of
+# tests/oracle16/functions.txt (NAME DIR: cr_NAME in DIR/NAME.c), built with the same flags (GCC converts a
+# float to _Float16 with libgcc's __truncsfhf2 here, and with vcvtps2ph on x86-64-v3: both honor the rounding
+# mode and give the same results and flags on every input, docs/plan_context/binary16.md), and the test-only
+# MPFR program of the functions of one binary16 argument (tests/mpfr/univariate16.c, built once for each
+# function), the reference both the C and the port are held to.
+mkdir "$work/oracle16"
+: >"$work/oracle16/functions.h"
+objects=()
+while read -r f dir; do
+    printf 'FUNCTION1(%s)\n' "$f" >>"$work/oracle16/functions.h"
+    cc "${cflags[@]}" -I"$core_math/src/binary16/$dir" -c "$core_math/src/binary16/$dir/$f.c" -o "$work/oracle16/$f.o"
+    objects+=("$work/oracle16/$f.o")
+    cc -O2 -Wall -Wextra -Werror -DMPFR_FUNCTION=mpfr_$dir -o "$work/mpfr/$f" tests/mpfr/univariate16.c -lmpfr -lgmp
+    var=CORE_MATH_ADJUDICATOR_${f^^}
+    export "$var=$work/mpfr/$f"
+done <tests/oracle16/functions.txt
+cc "${cflags[@]}" -Wall -Wextra -Werror -I"$work/oracle16" -o "$work/oracle16/oracle16" tests/oracle16/oracle16.c \
+    "${objects[@]}" -lm
+export CORE_MATH_ORACLE16=$work/oracle16/oracle16
 # A second oracle whose C prints on standard output and error in every way and
 # gives up on one argument (tests/oracle/chatty.c): the results must be the same.
 mkdir "$work/chatty"

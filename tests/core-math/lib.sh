@@ -123,6 +123,9 @@ control_run() {
     local dir=$1
     shift
     local name=$1 test=$2 file=$3 old=$4 new=$5 message=${6:-differ from CORE-MATH} target=${7:-oracle}
+    # The binary16 tests need the `f16` feature (and its gate): the targets whose name ends in 16.
+    local features=()
+    [[ $target == *16 ]] && features=(--features f16)
     cp -r "$work/crate" "$dir"
     [[ $(grep -cF -- "$old" "$dir/$file") == 1 ]] || die "control $name: '$old' is not exactly once in $file"
     local mutated
@@ -130,7 +133,7 @@ control_run() {
     printf '%s\n' "$mutated" >"$dir/$file"
     cmp -s "$dir/$file" "$work/crate/$file" && die "control $name changed nothing"
     local log=$work/logs/control-$name.txt
-    if CORE_MATH_CONTROL_RANDOM=20000 run_tests "$dir" '-C target-feature=+fma' "$work/target-fma${lane:-}" "$log" --test "$target" -- --exact --include-ignored "$test"; then
+    if CORE_MATH_CONTROL_RANDOM=20000 run_tests "$dir" '-C target-feature=+fma' "$work/target-fma${lane:-}" "$log" "${features[@]}" --test "$target" -- --exact --include-ignored "$test"; then
         grep -qxF "test $test ... ok" "$log" || { cat "$log" >&2; die "control $name: the test $test did not run"; }
         die "control $name: the check passed on a deliberately wrong crate"
     fi
@@ -158,13 +161,16 @@ unit_control_run() {
     shift
     local name=$1 test=$2 file=$3 old=$4 new=$5 flags='-C target-feature=+fma' target=$work/target-fma${lane:-}
     if [[ ${6:-} == baseline ]]; then flags='' target=$work/target-libm${lane:-}; fi
+    # The unit tests of the binary16 code (src/*f16, src/rounding/half) need the `f16` feature.
+    local features=()
+    [[ $test == *f16::* || $test == rounding::half::* ]] && features=(--features f16)
     cp -r "$work/crate" "$dir"
     [[ $(grep -cF -- "$old" "$dir/$file") == 1 ]] || die "control $name: '$old' is not exactly once in $file"
     local mutated
     mutated=$(OLD=$old NEW=$new awk '{ i = index($0, ENVIRON["OLD"]); if (i) $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])); print }' "$dir/$file")
     printf '%s\n' "$mutated" >"$dir/$file"
     local log=$work/logs/control-$name.txt
-    if run_tests "$dir" "$flags" "$target" "$log" --lib -- --exact --include-ignored "$test"; then
+    if run_tests "$dir" "$flags" "$target" "$log" "${features[@]}" --lib -- --exact --include-ignored "$test"; then
         grep -qxF "test $test ... ok" "$log" || { cat "$log" >&2; die "control $name: the unit test $test did not run"; }
         die "control $name: the unit test $test passed on a deliberately wrong crate"
     fi

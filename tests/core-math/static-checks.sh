@@ -2,6 +2,8 @@
 # the single fused multiply-add, the package, the libm features.
 cargo fmt --check
 cargo clippy --offline --frozen --all-targets -- -D warnings
+# The binary16 functions are behind the `f16` feature: lint them too.
+cargo clippy --offline --frozen --all-targets --features f16 -- -D warnings
 # fused_multiply_adds DIR: the files under DIR/src other than src/fma.rs that
 # call mul_add, one per line (nothing when the crate keeps every fused
 # multiply-add in src/fma.rs).

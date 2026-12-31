@@ -2,7 +2,7 @@
 name = "core_math_rs"
 version = "0.1.0"
 edition = "2024"
-description = "Correctly rounded binary64 and binary32 math functions ported from CORE-MATH"
+description = "Correctly rounded binary64, binary32 and binary16 math functions ported from CORE-MATH"
 repository = "https://github.com/pmarreck/core_math_rs"
 license = "MIT"
 publish = false
@@ -17,6 +17,30 @@ publish = false
 libm = "=0.2.16"
 
 
+[features]
+# The binary16 functions (`expf16`, ...) take Rust's `f16`, a primitive type
+# that is still behind a feature gate on the pinned nightly toolchain. This
+# feature turns the gate on, so that the rest of the crate builds without it
+# (and on stable Rust once nothing else needs nightly). Once `f16` is stable
+# the feature stops needing nightly.
+f16 = []
+
 [lints.cargo]
 # libm is used only where there is no hardware FMA (src/fma.rs).
 unused_dependencies = "allow"
+
+# The tests of the binary16 functions need the `f16` feature (and its gate).
+[[test]]
+name = "oracle16"
+path = "tests/oracle16/main.rs"
+required-features = ["f16"]
+
+[[test]]
+name = "status_tables16"
+path = "tests/status_tables16.rs"
+required-features = ["f16"]
+
+[[example]]
+name = "perf16"
+path = "examples/perf16.rs"
+required-features = ["f16"]

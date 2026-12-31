@@ -208,6 +208,39 @@ function M.double_bits(text, negative)
   return bits
 end
 
+-- float_bits(text, negative): the bits of the C literal `text` (negated if
+-- `negative`) as a float, converted the way C converts a double constant to a
+-- float: to nearest, ties to even. A literal in the normal range of float must
+-- already be one (more than 24 significant bits is an error, since the table
+-- would silently differ from what its author wrote); a literal below the
+-- least normal float is rounded to the float grid, which is what the C
+-- compiler does with a subnormal float constant (`0x1.07b712p-127` has 25
+-- significant bits and is not a float).
+function M.float_bits(text, negative)
+  local d = M.double_bits(text, negative)
+  local sign = tonumber(bit.rshift(d, 63))
+  local exponent = tonumber(bit.band(bit.rshift(d, 52), 0x7ff))
+  local fraction = bit.band(d, 0xfffffffffffffULL)
+  if exponent == 0 and fraction == 0 then return sign * 2 ^ 31 end
+  assert(exponent ~= 0 and exponent ~= 0x7ff, "a subnormal or special double is not a float table value: " .. text)
+  local e = exponent - 1023
+  local significand = bit.bor(fraction, bit.lshift(1ULL, 52)) -- 53 bits
+  if e >= -126 and e <= 127 then
+    assert(bit.band(significand, bit.lshift(1ULL, 29) - 1) == 0, "not exactly a float: " .. text)
+    return sign * 2 ^ 31 + (e + 127) * 2 ^ 23 + tonumber(bit.rshift(significand, 29)) - 2 ^ 23
+  end
+  assert(e < -126 and e >= -151, "not representable as a float: " .. text)
+  -- A subnormal float is the integer n times 2^-149; the significand has its
+  -- last place at 2^(e - 52), so n is the significand shifted right by `shift`,
+  -- rounded to nearest, ties to even.
+  local shift = (-149) - (e - 52)
+  local n = bit.rshift(significand, shift)
+  local rest = bit.band(significand, bit.lshift(1ULL, shift) - 1)
+  local half = bit.lshift(1ULL, shift - 1)
+  if rest > half or (rest == half and bit.band(n, 1ULL) == 1ULL) then n = n + 1 end
+  return sign * 2 ^ 31 + tonumber(n) -- n = 2^23 is the least normal float, whose bits are the same number
+end
+
 -- u64_value(text): the value of an integer literal as a uint64_t.
 function M.u64_value(text)
   local s = strip(text)

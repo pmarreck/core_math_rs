@@ -19,7 +19,10 @@
 //!
 //! The binary32 functions follow the same rules with a float's bits:
 //! [`DEFAULT_NAN32`] is `0x7fc00000` and [`quieted32`] sets the quiet bit
-//! `0x00400000` of a NaN argument.
+//! `0x00400000` of a NaN argument. The binary16 functions do too, on the
+//! 16-bit pattern ([`DEFAULT_NAN16`] is `0x7e00`, [`quieted16`] sets
+//! `0x0200`): on bits, so that the rule needs no `f16` value and is there
+//! with or without the `f16` feature.
 //!
 //! CORE-MATH's C returns `0.0 / 0.0` or `x - x` for an invalid operation and
 //! `x + x` for a NaN argument, whose bits are the target's. Of two NaN
@@ -95,6 +98,39 @@ pub(crate) const fn quieted_of_two32(a: f32, b: f32) -> f32 {
     }
 }
 
+/// The quiet bit of a binary16 NaN: the leading bit of its significand.
+const QUIET16: u16 = 1 << 9;
+
+/// The bits of +infinity as a binary16: a pattern whose bits without the sign
+/// exceed them is a NaN.
+const INFINITY16: u16 = 0x7c00;
+
+/// The bits of the NaN of an invalid operation of a binary16 function:
+/// positive, quiet, with zero payload, the binary16 counterpart of
+/// [`DEFAULT_NAN`].
+#[allow(
+    dead_code,
+    reason = "the first function that returns it lands in a later layer"
+)]
+pub(crate) const DEFAULT_NAN16: u16 = 0x7e00;
+
+/// The bits `bits` of a binary16 value with the quiet bit set if they are a
+/// NaN's, sign and payload kept; any other `bits` unchanged: [`quieted`] for a
+/// binary16 argument, on its bit pattern. Where the C returns `x + x` or a
+/// table's NaN for a `_Float16` `x`, this is the same value with the NaN's
+/// bits fixed.
+#[allow(
+    dead_code,
+    reason = "the first function that returns it lands in the next layer"
+)]
+pub(crate) const fn quieted16(bits: u16) -> u16 {
+    if bits & !(1 << 15) > INFINITY16 {
+        bits | QUIET16
+    } else {
+        bits
+    }
+}
+
 /// Whether `bits` are those of a signaling NaN: a NaN with its quiet bit
 /// clear.
 const fn is_signaling(bits: u64) -> bool {
@@ -118,7 +154,10 @@ pub(crate) const fn quieted_of_two(a: f64, b: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_NAN, DEFAULT_NAN32, quieted, quieted_of_two, quieted_of_two32, quieted32};
+    use super::{
+        DEFAULT_NAN, DEFAULT_NAN16, DEFAULT_NAN32, quieted, quieted_of_two, quieted_of_two32,
+        quieted16, quieted32,
+    };
 
     #[test]
     fn of_two_nans_a_signaling_one_comes_first_then_the_first_argument() {
@@ -222,6 +261,34 @@ mod tests {
                 result,
                 "{argument:#010x}"
             );
+        }
+    }
+
+    #[test]
+    fn the_binary16_default_nan_is_positive_quiet_with_zero_payload() {
+        assert_eq!(DEFAULT_NAN16, 0x7e00);
+    }
+
+    #[test]
+    fn a_binary16_nan_keeps_its_sign_and_payload_and_becomes_quiet() {
+        let cases = [
+            (0x7c01u16, 0x7e01u16),
+            (0x7d00, 0x7f00),
+            (0xfc01, 0xfe01),
+            (0x7e00, 0x7e00),
+            (0xfe00, 0xfe00),
+            (0x7fff, 0x7fff),
+            (0xfdff, 0xffff),
+            // Not NaNs: the infinities, the zeros and the finite values.
+            (0x7c00, 0x7c00),
+            (0xfc00, 0xfc00),
+            (0, 0),
+            (0x8000, 0x8000),
+            (0x7bff, 0x7bff),
+            (1, 1),
+        ];
+        for (argument, result) in cases {
+            assert_eq!(quieted16(argument), result, "{argument:#06x}");
         }
     }
 

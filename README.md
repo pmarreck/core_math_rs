@@ -154,49 +154,49 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
-| `acos` | not yet ported |  |  |  |  |
-| `acosh` | not yet ported |  |  |  |  |
-| `acospi` | not yet ported |  |  |  |  |
-| `asin` | not yet ported |  |  |  |  |
-| `asinh` | not yet ported |  |  |  |  |
-| `asinpi` | not yet ported |  |  |  |  |
-| `atan` | not yet ported |  |  |  |  |
-| `atan2` | not yet ported |  |  |  |  |
-| `atan2pi` | not yet ported |  |  |  |  |
-| `atanh` | not yet ported |  |  |  |  |
-| `atanpi` | not yet ported |  |  |  |  |
-| `cbrt` | not yet ported |  |  |  |  |
-| `compound` | not yet ported |  |  |  |  |
-| `cos` | not yet ported |  |  |  |  |
-| `cosh` | not yet ported |  |  |  |  |
-| `cospi` | not yet ported |  |  |  |  |
-| `erf` | not yet ported |  |  |  |  |
-| `erfc` | not yet ported |  |  |  |  |
-| `exp` | not yet ported |  |  |  |  |
-| `exp10` | not yet ported |  |  |  |  |
-| `exp10m1` | not yet ported |  |  |  |  |
-| `exp2` | not yet ported |  |  |  |  |
-| `exp2m1` | not yet ported |  |  |  |  |
-| `expm1` | not yet ported |  |  |  |  |
-| `hypot` | not yet ported |  |  |  |  |
-| `lgamma` | not yet ported |  |  |  |  |
-| `log` | not yet ported |  |  |  |  |
-| `log10` | not yet ported |  |  |  |  |
-| `log10p1` | not yet ported |  |  |  |  |
-| `log1p` | not yet ported |  |  |  |  |
-| `log2` | not yet ported |  |  |  |  |
-| `log2p1` | not yet ported |  |  |  |  |
-| `pow` | not yet ported |  |  |  |  |
-| `rsqrt` | not yet ported |  |  |  |  |
-| `sin` | not yet ported |  |  |  |  |
-| `sincos` | not yet ported |  |  |  |  |
-| `sinh` | not yet ported |  |  |  |  |
-| `sinpi` | not yet ported |  |  |  |  |
-| `sqrt` | not yet ported |  |  |  |  |
-| `tan` | not yet ported |  |  |  |  |
-| `tanh` | not yet ported |  |  |  |  |
-| `tanpi` | not yet ported |  |  |  |  |
-| `tgamma` | not yet ported |  |  |  |  |
+| `acosf16` | not yet ported |  |  |  |  |
+| `acoshf16` | not yet ported |  |  |  |  |
+| `acospif16` | not yet ported |  |  |  |  |
+| `asinf16` | not yet ported |  |  |  |  |
+| `asinhf16` | not yet ported |  |  |  |  |
+| `asinpif16` | not yet ported |  |  |  |  |
+| `atanf16` | not yet ported |  |  |  |  |
+| `atan2f16` | not yet ported |  |  |  |  |
+| `atan2pif16` | not yet ported |  |  |  |  |
+| `atanhf16` | not yet ported |  |  |  |  |
+| `atanpif16` | not yet ported |  |  |  |  |
+| `cbrtf16` | not yet ported |  |  |  |  |
+| `compoundf16` | not yet ported |  |  |  |  |
+| `cosf16` | not yet ported |  |  |  |  |
+| `coshf16` | not yet ported |  |  |  |  |
+| `cospif16` | not yet ported |  |  |  |  |
+| `erff16` | not yet ported |  |  |  |  |
+| `erfcf16` | not yet ported |  |  |  |  |
+| `expf16` | not yet ported |  |  |  |  |
+| `exp10f16` | not yet ported |  |  |  |  |
+| `exp10m1f16` | not yet ported |  |  |  |  |
+| `exp2f16` | not yet ported |  |  |  |  |
+| `exp2m1f16` | not yet ported |  |  |  |  |
+| `expm1f16` | not yet ported |  |  |  |  |
+| `hypotf16` | not yet ported |  |  |  |  |
+| `lgammaf16` | not yet ported |  |  |  |  |
+| `logf16` | not yet ported |  |  |  |  |
+| `log10f16` | not yet ported |  |  |  |  |
+| `log10p1f16` | not yet ported |  |  |  |  |
+| `log1pf16` | not yet ported |  |  |  |  |
+| `log2f16` | not yet ported |  |  |  |  |
+| `log2p1f16` | not yet ported |  |  |  |  |
+| `powf16` | not yet ported |  |  |  |  |
+| `rsqrtf16` | not yet ported |  |  |  |  |
+| `sinf16` | not yet ported |  |  |  |  |
+| `sincosf16` | not yet ported |  |  |  |  |
+| `sinhf16` | not yet ported |  |  |  |  |
+| `sinpif16` | not yet ported |  |  |  |  |
+| `sqrtf16` | not yet ported |  |  |  |  |
+| `tanf16` | not yet ported |  |  |  |  |
+| `tanhf16` | not yet ported |  |  |  |  |
+| `tanpif16` | not yet ported |  |  |  |  |
+| `tgammaf16` | not yet ported |  |  |  |  |
 
 </details>
 
@@ -972,6 +972,10 @@ every platform, in every rounding mode:
 Where IEEE 754 gives a number for a NaN argument (`pow(NaN, 0) = 1`,
 `pow(1, NaN) = 1` for a quiet NaN), the number.
 
+The binary32 and binary16 functions follow the same rules on the bits of their
+formats: the default NaN is `0x7fc00000` and `0x7e00`, and a NaN argument keeps its sign and
+payload with the quiet bit set (`0x00400000` and `0x0200`).
+
 The NaNs are built from bits in `src/nan.rs` (Rust fixes the bits of no NaN
 that arithmetic produces, nor those of `f64::NAN`). CORE-MATH's C returns
 `0.0 / 0.0` or `x - x` for an invalid operation and `x + x` for a NaN
@@ -1012,6 +1016,20 @@ returned with its quiet bit set (`src/nan.rs`). `tests/oracle32` compares the
 ports with the C in each mode and with flags on special and random inputs, as
 `tests/oracle` does for binary64 (CORE-MATH has no worst-case file for these
 functions), and `./bm32` times them against the C.
+
+## binary16
+
+The `f16` Cargo feature enables the nightly Rust type of the same name.
+The default build does not need this feature. The coverage table lists
+available functions. Each has a plain form, a `_with::<R>` form and a
+`_status::<R>` form. Arguments and results use Rust's `f16` type.
+
+The port follows each rounded operation in the C code, including the
+final conversion from binary32 to binary16. For each registered function,
+`./test` checks all 65,536 inputs in all four modes against both C and
+MPFR, with hardware FMA and libm. It checks each exception flag. A
+separate check enforces the Rust NaN payload rule in `src/nan.rs`.
+See [the binary16 design](docs/plan_context/binary16.md) for details.
 
 ## Proofs
 
@@ -1397,6 +1415,8 @@ backport only if a specific upstream change blocks the update.
 - Exhaustive comparison of the binary32 functions with the C (not part of `./test`):
   `tools/exhaustive32/run.sh [--functions "expf logf sinf"] [--threads N] OUT_DIR`
   (`docs/plan_context/binary32.md`). The binary32 benchmark is `./bm32` (the options of `./bm`).
+- Run `tools/binary16/check.sh . oracle16` for the exhaustive binary16
+  checks with the `f16` feature. Use `./bm16` to benchmark those functions.
 - Benchmark: `./bm [--json FILE] [--functions a,b] [--samples N]
   [--count N] [--repeat M] [--jobs 12] [--cpu x86-64-v3]
   [--rounding nearest,upward,downward,towardzero] [--status]`. It follows CORE-MATH's `perf.sh`:

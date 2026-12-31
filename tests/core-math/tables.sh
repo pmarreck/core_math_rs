@@ -110,6 +110,8 @@ say "control table-ulp fails as it should: ${mismatches}"
 mkdir -p "$work/control-c/src/binary64/exp"
 # The tables of the binary32 functions are read from src/binary32, which the copy shares.
 ln -s "$core_math/src/binary32" "$work/control-c/src/binary32"
+# and those of the binary16 functions from src/binary16.
+ln -s "$core_math/src/binary16" "$work/control-c/src/binary16"
 while IFS= read -r dir; do
     [[ ${dir##*/} == exp ]] || ln -s "$dir" "$work/control-c/src/binary64/${dir##*/}"
 done < <(find "$core_math/src/binary64" -mindepth 1 -maxdepth 1 -type d)

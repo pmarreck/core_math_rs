@@ -7,6 +7,9 @@
 //! in `fma`.
 
 #![forbid(unsafe_code)]
+// The binary16 functions use Rust's `f16`, behind a feature gate on the pinned nightly
+// toolchain: the cargo feature `f16` turns the gate on (see Cargo.toml).
+#![cfg_attr(feature = "f16", feature(f16))]
 
 mod acos;
 mod acosh;

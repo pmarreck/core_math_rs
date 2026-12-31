@@ -82,6 +82,29 @@ M.kinds = {
     end,
   },
   u16 = { base = "u16", uses = {}, zero = "0", leaf = verbatim },
+  -- A float of the C's union `b32u32_u` ({float f; uint32_t u;}), as the bits
+  -- of the float in a u32, 8 hexadecimal digits: an element written
+  -- `{0x1.8p+1}` (the float, which must be exactly one: a literal that needs
+  -- more than 24 bits is an error), `{0}` or `{.u = 0x7f800000}` (the bits).
+  -- Eight digits and a `0x` are ten characters, which rustfmt packs several to
+  -- a line, so a table of 2048 elements is a few hundred lines.
+  b32 = {
+    base = "u32",
+    uses = {},
+    zero = "0",
+    is_element = function(node)
+      return node.kind == "struct" or (node.kind == "list" and #node.items == 1 and node.items[1].kind == "num")
+    end,
+    leaf = function(node)
+      if node.kind == "struct" then
+        assert(node.fields.u and node.fields.f == nil and #node.order == 1, "{.u = BITS} was expected")
+        return "0x" .. bit.tohex(clex.u64_value(node.fields.u.text), 8)
+      end
+      assert(node.kind == "list" and #node.items == 1 and node.items[1].kind == "num", "{NUMBER} was expected")
+      local number = node.items[1]
+      return "0x" .. bit.tohex(clex.float_bits(number.text, number.negative), 8)
+    end,
+  },
   -- An unsigned 64-bit integer as the C writes it (decimal or hexadecimal).
   u64_text = { base = "u64", uses = {}, zero = "0", leaf = verbatim },
   -- The bits of a double, as a u64, 16 hexadecimal digits: the C's array of

@@ -26,6 +26,8 @@ pub(crate) mod dd_pair;
 mod decide;
 mod divide;
 mod exact_fma;
+#[cfg(feature = "f16")]
+mod half;
 pub(crate) mod ops;
 pub(crate) mod record;
 mod scale;
@@ -40,6 +42,9 @@ pub(crate) use decide::decide;
 #[cfg(test)]
 pub(crate) use decide::decide_exact;
 pub(crate) use divide::round_div;
+#[cfg(feature = "f16")]
+#[allow(unused_imports)]
+pub(crate) use half::to_f16;
 #[cfg(test)]
 pub(crate) use scale::round_scaled;
 pub(crate) use scale::{int_to_f64, scale_pow2, sqrt, square};

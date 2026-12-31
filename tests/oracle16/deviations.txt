@@ -1,0 +1,6 @@
+# The inputs on which CORE-MATH's C for binary16 is wrong (MPFR confirms it) and the port is
+# right, counted by class: lines `NAME KIND MODE KEY=COUNT ...` with KIND `rounding` or `status`
+# (the port against the C, adjudicated by MPFR) or `mpfr` (the C against MPFR on every input),
+# and KEY `c_wrong_result` or `c_wrong_flags`. A class absent from a line is zero. A new
+# deviation, or one the C's authors fix, changes a count and fails the check until this file
+# is reviewed. No known deviations for the registered functions at 441f0ee7.

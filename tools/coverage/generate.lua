@@ -37,7 +37,7 @@ local FORMATS = {
   -- port (PLAN.md), so the README shows the formats with ported functions first.
   { dir = "binary64", title = "binary64 (double precision)", exports = true, suffix = "" },
   { dir = "binary32", title = "binary32 (single precision)", exports = true, suffix = "f" },
-  { dir = "binary16", title = "binary16 (half precision)" },
+  { dir = "binary16", title = "binary16 (half precision)", exports = true, suffix = "f16" },
   { dir = "binaryb16", title = "bfloat16 (binaryb16 upstream)" },
   { dir = "binary128", title = "binary128 (quadruple precision)" },
   { dir = "binary80", title = "binary80 (x87 extended precision)" },

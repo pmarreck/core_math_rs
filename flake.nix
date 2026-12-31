@@ -30,11 +30,14 @@
       # What the oracle check reads. Of tests/proofs, only the vectors, which
       # src/proof_vectors.rs includes: the lemmas and their scripts are
       # checks.proofs' and checks.anchors', so that a proof edit does not rerun
-      # the oracle.
+      # the oracle. Of examples, only perf16.rs: Cargo.toml names it (an
+      # [[example]] with required-features), and `cargo fmt --check` fails on a
+      # target Cargo.toml names whose file is missing. The other examples are
+      # found by Cargo itself, so leaving them out leaves them unnamed.
       qualificationSource = pkgs.lib.fileset.toSource {
         root = ./.;
         fileset = pkgs.lib.fileset.unions [
-          ./Cargo.toml ./Cargo.lock ./src ./LICENSE ./NOTICE
+          ./Cargo.toml ./Cargo.lock ./src ./LICENSE ./NOTICE ./examples/perf16.rs
           (pkgs.lib.fileset.difference ./tests ./tests/proofs) ./tests/proofs/vectors
         ];
       };
@@ -214,6 +217,15 @@
             ${self} ${coreMathSource} ${./benchmarks/math/perf32.c} ${vendor} "$@"
         '';
       };
+      # The binary16 functions' benchmark (benchmarks/math/run16.sh), run as ./bm16.
+      benchmark16 = pkgs.writeShellApplication {
+        name = "core-math-benchmark16";
+        runtimeInputs = tools ++ [ pkgs.jq pkgs.util-linux ];
+        text = ''
+          exec bash ${./benchmarks/math/run16.sh} \
+            ${self} ${coreMathSource} ${./benchmarks/math/perf16.c} ${vendor} "$@"
+        '';
+      };
     in {
       packages.${system}.default = pkgs.runCommand "core_math_rs-0.1.0" {
         nativeBuildInputs = tools ++ [ pkgs.jq ];
@@ -288,6 +300,15 @@
           for target in ${pkgs.lib.escapeShellArgs exnativeTargets}; do
             printf '%s: library built\n' "$target" | tee -a "$out/targets.txt"
           done
+          # The binary16 functions are behind the `f16` feature (Rust's `f16` is unstable): the library
+          # builds with it as well. Only the host target is built so far: the others are not yet tried
+          # with the feature (docs/plan_context/binary16.md).
+          target=x86_64-unknown-linux-musl
+          cargo build --target "$target" --release --lib --features f16 --offline --frozen \
+            --message-format=json > "$TMPDIR/$target-f16.jsonl"
+          jq -e 'select(.reason == "compiler-artifact" and .target.name == "core_math_rs")
+            | .filenames[] | select(endswith(".rlib"))' "$TMPDIR/$target-f16.jsonl" >/dev/null
+          printf '%s: library built with the f16 feature\n' "$target" | tee -a "$out/targets.txt"
         '';
 
         # Every table of src regenerated from the pinned C (tools/tables), a
@@ -418,6 +439,10 @@
         benchmark32 = {
           type = "app";
           program = "${benchmark32}/bin/core-math-benchmark32";
+        };
+        benchmark16 = {
+          type = "app";
+          program = "${benchmark16}/bin/core-math-benchmark16";
         };
       };
     };

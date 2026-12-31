@@ -64,7 +64,9 @@ source "$parts/oracle-build.sh"
 source "$parts/lib.sh"
 source "$parts/verify.sh"
 source "$parts/verify32.sh"
+source "$parts/verify16.sh"
 source "$parts/controls32.sh"
+source "$parts/controls16.sh"
 source "$parts/controls-general.sh"
 mapfile -t function_names < <(awk '{ print $1 }' tests/oracle/functions.txt)
 # Each function of tests/oracle/functions.txt has its file of controls (and its checks, if any),
@@ -91,6 +93,16 @@ while read -r file; do
     f=$(basename "$file" .sh)
     grep -q "^$f " tests/oracle32/functions.txt || die "$file is the file of a function that is not in tests/oracle32/functions.txt"
 done < <(find "$parts/functions32" -name '*.sh')
+# The binary16 functions (tests/oracle16/functions.txt) have their own files of controls.
+while read -r f _; do
+    [[ -f $parts/functions16/$f.sh ]] || die "$parts/functions16/$f.sh (the controls of $f) does not exist"
+    source "$parts/functions16/$f.sh"
+    declare -F "controls_$f" >/dev/null || die "$parts/functions16/$f.sh does not define controls_$f"
+done <tests/oracle16/functions.txt
+while read -r file; do
+    f=$(basename "$file" .sh)
+    grep -q "^$f " tests/oracle16/functions.txt || die "$file is the file of a function that is not in tests/oracle16/functions.txt"
+done < <(find "$parts" -path "$parts/functions16/*" -name '*.sh')
 
 digests=()
 for mode in fma libm; do
@@ -110,6 +122,13 @@ for mode in fma libm; do
         die "the unit tests that need MPFR or the C did not all run with fma=$mode: $(grep -E '^test result' "$mpfr_log")"
     cat "$mpfr_log" >>"$log"
     keep_log "$log" "$out/tests-$mode.txt" parallel
+    # The binary16 functions need Rust's `f16`, behind the cargo feature of that name: the unit tests
+    # with it, and the binary16 oracle and tables of flags (whose targets require it), both with the
+    # FMA instruction and with libm::fma. The run above is the crate without the feature.
+    log16=$work/logs/tests16-$mode.txt
+    run_tests "$work/crate" "$flags" "$work/target-$mode" "$log16" --features f16 --lib --test oracle16 --test status_tables16 ||
+        { cat "$log16" >&2; die "the binary16 tests failed with fma=$mode"; }
+    keep_log "$log16" "$out/tests16-$mode.txt" parallel
     grep -qE '^test chatty_c_does_not_disturb_the_results \.\.\. ok$' "$log" || die "the chatty-C control did not pass with fma=$mode"
     # lgamma's sign test passes without a word when CORE_MATH_ORACLE is unset: here it must have run.
     grep -qE '^lgamma-sign distinct_inputs=[1-9][0-9]* mismatches=0$' "$log" ||
@@ -143,6 +162,7 @@ for mode in fma libm; do
         verify_table "$f"
     done
     verify_binary32
+    verify_binary16
 done
 verify_agreement
 printf '%s\n' "${digests[@]}" >"$out/digests.txt"
@@ -153,6 +173,8 @@ control_number=0
 for f in "${function_names[@]}"; do "controls_$f"; done
 while read -r f _; do "controls_$f"; done <tests/oracle32/functions.txt
 controls_binary32_helpers
+while read -r f _; do "controls_$f"; done <tests/oracle16/functions.txt
+controls_binary16_helpers
 controls_general
 printf 'controls: %s declared, run in %s lanes\n' "${#control_queue[@]}" "$control_lanes"
 run_controls "$work/control-jobs" "$control_lanes" || die 'a control did not fail as it should (above)'
