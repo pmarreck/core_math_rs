@@ -69,11 +69,13 @@ export CORE_MATH_ADJUDICATOR_ACOSPI=$work/mpfr/acospi CORE_MATH_ADJUDICATOR_ATAN
 # column is 2), built with the same flags, and the test-only MPFR programs that adjudicate a difference
 # between the port and the C: tests/mpfr/univariate32.c (one binary32 argument, built once for each
 # function) and tests/mpfr/bivariate32.c (two arguments, built once for each function).
+# The status oracle needs inexact even where the C defaults to result-only arithmetic.
+cflags32=("${cflags[@]}" -DCORE_MATH_CHECK_INEXACT)
 mkdir "$work/oracle32"
 objects=()
 while read -r f dir arity; do
     printf 'FUNCTION%s(%s)\n' "${arity:-1}" "$f" >>"$work/oracle32/functions.h"
-    cc "${cflags[@]}" -I"$core_math/src/binary32/$dir" -c "$core_math/src/binary32/$dir/$f.c" -o "$work/oracle32/$f.o"
+    cc "${cflags32[@]}" -I"$core_math/src/binary32/$dir" -c "$core_math/src/binary32/$dir/$f.c" -o "$work/oracle32/$f.o"
     objects+=("$work/oracle32/$f.o")
     if [[ ${arity:-1} == 2 ]]; then
         cc -O2 -Wall -Wextra -Werror -DBIVARIATE_$f -o "$work/mpfr/$f" tests/mpfr/bivariate32.c -lmpfr -lgmp

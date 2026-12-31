@@ -307,3 +307,15 @@ and infinite arguments give exact fractions. The underflow comparison
 uses a 126-bit approximation of pi. The double-double product helpers in
 `src/rounding/dd_pair.rs` have different preconditions from the ones in
 `src/rounding/dd.rs`.
+
+### powf
+
+The port computes exp2(y log2 x) with a double-double fallback near
+rounding boundaries. A square root of an integer significand is exact
+precisely when the integer square root squared returns the significand.
+This test is independent of the rounding mode. The status form uses
+`Flags` in `src/rounding/record.rs` to clear intermediate flags where
+the result is exact. At revision `441f0ee7` the C oracle needs
+`CORE_MATH_CHECK_INEXACT` for that behavior, including powf(9, 0.5).
+The speed comparison uses upstream's default value-only build. It
+compares result digests and reports status overhead separately.

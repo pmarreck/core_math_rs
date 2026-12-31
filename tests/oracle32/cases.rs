@@ -5,8 +5,9 @@ use super::Port32;
 use super::atan2_cases::{atan2f_extra, atan2pif_extra};
 use super::hypotf_cases::hypotf_extra;
 use super::inputs::{SIGN, around};
+use super::pow_cases::powf_extra;
 use super::{Case, Range};
-use core_math_rs::{atan2f, atan2pif, expf, hypotf, logf, sinf};
+use core_math_rs::{atan2f, atan2pif, expf, hypotf, logf, powf, sinf};
 
 /// The special inputs of `expf`: the arguments whose result is near a power of
 /// two (where the result changes exponent), the ends of the ranges of the
@@ -75,7 +76,7 @@ fn sinf_extra(inputs: &mut Vec<u32>) {
     }
 }
 
-pub const CASES: [Case; 6] = [
+pub const CASES: [Case; 7] = [
     Case {
         name: "expf",
         port: Port32::One(expf),
@@ -170,6 +171,35 @@ pub const CASES: [Case; 6] = [
         extra: atan2pif_extra,
         worst_cases: Some("atan2pi/atan2pif.wc"),
         spread: Some(30),
+    },
+    Case {
+        name: "powf",
+        port: Port32::Two(powf),
+        // 1 and -1 (where the C returns early), the limits of its range, and the least normal.
+        thresholds: &[
+            0x3f80_0000,
+            0x0080_0000,
+            0x7f7f_ffff,
+            0x3f00_0000,
+            0x4000_0000,
+        ],
+        // The random x are positive (a negative x with a y that is not an integer is a NaN: the
+        // special pairs hold the negative x with integers and with other y).
+        ranges: [
+            Range {
+                positive: true,
+                exponents: (100, 154),
+                interval: (0.0, 6.0),
+            },
+            Range {
+                positive: false,
+                exponents: (100, 140),
+                interval: (-100.0, 100.0),
+            },
+        ],
+        extra: powf_extra,
+        worst_cases: Some("pow/powf.wc"),
+        spread: None,
     },
 ];
 

@@ -27,6 +27,7 @@ mod decide;
 mod divide;
 mod exact_fma;
 pub(crate) mod ops;
+pub(crate) mod record;
 mod scale;
 pub(crate) mod scaled;
 pub(crate) mod scaled_fast;

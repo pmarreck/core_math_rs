@@ -50,6 +50,7 @@ mod logf;
 mod modefloat;
 mod nan;
 mod pow;
+mod powf;
 #[cfg(test)]
 mod proof_vectors;
 mod rounding;
@@ -103,6 +104,7 @@ pub use log10::{log10, log10_status, log10_with};
 pub use log10p1::{log10p1, log10p1_status, log10p1_with};
 pub use logf::{logf, logf_status, logf_with};
 pub use pow::{pow, pow_status, pow_with, try_pow};
+pub use powf::{powf, powf_status, powf_with};
 pub use rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward};
 pub use rsqrt::{rsqrt, rsqrt_status, rsqrt_with};
 pub use sin::{sin, sin_status, sin_with};

@@ -1,0 +1,116 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify32.sh) and by tests/status_tables32.rs; see
+# tests/support/binary32/hypotf_status.txt for the two-argument format.
+#
+#! reaches I Z O U X
+#! never
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of powf(x, y) = x^y that IEEE 754-2019 (9.2.1, pow) requires, written by hand
+# from the standard and from the mathematics, not taken from CORE-MATH's C or from this crate. One
+# row per pair of arguments (X then Y):
+#
+#   NAME  X_BITS  Y_BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# The reasoning, in short:
+#  - pow(x, +-0) is 1 for every x, a quiet NaN included, and pow(1, y) is 1 for every y, a quiet NaN
+#    included: silent. A signaling NaN argument is invalid, with those too; a quiet NaN argument
+#    gives a quiet NaN silently.
+#  - pow(x, y) for x < 0 finite and y a finite non-integer is invalid. pow(+-0, y) for finite y < 0 is an
+#    infinity and divides by zero; for y an infinity it is the exact limit. The infinities, the zeros
+#    for y > 0 and pow(-1, +-inf) = 1 are exact and raise nothing.
+#  - A result that is a float is exact and raises nothing, even a subnormal one: the integer powers
+#    whose significand fits 24 bits, the powers of two, the square roots of squares.
+#  - Every other result is irrational or needs more bits: inexact. Overflow, with inexact, when the
+#    result rounded with an unbounded exponent range exceeds the largest float; underflow, with
+#    inexact, when that rounded result is below 2^-126 (2^128 itself overflows; 2^-150 is below
+#    half the least subnormal, tiny in every mode).
+#
+# name                 x           y           N   U   D   Z
+three-+zero                              0x40400000  0x00000000  -   -   -   -
+three--zero                              0x40400000  0x80000000  -   -   -   -
+minus-three-+zero                        0xc0400000  0x00000000  -   -   -   -
++inf-+zero                               0x7f800000  0x00000000  -   -   -   -
+quiet-nan-+zero                          0x7fc00000  0x00000000  -   -   -   -
+signaling-nan-+zero                      0x7fa00000  0x00000000  I   I   I   I
++zero-+zero                              0x00000000  0x00000000  -   -   -   -
+one-three                                0x3f800000  0x40400000  -   -   -   -
+one-minus-three                          0x3f800000  0xc0400000  -   -   -   -
+one-quiet-nan                            0x3f800000  0x7fc00000  -   -   -   -
+one-signaling-nan                        0x3f800000  0x7fa00000  I   I   I   I
+one-+inf                                 0x3f800000  0x7f800000  -   -   -   -
+minus-one-+inf                           0xbf800000  0x7f800000  -   -   -   -
+minus-one--inf                           0xbf800000  0xff800000  -   -   -   -
+minus-one-three                          0xbf800000  0x40400000  -   -   -   -
+minus-one-two                            0xbf800000  0x40000000  -   -   -   -
+minus-one-half                           0xbf800000  0x3f000000  I   I   I   I
+minus-one-quiet-nan                      0xbf800000  0x7fc00000  -   -   -   -
+minus-one-signaling-nan                  0xbf800000  0x7fa00000  I   I   I   I
+three-one                                0x40400000  0x3f800000  -   -   -   -
+signaling-nan-one                        0x7fa00000  0x3f800000  I   I   I   I
+quiet-nan-one                            0x7fc00000  0x3f800000  -   -   -   -
++zero-minus-one                          0x00000000  0xbf800000  Z   Z   Z   Z
+-zero-minus-one                          0x80000000  0xbf800000  Z   Z   Z   Z
++zero-minus-two                          0x00000000  0xc0000000  Z   Z   Z   Z
+-zero-minus-three                        0x80000000  0xc0400000  Z   Z   Z   Z
++zero-minus-half                         0x00000000  0xbf000000  Z   Z   Z   Z
++zero-three                              0x00000000  0x40400000  -   -   -   -
+-zero-three                              0x80000000  0x40400000  -   -   -   -
++zero-half                               0x00000000  0x3f000000  -   -   -   -
++zero--inf                               0x00000000  0xff800000  -   -   -   -
++zero-+inf                               0x00000000  0x7f800000  -   -   -   -
++zero-quiet-nan                          0x00000000  0x7fc00000  -   -   -   -
++inf-two                                 0x7f800000  0x40000000  -   -   -   -
++inf-minus-two                           0x7f800000  0xc0000000  -   -   -   -
+-inf-three                               0xff800000  0x40400000  -   -   -   -
+-inf-minus-three                         0xff800000  0xc0400000  -   -   -   -
+-inf-half                                0xff800000  0x3f000000  -   -   -   -
++inf-+inf                                0x7f800000  0x7f800000  -   -   -   -
++inf-quiet-nan                           0x7f800000  0x7fc00000  -   -   -   -
+half-+inf                                0x3f000000  0x7f800000  -   -   -   -
+two-+inf                                 0x40000000  0x7f800000  -   -   -   -
+two--inf                                 0x40000000  0xff800000  -   -   -   -
+quiet-nan-three                          0x7fc00000  0x40400000  -   -   -   -
+three-negative-quiet-nan                 0x40400000  0xffc00001  -   -   -   -
+quiet-nan-quiet-nan                      0x7fc00000  0x7fc00001  -   -   -   -
+signaling-nan-three                      0x7fa00000  0x40400000  I   I   I   I
+three-signaling-nan                      0x40400000  0x7f800001  I   I   I   I
+signaling-nan-quiet-nan                  0x7f800001  0x7fc00000  I   I   I   I
+minus-two-half                           0xc0000000  0x3f000000  I   I   I   I
+minus-two-one-and-a-half                 0xc0000000  0x3fc00000  I   I   I   I
+minus-eight-third                        0xc1000000  0x3eaaaaab  I   I   I   I
+-inf-minus-nan-free                      0xff800000  0xbfc00000  -   -   -   -
+two-three                                0x40000000  0x40400000  -   -   -   -
+two-minus-three                          0x40000000  0xc0400000  -   -   -   -
+four-half                                0x40800000  0x3f000000  -   -   -   -
+nine-half                                0x41100000  0x3f000000  -   -   -   -
+sixteen-quarter                          0x41800000  0x3e800000  -   -   -   -
+minus-two-three                          0xc0000000  0x40400000  -   -   -   -
+minus-two-two                            0xc0000000  0x40000000  -   -   -   -
+three-fifteen                            0x40400000  0x41700000  -   -   -   -
+two-127                                  0x40000000  0x42fe0000  -   -   -   -
+two-minus-149                            0x40000000  0xc3150000  -   -   -   -
+half-149                                 0x3f000000  0x43150000  -   -   -   -
+two-minus-126                            0x40000000  0xc2fc0000  -   -   -   -
+two-pow-minus-63-two                     0x20000000  0x40000000  -   -   -   -
+two-128                                  0x40000000  0x43000000  OX  OX  OX  OX
+two-minus-150                            0x40000000  0xc3160000  UX  UX  UX  UX
+two-half                                 0x40000000  0x3f000000  X   X   X   X
+three-half                               0x40400000  0x3f000000  X   X   X   X
+two-pi                                   0x40000000  0x40490fdb  X   X   X   X
+minus-two-minus-three                    0xc0000000  0xc0400000  -   -   -   -
+three-sixteen                            0x40400000  0x41800000  X   X   X   X
+ten-38                                   0x41200000  0x42180000  X   X   X   X
+ten-39                                   0x41200000  0x421c0000  OX  OX  OX  OX
+minus-ten-39                             0xc1200000  0x421c0000  OX  OX  OX  OX
+ten-minus-45                             0x41200000  0xc2340000  UX  UX  UX  UX
+ten-minus-46                             0x41200000  0xc2380000  UX  UX  UX  UX
+ten-minus-50                             0x41200000  0xc2480000  UX  UX  UX  UX
+minus-ten-minus-50                       0xc1200000  0xc24c0000  UX  UX  UX  UX
+one-plus-ulp-one-and-a-bit               0x3f800001  0x3fc00000  X   X   X   X
+just-below-one-huge                      0x3f7fffff  0x4e6e6b28  X   X   X   X
+one-plus-ulp-huge                        0x3f800001  0x4e6e6b28  OX  OX  OX  OX
+largest-float-one-and-a-bit              0x7f7fffff  0x3f800001  OX  OX  OX  OX
+least-subnormal-one-and-a-bit            0x00000001  0x3f800001  UX  UX  UX  UX
+least-subnormal-half                     0x00000001  0x3f000000  X   X   X   X

@@ -21,6 +21,17 @@ pub(crate) fn muldd<R: Rounding>(xh: f64, xl: f64, ch: f64, cl: f64) -> (f64, f6
     (ch, add::<R>(sub::<R>(ahhh, ch), ahhl))
 }
 
+/// `mulddd` of the C: the product of the double-double `(xh, xl)` and the double `ch`.
+#[inline(always)]
+pub(crate) fn mulddd<R: Rounding>(xh: f64, xl: f64, ch: f64) -> (f64, f64) {
+    let ahlh = mul::<R>(ch, xl);
+    let ahhh = mul::<R>(ch, xh);
+    let ahhl = fma::<R>(ch, xh, -ahhh);
+    let ahhl = add::<R>(ahhl, ahlh);
+    let ch = add::<R>(ahhh, ahhl);
+    (ch, add::<R>(sub::<R>(ahhh, ch), ahhl))
+}
+
 /// `polydd` of the C: the double-double polynomial whose coefficients are the
 /// (high, low) pairs of `c`, at the double-double `(xh, xl)`.
 #[inline(always)]

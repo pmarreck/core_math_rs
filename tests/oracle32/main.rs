@@ -45,6 +45,7 @@ mod hypotf_cases;
 mod inputs;
 #[path = "../support/ports32.rs"]
 mod ports;
+mod pow_cases;
 mod run;
 
 pub use ports::{Port32, StatusPort32};
