@@ -1,0 +1,242 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify32.sh) and by tests/status_tables32.rs; see
+# tests/support/binary32/hypotf_status.txt for the two-argument format.
+#
+#! reaches I Z O U X
+#! never
+#! min_random 10000000
+#! min_rows 30
+#
+# The exception flags of compoundf(x, y) = (1 + x)^y that IEEE 754-2019 (9.2.1, compound) requires,
+# written by hand from the standard and from the mathematics, not taken from CORE-MATH's C or from this
+# crate. One row per pair of arguments (X then Y):
+#
+#   NAME  X_BITS  Y_BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# The reasoning, in short:
+#  - compound(+-0, y) is 1 for every y that is not a signaling NaN, and compound(x, +-0) is 1 for
+#    x >= -1 and for a quiet NaN x: silent. A signaling NaN argument is invalid. A quiet NaN argument
+#    gives a quiet NaN silently.
+#  - x < -1 is invalid (also for y = 0 and for y = +-inf, but a quiet NaN y gives a quiet NaN silently).
+#    compound(-1, y) is +inf and divides by zero for a finite y < 0, is +0 for y > 0 and for y = +inf, and
+#    is the exact limit +inf for y = -inf. compound(+inf, y) is +inf for y > 0 and +0 for y < 0, exact.
+#  - A result that is a float is exact and raises nothing, even a subnormal one: the powers of two
+#    (1+x a power of two, y an integer or n 2^-k), and the integer powers whose significand fits 24 bits.
+#    A result that is halfway between two floats is inexact.
+#  - Every other result is irrational or needs more bits: inexact. Overflow, with inexact, when the
+#    result rounded with an unbounded exponent range exceeds the largest float; underflow, with inexact,
+#    when that rounded result is below 2^-126.
+#
+# name                 x           y           N   U   D   Z
++zero-three                              0x00000000  0x40400000  -   -   -   -
+-zero-three                              0x80000000  0x40400000  -   -   -   -
++zero-quiet-nan                          0x00000000  0x7fc00000  -   -   -   -
++zero-signaling-nan                      0x00000000  0x7fa00000  I   I   I   I
++zero-+inf                               0x00000000  0x7f800000  -   -   -   -
+three-+zero                              0x40400000  0x00000000  -   -   -   -
+minus-half-+zero                         0xbf000000  0x00000000  -   -   -   -
+minus-one-+zero                          0xbf800000  0x00000000  -   -   -   -
+minus-two-+zero                          0xc0000000  0x00000000  I   I   I   I
+-inf-+zero                               0xff800000  0x00000000  I   I   I   I
+quiet-nan-+zero                          0x7fc00000  0x00000000  -   -   -   -
+signaling-nan-+zero                      0x7fa00000  0x00000000  I   I   I   I
++inf-+zero                               0x7f800000  0x00000000  -   -   -   -
+minus-two-three                          0xc0000000  0x40400000  I   I   I   I
+minus-two-quiet-nan                      0xc0000000  0x7fc00000  -   -   -   -
+minus-two-+inf                           0xc0000000  0x7f800000  I   I   I   I
+minus-two--inf                           0xc0000000  0xff800000  I   I   I   I
+-inf-three                               0xff800000  0x40400000  I   I   I   I
+-inf-quiet-nan                           0xff800000  0x7fc00000  -   -   -   -
+minus-one-and-a-half-half                0xbfc00000  0x3f000000  I   I   I   I
+minus-one-three                          0xbf800000  0x40400000  -   -   -   -
+minus-one-minus-three                    0xbf800000  0xc0400000  Z   Z   Z   Z
+minus-one-half                           0xbf800000  0x3f000000  -   -   -   -
+minus-one-minus-half                     0xbf800000  0xbf000000  Z   Z   Z   Z
+minus-one-+inf                           0xbf800000  0x7f800000  -   -   -   -
+minus-one--inf                           0xbf800000  0xff800000  -   -   -   -
+minus-one-quiet-nan                      0xbf800000  0x7fc00000  -   -   -   -
+minus-one-signaling-nan                  0xbf800000  0x7fa00000  I   I   I   I
++inf-two                                 0x7f800000  0x40000000  -   -   -   -
++inf-minus-two                           0x7f800000  0xc0000000  -   -   -   -
++inf-+inf                                0x7f800000  0x7f800000  -   -   -   -
++inf--inf                                0x7f800000  0xff800000  -   -   -   -
++inf-quiet-nan                           0x7f800000  0x7fc00000  -   -   -   -
+quiet-nan-three                          0x7fc00000  0x40400000  -   -   -   -
+three-negative-quiet-nan                 0x40400000  0xffc00001  -   -   -   -
+quiet-nan-quiet-nan                      0x7fc00000  0x7fc00001  -   -   -   -
+signaling-nan-three                      0x7fa00000  0x40400000  I   I   I   I
+three-signaling-nan                      0x40400000  0x7f800001  I   I   I   I
+signaling-nan-quiet-nan                  0x7f800001  0x7fc00000  I   I   I   I
+one-three                                0x3f800000  0x40400000  -   -   -   -
+one-minus-three                          0x3f800000  0xc0400000  -   -   -   -
+two-three                                0x40000000  0x40400000  -   -   -   -
+three-two                                0x40400000  0x40000000  -   -   -   -
+fourteen-two                             0x41600000  0x40000000  -   -   -   -
+one-one                                  0x3f800000  0x3f800000  -   -   -   -
+minus-half-two                           0xbf000000  0x40000000  -   -   -   -
+minus-half-minus-two                     0xbf000000  0xc0000000  -   -   -   -
+one-127                                  0x3f800000  0x42fe0000  -   -   -   -
+one-minus-149                            0x3f800000  0xc3150000  -   -   -   -
+minus-half-149                           0xbf000000  0x43150000  -   -   -   -
+minus-three-quarters-two                 0xbf400000  0x40000000  -   -   -   -
+two-fifteen                              0x40000000  0x41700000  -   -   -   -
+one-half                                 0x3f800000  0x3f000000  X   X   X   X
+two-sixteen                              0x40000000  0x41800000  X   X   X   X
+minus-half-half                          0xbf000000  0x3f000000  X   X   X   X
+one-tenth-ten                            0x3dcccccd  0x41200000  X   X   X   X
+two-pow-minus-24-one                     0x33800000  0x3f800000  X   X   X   X
+two-pow-minus-30-one                     0x30800000  0x3f800000  X   X   X   X
+two-pow-minus-30-two                     0x30800000  0x40000000  X   X   X   X
+tiny-tiny                                0x2edbe6ff  0x2edbe6ff  X   X   X   X
+two-pow-minus-40-three                   0x2b800000  0x40400000  X   X   X   X
+minus-tenth-minus-tenth                  0xbdcccccd  0xbdcccccd  X   X   X   X
+nine-minus-half                          0x41100000  0xbf000000  X   X   X   X
+one-128                                  0x3f800000  0x43000000  OX  OX  OX  OX
+huge-two                                 0x7149f2ca  0x40000000  OX  OX  OX  OX
+huge-one                                 0x7149f2ca  0x3f800000  X   X   X   X
+largest-float-one                        0x7f7fffff  0x3f800000  X   OX  X   X
+largest-float-two                        0x7f7fffff  0x40000000  OX  OX  OX  OX
+one-minus-150                            0x3f800000  0xc3160000  UX  UX  UX  UX
+minus-half-150                           0xbf000000  0x43160000  UX  UX  UX  UX
+minus-half-200                           0xbf000000  0x43480000  UX  UX  UX  UX
+almost-minus-one-ten                     0xbf7fffef  0x41200000  UX  UX  UX  UX
+almost-minus-one-minus-ten               0xbf7fffef  0xc0400000  X   X   X   X
+least-subnormal-one                      0x00000001  0x3f800000  X   X   X   X
+minus-least-subnormal-ten                0x80000001  0x41200000  X   X   X   X
+
+# The shortcut for exact results must exclude the endpoints at 2^-53 and 2^53.
+# For |x| = 2^-53 and y = 2^36 the first correction to 1 + xy is
+# positive and less than 2^-34. For x = 2^53 the increment is exactly 1.
+#! value plus-small 0x3f800040 0x3f800041 0x3f800040 0x3f800040
+#! value minus-small 0x3f7fff80 0x3f7fff81 0x3f7fff80 0x3f7fff80
+#! value large-plus-one 0x5a000000 0x5a000001 0x5a000000 0x5a000000
+plus-small                               0x25000000  0x51800000  X   X   X   X
+minus-small                              0xa5000000  0x51800000  X   X   X   X
+large-plus-one                           0x5a000000  0x3f800000  X   X   X   X
+
+# Large powers of two. The omitted 1 makes (1+x)^y just above x^y for
+# positive y and just below it for negative y, even at the normal boundary.
+#! value sqrt-two-80 0x53800000 0x53800001 0x53800000 0x53800000
+#! value rsqrt-two-90 0x29000000 0x29000000 0x28ffffff 0x28ffffff
+#! value reciprocal-two-126 0x00800000 0x00800000 0x007fffff 0x007fffff
+sqrt-two-80                              0x67800000  0x3f000000  X   X   X   X
+rsqrt-two-90                             0x6c800000  0xbf000000  X   X   X   X
+reciprocal-two-126                       0x7e800000  0xbf800000  X   X   UX  UX
+
+# x = g^n exactly, n = 2 or 4. The true root of x+1 is strictly
+# between g and g + g/x, less than half an ulp above g. C exits on
+# these pairs in each directed mode. Record every affected pair.
+#! value root-2-69100000 0x54400000 0x54400001 0x54400000 0x54400000
+#! c_differs root-2-69100000 upward downward towardzero
+root-2-69100000                          0x69100000  0x3f000000  X   X   X   X
+#! value root-2-6c100000 0x55c00000 0x55c00001 0x55c00000 0x55c00000
+#! c_differs root-2-6c100000 upward downward towardzero
+root-2-6c100000                          0x6c100000  0x3f000000  X   X   X   X
+#! value root-2-6d100000 0x56400000 0x56400001 0x56400000 0x56400000
+#! c_differs root-2-6d100000 upward downward towardzero
+root-2-6d100000                          0x6d100000  0x3f000000  X   X   X   X
+#! value root-2-72100000 0x58c00000 0x58c00001 0x58c00000 0x58c00000
+#! c_differs root-2-72100000 upward downward towardzero
+root-2-72100000                          0x72100000  0x3f000000  X   X   X   X
+#! value root-2-7d100000 0x5e400000 0x5e400001 0x5e400000 0x5e400000
+#! c_differs root-2-7d100000 upward downward towardzero
+root-2-7d100000                          0x7d100000  0x3f000000  X   X   X   X
+#! value root-2-69c80000 0x54a00000 0x54a00001 0x54a00000 0x54a00000
+#! c_differs root-2-69c80000 upward downward towardzero
+root-2-69c80000                          0x69c80000  0x3f000000  X   X   X   X
+#! value root-2-71c80000 0x58a00000 0x58a00001 0x58a00000 0x58a00000
+#! c_differs root-2-71c80000 upward downward towardzero
+root-2-71c80000                          0x71c80000  0x3f000000  X   X   X   X
+#! value root-2-69dc8000 0x54a80000 0x54a80001 0x54a80000 0x54a80000
+#! c_differs root-2-69dc8000 upward downward towardzero
+root-2-69dc8000                          0x69dc8000  0x3f000000  X   X   X   X
+#! value root-2-6aa20000 0x55100000 0x55100001 0x55100000 0x55100000
+#! c_differs root-2-6aa20000 upward downward towardzero
+root-2-6aa20000                          0x6aa20000  0x3f000000  X   X   X   X
+#! value root-4-6aa20000 0x4a400000 0x4a400001 0x4a400000 0x4a400000
+#! c_differs root-4-6aa20000 upward downward towardzero
+root-4-6aa20000                          0x6aa20000  0x3e800000  X   X   X   X
+# For these tiny positive x and negative integral y, 1+x is a nontrivial
+# odd numerator over a power of two. Its reciprocal power cannot be dyadic.
+# The C drops inexact in two modes on six of the neighboring pairs.
+#! value small-addend-25280a80 0x3f7fffff 0x3f800000 0x3f7fffff 0x3f7fffff
+small-addend-25280a80                    0x25280a80  0xcdc30000  X   X   X   X
+#! value small-addend-25280a81 0x3f7fffff 0x3f7fffff 0x3f7ffffe 0x3f7ffffe
+small-addend-25280a81                    0x25280a81  0xcdc30000  X   X   X   X
+#! value small-addend-25280a82 0x3f7fffff 0x3f7fffff 0x3f7ffffe 0x3f7ffffe
+small-addend-25280a82                    0x25280a82  0xcdc30000  X   X   X   X
+#! value small-addend-252e4ffa 0x3f7ffd62 0x3f7ffd63 0x3f7ffd62 0x3f7ffd62
+#! c_differs small-addend-252e4ffa downward towardzero
+small-addend-252e4ffa                    0x252e4ffa  0xd2760000  X   X   X   X
+#! value small-addend-252e4ffb 0x3f7ffd62 0x3f7ffd62 0x3f7ffd61 0x3f7ffd61
+small-addend-252e4ffb                    0x252e4ffb  0xd2760000  X   X   X   X
+#! value small-addend-252e4ffc 0x3f7ffd62 0x3f7ffd62 0x3f7ffd61 0x3f7ffd61
+#! c_differs small-addend-252e4ffc downward towardzero
+small-addend-252e4ffc                    0x252e4ffc  0xd2760000  X   X   X   X
+#! value small-addend-253a97f4 0x3f7ffb6c 0x3f7ffb6d 0x3f7ffb6c 0x3f7ffb6c
+#! c_differs small-addend-253a97f4 downward towardzero
+small-addend-253a97f4                    0x253a97f4  0xd2c90000  X   X   X   X
+#! value small-addend-253a97f5 0x3f7ffb6c 0x3f7ffb6c 0x3f7ffb6b 0x3f7ffb6b
+small-addend-253a97f5                    0x253a97f5  0xd2c90000  X   X   X   X
+#! value small-addend-253a97f6 0x3f7ffb6c 0x3f7ffb6c 0x3f7ffb6b 0x3f7ffb6b
+#! c_differs small-addend-253a97f6 downward towardzero
+small-addend-253a97f6                    0x253a97f6  0xd2c90000  X   X   X   X
+#! value small-addend-254e7f8e 0x3f7ff999 0x3f7ff99a 0x3f7ff999 0x3f7ff999
+#! c_differs small-addend-254e7f8e downward towardzero
+small-addend-254e7f8e                    0x254e7f8e  0xd2fe0000  X   X   X   X
+#! value small-addend-254e7f8f 0x3f7ff999 0x3f7ff999 0x3f7ff998 0x3f7ff998
+small-addend-254e7f8f                    0x254e7f8f  0xd2fe0000  X   X   X   X
+#! value small-addend-254e7f90 0x3f7ff999 0x3f7ff999 0x3f7ff998 0x3f7ff998
+#! c_differs small-addend-254e7f90 downward towardzero
+small-addend-254e7f90                    0x254e7f90  0xd2fe0000  X   X   X   X
+# The special inputs include these four x values with y = +/-2^36
+# and +/-2^54. Positive powers have too many bits to be exact.
+# Negative powers have an odd factor in the denominator.
+#! value small-addend-25000001-51800000 0x3f800040 0x3f800041 0x3f800040 0x3f800040
+#! c_differs small-addend-25000001-51800000 downward towardzero
+small-addend-25000001-51800000           0x25000001  0x51800000  X   X   X   X
+#! value small-addend-25000001-d1800000 0x3f7fff80 0x3f7fff81 0x3f7fff80 0x3f7fff80
+#! c_differs small-addend-25000001-d1800000 downward towardzero
+small-addend-25000001-d1800000           0x25000001  0xd1800000  X   X   X   X
+#! value small-addend-25000001-5a800000 0x40ec7329 0x40ec732a 0x40ec7329 0x40ec7329
+#! c_differs small-addend-25000001-5a800000 downward towardzero
+small-addend-25000001-5a800000           0x25000001  0x5a800000  X   X   X   X
+#! value small-addend-25000001-da800000 0x3e0a9553 0x3e0a9553 0x3e0a9552 0x3e0a9552
+#! c_differs small-addend-25000001-da800000 downward towardzero
+small-addend-25000001-da800000           0x25000001  0xda800000  X   X   X   X
+#! value small-addend-25400000-51800000 0x3f800060 0x3f800061 0x3f800060 0x3f800060
+#! c_differs small-addend-25400000-51800000 downward towardzero
+small-addend-25400000-51800000           0x25400000  0x51800000  X   X   X   X
+#! value small-addend-25400000-d1800000 0x3f7fff40 0x3f7fff41 0x3f7fff40 0x3f7fff40
+#! c_differs small-addend-25400000-d1800000 downward towardzero
+small-addend-25400000-d1800000           0x25400000  0xd1800000  X   X   X   X
+#! value small-addend-25400000-5a800000 0x41a0af2e 0x41a0af2e 0x41a0af2d 0x41a0af2d
+#! c_differs small-addend-25400000-5a800000 downward towardzero
+small-addend-25400000-5a800000           0x25400000  0x5a800000  X   X   X   X
+#! value small-addend-25400000-da800000 0x3d4bed86 0x3d4bed87 0x3d4bed86 0x3d4bed86
+#! c_differs small-addend-25400000-da800000 downward towardzero
+small-addend-25400000-da800000           0x25400000  0xda800000  X   X   X   X
+#! value small-addend-257ffffe-51800000 0x3f800080 0x3f800081 0x3f800080 0x3f800080
+#! c_differs small-addend-257ffffe-51800000 downward towardzero
+small-addend-257ffffe-51800000           0x257ffffe  0x51800000  X   X   X   X
+#! value small-addend-257ffffe-d1800000 0x3f7fff00 0x3f7fff01 0x3f7fff00 0x3f7fff00
+#! c_differs small-addend-257ffffe-d1800000 downward towardzero
+small-addend-257ffffe-d1800000           0x257ffffe  0xd1800000  X   X   X   X
+#! value small-addend-257ffffe-5a800000 0x425a647b 0x425a647b 0x425a647a 0x425a647a
+#! c_differs small-addend-257ffffe-5a800000 downward towardzero
+small-addend-257ffffe-5a800000           0x257ffffe  0x5a800000  X   X   X   X
+#! value small-addend-257ffffe-da800000 0x3c960ab2 0x3c960ab3 0x3c960ab2 0x3c960ab2
+#! c_differs small-addend-257ffffe-da800000 downward towardzero
+small-addend-257ffffe-da800000           0x257ffffe  0xda800000  X   X   X   X
+#! value small-addend-257fffff-51800000 0x3f800080 0x3f800081 0x3f800080 0x3f800080
+#! c_differs small-addend-257fffff-51800000 downward towardzero
+small-addend-257fffff-51800000           0x257fffff  0x51800000  X   X   X   X
+#! value small-addend-257fffff-d1800000 0x3f7fff00 0x3f7fff01 0x3f7fff00 0x3f7fff00
+#! c_differs small-addend-257fffff-d1800000 downward towardzero
+small-addend-257fffff-d1800000           0x257fffff  0xd1800000  X   X   X   X
+#! value small-addend-257fffff-5a800000 0x425a647e 0x425a647f 0x425a647e 0x425a647e
+#! c_differs small-addend-257fffff-5a800000 downward towardzero
+small-addend-257fffff-5a800000           0x257fffff  0x5a800000  X   X   X   X
+#! value small-addend-257fffff-da800000 0x3c960ab0 0x3c960ab1 0x3c960ab0 0x3c960ab0
+#! c_differs small-addend-257fffff-da800000 downward towardzero
+small-addend-257fffff-da800000           0x257fffff  0xda800000  X   X   X   X

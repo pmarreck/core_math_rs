@@ -41,6 +41,7 @@ mod functions;
 mod atan2_cases;
 mod cases;
 mod compare;
+mod compound_cases;
 mod hypotf_cases;
 mod inputs;
 #[path = "../support/ports32.rs"]

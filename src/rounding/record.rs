@@ -3,7 +3,7 @@
 //! plain functions compile to the code they have without flags, and
 //! [`Status`] accumulates what the C raises.
 
-use super::{Rounding, RoundingMode};
+use super::{Rounding, RoundingMode, to_f32};
 use crate::status::Status;
 
 /// A recorder of the exception flags of a call.
@@ -91,9 +91,21 @@ pub(crate) fn convert_flags<R: Rounding>(d: f64) -> Status {
     status
 }
 
+/// The flags of converting the double `d` to a float in the mode `R`, as the hardware raises them:
+/// none where the float is `d`, else inexact with the overflow and underflow of [`convert_flags`].
+/// For a result that the C converts after it has restored the flags (an exact or midpoint result).
+#[inline(always)]
+pub(crate) fn convert_status<R: Rounding>(d: f64) -> Status {
+    if f64::from(to_f32::<R>(d)) == d {
+        Status::NONE
+    } else {
+        Status::INEXACT | convert_flags::<R>(d)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::convert_flags;
+    use super::{convert_flags, convert_status};
     use crate::rounding::{Downward, Nearest, TowardZero, Upward};
     use crate::status::Status;
 
@@ -152,6 +164,16 @@ mod tests {
             Status::NONE
         );
         assert_eq!(convert_flags::<Upward>(-f(0x380f_ffff_ffff_ffff)), u);
+        // A conversion that is exact raises nothing, any other is inexact.
+        assert_eq!(convert_status::<Nearest>(1.5), Status::NONE);
+        assert_eq!(
+            convert_status::<Upward>(1.0 + 2f64.powi(-40)),
+            Status::INEXACT
+        );
+        assert_eq!(
+            convert_status::<Nearest>(f(0x47ef_ffff_f000_0000)),
+            o | Status::INEXACT
+        );
         // A zero is below every threshold.
         assert_eq!(convert_flags::<Nearest>(0.0), u);
     }

@@ -75,7 +75,9 @@ mkdir "$work/oracle32"
 objects=()
 while read -r f dir arity; do
     printf 'FUNCTION%s(%s)\n' "${arity:-1}" "$f" >>"$work/oracle32/functions.h"
-    cc "${cflags32[@]}" -I"$core_math/src/binary32/$dir" -c "$core_math/src/binary32/$dir/$f.c" -o "$work/oracle32/$f.o"
+    # exit is renamed so that a function that gives up on an input (compoundf's accurate path exits where its
+    # rounding test fails) returns to the oracle instead of ending it; see tests/oracle32/oracle32.c.
+    cc "${cflags32[@]}" -Dexit=oracle_exit -I"$core_math/src/binary32/$dir" -c "$core_math/src/binary32/$dir/$f.c" -o "$work/oracle32/$f.o"
     objects+=("$work/oracle32/$f.o")
     if [[ ${arity:-1} == 2 ]]; then
         cc -O2 -Wall -Wextra -Werror -DBIVARIATE_$f -o "$work/mpfr/$f" tests/mpfr/bivariate32.c -lmpfr -lgmp

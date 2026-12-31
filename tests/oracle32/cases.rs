@@ -3,11 +3,12 @@
 
 use super::Port32;
 use super::atan2_cases::{atan2f_extra, atan2pif_extra};
+use super::compound_cases::compoundf_extra;
 use super::hypotf_cases::hypotf_extra;
 use super::inputs::{SIGN, around};
 use super::pow_cases::powf_extra;
 use super::{Case, Range};
-use core_math_rs::{atan2f, atan2pif, expf, hypotf, logf, powf, sinf};
+use core_math_rs::{atan2f, atan2pif, compoundf, expf, hypotf, logf, powf, sinf};
 
 /// The special inputs of `expf`: the arguments whose result is near a power of
 /// two (where the result changes exponent), the ends of the ranges of the
@@ -76,7 +77,7 @@ fn sinf_extra(inputs: &mut Vec<u32>) {
     }
 }
 
-pub const CASES: [Case; 7] = [
+pub const CASES: [Case; 8] = [
     Case {
         name: "expf",
         port: Port32::One(expf),
@@ -199,6 +200,33 @@ pub const CASES: [Case; 7] = [
         ],
         extra: powf_extra,
         worst_cases: Some("pow/powf.wc"),
+        spread: None,
+    },
+    Case {
+        name: "compoundf",
+        port: Port32::Two(compoundf),
+        // -1 (where the C returns early), 0, 1, and the thresholds of the tiny branch.
+        thresholds: &[
+            0xbf80_0000,
+            0x0000_0000,
+            0x3f80_0000,
+            0x3300_0000,
+            0x3000_0000,
+        ],
+        ranges: [
+            Range {
+                positive: false,
+                exponents: (90, 140),
+                interval: (-1.0, 4.0),
+            },
+            Range {
+                positive: false,
+                exponents: (100, 140),
+                interval: (-100.0, 100.0),
+            },
+        ],
+        extra: compoundf_extra,
+        worst_cases: Some("compound/compoundf.wc"),
         spread: None,
     },
 ];

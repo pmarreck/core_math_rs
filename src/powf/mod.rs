@@ -33,6 +33,7 @@ mod accurate_tables;
 mod status;
 mod tables;
 
+pub(crate) use accurate::is_exact;
 pub use status::powf_status;
 
 use crate::nan::{DEFAULT_NAN32, quieted_of_two32};
@@ -88,7 +89,7 @@ fn powf_toward_zero(x: f32, y: f32) -> f32 {
 
 /// `isint` of the C: whether the float is an integer.
 #[inline(always)]
-fn isint(y: f32) -> bool {
+pub(crate) fn isint(y: f32) -> bool {
     let wy = y.to_bits();
     let ey = ((wy >> 23) & 0xff) as i32 - 127;
     let s = ey + 9;
@@ -103,7 +104,7 @@ fn isint(y: f32) -> bool {
 
 /// `isodd` of the C: whether the float is an odd integer.
 #[inline(always)]
-fn isodd(y: f32) -> bool {
+pub(crate) fn isodd(y: f32) -> bool {
     let wy = y.to_bits();
     let ey = ((wy >> 23) & 0xff) as i32 - 127;
     let s = ey + 9;

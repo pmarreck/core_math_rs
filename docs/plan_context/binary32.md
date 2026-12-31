@@ -319,3 +319,35 @@ the result is exact. At revision `441f0ee7` the C oracle needs
 `CORE_MATH_CHECK_INEXACT` for that behavior, including powf(9, 0.5).
 The speed comparison uses upstream's default value-only build. It
 compares result digests and reports status overhead separately.
+
+### compoundf
+
+The accurate path computes 2^(y log2(1+x)). For positive x below
+2^-52, downward and toward-zero binary64 addition can lose the entire
+addend. The exactness test excludes this interval, |x| = 2^-53 and
+|x| >= 2^53. The status table checks both boundaries.
+For x = 2^e with e >= 80 and e y integral in [-149,127], the sign of y
+determines which side of the exact power of two contains the answer.
+The port follows the C correction and rounds the final float in the mode.
+
+For 22 pairs with 2^-53 < x < 2^-52, the C fast path returns the
+correct value but loses inexact in downward and toward-zero modes.
+The underlying power has an odd factor in its denominator for negative
+integer y, or more than 24 significant bits for the large positive
+integer exponents tested. The table also covers four nearby pairs
+where the final conversion must round down on the accurate path.
+
+At `441f0ee7` the C accurate path still exits on ten pairs in each
+directed mode. In each pair x = g^n exactly for a float g and n = 2 or 4.
+The n-th root of 1+x exceeds g by less than g/x, below half an ulp.
+Only upward rounding increments g. All modes raise inexact. The table
+records the ten pairs, their expected result bits, flags and the affected
+C modes. MPFR checks all 119 rows in all modes. The oracle intercepts the
+C exit with `-Dexit=oracle_exit` and counts it as a missing result and
+flag set. An upstream fix changes the expected deviations and fails
+the check until reviewed.
+
+The Rust fallback handles these cases by recognizing an exact power.
+If a future ambiguous pair fails that recognition it returns the lower
+endpoint of the rounding test. Correct rounding in that hypothetical
+case remains unproved.

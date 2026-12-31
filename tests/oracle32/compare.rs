@@ -432,7 +432,22 @@ pub fn check_c_against_table(name: &str) {
             let differs = got != want || wrong_result;
             let known = row.c_differs.contains(mode);
             differing += usize::from(differs);
-            if differs && !known {
+            // The small-addend cases lose only inexact. The root
+            // cases must still produce the exit sentinel.
+            const BAILED: u32 = 0x7fa0_dead; // tests/oracle32/oracle32.c
+            if name == "compoundf" && known && row.name.starts_with("small-addend-") {
+                if row.values[column] != Some(result) || got != 0 || want != 16 {
+                    wrong.push(format!(
+                        "{} in the {mode} mode: expected only missing inexact, got {result:#010x} with flags {got}",
+                        row.name
+                    ));
+                }
+            } else if name == "compoundf" && known && (result, got) != (BAILED, 0) {
+                wrong.push(format!(
+                    "{} in the {mode} mode: expected a C exit, got {result:#010x} with flags {got}",
+                    row.name
+                ));
+            } else if differs && !known {
                 wrong.push(format!(
                     "{} ({}) in the {mode} mode: the C raised {} and returned {result:#010x}, IEEE 754 requires {} and {}",
                     row.name,

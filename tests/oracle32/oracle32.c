@@ -48,6 +48,7 @@
    into puts and __printf_chk and so on). */
 #define _POSIX_C_SOURCE 200809L
 #include <fenv.h>
+#include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -60,6 +61,19 @@
 #undef FUNCTION2
 
 typedef union { float f; uint32_t u; } bits_t;
+
+/* What eval writes for an input on which the C function gave up (compoundf's accurate path exits
+   the process where its own rounding test fails): a signaling NaN with a payload that no function
+   returns. The build renames the C's `exit` to `oracle_exit`, which returns to `call`. */
+#define BAILED UINT32_C(0x7fa0dead)
+
+static jmp_buf giving_up;
+
+void oracle_exit(int status) __attribute__((noreturn));
+void oracle_exit(int status) {
+  (void)status;
+  longjmp(giving_up, 1);
+}
 
 #define FLAG_INVALID 1
 #define FLAG_DIVIDE_BY_ZERO 2
@@ -122,6 +136,8 @@ static uint32_t call(function_t f, uint32_t x, uint32_t y, uint32_t *flags) {
   bits_t a, b, r;
   a.u = x;
   b.u = y;
+  *flags = 0;
+  if (setjmp(giving_up)) return BAILED;
   feclearexcept(FE_ALL_EXCEPT);
   r.f = f.f1 ? f.f1(a.f) : f.f2(a.f, b.f);
   *flags = raised();

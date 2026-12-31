@@ -26,6 +26,7 @@ macro_rules! for_each_function32 {
             atan2f: Two(atan2f_with), Two(atan2f_status);
             atan2pif: Two(atan2pif_with), Two(atan2pif_status);
             powf: Two(powf_with), Two(powf_status);
+            compoundf: Two(compoundf_with), Two(compoundf_status);
         }
     };
 }

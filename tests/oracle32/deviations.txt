@@ -2,4 +2,17 @@
 # confirms it), counted by class: lines `NAME KIND MODE KEY=COUNT ...` with KIND `rounding`
 # or `status` and KEY `c_wrong_result` or `c_wrong_flags`. A class absent from a line is
 # zero. A new deviation, or one the C's authors fix, changes a count and fails the check
-# until this file is reviewed. None is known for expf, logf and sinf.
+# until this file is reviewed.
+# At 441f0ee7 the accurate path of compoundf exits in the directed modes
+# for ten exact square or fourth roots of x where adding one to x changes
+# the rounded root in upward mode. See the root-* rows of compoundf_status.txt.
+# The oracle reports an exit as a missing answer with no flags. MPFR requires
+# inexact in every case and agrees with the Rust result in all four modes.
+# Twenty-two small-addend pairs lose inexact in downward and toward-zero
+# modes. Their finite results agree. The status table pins both facts.
+compoundf rounding upward c_wrong_result=10
+compoundf rounding downward c_wrong_result=10
+compoundf rounding towardzero c_wrong_result=10
+compoundf status upward c_wrong_result=10 c_wrong_flags=10
+compoundf status downward c_wrong_result=10 c_wrong_flags=32
+compoundf status towardzero c_wrong_result=10 c_wrong_flags=32

@@ -63,7 +63,7 @@ pub(super) fn exact_root(m: u32) -> Option<u32> {
 
 /// `is_exact` of the C: whether `x^y` is exactly a float (called where the fast path cannot
 /// decide, for `x` and `y` finite and nonzero, `x` not 1).
-pub(super) fn is_exact(x: f32, y: f32) -> bool {
+pub(crate) fn is_exact(x: f32, y: f32) -> bool {
     let (v, w) = (x.to_bits(), y.to_bits());
     // All cases such that x^y might be exact are: |x| = 1, y an integer with 0 <= y <= 15,
     // y < 0 with x = 1 or x = 2^e and |y| = n*2^-k with 2^k dividing e, y > 0 with y = n*2^f,
