@@ -88,6 +88,11 @@ static void evaluate(uint16_t xb, mpfr_rnd_t mode, uint16_t *bits, unsigned *fla
   /* r has at most 11 significant bits and is in binary16's range: the double and the
      _Float16 are exact (a NaN result is the default NaN, an infinity and a zero are kept). */
   *bits = mpfr_nan_p(r) ? 0x7e00u : to_bits((_Float16)mpfr_get_d(r, mode));
+#ifdef RECIPROCAL_ROOT
+  /* Like CORE-MATH's rsqrtf16_mpfr.c, restore the sign of 1/sqrt(-0).
+     mpfr_rec_sqrt gives +inf for either zero. Keep MPFR's flags. */
+  if (xb == 0x8000u && *bits == 0x7c00u) *bits = 0xfc00u;
+#endif
   if (invalid) *flags |= 1;
   if (divby0) *flags |= 2;
   if (overflow) *flags |= 4;

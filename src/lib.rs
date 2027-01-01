@@ -63,6 +63,8 @@ mod powf;
 mod proof_vectors;
 mod rounding;
 mod rsqrt;
+#[cfg(feature = "f16")]
+mod rsqrtf16;
 mod sin;
 mod sincos;
 mod sinf;
@@ -124,6 +126,8 @@ pub use pow::{pow, pow_status, pow_with, try_pow};
 pub use powf::{powf, powf_status, powf_with};
 pub use rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward};
 pub use rsqrt::{rsqrt, rsqrt_status, rsqrt_with};
+#[cfg(feature = "f16")]
+pub use rsqrtf16::{rsqrtf16, rsqrtf16_status, rsqrtf16_with};
 pub use sin::{sin, sin_status, sin_with};
 pub use sincos::{sincos, sincos_status, sincos_with};
 pub use sinf::{sinf, sinf_status, sinf_with};

@@ -103,7 +103,11 @@ while read -r f dir; do
     printf 'FUNCTION1(%s)\n' "$f" >>"$work/oracle16/functions.h"
     cc "${cflags[@]}" -I"$core_math/src/binary16/$dir" -c "$core_math/src/binary16/$dir/$f.c" -o "$work/oracle16/$f.o"
     objects+=("$work/oracle16/$f.o")
-    cc -O2 -Wall -Wextra -Werror -DMPFR_FUNCTION=mpfr_$dir -o "$work/mpfr/$f" tests/mpfr/univariate16.c -lmpfr -lgmp
+    reference16=(-DMPFR_FUNCTION=mpfr_"$dir")
+    if [[ $f == rsqrtf16 ]]; then
+        reference16=(-DMPFR_FUNCTION=mpfr_rec_sqrt -DRECIPROCAL_ROOT)
+    fi
+    cc -O2 -Wall -Wextra -Werror "${reference16[@]}" -o "$work/mpfr/$f" tests/mpfr/univariate16.c -lmpfr -lgmp
     var=CORE_MATH_ADJUDICATOR_${f^^}
     export "$var=$work/mpfr/$f"
 done <tests/oracle16/functions.txt

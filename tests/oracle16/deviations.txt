@@ -3,4 +3,13 @@
 # (the port against the C, adjudicated by MPFR) or `mpfr` (the C against MPFR on every input),
 # and KEY `c_wrong_result` or `c_wrong_flags`. A class absent from a line is zero. A new
 # deviation, or one the C's authors fix, changes a count and fails the check until this file
-# is reviewed. No known deviations for the registered functions at 441f0ee7.
+# is reviewed. At 441f0ee7 rsqrtf16 omits divide-by-zero on -0 and raises
+# invalid on each of the 512 negative quiet NaNs.
+rsqrtf16 mpfr nearest c_wrong_flags=513
+rsqrtf16 mpfr upward c_wrong_flags=513
+rsqrtf16 mpfr downward c_wrong_flags=513
+rsqrtf16 mpfr towardzero c_wrong_flags=513
+rsqrtf16 status nearest c_wrong_flags=513
+rsqrtf16 status upward c_wrong_flags=513
+rsqrtf16 status downward c_wrong_flags=513
+rsqrtf16 status towardzero c_wrong_flags=513

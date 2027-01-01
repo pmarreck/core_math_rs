@@ -418,6 +418,20 @@ pub fn compare_mpfr(name: &str, mode: &str, port: &StatusPort16) {
         }
         let (c_result, c_flags) = (answers[2 * k], answers[2 * k + 1]);
         c_wrong_result += usize::from(!same(c_result, mpfr_result));
+        if name == "rsqrtf16" {
+            // Pin both the affected inputs and the flag values. A change
+            // in which 513 arguments differ must also fail.
+            let expected = match x {
+                0x8000 => (0, 2),          // -0, missing divide-by-zero
+                0xfe00..=0xffff => (1, 0), // quiet NaNs, spurious invalid
+                _ => (mpfr_flags, mpfr_flags),
+            };
+            assert_eq!(
+                (c_flags, mpfr_flags),
+                expected,
+                "rsqrtf16 flags x={x:#06x} {mode}"
+            );
+        }
         c_wrong_flags += usize::from(c_flags != mpfr_flags);
     }
     println!(

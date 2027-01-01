@@ -199,3 +199,25 @@ in binary64. The unit test checks
 both endpoints and the exact midpoint squared for every positive finite
 half. A second check squares the final half in binary32 to decide inexact.
 Both zero signs and positive infinity survive unchanged.
+
+## Reciprocal square root
+
+At `441f0ee7` the subnormal branch rounds the table entry to binary16.
+The normal branch first rounds a binary32 product and then narrows it.
+The status check uses the identity `x*y*y == 1` on positive finite inputs.
+The product needs at most 33 significant bits and fits exactly in binary64.
+
+The reference uses `mpfr_rec_sqrt`. Like CORE-MATH's own MPFR driver it
+restores the minus sign at negative zero, keeping MPFR's division-by-zero
+flag. Across all 65,536 inputs in each mode the C agrees on values, with
+NaNs compared by class. Two cases account for 513 flag errors per mode.
+
+* At `0x8000`, C returns a constant negative infinity without raising
+  division by zero.
+* At `0xfe00` through `0xffff`, C adds a signaling NaN to a quiet NaN
+  and raises invalid.
+
+Run `bash tools/binary16/flags-repro.sh` for examples. The oracle checks
+the exact flags on each affected argument as well as the totals. Separate
+controls make the Rust port repeat each C defect and require MPFR to
+catch it. The unmodified C remains the comparison target.

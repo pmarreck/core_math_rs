@@ -44,11 +44,11 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | --- | --- |
 | binary64 (double precision) | 41 of 41 |
 | binary32 (single precision) | 8 of 42 |
-| binary16 (half precision) | 4 of 43 |
+| binary16 (half precision) | 5 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 53 of 195 |
+| all formats | 54 of 195 |
 
 <details open>
 <summary>binary64 (double precision): 41 of 41 functions ported</summary>
@@ -150,7 +150,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 </details>
 
 <details open>
-<summary>binary16 (half precision): 4 of 43 functions ported</summary>
+<summary>binary16 (half precision): 5 of 43 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -187,7 +187,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `log2f16` | not yet ported |  |  |  |  |
 | `log2p1f16` | not yet ported |  |  |  |  |
 | `powf16` | not yet ported |  |  |  |  |
-| `rsqrtf16` | not yet ported |  |  |  |  |
+| `rsqrtf16` | ported | yes | yes | yes | - |
 | `sinf16` | ported | yes | yes | yes | - |
 | `sincosf16` | not yet ported |  |  |  |  |
 | `sinhf16` | not yet ported |  |  |  |  |
@@ -1030,6 +1030,12 @@ final conversion from binary32 to binary16. For each registered function,
 MPFR, with hardware FMA and libm. It checks each exception flag. A
 separate check enforces the Rust NaN payload rule in `src/nan.rs`.
 See [the binary16 design](docs/plan_context/binary16.md) for details.
+
+For `rsqrtf16`, Rust follows MPFR on 513 inputs where the pinned C
+reports different flags in every mode. Rust reports division by zero
+for negative zero and leaves invalid clear for all 512 negative quiet
+NaNs. The [reciprocal square root report](docs/plan_context/rsqrtf16-upstream-report.md)
+includes a standalone C reproducer and a proposed fix.
 
 ## Proofs
 
