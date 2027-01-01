@@ -1,5 +1,4 @@
 #![feature(f16)]
-#![allow(dead_code, unused_imports, unused_variables, unused_macros)] // the registry is empty until the first function lands
 //! The timing program of the binary16 math benchmark (benchmarks/math/run16.sh),
 //! the Rust side of benchmarks/math/perf16.c, which it mirrors operation for
 //! operation: the same fixed-seed inputs from a function's usual domain

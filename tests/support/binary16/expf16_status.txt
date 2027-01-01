@@ -1,0 +1,82 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify16.sh) and by tests/status_tables16.rs; the file is the
+# function's entry in the manifest of binary16 functions with rounding modes and
+# status (see tests/support/functions16.rs):
+#
+#   #! reaches LETTERS   flags the inputs of the comparison must reach in every
+#                        rounding mode, and the table must show in some row
+#   #! never LETTERS     flags the C must never raise (no input, no row)
+#   #! min_rows N        the least number of rows
+#   #! value NAME N U D Z   the result IEEE 754 requires in each mode (hexadecimal
+#                        bits, - where the table does not say)
+#   #! c_differs NAME MODE...   the modes in which CORE-MATH's C is known to
+#                        differ from the table, in its flags or its result
+#
+#! reaches I O U X
+#! never Z
+#! min_rows 30
+#
+# The exception flags of expf16 that IEEE 754-2019 requires, written by hand from the
+# standard and from exp's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument:
+#
+#   NAME  BITS  NEAREST UPWARD DOWNWARD TOWARDZERO
+#
+# BITS is the argument's binary16 pattern. Each of the four columns is the
+# flags a call raises in that rounding mode: letters from I (invalid), Z
+# (division by zero), O (overflow), U (underflow), X (inexact), or - for none.
+#
+# The reasoning, in short:
+#  - exp(x) is transcendental for every nonzero algebraic x, so no finite
+#    nonzero argument has a representable result: those calls are inexact.
+#  - exp(+-0) = 1, exp(-inf) = +0 and exp(+inf) = +inf are exact. A quiet NaN
+#    argument gives a quiet NaN silently; a signaling NaN is invalid.
+#  - Overflow is signaled when the result rounded with an unbounded exponent
+#    range exceeds the largest value (65504), in every mode. exp(11.0859375) =
+#    65247.1 is below it and exp(11.09375) = 65758.9 is above 2^16 = 65536, so
+#    11.09375 (0x498c) is the least argument that overflows in every mode, whatever
+#    the rounding (65520 would round to 2^16 to nearest, 65536 is the next value
+#    with an unbounded range).
+#  - Underflow is signaled when that rounded result is below 2^-14 (tininess
+#    after rounding, the x86-64 convention) and the result is inexact
+#    (IEEE 754-2019, 7.5). ln(2^-14) = -9.7040605...: the argument -9.703125
+#    (0xc8da) has an exp of 6.1092e-5, above 2^-14 = 6.1035e-5, a normal result,
+#    and -9.7109375 (0xc8db) one of 6.0617e-5, which rounds to 1017 or 1016
+#    times the least subnormal depending on the mode.
+#  - For finite x below ln(2^-25), about -17.3287, exp(x) is less than half
+#    the least subnormal. Upward gives the least subnormal and the other
+#    three modes give positive zero. All four signal underflow and inexact.
++zero                0x0000  -   -   -   -
+-zero                0x8000  -   -   -   -
+one                  0x3c00  X   X   X   X
+minus-one            0xbc00  X   X   X   X
+least-subnormal      0x0001  X   X   X   X
+minus-least-subnormal 0x8001 X   X   X   X
+least-normal         0x0400  X   X   X   X
+minus-least-normal   0x8400  X   X   X   X
+largest-subnormal    0x03ff  X   X   X   X
+two-pow-minus-11     0x1000  X   X   X   X
+eight                0x4800  X   X   X   X
+eleven               0x4980  X   X   X   X
+below-overflow       0x498b  X   X   X   X
+overflow-threshold   0x498c  OX  OX  OX  OX
+twelve               0x4a00  OX  OX  OX  OX
+largest-value        0x7bff  OX  OX  OX  OX
++inf                 0x7c00  -   -   -   -
+-inf                 0xfc00  -   -   -   -
+minus-eight          0xc800  X   X   X   X
+minus-nine-and-a-half 0xc8c0 X   X   X   X
+above-underflow      0xc8da  X   X   X   X
+below-underflow      0xc8db  UX  UX  UX  UX
+minus-ten            0xc900  UX  UX  UX  UX
+minus-seventeen      0xcc40  UX  UX  UX  UX
+minus-17-3           0xcc53  UX  UX  UX  UX
+minus-17-34          0xcc56  UX  UX  UX  UX
+minus-largest-value  0xfbff  UX  UX  UX  UX
+quiet-nan            0x7e00  -   -   -   -
+quiet-nan-payload    0x7e01  -   -   -   -
+negative-quiet-nan   0xfe00  -   -   -   -
+signaling-nan        0x7c01  I   I   I   I
+signaling-nan-payload 0x7d00 I   I   I   I
+negative-signaling-nan 0xfc01 I  I   I   I
+negative-signaling-nan-payload 0xfdff I I I I

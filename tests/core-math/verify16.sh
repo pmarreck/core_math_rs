@@ -164,11 +164,7 @@ verify_table16() {
 # check.sh's loop (it runs inside it, with $log16, $mode and $hardware set).
 verify_binary16() {
     local f
-    if ((${#registered16[@]} == 0)); then
-        # No function is ported yet: the harness alone, whose tests need none.
-        [[ ! -s tests/oracle16/functions.txt ]] || die 'tests/oracle16/functions.txt lists functions, but none has a table of exception flags (tests/support/binary16/NAME_status.txt)'
-        return 0
-    fi
+    ((${#registered16[@]} > 0)) || die "the binary16 registry is empty"
     verify_registry16 "$log16" "binary16, fma=$mode"
     while read -r f _; do
         [[ " ${registered16[*]} " == *" $f "* ]] || die "$f is in tests/oracle16/functions.txt but has no table of exception flags"

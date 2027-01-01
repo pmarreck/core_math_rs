@@ -44,11 +44,11 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | --- | --- |
 | binary64 (double precision) | 41 of 41 |
 | binary32 (single precision) | 8 of 42 |
-| binary16 (half precision) | 0 of 43 |
+| binary16 (half precision) | 1 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 49 of 195 |
+| all formats | 50 of 195 |
 
 <details open>
 <summary>binary64 (double precision): 41 of 41 functions ported</summary>
@@ -149,8 +149,8 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 
 </details>
 
-<details>
-<summary>binary16 (half precision): 0 of 43 functions ported</summary>
+<details open>
+<summary>binary16 (half precision): 1 of 43 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -172,7 +172,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `cospif16` | not yet ported |  |  |  |  |
 | `erff16` | not yet ported |  |  |  |  |
 | `erfcf16` | not yet ported |  |  |  |  |
-| `expf16` | not yet ported |  |  |  |  |
+| `expf16` | ported | yes | yes | yes | - |
 | `exp10f16` | not yet ported |  |  |  |  |
 | `exp10m1f16` | not yet ported |  |  |  |  |
 | `exp2f16` | not yet ported |  |  |  |  |

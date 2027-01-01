@@ -43,7 +43,6 @@ pub(crate) use decide::decide;
 pub(crate) use decide::decide_exact;
 pub(crate) use divide::round_div;
 #[cfg(feature = "f16")]
-#[allow(unused_imports)]
 pub(crate) use half::to_f16;
 #[cfg(test)]
 pub(crate) use scale::round_scaled;

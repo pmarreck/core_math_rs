@@ -1,5 +1,4 @@
 #![feature(f16)]
-#![allow(dead_code, unused_imports, unused_macros)] // the registry is empty until the first function lands
 //! The binary16 functions with exception status (tests/support/functions16.rs)
 //! against the tables of IEEE 754's exception flags
 //! (tests/support/binary16/NAME_status.txt, written by hand and independent of

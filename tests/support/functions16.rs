@@ -18,6 +18,8 @@
 //! file. See docs/plan_context/binary16.md.
 macro_rules! for_each_function16 {
     ($callback:ident) => {
-        $callback! {}
+        $callback! {
+            expf16: One(expf16_with), One(expf16_status);
+        }
     };
 }

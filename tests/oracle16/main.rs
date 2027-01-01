@@ -1,5 +1,4 @@
 #![feature(f16)]
-#![allow(dead_code, unused_imports)] // the registry is empty until the first function lands
 //! The binary16 ports against CORE-MATH's own C, bit for bit, in each rounding
 //! mode, with the exception flags, on every one of the 65,536 inputs: the
 //! binary16 counterpart of tests/oracle and tests/oracle32.

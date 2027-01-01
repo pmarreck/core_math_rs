@@ -1,4 +1,4 @@
-//! Correctly rounded binary64 and binary32 functions translated from CORE-MATH
+//! Correctly rounded binary64, binary32 and binary16 functions translated from CORE-MATH
 //! (<https://core-math.gitlabpages.inria.fr/>) so that a program computes the
 //! same bits on every platform.
 //!
@@ -38,6 +38,8 @@ mod exp2;
 mod exp2m1;
 mod exp_family;
 mod expf;
+#[cfg(feature = "f16")]
+mod expf16;
 mod expm1;
 mod fma;
 mod hyperbolic;
@@ -96,6 +98,8 @@ pub use exp2m1::{exp2m1, exp2m1_status, exp2m1_with};
 pub use exp10::{exp10, exp10_status, exp10_with};
 pub use exp10m1::{exp10m1, exp10m1_status, exp10m1_with};
 pub use expf::{expf, expf_status, expf_with};
+#[cfg(feature = "f16")]
+pub use expf16::{expf16, expf16_status, expf16_with};
 pub use expm1::{expm1, expm1_status, expm1_with};
 pub use fma::HARDWARE_FMA;
 pub use hypot::{hypot, hypot_status, hypot_with};

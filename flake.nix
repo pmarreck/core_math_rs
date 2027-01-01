@@ -380,6 +380,8 @@
             cmp ${self.packages.${system}.default}/share/doc/core_math_rs/$file ${qualificationSource}/$file
           done
           bash ${./tests/core-math/notices.sh} ${qualificationSource} ${coreMathSource} | tee "$out/notices.txt"
+          # The Nix daemon sets its own scheduling priority. Lower the priority
+          # of the long oracle run and its compiler processes inside the build.
           nice -n 19 ${pkgs.util-linux}/bin/ionice -c 3 bash ${./tests/core-math/check.sh} ${qualificationSource} ${coreMathSource} "$out" | tee "$out/summary.txt"
         '';
 

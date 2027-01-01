@@ -119,10 +119,7 @@ pub(crate) const DEFAULT_NAN16: u16 = 0x7e00;
 /// binary16 argument, on its bit pattern. Where the C returns `x + x` or a
 /// table's NaN for a `_Float16` `x`, this is the same value with the NaN's
 /// bits fixed.
-#[allow(
-    dead_code,
-    reason = "the first function that returns it lands in the next layer"
-)]
+#[cfg_attr(not(feature = "f16"), allow(dead_code))]
 pub(crate) const fn quieted16(bits: u16) -> u16 {
     if bits & !(1 << 15) > INFINITY16 {
         bits | QUIET16

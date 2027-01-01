@@ -101,10 +101,6 @@ fn directed<R: Rounding>(n: f16, d: f64) -> f16 {
 /// To nearest this is the cast of the language, which rounds once, ties to
 /// even; in a directed mode [`directed`] steps from it.
 #[inline(always)]
-#[allow(
-    dead_code,
-    reason = "the first function that converts to binary16 lands in the next layer"
-)]
 pub(crate) fn to_f16<R: Rounding>(x: f32) -> f16 {
     let n = x as f16;
     if R::MODE == RoundingMode::Nearest {
