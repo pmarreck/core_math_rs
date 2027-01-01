@@ -35,9 +35,8 @@ use crate::rounding::dd::{add, fasttwosum, mul, sub};
 use crate::rounding::round_fma;
 use crate::rounding::{Rounding, round_sum};
 
-/// `as_atanh_zero` of CORE-MATH: atanh(x) for |x| < 1/4. The arithmetic is
-/// round-to-nearest, as in `as_atanh_refine`; the mode `R` decides only the
-/// last sum.
+/// `as_atanh_zero` of CORE-MATH computes atanh(x) for |x| < 1/4.
+/// The double-double operations and the final sum use mode `R`.
 pub(super) fn as_atanh_zero<R: Rounding>(x: f64) -> f64 {
     // BEGIN GENERATED CH from atanh/atanh.c ch (tools/tables)
     const CH: [[f64; 2]; 13] = [
@@ -119,9 +118,8 @@ fn as_atanh_database<R: Rounding>(x: f64, mut f: f64) -> f64 {
 }
 
 /// `as_atanh_refine` of CORE-MATH: the accurate path, from the quotient
-/// `zh + zl` of (1+|x|)/(1-|x|) and an approximation `a` of its logarithm. Its
-/// arithmetic is round-to-nearest, as the error analysis of the C is; the mode
-/// `R` decides the last sum, the exceptional cases' sums included.
+/// `zh + zl` of (1+|x|)/(1-|x|) and an approximation `a` of its logarithm.
+/// The arithmetic uses mode `R`, including the sums for exceptional cases.
 pub(super) fn as_atanh_refine<R: Rounding>(x: f64, zh: f64, zl: f64, a: f64) -> f64 {
     // BEGIN GENERATED CH#2 from atanh/atanh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [

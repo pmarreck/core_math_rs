@@ -1,22 +1,14 @@
 //! Correctly rounded inverse hyperbolic sine of a binary64 value in each of
 //! the four rounding modes: the directed modes' body and entry points.
 //!
-//! CORE-MATH's `cr_asinh` follows the mode of `fesetround`. Here the fast path
-//! runs in round-to-nearest (`approximate`, the plain function's own code),
-//! because CORE-MATH's error bound `eps` is stated for the arithmetic of the
-//! approximation, and the mode decides what the C's rounding test decides:
-//! the two sums `h + (l - eps)` and `h + (l + eps)`. The accurate paths
-//! (`as_asinh_zero`, `as_asinh_refine`) are double-double arithmetic in
-//! round-to-nearest up to their last sum, and the exceptional cases' sums,
-//! which are the mode's. The tiny range is the C's `fma(-2^-60, x, x)` in the
-//! mode.
+//! The fast approximation uses round-to-nearest. Its directed rounding
+//! test uses the requested mode for `h + (l - eps)` and `h + (l + eps)`.
+//! The accurate paths use that mode throughout their double-double
+//! arithmetic. Tiny inputs use `fma(-2^-60, x, x)` in the same mode.
 //!
-//! Where the port's result in a directed mode rests on CORE-MATH's bounds: the
-//! C computes its fast path and its accurate paths in the directed arithmetic
-//! of `fesetround`, the port in round-to-nearest, and both return the double
-//! the mode rounds asinh(x) to whenever their error bounds hold (CORE-MATH's
-//! analysis, stated for round-to-nearest arithmetic; the oracle compares the
-//! two in every mode).
+//! CORE-MATH also computes the fast approximation under `fesetround`.
+//! The port relies on the error bound for its nearest approximation.
+//! The oracle compares final results with C in every mode.
 
 use super::asinh;
 use super::fast::{Approx, Fast, TINY_SCALE, approximate};

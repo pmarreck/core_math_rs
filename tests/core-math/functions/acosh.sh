@@ -5,8 +5,10 @@ controls_acosh() {
     control acosh-refine-table-ulp acosh_matches_core_math src/acosh/refine_tables.rs b\(0x3fce7f9c11f08000\) b\(0x3fce7f9c11f08001\)
     control acosh-split-fma acosh_matches_core_math src/acosh/mod.rs 'let dx = fma(r, tf, -1.0);' 'let dx = r * tf - 1.0;'
     # The directed modes' own copy of the fast path (src/acosh/fast.rs): one fused multiply-add split.
-    control acosh-fast-split-fma modes::acosh::upward_matches_core_math src/acosh/fast.rs 'let dx = fma(r, tf, -1.0);' 'let dx = r * tf - 1.0;'
-    unit_control acosh-unit-fast-split-fma acosh::modes::tests::the_shared_fast_path_is_the_plain_functions src/acosh/fast.rs 'let dx = fma(r, tf, -1.0);' 'let dx = r * tf - 1.0;'
+    unit_control acosh-fast-root-nearest acosh::modes::tests::fast_bounds_match_c_in_every_mode src/acosh/fast.rs 'first_branch_root::<R>(z)' 'first_branch_root::<crate::Nearest>(z)'
+    unit_control acosh-fast-low-nearest acosh::modes::tests::fast_bounds_match_c_in_every_mode src/acosh/fast.rs 'let ll = dx + t3;' 'let ll = f::<R>(dx.v() + t3.v());'
+    control acosh-fast-split-fma modes::acosh::upward_matches_core_math src/acosh/fast.rs 'let dx = fm(r, tf, f(-1.0));' 'let dx = r * tf - 1.0;'
+    unit_control acosh-unit-fast-split-fma acosh::modes::tests::the_shared_fast_path_is_the_plain_functions src/acosh/fast.rs 'let dx = fm(r, tf, f(-1.0));' 'let dx = r * tf - 1.0;'
     # The rounding modes of acosh: each decision made wrong in one directed mode must be caught by
     # acosh_with in that mode against the C run under fesetround.
     # eps is widened to 2 eps in the test, so the narrowing is to 0.15 (0.3 hid it behind the widening).
@@ -22,9 +24,9 @@ controls_acosh() {
     unit_control acosh-unit-c-test-upper-only acosh::modes::tests::the_c_test_on_a_synthetic_fast_path_upward src/acosh/modes.rs 'let lb = round_sum::<R>(h, round_sum::<R>(l, -eps));' 'let lb = round_sum::<R>(h, round_sum::<R>(l, eps));'
     unit_control acosh-unit-c-test-lower-only acosh::modes::tests::the_c_test_on_a_synthetic_fast_path_downward src/acosh/modes.rs 'let ub = round_sum::<R>(h, round_sum::<R>(l, eps));' 'let ub = round_sum::<R>(h, round_sum::<R>(l, -eps));'
     # The first branch's eps, the C's difference computed in the mode, against the exact reference.
-    unit_control acosh-unit-first-eps-plain-sum acosh::modes::tests::the_first_eps_is_the_rounded_difference_upward src/acosh/modes.rs 'round_sum::<R>(l * b(0x3cd0000000000000), -(b(0x3970000000000000) * h))' 'l * b(0x3cd0000000000000) - (b(0x3970000000000000) * h)'
-    unit_control acosh-unit-first-eps-sign acosh::modes::tests::the_first_eps_is_the_rounded_difference_downward src/acosh/modes.rs 'round_sum::<R>(l * b(0x3cd0000000000000), -(b(0x3970000000000000) * h))' 'round_sum::<R>(l * b(0x3cd0000000000000), b(0x3970000000000000) * h)'
-    unit_control acosh-unit-first-eps-scale acosh::modes::tests::the_first_eps_is_the_rounded_difference_toward_zero src/acosh/modes.rs 'round_sum::<R>(l * b(0x3cd0000000000000), -(b(0x3970000000000000) * h))' 'round_sum::<R>(l * b(0x3cd0000000000001), -(b(0x3970000000000000) * h))'
+    unit_control acosh-unit-first-eps-plain-sum acosh::modes::tests::the_first_eps_is_the_rounded_difference_upward src/acosh/fast.rs 'round_sum::<R>(l * b(0x3cd0000000000000), -(b(0x3970000000000000) * h))' 'l * b(0x3cd0000000000000) - (b(0x3970000000000000) * h)'
+    unit_control acosh-unit-first-eps-sign acosh::modes::tests::the_first_eps_is_the_rounded_difference_downward src/acosh/fast.rs 'round_sum::<R>(l * b(0x3cd0000000000000), -(b(0x3970000000000000) * h))' 'round_sum::<R>(l * b(0x3cd0000000000000), b(0x3970000000000000) * h)'
+    unit_control acosh-unit-first-eps-scale acosh::modes::tests::the_first_eps_is_the_rounded_difference_toward_zero src/acosh/fast.rs 'round_sum::<R>(l * b(0x3cd0000000000000), -(b(0x3970000000000000) * h))' 'round_sum::<R>(l * b(0x3cd0000000000001), -(b(0x3970000000000000) * h))'
     # A row of the exceptional cases, its low part with the other sign: the oracle's worst cases include it.
     control acosh-database-low-sign modes::acosh::upward_matches_core_math src/acosh/refine_tables.rs 'b(0x3c80000000000000),' 'b(0xbc80000000000000),'
     control acosh-one-final-sum-plain modes::acosh::upward_matches_core_math src/acosh/refine.rs 'round_sum::<R>(y0, y1)' 'y0 + y1'
@@ -62,9 +64,9 @@ controls_acosh() {
     # The accurate paths in the mode, every operation as the C's (src/acosh/exact.rs and refine.rs): the helpers against
     # the same formulas evaluated with the integer reference at each step (unit controls), and operations of the bodies, which
     # an input must be within about 2^-100 of a double to tell from round-to-nearest ones.
-    unit_control acosh-helper-adddd-plain-sum acosh::modes::tests::the_helpers_round_each_operation_upward src/acosh/exact.rs '(s, add::<R>(l, add::<R>(xl, cl)))' '(s, l + add::<R>(xl, cl))'
-    unit_control acosh-helper-mulddd-plain-sum acosh::modes::tests::the_helpers_round_each_operation_downward src/acosh/exact.rs '(ch, add::<R>(sub::<R>(ahhh, ch), ahhl))' '(ch, (ahhh - ch) + ahhl)'
-    unit_control acosh-helper-horner-plain-sum acosh::modes::tests::the_helpers_round_each_operation_toward_zero src/acosh/exact.rs 'p = add::<R>(ci, mul::<R>(x, p));' 'p = ci + mul::<R>(x, p);'
-    unit_control acosh-helper-muldd-acc-plain-product acosh::modes::tests::the_helpers_round_each_operation_upward src/acosh/exact.rs 'let alhh = mul::<R>(cl, xh);' 'let alhh = cl * xh;'
-    unit_control acosh-helper-polydd-plain-sum acosh::modes::tests::the_polynomial_rounds_each_operation_upward src/acosh/exact.rs 'cl = add::<R>(cl, add::<R>(tl, c[i][1]));' 'cl = cl + add::<R>(tl, c[i][1]);'
+    unit_control acosh-helper-adddd-plain-sum acosh::exact::tests::the_helpers_round_each_operation_upward src/acosh/exact.rs '(s, add::<R>(l, add::<R>(xl, cl)))' '(s, l + add::<R>(xl, cl))'
+    unit_control acosh-helper-mulddd-plain-sum acosh::exact::tests::the_helpers_round_each_operation_downward src/acosh/exact.rs '(ch, add::<R>(sub::<R>(ahhh, ch), ahhl))' '(ch, (ahhh - ch) + ahhl)'
+    unit_control acosh-helper-horner-plain-sum acosh::exact::tests::the_helpers_round_each_operation_toward_zero src/acosh/exact.rs 'p = add::<R>(ci, mul::<R>(x, p));' 'p = ci + mul::<R>(x, p);'
+    unit_control acosh-helper-muldd-acc-plain-product acosh::exact::tests::the_helpers_round_each_operation_upward src/acosh/exact.rs 'let alhh = mul::<R>(cl, xh);' 'let alhh = cl * xh;'
+    unit_control acosh-helper-polydd-plain-sum acosh::exact::tests::the_polynomial_rounds_each_operation_upward src/acosh/exact.rs 'cl = add::<R>(cl, add::<R>(tl, c[i][1]));' 'cl = cl + add::<R>(tl, c[i][1]);'
 }

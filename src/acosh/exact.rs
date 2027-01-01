@@ -106,3 +106,6 @@ pub(super) fn horner<R: Rounding>(x: f64, c: &[f64]) -> f64 {
     }
     p
 }
+
+#[cfg(test)]
+mod tests;

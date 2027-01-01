@@ -38,8 +38,7 @@ use crate::rounding::{Rounding, round_div, round_fma, round_sum, sqrt};
 /// `as_acosh_one` of CORE-MATH: acosh(1 + x) for the x below 0x1.1e83e425aee63p+0 - 1,
 /// given sqrt(2x) as the double-double `sh + sl`.
 ///
-/// The arithmetic is round-to-nearest, as in `as_acosh_refine`; the mode `R`
-/// decides only the last sum.
+/// Every operation rounds in mode `R`.
 pub(super) fn as_acosh_one<R: Rounding>(x: f64, sh: f64, sl: f64) -> f64 {
     // BEGIN GENERATED CH from acosh/acosh.c ch (tools/tables)
     const CH: [[f64; 2]; 10] = [
@@ -102,9 +101,8 @@ fn as_acosh_database<R: Rounding>(x: f64, mut f: f64) -> f64 {
 }
 
 /// `as_acosh_refine` of CORE-MATH: the accurate path; `a` is an
-/// approximation of acosh(x)/log(2). Its arithmetic is round-to-nearest, as
-/// the error analysis of the C is; the mode `R` decides the last sum, the
-/// exceptional cases' sums included.
+/// approximation of acosh(x)/log(2). Each operation, including
+/// the sums for exceptional cases, rounds in mode `R`.
 pub(super) fn as_acosh_refine<R: Rounding>(x: f64, a: f64) -> f64 {
     // BEGIN GENERATED CH#2 from acosh/acosh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [

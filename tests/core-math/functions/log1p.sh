@@ -8,7 +8,10 @@ controls_log1p() {
     control log1p-rt-ulp log1p_matches_core_math src/log1p/tables.rs 'b(0x3ff6a09e68000000)' 'b(0x3ff6a09e68000001)'
     control log1p-ln-ulp log1p_matches_core_math src/log1p/refine_tables.rs 'b(0xbfd62e43033a8000)' 'b(0xbfd62e43033a8001)'
     # One fused multiply-add split into a multiplication and an addition.
-    control log1p-split-fma log1p_matches_core_math src/log1p/mod.rs 'let mut l0 = fma(hx, x, x - ln1);' 'let mut l0 = hx * x + (x - ln1);'
+    control log1p-split-fma log1p_matches_core_math src/log1p/mod.rs 'let l0 = fm(hx, x, x - ln1);' 'let l0 = hx * x + (x - ln1);'
+    # A single nearest operation in a directed fast path can change the refinement seed.
+    unit_control log1p-fast-square-nearest log1p::refine::tests::fast_bounds_match_c_in_every_mode src/log1p/mod.rs 'let x2 = x * x;' 'let x2 = f::<R>(x.v() * x.v());'
+    unit_control log1p-fast-reduce-nearest log1p::refine::tests::reduction_product_matches_c src/log1p/mod.rs 'let dh = rs * t;' 'let dh = f::<R>(rs.v() * t.v());'
     control log1p-refine-split-fma log1p_matches_core_math src/log1p/refine.rs 'let tl = round_fma::<R>(t12, t34, -th);' 'let tl = sub::<R>(mul::<R>(t12, t34), th);'
     # The accurate path rounds every operation in the mode, as the C's under fesetround; each control
     # does one operation in round-to-nearest, and the double-double of the C (the digests of refine.rs,

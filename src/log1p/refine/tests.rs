@@ -126,3 +126,45 @@ fn some_operations_of_the_path_are_exact_for_every_input() {
         }
     }
 }
+
+/// At x=0xbfdf69a75833b382, changing dh to nearest also changes the
+/// fused residual. The two changes cancel before the final interval.
+/// Check both components directly against log1p.c at the reduction.
+#[test]
+fn reduction_product_matches_c() {
+    use crate::modefloat::f;
+    fn pair<R: Rounding>() -> [u64; 2] {
+        let rs = f::<R>(b(0x3fff81f820000000));
+        let t = f(b(0x3fe04b2c53e6263f));
+        let dt = f(round_sum::<R>(1.0, -1.0));
+        let (h, l) = super::super::reduced_product(rs, t, dt);
+        [h.v().to_bits(), l.v().to_bits()]
+    }
+    let upper = [0x3ff00b0052dbe363, 0xbc8dbcc080000000];
+    let lower = [0x3ff00b0052dbe362, 0x3ca890cfe0000000];
+    assert_eq!(pair::<Nearest>(), upper);
+    assert_eq!(pair::<Upward>(), upper);
+    assert_eq!(pair::<Downward>(), lower);
+    assert_eq!(pair::<TowardZero>(), lower);
+}
+
+/// In particular, downward at 0xbfdf69a75833b382 the nearest fast
+/// pair would skip refinement and give a seed one ulp above the C's.
+#[test]
+fn fast_bounds_match_c_in_every_mode() {
+    fn parts<R: Rounding>(x: f64) -> [f64; 5] {
+        let (h, l, eps) = super::super::approximate::<R>(x);
+        let (lb, ub) = super::super::bounds::<R>(h, l, eps);
+        [h, l, eps, lb, ub]
+    }
+    crate::rounding::tests::check_bounds(
+        include_str!("fast.txt"),
+        9,
+        [
+            parts::<Nearest>,
+            parts::<Upward>,
+            parts::<Downward>,
+            parts::<TowardZero>,
+        ],
+    );
+}

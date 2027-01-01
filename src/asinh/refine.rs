@@ -39,8 +39,7 @@ use crate::rounding::{Rounding, round_sum};
 /// `as_asinh_zero` of CORE-MATH: asinh(x) for |x| < 0x1.bp-4, from x and
 /// x*x as a double-double.
 ///
-/// The arithmetic is round-to-nearest, as in `as_asinh_refine`; the mode `R`
-/// decides only the last sum.
+/// The double-double operations and the final sum use mode `R`.
 #[inline(never)]
 pub(super) fn as_asinh_zero<R: Rounding>(x: f64, x2h: f64, x2l: f64) -> f64 {
     // BEGIN GENERATED CH from asinh/asinh.c ch (tools/tables)
@@ -118,9 +117,8 @@ fn as_asinh_database<R: Rounding>(x: f64, mut f: f64) -> f64 {
 
 /// `as_asinh_refine` of CORE-MATH: the accurate path, from `zh + zl`
 /// (|x| + sqrt(x^2 + 1), or an approximation of it for large |x|) and an
-/// approximation `a` of its logarithm. Its arithmetic is round-to-nearest, as
-/// the error analysis of the C is; the mode `R` decides the last sum, the
-/// exceptional cases' sums included.
+/// approximation `a` of its logarithm. The arithmetic uses mode `R`,
+/// including the sums for exceptional cases.
 pub(super) fn as_asinh_refine<R: Rounding>(x: f64, zh: f64, zl: f64, a: f64) -> f64 {
     // BEGIN GENERATED CH#2 from asinh/asinh.c ch (tools/tables)
     const CH: [[f64; 2]; 3] = [

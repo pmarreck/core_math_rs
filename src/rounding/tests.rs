@@ -555,3 +555,6 @@ pub(crate) fn dd_operand(rng: &mut Rng) -> (f64, f64) {
     );
     (h, l)
 }
+
+mod bounds;
+pub(crate) use bounds::check_bounds;

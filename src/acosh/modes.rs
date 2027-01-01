@@ -1,27 +1,14 @@
 //! Correctly rounded inverse hyperbolic cosine of a binary64 value in each of
 //! the four rounding modes: the directed modes' body and entry points.
 //!
-//! CORE-MATH's `cr_acosh` follows the mode of `fesetround`. Here the fast path
-//! runs in round-to-nearest (`approximate`, the plain function's own code),
-//! because CORE-MATH's error bound `eps` is stated for the arithmetic of the
-//! approximation, and the mode decides what the C's rounding test decides:
-//! the two sums `h + (l - eps)` and `h + (l + eps)`. The accurate paths
-//! (`as_acosh_one`, `as_acosh_refine`) are double-double arithmetic in
-//! round-to-nearest up to their last sum, and the exceptional cases' sums,
-//! which are the mode's.
-//!
-//! Where the port's result in a directed mode rests on CORE-MATH's bounds: the
-//! C computes its fast path and its accurate path in the directed arithmetic
-//! of `fesetround`, the port in round-to-nearest, and both return the double
-//! the mode rounds acosh(x) to whenever their error bounds hold (CORE-MATH's
-//! analysis, stated for round-to-nearest arithmetic; the oracle compares the
-//! two in every mode).
+//! The approximation and both accurate paths emulate the C operations in
+//! the selected mode. The lower sum also determines the table index in
+//! as_acosh_refine. A nearest approximation can change that index or
+//! the decision to refine, even if the final rounded value agrees.
 
 use super::acosh;
-use super::exact::first_branch_root;
 use super::fast::{INV_LOG2, Retry, approximate};
 use super::refine::{as_acosh_one, as_acosh_refine};
-use crate::b;
 use crate::nan::{DEFAULT_NAN, quieted};
 use crate::rounding::{
     Downward, Rounding, RoundingMode, TowardZero, Upward, round_pair_scaled, round_product,
@@ -92,7 +79,7 @@ fn acosh_in<R: Rounding>(x: f64) -> f64 {
         }
         return DEFAULT_NAN; // 0 <= x < 1
     }
-    let fast = approximate(x);
+    let fast = approximate::<R>(x);
     if let Some(result) = decide::<R>(fast.h, fast.l, fast.eps) {
         return result;
     }
@@ -115,38 +102,19 @@ fn c_sums<R: Rounding>(h: f64, l: f64, eps: f64) -> (f64, f64) {
     (lb, ub)
 }
 
-/// The C's `eps` of the first branch, `ds * 2^-50 - 2^-104 * sh`, with `h`
-/// and `l` for `sh` and `ds`: both products are exact (a power of two), the
-/// difference is rounded in the mode.
-#[inline(always)]
-fn first_eps<R: Rounding>(h: f64, l: f64) -> f64 {
-    round_sum::<R>(l * b(0x3cd0000000000000), -(b(0x3970000000000000) * h))
-}
-
 /// The C's own test of the fast path in the mode, and the accurate path: what
 /// `round_pair_scaled` could not settle. Out of line, so that the code of the
 /// common case stays small.
-///
-/// The C's `eps` of the branch for 1 < x < 0x1.1e83e425aee63p+0 is itself a
-/// difference computed in the mode (`first_eps`); the other branches' is a
-/// constant.
 #[inline(never)]
 #[cold]
 fn c_test<R: Rounding>(x: f64, h: f64, l: f64, eps: f64, retry: Retry) -> f64 {
-    let eps = match retry {
-        Retry::One { .. } => first_eps::<R>(h, l),
-        Retry::Refine => eps,
-    };
     let (lb, ub) = c_sums::<R>(h, l, eps);
     if lb == ub {
         return lb;
     }
     // `lb`, the lower sum, also gives the index of the accurate path.
     match retry {
-        Retry::One { z } => {
-            let (sh, sl) = first_branch_root::<R>(z);
-            as_acosh_one::<R>(z, sh, sl)
-        }
+        Retry::One { z, sl } => as_acosh_one::<R>(z, h, sl),
         Retry::Refine => as_acosh_refine::<R>(x, round_product::<R>(INV_LOG2, lb)),
     }
 }

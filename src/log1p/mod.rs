@@ -24,7 +24,13 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/log1p/log1p.c of CORE-MATH at the pinned revision 2a0cf1c8ae22c36ac3e6877ecad88447d8b18b1d.
-// Source map: `fasttwosum` is lines 81-85 and `fastsum` lines 93-97; `log1p_with` is `cr_log1p` (lines 291-396) with the mode of `fesetround` as the type `R`, and `log1p` is `log1p_with::<Nearest>`; `tiny` is the C's `fma(|x|, -2^-54, x)` (lines 299-306, and 405-406 in the accurate path) decided exactly in each mode. The tables are in `tables.rs` (`rt`, `rf`, `lf`, lines 146-163 and 237-289) and `refine_tables.rs` (`ln`, lines 165-235); the accurate path (`as_log1p_refine`, lines 398-493, with its helpers `twosum`, `sum`, `muldd`, `mulddd`, `polydd` and `polyddd`, lines 87-137) is in `refine.rs`. Rounding modes: the operations of the C that the mode decides are the rounding test of the fast path (lines 392-394: `lb` and `ub`, the sums of `ln1`, `ln0` and `eps`), the tiny-argument product, and the last sum of the accurate path (line 493); everything else the C computes stays in round-to-nearest here.
+// Source map: log1p_with and approximate split cr_log1p (lines 291-396) at
+// its special arguments. The fast path, including the lower sum used for
+// table selection, and the accurate path in refine.rs (lines 398-493) use
+// the caller's mode. modefloat supplies fasttwosum and fastsum (81-97).
+// tiny handles the fused operation at 299-306 and 405-406. Tables rt, rf
+// and lf are in tables.rs (146-163 and 237-289), ln in refine_tables.rs
+// (165-235).
 
 //! Correctly rounded log(1+x) of a binary64 value, in each rounding mode.
 
@@ -36,28 +42,11 @@ mod tables;
 pub use status::log1p_status;
 
 use crate::b;
-use crate::fma::fma;
+use crate::modefloat::{F, f, fastsum, fasttwosum, fm};
 use crate::nan::{DEFAULT_NAN, quieted};
 use crate::rounding::{Rounding, RoundingMode, round_pair_scaled, round_sum};
 use refine::as_log1p_refine;
 use tables::{LF, RF};
-
-/// `fasttwosum` of CORE-MATH: `hi + lo` is `x + y` exactly, for |x| >= |y|
-/// (or when the sum's second operation is exact, as in the C's comment at
-/// its call for 1 < x < 2^53).
-#[inline(always)]
-fn fasttwosum(x: f64, y: f64) -> (f64, f64) {
-    let s = x + y;
-    let z = s - x;
-    (s, y - z)
-}
-
-/// `fastsum`: the double-double sum `xh + xl + yh + yl`, with its error.
-#[inline(always)]
-fn fastsum(xh: f64, xl: f64, yh: f64, yl: f64) -> (f64, f64) {
-    let (sh, sl) = fasttwosum(xh, yh);
-    (sh, (xl + yl) + sl)
-}
 
 /// The correctly rounded log(1+x) (`cr_log1p` of CORE-MATH, in
 /// round-to-nearest).
@@ -109,21 +98,41 @@ fn tiny<R: Rounding>(x: f64) -> f64 {
 pub fn log1p_with<R: Rounding>(x: f64) -> f64 {
     let ix = x.to_bits();
     let ax = ix << 1;
-    let ln1: f64;
-    let ln0: f64;
-    let eps: f64;
-    // log1p is expected to be used for x near 0, where it is more accurate than
-    // log(1+x), thus we expect x near 0
+    if ax < 0x7940000000000000 {
+        // |x| < 2^-53. Avoid spurious underflow in x*x.
+        if ax == 0 {
+            return x;
+        }
+        return tiny::<R>(x);
+    }
+    if ix >= 0xbff0000000000000 || ax >= 0xffe0000000000000 {
+        if ax > 0xffe0000000000000 {
+            return quieted(x);
+        }
+        if ix == 0x7ff0000000000000 {
+            return x;
+        }
+        if ix == 0xbff0000000000000 {
+            return f64::NEG_INFINITY;
+        }
+        return DEFAULT_NAN;
+    }
+    let (ln1, ln0, eps) = approximate::<R>(x);
+    if let Some(result) = round_pair_scaled::<R>(ln1, ln0, eps.abs()) {
+        return result;
+    }
+    c_test::<R>(x, ln1, ln0, eps)
+}
+
+/// C lines 310-391, for finite x > -1 with |x| >= 2^-53.
+#[inline(always)]
+fn approximate<R: Rounding>(x: f64) -> (f64, f64, f64) {
+    let ix = x.to_bits();
+    let ax = ix << 1;
+    let x = f::<R>(x);
+    let (ln1, ln0, eps);
     if ax < 0x7f60000000000000 {
         // |x| < 0.0625
-        // check case x tiny first to avoid spurious underflow in x*x
-        if ax < 0x7940000000000000 {
-            // |x| < 0x1p-53
-            if ax == 0 {
-                return x;
-            }
-            return tiny::<R>(x);
-        }
         let x2 = x * x;
         if ax < 0x7e60000000000000 {
             // |x| < 0x1p-12
@@ -166,14 +175,13 @@ pub fn log1p_with<R: Rounding>(x: f64) -> f64 {
             let x3 = x2 * x;
             let x4 = x2 * x2;
             let hx = -0.5 * x;
-            ln1 = fma(hx, x, x);
-            let mut l0 = fma(hx, x, x - ln1);
+            ln1 = fm(hx, x, x);
+            let l0 = fm(hx, x, x - ln1);
             let f = ((C_MEDIUM[0] + x * C_MEDIUM[1]) + x2 * (C_MEDIUM[2] + x * C_MEDIUM[3]))
                 + x4 * (((C_MEDIUM[4] + x * C_MEDIUM[5]) + x2 * (C_MEDIUM[6] + x * C_MEDIUM[7]))
                     + x4 * ((C_MEDIUM[8] + x * C_MEDIUM[9])
                         + x2 * (C_MEDIUM[10] + x * C_MEDIUM[11])));
-            l0 += x3 * f;
-            ln0 = l0;
+            ln0 = l0 + x3 * f;
             eps = x3 * b(0x3cbb600000000000); // 0x1.b6p-52
         }
     } else {
@@ -188,40 +196,23 @@ pub fn log1p_with<R: Rounding>(x: f64) -> f64 {
             b(0x3fc247b887a6e5ed),
         ];
         // END GENERATED C_LARGE
-        let mut t: f64;
-        let mut dt: f64;
-        if (ix as i64) < 0x4340000000000000 && ix < 0xbff0000000000000 {
+        let (mut t, mut dt): (F<R>, F<R>);
+        if (ix as i64) < 0x4340000000000000 {
             // 0.0625 < x < 0x1p+53 or -1 < x < -0.0625. In the case 1 < x < 2^53
             // the fasttwosum() pre-condition is not fulfilled. But in that case
             // the 2nd operation z = s - x = s - 1 of fasttwosum() is exact, since
             // x+y <= 2^53, thus the last operation computes e = (x+y) - s, which is
             // exact by Sterbenz theorem.
-            (t, dt) = fasttwosum(1.0, x);
+            (t, dt) = fasttwosum(f(1.0), x);
         } else if ix < 0x4690000000000000 {
             // x < 0x1p+106
             t = x;
-            dt = 1.0;
-        } else if ix < 0x7ff0000000000000 {
-            // x < 0x1p+1024
-            t = x;
-            dt = 0.0;
+            dt = f(1.0);
         } else {
-            if ax > 0xffe0000000000000 {
-                // nan
-                return quieted(x);
-            }
-            if ix == 0x7ff0000000000000 {
-                // +inf
-                return x;
-            }
-            if ix == 0xbff0000000000000 {
-                // -1
-                return f64::NEG_INFINITY;
-            }
-            // < -1
-            return DEFAULT_NAN;
+            t = x;
+            dt = f(0.0);
         }
-        let j = t.to_bits().wrapping_sub(0x3fe6a00000000000) as i64;
+        let j = t.v().to_bits().wrapping_sub(0x3fe6a00000000000) as i64;
         let j1 = ((j >> (52 - 6)) & 0x3f) as usize;
         let je = j >> 52;
         let eoff = (je as u64) << 52;
@@ -240,18 +231,17 @@ pub fn log1p_with<R: Rounding>(x: f64) -> f64 {
             // Erik Enikeev suggested to replace rs.f *= sc[je-1022], which causes
             // issues on platforms with FTZ (flush-to-zero) but without DAZ
             // (denormals are zero)
-            t *= SC[(je - 1022) as usize];
-            dt *= SC[(je - 1022) as usize];
+            t = t * SC[(je - 1022) as usize];
+            dt = dt * SC[(je - 1022) as usize];
         }
-        let rs = b(rs);
-        let dh = rs * t;
-        let dl = fma(rs, t, -dh) + rs * dt;
-        let (xh, mut xl) = fasttwosum(dh - 1.0, dl);
+        let rs = f::<R>(b(rs));
+        let (dh, dl) = reduced_product(rs, t, dt);
+        let (xh, xl) = fasttwosum(dh - 1.0, dl);
         let x2 = xh * xh;
-        xl += x2
-            * ((C_LARGE[0] + xh * C_LARGE[1])
+        let xl = xl
+            + x2 * ((C_LARGE[0] + xh * C_LARGE[1])
                 + x2 * ((C_LARGE[2] + xh * C_LARGE[3]) + x2 * (C_LARGE[4] + xh * C_LARGE[5])));
-        let jf = je as f64;
+        let jf = f::<R>(je as f64);
         let l1 = b(0x3fe62e42fefa4000) * jf; // 0x1.62e42fefa4p-1*je
         let l0 = b(0xbd48432a1b0e2634) * jf; // -0x1.8432a1b0e2634p-43*je
         let h1 = LF[j1][1] + l1;
@@ -259,12 +249,25 @@ pub fn log1p_with<R: Rounding>(x: f64) -> f64 {
         let (a1, a0) = fastsum(h1, h0, xh, xl);
         ln1 = a1;
         ln0 = a0;
-        eps = b(0x3bea000000000000); // 0x1.ap-65
+        eps = f(b(0x3bea000000000000)); // 0x1.ap-65
     }
-    if let Some(result) = round_pair_scaled::<R>(ln1, ln0, eps.abs()) {
-        return result;
-    }
-    c_test::<R>(x, ln1, ln0, eps)
+    (ln1.v(), ln0.v(), eps.v())
+}
+
+/// Multiply the split 1+x by the table reciprocal. Keep the residual of
+/// the rounded product separate until the correction for dt is added.
+#[inline(always)]
+fn reduced_product<R: Rounding>(rs: F<R>, t: F<R>, dt: F<R>) -> (F<R>, F<R>) {
+    let dh = rs * t;
+    let dl = fm(rs, t, -dh) + rs * dt;
+    (dh, dl)
+}
+
+#[inline(always)]
+fn bounds<R: Rounding>(ln1: f64, ln0: f64, eps: f64) -> (f64, f64) {
+    let lb = round_sum::<R>(ln1, round_sum::<R>(ln0, -eps));
+    let ub = round_sum::<R>(ln1, round_sum::<R>(ln0, eps));
+    (lb, ub)
 }
 
 /// The C's own rounding test, in the mode, and the accurate path: what
@@ -273,8 +276,7 @@ pub fn log1p_with<R: Rounding>(x: f64) -> f64 {
 #[inline(never)]
 #[cold]
 fn c_test<R: Rounding>(x: f64, ln1: f64, ln0: f64, eps: f64) -> f64 {
-    let lb = round_sum::<R>(ln1, round_sum::<R>(ln0, -eps));
-    let ub = round_sum::<R>(ln1, round_sum::<R>(ln0, eps));
+    let (lb, ub) = bounds::<R>(ln1, ln0, eps);
     if lb != ub {
         return as_log1p_refine::<R>(x, lb);
     }

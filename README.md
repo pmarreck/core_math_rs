@@ -410,14 +410,20 @@ cube to its exact root in every mode, and keeps its list of hard cases for the
 directed modes; `rsqrt`'s refinement is integer arithmetic and takes the mode
 only in its last step (nearest rounds, upward adds one unit, downward and
 toward zero truncate). `rsqrt(+-0)` is `+-inf`, `rsqrt` of a negative number is
-NaN, and the reciprocal square root of a power of 4 is exact. `log1p` is `log`'s
-design (`round_pair_scaled` for the fast path), with an accurate path in which every
-floating-point operation is rounded in the mode as the C's is under `fesetround`
-(`src/log1p/refine.rs`, with the double-double helpers of `src/rounding/dd.rs`;
-unit tests hold its double-double equal, bit for bit and in every mode, to the C's
-on 20000 arguments), plus a closed form for |x| < 2^-53, where the C computes `fma(|x|,
--2^-54, x)`, whose product is below the 2^-969 the helpers handle: the result is
-`x`, or the double just below `x` downward (and toward zero for a positive `x`).
+NaN, and the reciprocal square root of a power of 4 is exact.
+
+`log1p` uses the requested mode for both the fast approximation and
+the accurate path. The fast path tries `round_pair_scaled`, then the C's
+two endpoint sums if needed. When the sums differ, the first sum seeds
+the accurate path. Rounding the approximation to nearest can change that
+decision. Tests compare the intermediate values and both sums with C in
+each mode. They also compare the accurate path's double-double result
+bit for bit with C on 20,000 arguments.
+
+For |x| < 2^-53, `log1p` uses a closed form for the C's
+`fma(|x|, -2^-54, x)`. It preserves signed zero. For nonzero inputs it
+returns the double just below `x` when rounding downward or when rounding
+a positive input toward zero. Otherwise it returns `x`.
 
 `log2p1` and `log10p1` have `log`'s fast path (`round_pair_scaled`, then `c_test`,
 the C's own test as the C runs it, where that declines) and an accurate path of
@@ -596,20 +602,21 @@ describes each, with a reproducer, MPFR's answer and the line of the C that
 caused it), and CORE-MATH fixed them with the patch the report proposed.
 
 `acosh`, `asinh` and `atanh` come with all four modes (`acosh_with::<R>`,
-`asinh_with::<R>`, `atanh_with::<R>`) and their status. Each splits its plain
-function into the fast path up to the C's test (`approximate`, one body that
-the plain and the directed functions share) and the accurate paths, which stay
-in round-to-nearest up to their last sum (CORE-MATH's bounds are stated for
-that arithmetic; the port's answers in the directed modes rest on them, and
-the oracle compares them with the C in every mode). The mode decides: the test
-of the fast path (`round_pair_scaled` with the C's own test of `round_sum`s
-where it declines), the C's
-`eps` where it is itself computed in the mode (a difference in `acosh`, a
-product in `asinh`, an expression in `atanh`), the last sum of each accurate
-path and of the table of exceptional cases, the argument of the index of the
-accurate path (a product and a sum in the mode), and the tiny range, which is
-the C's `fma(-2^-60, x, x)` (`asinh`) or `fma(x, 2^-55, x)` (`atanh`) decided by
-`round_fma`. `acosh(1)` is +0 in every mode.
+`asinh_with::<R>`, `atanh_with::<R>`) and their status. Their directed
+paths try `round_pair_scaled` and fall back to the C's endpoint sums.
+The accurate paths use the selected mode for double-double arithmetic
+and the final sums, including exceptional cases.
+
+`acosh` also computes its fast approximation in the selected mode.
+Near 1, it passes both parts of the square root to the accurate path.
+For larger inputs, the first endpoint sum determines the refinement
+table index. Tests check both branches against C. `acosh(1)` is +0 in
+every mode.
+
+`asinh` and `atanh` still compute their fast approximations to nearest.
+Their directed rounding tests use the selected mode. For tiny inputs
+they use `round_fma` to evaluate `fma(-2^-60, x, x)` and
+`fma(x, 2^-55, x)`, respectively.
 
 `sinpi`, `cospi` and `tanpi` (sin, cos and tan of pi x) come with all four modes
 (`sinpi_with::<R>`, `cospi_with::<R>`, `tanpi_with::<R>`) and with their status

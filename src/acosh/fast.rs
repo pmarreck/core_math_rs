@@ -29,10 +29,11 @@
 
 //! The fast path of `cr_acosh` before its rounding test, shared by the directed modes (`modes.rs`).
 
-use super::fasttwosum;
+use super::exact::first_branch_root;
 use super::tables::{B, L1, L2, R1, R2};
 use crate::b;
-use crate::fma::fma;
+use crate::modefloat::{f, fasttwosum, fm};
+use crate::rounding::{Rounding, round_sum, sqrt};
 
 /// 0x1.71547652b82fep+0, which approximates 1/log(2).
 pub(super) const INV_LOG2: f64 = b(0x3ff71547652b82fe);
@@ -41,7 +42,7 @@ pub(super) const INV_LOG2: f64 = b(0x3ff71547652b82fe);
 pub(super) enum Retry {
     /// `as_acosh_one(z, h, sl)`, for 1 < x < 0x1.1e83e425aee63p+0, with `z = x - 1`
     /// and `h`, `sl` the double-double square root there.
-    One { z: f64 },
+    One { z: f64, sl: f64 },
     /// `as_acosh_refine(x, INV_LOG2 * lb)`.
     Refine,
 }
@@ -59,7 +60,7 @@ pub(super) struct Fast {
 
 /// The body of `cr_acosh` for x > 1, up to the C's `lb == ub` test.
 #[inline(always)]
-pub(super) fn approximate(x: f64) -> Fast {
+pub(super) fn approximate<R: Rounding>(x: f64) -> Fast {
     // x+c[0]*x^2+c[1]*x^3+...+c[4]*x^6 is a degree-6 approximation of log(1+x),
     // with absolute error bounded by 2^-85.878 for |x| < 2^-11.296
     // BEGIN GENERATED C from acosh/acosh.c c (tools/tables)
@@ -72,6 +73,7 @@ pub(super) fn approximate(x: f64) -> Fast {
     ];
     // END GENERATED C
     let ix = x.to_bits();
+    let x = f::<R>(x);
     let g;
     let eps;
     let mut off = 0x3fe;
@@ -80,11 +82,9 @@ pub(super) fn approximate(x: f64) -> Fast {
         // 1 < x < 0x1.1e83e425aee63p+0
         // this branch was checked exhaustively, with and without FMA
         // contraction
-        let z = x - 1.0;
-        let iz = (-0.25) / z;
-        let zt = 2.0 * z;
-        let sh = zt.sqrt();
-        let sl = fma(sh, sh, -zt) * (sh * iz);
+        let z = x.v() - 1.0; // exact by Sterbenz
+        let (sh, sl) = first_branch_root::<R>(z);
+        let z = f::<R>(z);
         // BEGIN GENERATED CL from acosh/acosh.c cl (tools/tables)
         const CL: [f64; 9] = [
             b(0xbfb5555555555555),
@@ -100,21 +100,22 @@ pub(super) fn approximate(x: f64) -> Fast {
         // END GENERATED CL
         let z2 = z * z;
         let z4 = z2 * z2;
-        let ds = fma(
+        let ds = fm(
             sh * z,
             CL[0]
                 + z * (((CL[1] + z * CL[2]) + z2 * (CL[3] + z * CL[4]))
                     + z4 * ((CL[5] + z * CL[6]) + z2 * (CL[7] + z * CL[8]))),
-            sl,
-        );
+            f(sl),
+        )
+        .v();
         // fails with eps = ds*0x1.ffp-51 - 0x1p-104*sh, x=0x1.00a800422847ap+0
         // and rndz (both with/without FMA contraction)
-        let eps = ds * b(0x3cd0000000000000) - b(0x3970000000000000) * sh;
+        let eps = first_eps::<R>(sh, ds);
         return Fast {
             h: sh,
             l: ds,
             eps,
-            retry: Retry::One { z },
+            retry: Retry::One { z: z.v(), sl },
         };
     } else if ix < 0x405bf00000000000 {
         // 0x1.1e83e425aee63p+0 <= x < 111.75: this branch was checked
@@ -122,14 +123,13 @@ pub(super) fn approximate(x: f64) -> Fast {
         off = 0x3ff;
         let x2h = x * x;
         let wh = x2h - 1.0;
-        let wl = fma(x, x, -x2h);
-        let sh = wh.sqrt();
+        let wl = fm(x, x, -x2h);
+        let sh = f::<R>(sqrt::<R>(wh.v()).0);
         let ish = 0.5 / wh;
-        let sl = (wl - fma(sh, sh, -wh)) * (sh * ish);
-        let (th, mut tl) = fasttwosum(x, sh);
-        tl += sl;
-        t = th.to_bits();
-        g = tl / th;
+        let sl = (wl - fm(sh, sh, -wh)) * (sh * ish);
+        let (th, tl) = fasttwosum(x, sh);
+        t = th.v().to_bits();
+        g = (tl + sl) / th;
         eps = b(0x3c08100000000000);
     } else if ix < 0x4087100000000000 {
         // 111.75 <= x < 738: this branch was tested exhaustively
@@ -170,13 +170,13 @@ pub(super) fn approximate(x: f64) -> Fast {
         eps = b(0x3c09900000000000);
     } else {
         // 0x1.ap+31 <= x
-        g = 0.0;
+        g = f(0.0);
         eps = b(0x3c0b200000000000);
     }
     let ex = (t >> 52) as i32;
     let e = ex - off;
     t &= !0u64 >> 12; // zero out the exponent field
-    let ed = f64::from(e); // 2*x = (1+t/2^52)*2^ed
+    let ed = f::<R>(f64::from(e)); // 2*x = (1+t/2^52)*2^ed
     let i = (t >> (52 - 5)) as usize; // upper 5 bits of the significand (without leading 1)
     let d = (t & (!0u64 >> 17)) as i64; // low 47 bits of the significand
     let j = t
@@ -186,25 +186,33 @@ pub(super) fn approximate(x: f64) -> Fast {
     t |= 0x3ff_u64 << 52;
     let i1 = (j >> 5) as usize;
     let i2 = (j & 0x1f) as usize;
-    let tf = f64::from_bits(t);
-    let r = R1[i1] * R2[i2];
-    let dx = fma(r, tf, -1.0);
+    let tf = f::<R>(f64::from_bits(t));
+    let r = f::<R>(R1[i1]) * R2[i2];
+    let dx = fm(r, tf, f(-1.0));
     let dx2 = dx * dx;
-    let f = dx2 * ((C[0] + dx * C[1]) + dx2 * ((C[2] + dx * C[3]) + dx2 * C[4]));
+    let poly = dx2 * ((C[0] + dx * C[1]) + dx2 * ((C[2] + dx * C[3]) + dx2 * C[4]));
     // l2h+l2l is a double-double approximation of log(2), with error less
     // than 2^-102.018, and l2h representable on 42 bits, so that l2h*ed
     // is exact
     const L2H: f64 = b(0x3fe62e42fefa3800);
     const L2L: f64 = b(0x3d2ef35793c76730);
-    let lh = (L1[i1][1] + L2[i2][1]) + L2H * ed;
-    let t1 = (L2L * ed) + (L1[i1][0] + L2[i2][0]);
-    let t2 = f + t1;
+    let lh = (f::<R>(L1[i1][1]) + L2[i2][1]) + L2H * ed;
+    let t1 = (L2L * ed) + (f::<R>(L1[i1][0]) + L2[i2][0]);
+    let t2 = poly + t1;
     let t3 = g + t2;
     let ll = dx + t3;
     Fast {
-        h: lh,
-        l: ll,
+        h: lh.v(),
+        l: ll.v(),
         eps,
         retry: Retry::Refine,
     }
+}
+
+/// The C's `eps` of the first branch, `ds * 2^-50 - 2^-104 * sh`, with `h`
+/// and `l` for `sh` and `ds`: both products are exact (a power of two), the
+/// difference is rounded in the mode.
+#[inline(always)]
+pub(super) fn first_eps<R: Rounding>(h: f64, l: f64) -> f64 {
+    round_sum::<R>(l * b(0x3cd0000000000000), -(b(0x3970000000000000) * h))
 }
