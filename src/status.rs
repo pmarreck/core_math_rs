@@ -9,8 +9,8 @@
 //! rounding decision (or, for a function whose result is never exact, from
 //! the argument), overflow and underflow from the thresholds and the rounded
 //! result, invalid and division by zero from the special cases. The flags are
-//! the same on every platform, and equal what CORE-MATH's C raises under
-//! `fesetround` of the same rounding mode.
+//! the same on every platform. The oracle checks them against CORE-MATH
+//! in the same rounding mode and records known discrepancies separately.
 
 use core::fmt;
 use core::ops::{BitOr, BitOrAssign};
@@ -23,22 +23,22 @@ use core::ops::{BitOr, BitOrAssign};
 ///
 /// # Underflow
 ///
-/// Underflow follows CORE-MATH and the x86-64 convention: it is signaled when
-/// the result rounded to 53 bits (as if the exponent range were unbounded) is
-/// below 2^-1022 in magnitude, "tininess after rounding", and the result is
-/// inexact. A result that is exact never signals underflow, as IEEE 754-2019
-/// specifies for the default handling. A result that rounds up to exactly
-/// 2^-1022 from below does not signal underflow, although aarch64 hardware,
-/// which detects tininess before rounding, would raise it. The flags here are
-/// computed, not read from hardware, so they are the same on every platform.
+/// Underflow requires both inexactness and tininess after rounding.
+/// To test for tininess, round to the destination precision as if the
+/// exponent range were unbounded. Compare the magnitude of that result
+/// with the format's smallest positive normal value.
 ///
-/// The functions of binary32 (`expf`, ...) use the same type with the binary32
-/// thresholds: overflow is a rounded result beyond the largest float, and
-/// underflow a tiny inexact result, the rounded result being below 2^-126 in
-/// magnitude.
+/// | Format | Precision | Tiny when the magnitude is below |
+/// | --- | --- | --- |
+/// | binary16 | 11 bits | 2^-14 |
+/// | binary32 | 24 bits | 2^-126 |
+/// | binary64 | 53 bits | 2^-1022 |
 ///
-/// There is no errno: that belongs to a C interface and is derived from these
-/// flags there.
+/// Exact subnormal results never raise underflow. A value that rounds to
+/// the least normal in the unbounded exponent range also escapes underflow,
+/// even on hardware that detects tininess before rounding.
+///
+/// A C interface can derive `errno` from the flags separately.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Status(u8);
 
@@ -50,8 +50,8 @@ impl Status {
     pub const INVALID: Status = Status(1);
     /// Division by zero: an exact infinite result from finite arguments.
     pub const DIVIDE_BY_ZERO: Status = Status(2);
-    /// Overflow: the rounded result, with an unbounded exponent range, is
-    /// beyond the largest finite double.
+    /// Overflow occurs when rounding with an unbounded exponent range
+    /// gives a magnitude beyond the format's largest finite value.
     pub const OVERFLOW: Status = Status(4);
     /// Underflow: a tiny inexact result (see the type's documentation).
     pub const UNDERFLOW: Status = Status(8);

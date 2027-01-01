@@ -49,6 +49,7 @@ die() { printf 'bm16: %s\n' "$*" >&2; exit 1; }
 declare -A domain=(
     [expf16]='c900 4900'
     [logf16]='35e3 4170'
+    [sinf16]='c248 4248'
 )
 # The directory of each function in the C (tests/oracle16/functions.txt).
 declare -A dir=()

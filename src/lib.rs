@@ -66,6 +66,8 @@ mod rsqrt;
 mod sin;
 mod sincos;
 mod sinf;
+#[cfg(feature = "f16")]
+mod sinf16;
 mod sinh;
 mod sinpi;
 mod status;
@@ -123,6 +125,8 @@ pub use rsqrt::{rsqrt, rsqrt_status, rsqrt_with};
 pub use sin::{sin, sin_status, sin_with};
 pub use sincos::{sincos, sincos_status, sincos_with};
 pub use sinf::{sinf, sinf_status, sinf_with};
+#[cfg(feature = "f16")]
+pub use sinf16::{sinf16, sinf16_status, sinf16_with};
 pub use sinh::{sinh, sinh_status, sinh_with};
 pub use sinpi::{sinpi, sinpi_status, sinpi_with};
 pub use status::Status;

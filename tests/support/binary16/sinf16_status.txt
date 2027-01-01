@@ -1,0 +1,58 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify16.sh) and by tests/status_tables16.rs; the file is the
+# function's entry in the manifest of binary16 functions with rounding modes and
+# status (see tests/support/functions16.rs); the format is that of expf16_status.txt.
+#
+#! reaches I U X
+#! never Z O
+#! min_rows 25
+#
+# The exception flags of sinf16 that IEEE 754-2019 requires, written by hand from the
+# standard and from the sine's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument: NAME BITS NEAREST UPWARD DOWNWARD TOWARDZERO,
+# the flags letters of each rounding mode (I invalid, Z division by zero, O
+# overflow, U underflow, X inexact, - none).
+#
+# The reasoning, in short:
+#  - sin(x) is transcendental for every nonzero algebraic x, so no finite
+#    nonzero argument has a representable result: those calls are inexact.
+#    sin(+-0) = +-0 is exact.
+#  - An infinity has no sine: invalid. A quiet NaN argument gives a quiet NaN
+#    silently; a signaling NaN is invalid.
+#  - sin never overflows. For 0 < |x| <= 2^-14 the difference between |x|
+#    and |sin(x)| is positive and smaller than |x|^3/6, less than half a
+#    subnormal step. For subnormal inputs the rounded result is subnormal
+#    or signed zero. Both outcomes raise underflow and inexact.
+#  - At 2^-14, nearest and upward give the least normal value. Downward and
+#    toward zero give the largest subnormal and raise underflow. At -2^-14,
+#    upward and downward exchange roles.
++zero                0x0000  -   -   -   -
+-zero                0x8000  -   -   -   -
+least-subnormal      0x0001  UX  UX  UX  UX
+minus-least-subnormal 0x8001 UX  UX  UX  UX
+largest-subnormal    0x03ff  UX  UX  UX  UX
+minus-largest-subnormal 0x83ff UX UX UX UX
+least-normal         0x0400  X   X   UX  UX
+minus-least-normal   0x8400  X   UX  X   UX
+above-least-normal   0x0401  X   X   X   X
+two-pow-minus-11     0x1000  X   X   X   X
+one                  0x3c00  X   X   X   X
+minus-one            0xbc00  X   X   X   X
+three                0x4200  X   X   X   X
+pi                   0x4248  X   X   X   X
+eight                0x4800  X   X   X   X
+exceptional-1        0x658c  X   X   X   X
+minus-exceptional-1  0xe58c  X   X   X   X
+exceptional-2        0x6429  X   X   X   X
+minus-exceptional-2  0xe429  X   X   X   X
+largest-value        0x7bff  X   X   X   X
+minus-largest-value  0xfbff  X   X   X   X
++inf                 0x7c00  I   I   I   I
+-inf                 0xfc00  I   I   I   I
+quiet-nan            0x7e00  -   -   -   -
+quiet-nan-payload    0x7e01  -   -   -   -
+negative-quiet-nan   0xfe00  -   -   -   -
+signaling-nan        0x7c01  I   I   I   I
+signaling-nan-payload 0x7d00 I   I   I   I
+negative-signaling-nan 0xfc01 I  I   I   I
+negative-signaling-nan-payload 0xfdff I I I I
