@@ -53,6 +53,8 @@ mod log1p;
 mod log2;
 mod log2p1;
 mod logf;
+#[cfg(feature = "f16")]
+mod logf16;
 mod modefloat;
 mod nan;
 mod pow;
@@ -112,6 +114,8 @@ pub use log2p1::{log2p1, log2p1_status, log2p1_with};
 pub use log10::{log10, log10_status, log10_with};
 pub use log10p1::{log10p1, log10p1_status, log10p1_with};
 pub use logf::{logf, logf_status, logf_with};
+#[cfg(feature = "f16")]
+pub use logf16::{logf16, logf16_status, logf16_with};
 pub use pow::{pow, pow_status, pow_with, try_pow};
 pub use powf::{powf, powf_status, powf_with};
 pub use rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward};

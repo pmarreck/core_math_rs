@@ -20,6 +20,7 @@ macro_rules! for_each_function16 {
     ($callback:ident) => {
         $callback! {
             expf16: One(expf16_with), One(expf16_status);
+            logf16: One(logf16_with), One(logf16_status);
         }
     };
 }

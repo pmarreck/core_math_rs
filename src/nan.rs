@@ -108,10 +108,7 @@ const INFINITY16: u16 = 0x7c00;
 /// The bits of the NaN of an invalid operation of a binary16 function:
 /// positive, quiet, with zero payload, the binary16 counterpart of
 /// [`DEFAULT_NAN`].
-#[allow(
-    dead_code,
-    reason = "the first function that returns it lands in a later layer"
-)]
+#[cfg_attr(not(feature = "f16"), allow(dead_code))]
 pub(crate) const DEFAULT_NAN16: u16 = 0x7e00;
 
 /// The bits `bits` of a binary16 value with the quiet bit set if they are a

@@ -8,9 +8,9 @@ controls_expf16() {
     control16 expf16-t2-entry modes16::expf16::nearest_matches_core_math src/expf16/tables_t2.rs '0x3f804010, 0x3f804814,' '0x3f804010, 0x3f884814,'
     control16 expf16-high-index modes16::expf16::nearest_matches_core_math src/expf16/mod.rs 'let i1 = usize::from(u >> 5);' 'let i1 = usize::from((u >> 5) ^ 1);'
     control16 expf16-low-index modes16::expf16::nearest_matches_core_math src/expf16/mod.rs 'let i2 = usize::from(((u >> 10) << 5) | (u & 0x1f));' 'let i2 = usize::from(((u >> 10) << 5) | (u & 0x1e));'
-    # Only expf16 exists in this layer. Point each harness at the identity function.
-    control16 expf16-wrong-function modes16::expf16::nearest_matches_core_math tests/oracle16/main.rs 'crate::Port16::$mc($(core_math_rs::$mf::<R>),+)' 'crate::Port16::One(core::convert::identity)'
-    control16 expf16-wrong-plain-function plain16::expf16 tests/oracle16/main.rs 'crate::Port16::$mc(core_math_rs::$name)' 'crate::Port16::One(core::convert::identity)'
+    # The harness pointed at a function that is not the port.
+    control16 expf16-wrong-function modes16::expf16::nearest_matches_core_math tests/support/functions16.rs 'expf16: One(expf16_with), One(expf16_status);' 'expf16: One(logf16_with), One(logf16_status);'
+    control16 expf16-wrong-plain-function plain16::expf16 tests/oracle16/main.rs 'crate::Port16::$mc(core_math_rs::$name)' 'crate::Port16::One(core_math_rs::logf16)'
     # The conversion to binary16 in the mode, and the float product before it in the mode.
     control16 expf16-conversion-plain modes16::expf16::upward_matches_core_math src/expf16/mod.rs 'to_f16::<R>(mul32::<R>(t1, t2))' 'to_f16::<Nearest>(mul32::<R>(t1, t2))'
     control16 rounding-to-f16-upward-wrong-way modes16::expf16::upward_matches_core_math src/rounding/half.rs 'RoundingMode::Upward => m < d,' 'RoundingMode::Upward => m > d,'

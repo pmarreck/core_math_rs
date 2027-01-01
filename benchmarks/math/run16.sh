@@ -48,6 +48,7 @@ die() { printf 'bm16: %s\n' "$*" >&2; exit 1; }
 # Domains (bits of the low and high end) of CORE-MATH's random_under_test.h.
 declare -A domain=(
     [expf16]='c900 4900'
+    [logf16]='35e3 4170'
 )
 # The directory of each function in the C (tests/oracle16/functions.txt).
 declare -A dir=()

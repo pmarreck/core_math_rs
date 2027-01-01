@@ -1,1 +1,2 @@
 expf16 exp
+logf16 log

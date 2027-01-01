@@ -1,0 +1,54 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify16.sh) and by tests/status_tables16.rs; the file is the
+# function's entry in the manifest of binary16 functions with rounding modes and
+# status (see tests/support/functions16.rs); the format is that of expf16_status.txt.
+#
+#! reaches I Z X
+#! never O U
+#! min_rows 25
+#
+# The exception flags of logf16 that IEEE 754-2019 requires, written by hand from the
+# standard and from the logarithm's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument: NAME BITS NEAREST UPWARD DOWNWARD TOWARDZERO,
+# the flags letters of each rounding mode (I invalid, Z division by zero, O
+# overflow, U underflow, X inexact, - none).
+#
+# The reasoning, in short:
+#  - log(x) is transcendental for every positive algebraic x but 1, so no such
+#    argument has a representable result: those calls are inexact. log(1) = +0
+#    is exact, and so is log(+inf) = +inf.
+#  - log(+-0) = -inf is an exact infinite result from a finite argument:
+#    division by zero, in every mode.
+#  - A negative argument, -inf included, has no logarithm: invalid. A quiet NaN
+#    argument gives a quiet NaN silently; a signaling NaN is invalid.
+#  - For positive finite inputs, log increases from log(2^-24) to log(65504).
+#    Both endpoints lie inside [-16.64, 11.09]. The two inputs adjacent to 1
+#    are 1 - 2^-11 and 1 + 2^-10. Their logarithms are about -0.0004884 and
+#    0.0009761, so every nonzero finite result has magnitude at least 2^-11.
+#    The least normal value is 2^-14. Neither overflow nor underflow occurs.
++zero                0x0000  Z   Z   Z   Z
+-zero                0x8000  Z   Z   Z   Z
+one                  0x3c00  -   -   -   -
+minus-one            0xbc00  I   I   I   I
+least-subnormal      0x0001  X   X   X   X
+largest-subnormal    0x03ff  X   X   X   X
+least-normal         0x0400  X   X   X   X
+minus-least-subnormal 0x8001 I   I   I   I
+minus-least-normal   0x8400  I   I   I   I
+half                 0x3800  X   X   X   X
+two                  0x4000  X   X   X   X
+ten                  0x4900  X   X   X   X
+above-one            0x3c01  X   X   X   X
+below-one            0x3bff  X   X   X   X
+e                    0x4170  X   X   X   X
+largest-value        0x7bff  X   X   X   X
++inf                 0x7c00  -   -   -   -
+-inf                 0xfc00  I   I   I   I
+minus-largest-value  0xfbff  I   I   I   I
+quiet-nan            0x7e00  -   -   -   -
+quiet-nan-payload    0x7e01  -   -   -   -
+negative-quiet-nan   0xfe00  -   -   -   -
+signaling-nan        0x7c01  I   I   I   I
+signaling-nan-payload 0x7d00 I   I   I   I
+negative-signaling-nan 0xfc01 I  I   I   I
+negative-signaling-nan-payload 0xfdff I I I I
