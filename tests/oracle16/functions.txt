@@ -1,3 +1,4 @@
 expf16 exp
 logf16 log
 sinf16 sin
+sqrtf16 sqrt

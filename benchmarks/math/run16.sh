@@ -50,6 +50,7 @@ declare -A domain=(
     [expf16]='c900 4900'
     [logf16]='35e3 4170'
     [sinf16]='c248 4248'
+    [sqrtf16]='3c00 4400'
 )
 # The directory of each function in the C (tests/oracle16/functions.txt).
 declare -A dir=()

@@ -122,7 +122,7 @@ not a rounded one (`sinf16`). The expected results are written from the exact ar
 3. `src/NAMEf16/mod.rs` and `status.rs` as `src/expf16`: the translated header (the copyright of the C
    file, then `ExNative translated this file into Rust from src/binary16/...`), a private `finish` for the
    last float operations and conversion with a unit test of operands made to show each rounding, `NAMEf16`,
-   `NAMEf16_with::<R>`, `NAMEf16_in::<R>`; the NaN rule (`quieted16`, `DEFAULT_NAN16`). Export the
+   `NAMEf16_with::<R>`, `NAMEf16_status::<R>`; the NaN rule (`quieted16`, `DEFAULT_NAN16`). Export the
    three in `src/lib.rs` behind `#[cfg(feature = "f16")]`, regenerate `NOTICE`
    (`tests/core-math/notices.sh --notice . > NOTICE`) and the README coverage table.
    The flags are IEEE 754's, decided from the function's logic: write them, then let `oracle16-mpfr` say
@@ -141,8 +141,7 @@ not a rounded one (`sinf16`). The expected results are written from the exact ar
 Things the pilot did not meet and the others will: functions of two arguments (`atan2f16`, `powf16`,
 `hypotf16`, `compoundf16`: all 2^32 pairs are still exhaustible at binary16, 4 billion per mode, outside
 `./test`, as an additional check); `double` division and square root
-(`round_div`, `sqrt`); `sincosf16` (two results: `Port16::Pair`); `sqrtf16` (a new function of the
-format: `div32`/`sqrt32` helpers); exact results (`exp2`, `exp10`, `cbrt`, `hypot`, `rsqrt`): the inexact flag
+(`round_div`, `sqrt`); `sincosf16` (two results: `Port16::Pair`); exact results (`exp2`, `exp10`, `cbrt`, `hypot`): the inexact flag
 must be cleared there and `mpfr` shows where.
 
 ## bfloat16 (`binaryb16`): what it will need
@@ -188,3 +187,15 @@ The port additionally checks NaN payloads according to its own rule.
 These results do not measure performance or establish portability across
 the entire target matrix. The `f16` build check currently targets x86-64
 Linux with musl. The API reports flags and does not implement errno.
+
+## Square root
+
+The C widens the argument to binary32, computes `sqrtf` and narrows the
+result to binary16. To emulate directed `sqrtf`, square the nearest root
+in binary64. The square needs at most 48 significant bits, so an exact
+comparison with the argument decides which adjacent float to use.
+The midpoint needs at most 25 bits, so its square also fits exactly
+in binary64. The unit test checks
+both endpoints and the exact midpoint squared for every positive finite
+half. A second check squares the final half in binary32 to decide inexact.
+Both zero signs and positive infinity survive unchanged.

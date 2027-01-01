@@ -22,6 +22,7 @@ macro_rules! for_each_function16 {
             expf16: One(expf16_with), One(expf16_status);
             logf16: One(logf16_with), One(logf16_status);
             sinf16: One(sinf16_with), One(sinf16_status);
+            sqrtf16: One(sqrtf16_with), One(sqrtf16_status);
         }
     };
 }
