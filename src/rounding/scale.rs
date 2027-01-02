@@ -1,12 +1,10 @@
 //! The operations of CORE-MATH's `pow` that the C leaves to the hardware's rounding
 //! mode and that reach the subnormal range or its limits: a product that may
 //! underflow, a power of two, an integer converted to a double, a square
-//! root. Each is computed exactly from integers and rounded once in the
-//! mode, returning the exception flags the hardware raises (inexact,
-//! underflow with tininess after rounding, overflow).
-//!
-//! The helpers of `crate::rounding` cannot do these: their products need an
-//! exact result of at least 2^-969.
+//! root. The first three use integer significands. The square root uses
+//! the sign of the residual of the nearest root. Each returns the result
+//! in the requested mode and its flags, including underflow with tininess
+//! after rounding.
 
 use super::{Rounding, RoundingMode, overflow, round_sum};
 use crate::status::Status;
@@ -292,12 +290,37 @@ mod tests {
     }
 
     #[test]
+    fn the_same_normal_result_can_have_different_underflow_flags() {
+        // The first value is halfway between the last subnormal and the
+        // first normal. It fits in 53 bits with an unbounded exponent.
+        // The second is halfway between that value and the first normal.
+        let tiny = (1_u128 << 53) - 1;
+        let near = (1_u128 << 54) - 1;
+        for negative in [false, true] {
+            let normal = if negative {
+                -f64::MIN_POSITIVE
+            } else {
+                f64::MIN_POSITIVE
+            };
+            let underflow = Status::UNDERFLOW | Status::INEXACT;
+            assert_eq!(
+                round_scaled::<Nearest>(negative, tiny, -1075),
+                (normal, underflow)
+            );
+            assert_eq!(
+                round_scaled::<Nearest>(negative, near, -1076),
+                (normal, Status::INEXACT)
+            );
+        }
+    }
+
+    #[test]
     fn underflow_is_tininess_after_rounding_to_53_bits() {
         // 2^-1022 - 2^-1076: half way between 2^-1022 - 2^-1075 and 2^-1022
         // on the 53-bit grid. To nearest (a tie, to even) and upward it
         // rounds to 2^-1022 with an unbounded exponent range, which is not
         // tiny; downward and toward zero it is below 2^-1022. The double is
-        // 2^-1022 - 2^-1074 (down) or 2^-1022 in every other mode.
+        // 2^-1022 - 2^-1074 downward and toward zero, 2^-1022 otherwise.
         let (m, e) = ((1u128 << 54) - 1, -1076);
         let smallest_normal = f64::MIN_POSITIVE;
         let below = f64::from_bits(smallest_normal.to_bits() - 1);
@@ -309,7 +332,7 @@ mod tests {
         assert_eq!((f, flags), (below, Status::INEXACT | Status::UNDERFLOW));
         let (f, flags) = round_scaled::<TowardZero>(false, m, e);
         assert_eq!((f, flags), (below, Status::INEXACT | Status::UNDERFLOW));
-        // Exact results never raise underflow, nor do normal ones.
+        // Exact results never raise underflow.
         let (f, flags) = round_scaled::<Upward>(false, 3, -1074);
         assert_eq!((f.to_bits(), flags), (3, Status::NONE));
         let (f, flags) = round_scaled::<Downward>(true, 1, 1023);

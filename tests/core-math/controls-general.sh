@@ -54,6 +54,7 @@ controls_general() {
     # downward, an emulated fused multiply-add without the low part of the product, and a sum rounded to
     # odd that is even.
     unit_control rounding-helper-wrong-way rounding::tests::sums_round_as_the_exact_sum_does src/rounding.rs 'RoundingMode::Downward => e < 0.0,' 'RoundingMode::Downward => e > 0.0,'
+    unit_control scaled-tininess-from-stored-field rounding::scale::tests::the_same_normal_result_can_have_different_underflow_flags src/rounding/scale.rs 'if top53 < -1022 {' 'if field == 0 && top53 < -1022 {'
     unit_control rounding-fma-without-low-part-unit rounding::tests::fma::fused_multiply_adds_round_as_the_exact_value_does src/rounding.rs 'let v = sum_to_odd(tl, ul);' 'let v = tl;'
     unit_control rounding-odd-sum-even rounding::tests::fma::a_sum_rounded_to_odd_is_the_odd_neighbor src/rounding.rs 'if e == 0.0 || s.to_bits() & 1 == 1 {' 'if e == 0.0 || s.to_bits() & 1 == 0 {'
     # round_sum's error from TwoSum again (in place of Fast2Sum on the operands ordered by magnitude):

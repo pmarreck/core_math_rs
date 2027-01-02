@@ -38,6 +38,12 @@ use core::ops::{BitOr, BitOrAssign};
 /// the least normal in the unbounded exponent range also escapes underflow,
 /// even on hardware that detects tininess before rounding.
 ///
+/// The stored value alone cannot tell you whether underflow occurred.
+/// In binary64, both `2^-1022 - 2^-1075` and `2^-1022 - 2^-1076` round
+/// to the smallest normal value in round-to-nearest mode. At 53 bits with
+/// an unbounded exponent, only the first stays below `2^-1022`. Both
+/// raise inexact, but only the first raises underflow.
+///
 /// A C interface can derive `errno` from the flags separately.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Status(u8);
