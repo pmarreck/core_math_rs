@@ -107,6 +107,95 @@ queue_control() {
     control_names[$name]=1
     control_queue+=("$(printf '%q ' "$@")")
 }
+
+# Each lane builds a fresh source copy at a stable path so rustc can
+# reuse incremental compilation work. Cargo could also run a stale test
+# whose failure looks convincing. Require a new compiler invocation for
+# this copy's test and, for an integration test, its library as well.
+install -m 755 /dev/stdin "$work/control-rustc" <<'RUSTC'
+#!/bin/sh
+set -eu
+compiler=$1
+shift
+crate=
+prev=
+kind=lib
+for arg do
+    if [ "$prev" = --crate-name ]; then crate=$arg; fi
+    if [ "$arg" = --test ]; then kind=test; fi
+    prev=$arg
+done
+case $crate in
+    core_math_rs|"$CONTROL_TARGET") : > "$CONTROL_MARKERS/$kind-$crate" ;;
+esac
+exec "$compiler" "$@"
+RUSTC
+
+control_test() {
+    local copy=$1 crate=$2 current=$work/mutant${lane:-} status=0
+    shift 2
+    mkdir "$copy.compiled" || die "cannot create marker directory for $copy"
+    [[ ! -e $current ]] || die "previous mutation still present in $current"
+    mv -T "$copy" "$current" || die "cannot stage $copy"
+    CARGO_INCREMENTAL=1 RUSTC_WRAPPER="$work/control-rustc" \
+        CONTROL_TARGET="$crate" CONTROL_MARKERS="$copy.compiled" \
+        run_tests "$current" "$@" || status=$?
+    mv -T "$current" "$copy" || die "cannot preserve $copy"
+    [[ -f $copy.compiled/test-$crate ]] || die "control $copy did not rebuild test $crate"
+    if [[ $crate != core_math_rs && ! -f $copy.compiled/lib-core_math_rs ]]; then
+        die "control $copy did not rebuild library"
+    fi
+    return "$status"
+}
+
+# Exercise the real compiler wrapper and control_test in a subshell.
+# Replay the same test failure for a full build and each kind of cache
+# hit. Only the wrapper's per-copy records can distinguish the cases.
+check_control_rebuilds() (
+    local lane=-probe example target expected copy rc
+    run_tests() {
+        [[ $1 == "$work/mutant-probe" && $(cat "$1/id") == "$example" ]] ||
+            die 'wrong mutation in rebuild check'
+        [[ $CARGO_INCREMENTAL == 1 && $CONTROL_TARGET == "$target" ]] ||
+            die 'missing incremental environment'
+        # Dependencies and other test binaries cannot stand in for the
+        # library or target under test.
+        "$RUSTC_WRAPPER" true --crate-name dependency || exit 2
+        "$RUSTC_WRAPPER" true --test --crate-name unrelated || exit 2
+        case $example in
+            integration|library-only)
+                "$RUSTC_WRAPPER" true --crate-name core_math_rs --crate-type lib || exit 2 ;;
+        esac
+        case $example in
+            integration|test-only|unit)
+                "$RUSTC_WRAPPER" true --crate-name "$target" --test || exit 2 ;;
+        esac
+        return 101
+    }
+    for example in integration cached library-only test-only unit cached-unit; do
+        target=oracle
+        case $example in unit|cached-unit) target=core_math_rs ;; esac
+        copy=$work/probe-$example
+        mkdir "$copy"
+        printf '%s\n' "$example" >"$copy/id"
+        rc=0
+        (control_test "$copy" "$target") >"$copy.log" 2>&1 || rc=$?
+        [[ $(cat "$copy/id") == "$example" && ! -e $work/mutant-probe ]] ||
+            die "control rebuilds: lost $example"
+        case $example in
+            integration|unit)
+                [[ $rc == 101 ]] || die "control rebuilds: $example did not return the test failure"
+                continue ;;
+            test-only) expected=library ;;
+            *) expected="test $target" ;;
+        esac
+        [[ $rc == 1 ]] && grep -qF "control $copy did not rebuild $expected" "$copy.log" ||
+            die "control rebuilds: wrong verdict for $example"
+    done
+)
+check_control_rebuilds
+printf 'control rebuilds: fresh unit and integration failures retained, four stale or partial builds rejected\n'
+
 # control NAME TEST FILE OLD NEW [MESSAGE [TARGET]]: FILE of a copy of the crate has OLD exactly
 # once; with NEW in its place the test (of the integration test TARGET, `oracle` unless given)
 # must fail with the harness's message (MESSAGE, "differ from CORE-MATH" unless given).
@@ -133,7 +222,7 @@ control_run() {
     printf '%s\n' "$mutated" >"$dir/$file"
     cmp -s "$dir/$file" "$work/crate/$file" && die "control $name changed nothing"
     local log=$work/logs/control-$name.txt
-    if CORE_MATH_CONTROL_RANDOM=20000 run_tests "$dir" '-C target-feature=+fma' "$work/target-fma${lane:-}" "$log" "${features[@]}" --test "$target" -- --exact --include-ignored "$test"; then
+    if CORE_MATH_CONTROL_RANDOM=20000 control_test "$dir" "$target" '-C target-feature=+fma' "$work/target-fma${lane:-}" "$log" "${features[@]}" --test "$target" -- --exact --include-ignored "$test"; then
         grep -qxF "test $test ... ok" "$log" || { cat "$log" >&2; die "control $name: the test $test did not run"; }
         die "control $name: the check passed on a deliberately wrong crate"
     fi
@@ -170,7 +259,7 @@ unit_control_run() {
     mutated=$(OLD=$old NEW=$new awk '{ i = index($0, ENVIRON["OLD"]); if (i) $0 = substr($0, 1, i - 1) ENVIRON["NEW"] substr($0, i + length(ENVIRON["OLD"])); print }' "$dir/$file")
     printf '%s\n' "$mutated" >"$dir/$file"
     local log=$work/logs/control-$name.txt
-    if run_tests "$dir" "$flags" "$target" "$log" "${features[@]}" --lib -- --exact --include-ignored "$test"; then
+    if control_test "$dir" core_math_rs "$flags" "$target" "$log" "${features[@]}" --lib -- --exact --include-ignored "$test"; then
         grep -qxF "test $test ... ok" "$log" || { cat "$log" >&2; die "control $name: the unit test $test did not run"; }
         die "control $name: the unit test $test passed on a deliberately wrong crate"
     fi
@@ -179,7 +268,7 @@ unit_control_run() {
     printf 'control %s fails as it should: %s\n' "$name" "$(grep -m1 -E 'wrongly|left == right| is .*, not ' "$log")"
 }
 
-# run_controls JOBS LANES: runs the queued controls in LANES lanes at once, with JOBS (a new
+# run_controls JOBS LANES [VENDOR_CONFIG]: runs the queued controls in LANES lanes at once, with JOBS (a new
 # directory) for their output. Lane K runs the controls K, K + LANES, K + 2 LANES, ... in that
 # order, each in its own subshell with `set -e` (as check.sh runs) and its output kept in JOBS;
 # a lane has its own target directories (target-fma-lane-K, target-libm-lane-K), so that no two
@@ -195,6 +284,14 @@ run_controls() {
     for ((k = 0; k < lanes; k++)); do
         (
             lane=-lane-$k
+            # Concurrent Cargo processes sharing a package cache can print
+            # lock waits in any subset of the saved logs. The Nix check uses
+            # read-only vendored sources, so only its config needs copying.
+            # A focused run without a vendor config needs its offline cache.
+            if (( $# == 3 )); then
+                export CARGO_HOME="$jobs/cargo-$k"
+                mkdir "$CARGO_HOME" && cp "$3" "$CARGO_HOME/config.toml" || exit 1
+            fi
             for ((i = k; i < ${#control_queue[@]}; i += lanes)); do
                 [[ ! -e $jobs/stop ]] || exit 0
                 set +e
@@ -230,9 +327,17 @@ run_controls() {
 # Its control: queued commands that end in another order come out in the order of declaration,
 # and a queued command that fails is reported, fails the run and stops its lane, so that the
 # command after it in that lane does not run.
-control_queue=()
-for k in 0 1 2 3 4 5 6; do control_queue+=("sleep 0.$((7 - k)); printf 'job %s\\n' $k"); done
-run_controls "$work/control-lanes-order" 3 >"$work/control-lanes-order.txt" ||
+printf '# vendor config\n' > "$work/control-config.toml"
+check_lane() {
+    local job=$1
+    local home=$work/control-lanes-order/cargo-$((job % 3))
+    [[ $(printenv CARGO_HOME) == "$home" ]] || die "job $job has the wrong package cache"
+    cmp "$work/control-config.toml" "$home/config.toml" || die "job $job lost the vendor config"
+    sleep "0.$((7 - job))"
+    printf 'job %s\n' "$job"
+}
+control_queue=("check_lane "{0..6})
+run_controls "$work/control-lanes-order" 3 "$work/control-config.toml" >"$work/control-lanes-order.txt" ||
     die 'control lanes: commands that succeed were reported as failed'
 printf 'job %s\n' 0 1 2 3 4 5 6 | cmp -s - "$work/control-lanes-order.txt" ||
     die "control lanes: the lines came out as $(tr '\n' ' ' <"$work/control-lanes-order.txt")"

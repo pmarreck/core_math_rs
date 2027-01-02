@@ -32,7 +32,9 @@
 #    only the test it targets, and its output is kept in OUT_DIR/controls. The
 #    controls of each function are in tests/core-math/functions/NAME.sh. They
 #    run sixteen at a time, in fixed lanes, and report in the order they are
-#    declared (run_controls in lib.sh).
+#    declared (run_controls in lib.sh). Only these mutations use incremental
+#    compilation. Each lane has its own Cargo home and target directories.
+#    Controls must show that rustc rebuilt the test and any library under test.
 # 4. OUT_DIR is the same from one run to the next (so `nix build --rebuild`
 #    can confirm the check reproduces): its logs keep everything cargo and the
 #    tests print except the temporary directory, durations, thread numbers and
@@ -177,8 +179,12 @@ while read -r f _; do "controls_$f"; done <tests/oracle16/functions.txt
 controls_binary16_helpers
 controls_general
 printf 'controls: %s declared, run in %s lanes\n' "${#control_queue[@]}" "$control_lanes"
-run_controls "$work/control-jobs" "$control_lanes" || die 'a control did not fail as it should (above)'
+run_controls "$work/control-jobs" "$control_lanes" "${CARGO_HOME:?}/config.toml" ||
+    die 'a control did not fail as it should (above)'
 # Nothing in the output may change from one run to the next.
+if grep -rF 'Blocking waiting for file lock' "$out"; then
+    die 'Cargo builds shared a lock'
+fi
 unstable=$(unstable_lines "$out")
 [[ -z $unstable ]] || die "these lines of the output would change from one run to the next: $unstable"
 printf 'core_math_rs: all comparisons and controls passed\n'
