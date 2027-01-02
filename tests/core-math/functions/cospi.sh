@@ -23,13 +23,13 @@ controls_cospi() {
     # The last sum of each path as a plain sum.
     control cospi-large-plain-sum modes::cospi::upward_matches_core_math src/cospi/mod.rs 'return round_sum::<R>(sh, sl);' 'return sh + sl;'
     control cospi-zero-plain-sum modes::cospi::downward_matches_core_math src/cospi/refine.rs 'round_sum::<R>(y0, y1)' 'y0 + y1'
-    control cospi-refine-plain-sum modes::cospi::upward_matches_core_math src/sinpi/refine.rs 'return round_sum::<R>(tsh, tsl);' 'return tsh + tsl;'
-    # The accurate path's arithmetic in the mode, for the results within 2^-80 of a double (two worst cases
-    # of cospi): the last sum there, and the settled test taking those results as settled.
+    control cospi-refine-plain-sum modes::cospi::upward_matches_core_math src/sinpi/refine.rs 'add::<R>(tsh, tsl)' 'tsh + tsl'
+    # Exercise the last sum in both directions and force the old shortcut
+    # to accept the nearest pair even for the hard cases.
     control cospi-refine-slow-plain-sum modes::cospi::downward_matches_core_math src/sinpi/refine.rs 'add::<R>(tsh, tsl)' 'tsh + tsl'
-    control cospi-refine-unsettled-accepted modes::cospi::downward_matches_core_math src/sinpi/refine.rs 'pub(crate) fn settled(th: f64, tl: f64) -> bool {' 'pub(crate) fn settled(th: f64, tl: f64) -> bool {
-    if th != 0.0 {
-        return true;
+    control cospi-refine-unsettled-accepted modes::cospi::downward_matches_core_math src/sinpi/refine.rs 'let (tsh, tsl) = refine_pair::<R>(iq, x, sh, ch, tables);' 'let (tsh, tsl) = refine_pair::<crate::Nearest>(iq, x, sh, ch, tables);
+    if tsh != 0.0 {
+        return round_sum::<R>(tsh, tsl);
     }'
     control cospi-database-plain-sum modes::cospi::upward_matches_core_math src/sinpi/refine.rs 'return add::<R>(sgn * dr, sgn * dd);' 'return sgn * dr + sgn * dd;'
     # The tiny range (cospi rounds to 1 - 2^-55): the sum made as 1.

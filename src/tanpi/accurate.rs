@@ -31,8 +31,7 @@
 use super::tables::DB;
 use super::{div, divdd, fasttwosub, signed_t};
 use crate::b;
-use crate::rounding::{Nearest, Rounding, RoundingMode};
-use crate::sinpi::refine::settled;
+use crate::rounding::Rounding;
 use crate::sinpi::{add, fasttwosum, fm, mul, muldd_acc, mulddd, polydd};
 
 /// The double-double `th + tl` of the accurate path of the moderate range of
@@ -66,40 +65,14 @@ fn accurate_pair<R: Rounding>(z: f64, iq: usize, ms: i64) -> (f64, f64) {
     }
 }
 
-/// Whether the result `res` and the error `tl` of its sum (the pair after the
-/// C's `fasttwosum`) are near the patterns that send the C's final test to the
-/// table of hard cases: a mantissa of `tl` within 6 units of zero or an
-/// exponent 102 or more below that of `res`. Here with a margin of 2^22 units
-/// on the first and 2 on the second, for a pair that differs from the C's by a
-/// relative 2^-47 or so.
-#[inline(always)]
-fn near_hard_case(res: f64, tl: f64) -> bool {
-    let (ul, uh) = (tl.to_bits(), res.to_bits());
-    let er = ul.wrapping_add(6) & (!0u64 >> 12);
-    let de = (uh.wrapping_sub(ul) >> 52) & 0x7ff;
-    er <= 12 + (1 << 22) || er >= (!0u64 >> 12) - (1 << 22) || de > 100
-}
-
 /// The accurate path of the moderate range of `tanpi` in the mode `R`:
 /// `(th, tl)` after the last `fasttwosum`, `th` the result before the test of
 /// hard cases.
 ///
-/// In round-to-nearest this is the C's code. In a directed mode the C's result
-/// is that of its own directed arithmetic, which matters only for the few
-/// arguments whose result is within 2^-80 of a double (`settled`, as for
-/// sinpi): the pair is first computed in round-to-nearest and only where it
-/// does not settle the result is each operation done in the mode.
+/// The low result participates in the database test. Compute the pair
+/// and its final normalization in the same mode as the C.
 #[inline(never)]
 pub(super) fn tanpi_accurate<R: Rounding>(z: f64, iq: usize, ms: i64) -> (f64, f64) {
-    if R::MODE != RoundingMode::Nearest {
-        let (th, tl) = accurate_pair::<Nearest>(z, iq, ms);
-        if settled(th, tl) {
-            let (res, tl2) = fasttwosum::<R>(th, tl);
-            if !near_hard_case(res, tl2) {
-                return (res, tl2);
-            }
-        }
-    }
     let (th, tl) = accurate_pair::<R>(z, iq, ms);
     fasttwosum::<R>(th, tl)
 }
@@ -163,12 +136,52 @@ const CL: [f64; 3] = [
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::rounding::{Downward, TowardZero, Upward};
+    use super::{accurate_pair, tanpi_accurate};
+    use crate::b;
+    use crate::rounding::{Downward, Nearest, TowardZero, Upward};
 
-    /// The bound `settled` relies on, for the accurate path of tanpi as for that of sinpi: the
-    /// pair in round-to-nearest and the pair with the arithmetic of a directed mode differ by a
-    /// relative 2^-90 at most, over the remainders, indices and signs of the moderate branch.
+    /// Force the C's moderate branch past its lb == ub test (tanpi.c:308)
+    /// and capture both doubles immediately after fasttwosum (337).
+    /// Columns are mode, x, z, iq, ms, th and tl, with iq and ms as f64.
+    /// Returning a pair computed to nearest can preserve th and change tl.
+    #[test]
+    fn refined_pair_matches_c_in_every_mode() {
+        let modes = [
+            tanpi_accurate::<Nearest>,
+            tanpi_accurate::<Upward>,
+            tanpi_accurate::<Downward>,
+            tanpi_accurate::<TowardZero>,
+        ];
+        let mut count = 0;
+        let mut cases = std::collections::BTreeSet::new();
+        let mut input = 0;
+        for line in include_str!("refined.txt").lines() {
+            let row: Vec<_> = line
+                .split_ascii_whitespace()
+                .map(|s| u64::from_str_radix(s, 16).unwrap())
+                .collect();
+            assert_eq!(row.len(), 7, "malformed tanpi row {line}");
+            let mode = count % 4;
+            if mode == 0 {
+                input = row[1];
+                assert!(cases.insert(input), "duplicate tanpi input {input:016x}");
+            }
+            assert_eq!((row[0], row[1]), (mode as u64, input));
+            let [z, iq, ms] = [row[2], row[3], row[4]].map(f64::from_bits);
+            let (h, l) = modes[mode](z, iq as usize, ms as i64);
+            assert_eq!(
+                [h.to_bits(), l.to_bits()],
+                &row[5..],
+                "x={:016x} mode={mode}",
+                row[1]
+            );
+            count += 1;
+        }
+        assert_eq!(count, 16);
+    }
+
+    /// Sample all indices and both signs for changes in the pair across
+    /// modes. No rounding decision depends on this sampled bound.
     #[test]
     fn the_arithmetic_of_the_mode_changes_the_pair_by_less_than_2_pow_90() {
         let mut state = 0x7461_6e70_6900_0003_u64;

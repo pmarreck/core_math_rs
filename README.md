@@ -629,18 +629,16 @@ raises inexact, and every other finite argument does. The fast paths decide
 with `decide` (`src/sinpi/mod.rs`): the C's own test in round-to-nearest, and in
 a directed mode the same test of `round_pair_scaled` formed with fused
 multiply-adds, with a split of the sum into its nearest double and its error
-where that declines. The accurate paths are another matter:
-CORE-MATH's `as_sinpi_refine` and its siblings do their double-double arithmetic
-in the caller's mode, and for the few arguments whose result lies within about
-2^-100 of a double (two of the worst cases of `cospi`) the C's answer depends on
-each operation having been rounded in that mode. So the accurate paths of the
-three functions can do each operation in the mode, with the helpers (`add`,
-`sub`, `mul`, `fm`, `div`), which are plain operations in round-to-nearest; but
-they run first in round-to-nearest (2.3% of the arguments of `sinpi` and
-`cospi` reach them), and the helpers only where the result is within 2^-80 of a
-double (`settled`), which the pair in round-to-nearest cannot tell from the
-C's. The tiny
-subnormal arguments of `sinpi` and `tanpi`, whose products are below the helpers'
+where that declines.
+
+The accurate paths compute both parts of the double-double result in
+the caller's mode. For inputs close to a representable value, the low
+part can determine the final rounding. The `tanpi` tests force refinement
+on four inputs and compare both parts with C in all four modes. The
+sampled bound on how much the pair changes across modes is a regression
+check. No rounding decision relies on it.
+
+The tiny subnormal arguments of `sinpi` and `tanpi`, whose products are below the helpers'
 2^-969, are rounded onto the subnormal grid with exact comparisons
 (`round_to_grid`). `tests/mpfr/trigpi.c` is a test-only MPFR program (4.2 or
 later) that rounds the three functions in each mode: the reference for any

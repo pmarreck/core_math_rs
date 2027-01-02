@@ -30,7 +30,7 @@ controls_sinpi() {
     # paths, and the arithmetic of the accurate paths (the sums of the mode).
     control sinpi-large-plain-sum modes::sinpi::upward_matches_core_math src/sinpi/mod.rs 'return round_sum::<R>(sh, sl);' 'return sh + sl;'
     control sinpi-small-plain-sum modes::sinpi::downward_matches_core_math src/sinpi/mod.rs 'return round_sum::<R>(zh, zl);' 'return zh + zl;'
-    control sinpi-refine-plain-sum modes::sinpi::upward_matches_core_math src/sinpi/refine.rs 'return round_sum::<R>(tsh, tsl);' 'return tsh + tsl;'
+    control sinpi-refine-plain-sum modes::sinpi::upward_matches_core_math src/sinpi/refine.rs 'add::<R>(tsh, tsl)' 'tsh + tsl'
     control sinpi-zero-plain-sum modes::sinpi::downward_matches_core_math src/sinpi/refine.rs 'round_sum::<R>(y0, y1)' 'y0 + y1'
     control sinpi-database-plain-sum modes::sinpi::upward_matches_core_math src/sinpi/refine.rs 'return add::<R>(sgn * dr, sgn * dd);' 'return sgn * dr + sgn * dd;'
     # The arithmetic of the accurate paths in the mode (src/sinpi/mod.rs), against exact integer arithmetic

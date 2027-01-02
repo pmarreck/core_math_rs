@@ -24,7 +24,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/sinpi/sinpi.c of CORE-MATH at the revision pinned in flake.nix.
-// Source map: `as_sinpi_zero` is sinpi.c lines 88-120 and `as_sinpi_refine` lines 121-155; the tables `ch`, `cl`, `sh` and `db` are here, and `sincosn2`'s in tables.rs. The modes: the last sum of each is `round_sum` of the mode.
+// Source map: `as_sinpi_zero` is sinpi.c lines 88-120 and `as_sinpi_refine` lines 121-155; the tables `ch`, `cl`, `sh` and `db` are here, and `sincosn2`'s in tables.rs. Every operation rounds in the selected mode.
 
 //! The accurate paths of sinpi.
 
@@ -32,7 +32,7 @@ use super::sincosn::{MTable, SnTable, sincosn2};
 use super::tables::{CM2, SM2, SN2};
 use super::{add, adddd, fasttwosum, fm, mul, muldd_acc, mulddd, polydd, sub};
 use crate::b;
-use crate::rounding::{Nearest, Rounding, RoundingMode, round_sum};
+use crate::rounding::{Rounding, round_sum};
 
 /// `as_sinpi_zero` of CORE-MATH: the accurate path for 2^-54 <= |x| <= 0x1.2p-5,
 /// the sum `y0 + y1` rounded in the mode `R`, with the arithmetic of the mode.
@@ -120,39 +120,12 @@ pub(super) fn refine_pair<R: Rounding>(
     (tsh, tsl)
 }
 
-/// Whether a double-double `th + tl` computed in round-to-nearest settles the
-/// result of every directed mode: its value is farther than 2^-80 (relative)
-/// from a double, and the low part does not have the bit pattern that sends the
-/// C's accurate paths to their tables of hard cases.
-///
-/// The accurate paths approximate the result within a relative 2^-95 or so
-/// whatever the rounding of their operations (`tests::`
-/// `the_arithmetic_of_the_mode_changes_the_pair_by_less_than_2_pow_90`), so
-/// the C's pair in a directed mode and the pair in round-to-nearest are on
-/// the same side of every double that is farther than 2^-80 from them, and
-/// the directed rounding of either is the same. `tl` is the error of `th`
-/// (at most half a unit in its last place and a little), so no other double
-/// is nearer than that half unit. The mantissa of `tl` is not within 2^20 of all
-/// zeros or all ones.
-#[inline(always)]
-pub(crate) fn settled(th: f64, tl: f64) -> bool {
-    let (a, h) = (tl.abs(), th.abs());
-    let mantissa = tl.to_bits() << 12;
-    a > h * b(0x3af0000000000000) // 2^-80
-        && a < h * b(0x3cc0000000000000) // 2^-51
-        && mantissa > 1 << 32
-        && mantissa < !(1 << 32)
-}
-
 /// The body of `as_sinpi_refine` and of `as_cospi_refine` (the same code in
 /// both files of the C): `sh` and `ch` are its polynomial tables, `tables` the
 /// tables of `sincosn2` and `db` its table of exceptions.
 ///
-/// In round-to-nearest this is the C's code. In a directed mode the C's
-/// result is that of its own directed arithmetic, which matters only for the
-/// few arguments whose result is within 2^-80 of a double (`settled`): the
-/// pair is first computed in round-to-nearest, whose cost is the C's, and only
-/// where it does not settle the result is each operation done in the mode.
+/// Use the same mode for the pair, the hard-case test's input and the
+/// final sum. A sampled error bound cannot justify reusing a nearest pair.
 #[inline(never)]
 pub(crate) fn refine<R: Rounding>(
     iq: i32,
@@ -163,12 +136,6 @@ pub(crate) fn refine<R: Rounding>(
     db: &[(i32, f64, f64, f64)],
 ) -> f64 {
     let x = mul::<R>(z, b(0x3c00000000000000));
-    if R::MODE != RoundingMode::Nearest {
-        let (tsh, tsl) = refine_pair::<Nearest>(iq, x, sh, ch, tables);
-        if settled(tsh, tsl) {
-            return round_sum::<R>(tsh, tsl);
-        }
-    }
     let (tsh, tsl) = refine_pair::<R>(iq, x, sh, ch, tables);
     let t = tsl.to_bits();
     if (t | (0xfff << 52)) == !0u64 || (t << 12) == 0 {
@@ -253,12 +220,10 @@ const DB: [(i32, f64, f64, f64); 4] = [
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rounding::{Downward, TowardZero, Upward};
+    use crate::rounding::{Downward, Nearest, TowardZero, Upward};
 
-    /// The bound `settled` relies on: the pair of the accurate path in round-to-nearest and
-    /// the pair with the arithmetic of a directed mode differ by a relative 2^-90 at most
-    /// (the least margin against its threshold, 2^-80, is then 2^10), for the remainders and
-    /// the indices of sincosn2 that the accurate path sees.
+    /// Check the observed change of the pair across modes on a fixed sample.
+    /// This is a regression check only. No rounding decision uses this bound.
     #[test]
     fn the_arithmetic_of_the_mode_changes_the_pair_by_less_than_2_pow_90() {
         let mut state = 0x7369_6e70_6900_0003_u64;
