@@ -27,6 +27,8 @@ mod atanpi;
 mod cbrt;
 mod compoundf;
 mod cos;
+#[cfg(feature = "f16")]
+mod cosf16;
 mod cosh;
 mod cospi;
 mod erf;
@@ -100,6 +102,8 @@ pub use atanpi::{atanpi, atanpi_status, atanpi_with};
 pub use cbrt::{cbrt, cbrt_status, cbrt_with};
 pub use compoundf::{compoundf, compoundf_status, compoundf_with};
 pub use cos::{cos, cos_status, cos_with};
+#[cfg(feature = "f16")]
+pub use cosf16::{cosf16, cosf16_status, cosf16_with};
 pub use cosh::{cosh, cosh_status, cosh_with};
 pub use cospi::{cospi, cospi_status, cospi_with};
 pub use erf::{erf, erf_status, erf_with};

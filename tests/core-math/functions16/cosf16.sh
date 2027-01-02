@@ -1,0 +1,31 @@
+# The controls of cosf16, sourced by check.sh (see tests/core-math/functions16/expf16.sh).
+controls_cosf16() {
+    control16 cosf16-sine-of-high-part modes16::cosf16::nearest_matches_core_math src/cosf16/tables.rs '0x3f6bfec0,' '0x3f5bfec0,'
+    control16 cosf16-sine-of-low-part modes16::cosf16::nearest_matches_core_math src/cosf16/tables_s2.rs '0xbcf7f64e,' '0xbd77f64e,'
+    control16 cosf16-cosine-of-high-part-index modes16::cosf16::nearest_matches_core_math src/cosf16/mod.rs 'f32::from_bits(C1[i1]),' 'f32::from_bits(C1[i1 ^ 64]),'
+    control16 cosf16-cosine-of-low-part-index modes16::cosf16::nearest_matches_core_math src/cosf16/mod.rs 'f32::from_bits(C2[i2]),' 'f32::from_bits(C2[i2 ^ 64]),'
+    control16 cosf16-high-index modes16::cosf16::nearest_matches_core_math src/cosf16/mod.rs 'let i1 = usize::from(u >> 5);' 'let i1 = usize::from((u >> 5) ^ 1);'
+    control16 cosf16-low-index modes16::cosf16::nearest_matches_core_math src/cosf16/mod.rs 'let i2 = usize::from(((u >> 10) << 5) | (u & 0x1f));' 'let i2 = usize::from(((u >> 10) << 5) | (u & 0x1e));'
+    control16 cosf16-wrong-function modes16::cosf16::nearest_matches_core_math tests/support/functions16.rs 'cosf16: One(cosf16_with), One(cosf16_status);' 'cosf16: One(expf16_with), One(expf16_status);'
+    control16 cosf16-wrong-plain-function plain16::cosf16 tests/oracle16/main.rs 'crate::Port16::$mc(core_math_rs::$name)' 'crate::Port16::One(core_math_rs::expf16)'
+    control16 cosf16-conversion-plain modes16::cosf16::upward_matches_core_math src/cosf16/mod.rs 'to_f16::<R>(fma32::<R>(c1, c2, mul32::<R>(s1, s2)))' 'to_f16::<Nearest>(fma32::<R>(c1, c2, mul32::<R>(s1, s2)))'
+    unit_control cosf16-unit-fma-unfused cosf16::tests::the_product_the_fused_sum_and_the_conversion_are_each_rounded_in_the_mode src/cosf16/mod.rs 'to_f16::<R>(fma32::<R>(c1, c2, mul32::<R>(s1, s2)))' 'to_f16::<R>(mul32::<R>(c1, c2) + mul32::<R>(s1, s2))'
+    unit_control cosf16-unit-product-plain cosf16::tests::the_product_the_fused_sum_and_the_conversion_are_each_rounded_in_the_mode src/cosf16/mod.rs 'to_f16::<R>(fma32::<R>(c1, c2, mul32::<R>(s1, s2)))' 'to_f16::<R>(fma32::<R>(c1, c2, s1 * s2))'
+    # The NaN rule and the infinities.
+    control16 cosf16-nan-argument modes16::cosf16::nearest_matches_core_math src/cosf16/mod.rs 'quieted16(u)' '0x7e00' 'NAN BITS'
+    control16 cosf16-infinity-valid modes16::cosf16::nearest_matches_core_math src/cosf16/mod.rs '            DEFAULT_NAN16' '            0x7c00'
+    control16 cosf16-infinity-sign modes16::cosf16::nearest_matches_core_math src/cosf16/mod.rs '            DEFAULT_NAN16' '            DEFAULT_NAN16 | (u & 0x8000)' 'NAN BITS'
+    control16 cosf16-minus-sign modes16::cosf16::nearest_matches_core_math src/cosf16/mod.rs 'f32::from_bits(S2[i2]),' '-f32::from_bits(S2[i2]),'
+    unit_control cosf16-unit-fma-plain cosf16::tests::the_product_the_fused_sum_and_the_conversion_are_each_rounded_in_the_mode src/cosf16/mod.rs 'fma32::<R>(c1, c2,' 'fma32::<Nearest>(c1, c2,'
+    control16 cosf16-zero-table modes16::cosf16::downward_matches_core_math src/cosf16/mod.rs 'if m == 0 {' 'if u == 0 {'
+    control16 cosf16-zero-inexact exception_status16::cosf16::nearest_matches_core_math src/cosf16/status.rs '0 | 0x7e00..=0x7fff' '0x7e00..=0x7fff'
+    control16 cosf16-signaling-nan exception_status16::cosf16::downward_matches_core_math src/cosf16/status.rs '0x7c00..=0x7dff' '0x7c00..=0x7dfe'
+    control16 cosf16-status-infinity-valid mpfr16::cosf16::upward_is_correctly_rounded src/cosf16/status.rs '0x7c00..=0x7dff' '0x7c01..=0x7dff' 'differ from MPFR'
+    control16 cosf16-first-underflow mpfr16::cosf16::toward_zero_is_correctly_rounded src/cosf16/status.rs '0x598c | 0x6029 =>' '0x6029 =>' 'differ from MPFR'
+    control16 cosf16-second-underflow exception_status16::cosf16::downward_matches_core_math src/cosf16/status.rs '0x598c | 0x6029 =>' '0x598c =>'
+    unit_control cosf16-unit-tiny cosf16::status::tests::the_flags_are_the_ones_ieee_754_requires src/cosf16/status.rs '0x598c | 0x6029 =>' '0x598b | 0x6029 =>'
+    control16 cosf16-inexact exception_status16::cosf16::upward_matches_core_math src/cosf16/status.rs '_ => Status::INEXACT,' '_ => Status::NONE,'
+    control16 cosf16-status-result exception_status16::cosf16::toward_zero_matches_core_math src/cosf16/status.rs 'let result = cosf16_with::<R>(x);' 'let result = cosf16_with::<crate::Nearest>(x);'
+    control16 cosf16-table-port tables16::cosf16::matches_the_table_in_downward_mode tests/support/binary16/cosf16_status.txt 'tiny-negative        0x598c  UX  UX  UX  UX' 'tiny-negative        0x598c  UX  UX  X   UX' 'table entries differ from IEEE 754' status_tables16
+    control16 cosf16-table-c exception_status16::cosf16::core_math_c_raises_the_flags_of_ieee_754_on_the_table tests/support/binary16/cosf16_status.txt 'minus-tiny-positive  0xe029  UX  UX  UX  UX' 'minus-tiny-positive  0xe029  UX  X   UX  UX' 'table entries differ from IEEE 754'
+}

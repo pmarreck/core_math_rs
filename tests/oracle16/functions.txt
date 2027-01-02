@@ -3,5 +3,6 @@ logf16 log
 log2f16 log2
 log10f16 log10
 sinf16 sin
+cosf16 cos
 sqrtf16 sqrt
 rsqrtf16 rsqrt
