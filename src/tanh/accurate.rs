@@ -28,7 +28,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/tanh/tanh.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `fasttwosum` is tanh.c lines 51-55 (src/exp_family.rs), `fasttwosub` is lines 57-61, `muldd_acc` lines 63-67, `mulddd_acc` lines 69-75, `polydd` lines 77-92, `as_exp_accurate` is lines 94-110, `as_tanh_zero` is lines 112-147 and `as_tanh_database` is lines 149-177. Rounding modes: every operation of the accurate paths, the database sum and the divisions are `round_sum`, `round_product`, `round_fma` or `round_quotient`, so that they round as the C does under `fesetround`.
+// Source map: `fasttwosum` is tanh.c lines 51-55 (src/exp_family.rs), `fasttwosub` is lines 57-61, `muldd_acc` lines 63-67, `mulddd_acc` lines 69-75, `polydd` lines 77-92, `as_exp_accurate` is lines 94-110, `as_tanh_zero` is lines 112-147 and `as_tanh_database` is lines 149-177. Rounding modes: every operation of the accurate paths, the database sum and the divisions are `round_sum`, `round_product`, `round_fma` or `round_div`, so that they round as the C does under `fesetround`.
 
 //! The accurate paths of `cr_tanh`.
 
@@ -36,7 +36,7 @@ use super::accurate_tables::DB;
 use crate::b;
 use crate::exp_family::fasttwosum;
 use crate::fma::fma;
-use crate::rounding::{Rounding, RoundingMode, round_product, round_sum};
+use crate::rounding::{Rounding, round_product, round_sum};
 
 /// `fasttwosub` of CORE-MATH: the difference and its rounding error, for
 /// |x| >= |y|, every operation rounded in the mode `R`.
@@ -84,28 +84,6 @@ pub(super) fn polydd<R: Rounding>(xh: f64, xl: f64, c: &[[f64; 2]], l: f64) -> (
         cl = round_sum::<R>(round_sum::<R>(cl, c[i][1]), tl);
     }
     (ch, cl)
-}
-
-/// `a / b` rounded in the mode `R`: the C's `/` under `fesetround`, for
-/// finite operands whose quotient is a normal double and whose remainder is
-/// an exact double (here `a` is 1 and `b` is between 1 and 2).
-///
-/// The quotient `q` rounds to nearest and the remainder `r = a - q b` is
-/// exact (a fused multiply-add of exact operands whose result is a double).
-/// The exact quotient is `q + r / b`, and `r / b` has the sign of the
-/// exact error, whatever the rounding of that second division, since `r` is
-/// not below the least subnormal's scale here (|r| is a multiple of
-/// 2^-106 or zero). `round_sum` then moves `q` as the mode asks, from the
-/// sign of that error: a sum whose small operand is below one unit in the
-/// last place of `q`.
-#[inline(always)]
-pub(super) fn round_quotient<R: Rounding>(a: f64, b: f64) -> f64 {
-    let q = a / b;
-    if R::MODE == RoundingMode::Nearest {
-        return q;
-    }
-    let r = fma(-q, b, a);
-    round_sum::<R>(q, r / b)
 }
 
 /// `as_exp_accurate` of CORE-MATH: exp(x) as a double-double, where x =

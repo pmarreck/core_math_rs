@@ -37,10 +37,10 @@ controls_tanh() {
     control tanh-accurate-final-sum-plain modes::tanh::upward_matches_core_math src/tanh/mod.rs 'let res = round_sum::<R>(2.0f64.copysign(x) * rh, 2.0f64.copysign(x) * rl);' 'let res = 2.0f64.copysign(x) * rh + 2.0f64.copysign(x) * rl;'
     control tanh-accurate-zero-sum-plain modes::tanh::downward_matches_core_math src/tanh/accurate.rs 'let sum = round_sum::<R>(y0, y1);' 'let sum = y0 + y1;'
     control tanh-database-plain-sum modes::tanh::upward_matches_core_math src/tanh/accurate.rs 'f = round_sum::<R>(1.0f64.copysign(x) * entry[1], 1.0f64.copysign(x) * entry[2]);' 'f = 1.0f64.copysign(x) * entry[1] + 1.0f64.copysign(x) * entry[2];'
-    # The quotient helper (the C's `1/qh`): the remainder's correction dropped; the unit test is the
-    # comparison with integer division.
-    unit_control tanh-unit-quotient-nearest-only tanh::tests::the_quotient_helper_rounds_as_integer_division_does src/tanh/accurate.rs 'round_sum::<R>(q, r / b)' 'q'
-    unit_control tanh-unit-quotient-wrong-sign tanh::tests::the_quotient_helper_rounds_as_integer_division_does src/tanh/accurate.rs 'round_sum::<R>(q, r / b)' 'round_sum::<R>(q, -(r / b))'
+    # Force the shared division to nearest or reflect its rounding direction.
+    # The reciprocal test uses independent integer arithmetic in [1, 2).
+    unit_control tanh-unit-quotient-nearest-only tanh::tests::the_quotient_helper_rounds_as_integer_division_does src/rounding/divide.rs 'divide_exactly::<R>(a, b)' 'q'
+    unit_control tanh-unit-quotient-wrong-sign tanh::tests::the_quotient_helper_rounds_as_integer_division_does src/rounding/divide.rs 'divide_exactly::<R>(a, b)' '-divide_exactly::<R>(-a, b)'
     # The exception flags of tanh (src/tanh/status.rs): each decision made wrong in one mode must be
     # caught by the comparison with the flags the C raises under fesetround of that mode.
     control tanh-status-inexact-tiny exception_status::tanh::nearest_matches_core_math src/tanh/status.rs 'if aix == 0x7ff0_0000_0000_0000 || aix == 0 {' 'if aix == 0x7ff0_0000_0000_0000 || aix <= 0x3e50_0000_0000_0000 {'

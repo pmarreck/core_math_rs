@@ -909,8 +909,7 @@ that this is IEEE's quotient in the mode. Per directed mode, in tests/proofs:
 - `round_div_range.smt2`: for finite nonzero operands and the quotient and
   remainder modeled by their defining property (numerator = q mb + r, r < mb,
   the product in 192 bits; the code's `/` and `%` on u128 satisfy it and it
-  determines them), q is in [2^73, 2^127) (74 bits or more: the code's "at
-  least 73 bits" is true with one to spare) and e is in [-2300, 2200]. Both
+  determines them), q is in [2^73, 2^127) and e is in [-2300, 2200]. Both
   solvers, 0.2 s and 3 s. This is the range round_scaled's lemmas are stated
   for, so the caller stays in it.
 - `round_scaled_MODE.smt2`: for every nonzero m and e in [-2300, 2200], the

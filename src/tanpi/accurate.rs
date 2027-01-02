@@ -29,9 +29,9 @@
 //! The accurate path of the moderate range of tanpi, and its table of hard cases.
 
 use super::tables::DB;
-use super::{div, divdd, fasttwosub, signed_t};
+use super::{divdd, fasttwosub, signed_t};
 use crate::b;
-use crate::rounding::Rounding;
+use crate::rounding::{Rounding, round_div};
 use crate::sinpi::{add, fasttwosum, fm, mul, muldd_acc, mulddd, polydd};
 
 /// The double-double `th + tl` of the accurate path of the moderate range of
@@ -51,7 +51,7 @@ fn accurate_pair<R: Rounding>(z: f64, iq: usize, ms: i64) -> (f64, f64) {
     let (th, tl) = polydd::<R>(z2, dz2, &CH, tl);
     let (th, tl) = mulddd::<R>(th, tl, z);
     if iq == 32 {
-        let ith = div::<R>(-1.0, th);
+        let ith = round_div::<R>(-1.0, th);
         let tl = mul::<R>(add::<R>(fm::<R>(ith, th, 1.0), mul::<R>(tl, ith)), ith);
         (ith, tl)
     } else {

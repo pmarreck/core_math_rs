@@ -192,7 +192,7 @@ fn the_saturated_range_is_one_or_the_double_below_it() {
     }
 }
 
-/// `round_quotient::<R>(1, b)` against the quotient of integers: with the
+/// `round_div::<R>(1, b)` against the quotient of integers: with the
 /// mantissa m of b (2^52 <= m < 2^53), 1/b = 2^52 / m * 2^-e is 2^105 / m
 /// units of 2^-53 (for b in [1, 2)), whose floor and ceiling in integers are
 /// the downward and upward results.
@@ -212,27 +212,23 @@ fn the_quotient_helper_rounds_as_integer_division_does() {
         let down = n as f64 * f64::from_bits(0x3ca0_0000_0000_0000);
         let up = (n + u128::from(remainder != 0)) as f64 * f64::from_bits(0x3ca0_0000_0000_0000);
         assert_eq!(
-            accurate_quotient::<Downward>(b).to_bits(),
+            round_div::<Downward>(1.0, b).to_bits(),
             down.to_bits(),
             "downward 1/{b:e}"
         );
         assert_eq!(
-            accurate_quotient::<TowardZero>(b).to_bits(),
+            round_div::<TowardZero>(1.0, b).to_bits(),
             down.to_bits(),
             "toward zero 1/{b:e}"
         );
         assert_eq!(
-            accurate_quotient::<Upward>(b).to_bits(),
+            round_div::<Upward>(1.0, b).to_bits(),
             up.to_bits(),
             "upward 1/{b:e}"
         );
-        let nearest = accurate_quotient::<Nearest>(b);
+        let nearest = round_div::<Nearest>(1.0, b);
         assert!(nearest.to_bits() == up.to_bits() || nearest.to_bits() == down.to_bits());
     }
-}
-
-fn accurate_quotient<R: Rounding>(b: f64) -> f64 {
-    round_quotient::<R>(1.0, b)
 }
 
 #[test]

@@ -889,9 +889,9 @@ its result is below 2^-1022 (so also for 2^-1022 itself in the modes that round
 toward zero), and `cosh` never; `tanh` never overflows. The directed modes of
 `cosh`, `sinh` and `tanh` keep the fast path in round-to-nearest, as `exp`'s
 do, and make the C's rounding tests and every operation of its accurate paths
-the mode's (`src/hyperbolic.rs`, `src/tanh/accurate.rs`), the tanh division
-included (`round_quotient`); the rounding test of the large-argument branch of
-`tanh` is the C's two nested differences, computed with `round_sum` each time.
+the mode's (`src/hyperbolic.rs`, `src/tanh/accurate.rs`). The accurate paths of
+`tanh` and `tanpi` use `round_div` for division. For large arguments, `tanh`
+uses `round_sum` for each of the two nested differences in the C rounding test.
 
 `atan2_status::<R>(y, x)` returns the same `Result<(f64, Status), RoundingUnproven>`.
 It raises inexact for every result but the zeros of `atan2(+-0, x > 0)` and

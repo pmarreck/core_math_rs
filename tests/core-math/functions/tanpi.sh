@@ -18,9 +18,9 @@ controls_tanpi() {
     # The arithmetic of the accurate paths in the mode (src/sinpi/mod.rs), and the division in the mode.
     unit_control tanpi-refine-nearest tanpi::accurate::tests::refined_pair_matches_c_in_every_mode src/tanpi/accurate.rs 'let (th, tl) = accurate_pair::<R>(z, iq, ms);' 'let (th, tl) = accurate_pair::<crate::Nearest>(z, iq, ms);'
     control tanpi-plain-add modes::tanpi::upward_matches_core_math src/sinpi/mod.rs 'round_sum::<R>(a, b)' 'a + b'
-    unit_control tanpi-division-wrong-side tanpi::tests::division_is_rounded_in_each_directed_mode src/tanpi/mod.rs 'RoundingMode::Upward if above => up,' 'RoundingMode::Upward if below => up,'
-    unit_control tanpi-division-toward-zero tanpi::tests::division_is_rounded_in_each_directed_mode src/tanpi/mod.rs 'RoundingMode::TowardZero if above && q < 0.0 => up,' 'RoundingMode::TowardZero if above && q > 0.0 => up,'
-    control tanpi-division-plain modes::tanpi::upward_matches_core_math src/tanpi/mod.rs 'let r = fma(-q, b, a);' 'let r = 0.0;'
+    unit_control tanpi-division-wrong-side tanpi::tests::division_is_rounded_in_each_directed_mode src/rounding/divide.rs 'divide_exactly::<R>(a, b)' 'if R::MODE == RoundingMode::Upward { -divide_exactly::<R>(-a, b) } else { divide_exactly::<R>(a, b) }'
+    unit_control tanpi-division-toward-zero tanpi::tests::division_is_rounded_in_each_directed_mode src/rounding/divide.rs 'divide_exactly::<R>(a, b)' 'if R::MODE == RoundingMode::TowardZero && q < 0.0 { divide_exactly::<crate::Downward>(a, b) } else { divide_exactly::<R>(a, b) }'
+    control tanpi-division-plain modes::tanpi::upward_matches_core_math src/rounding/divide.rs 'divide_exactly::<R>(a, b)' 'q'
     # The last sum of each path as a plain sum, and the table of hard cases.
     control tanpi-large-plain-sum modes::tanpi::upward_matches_core_math src/tanpi/mod.rs 'return round_sum::<R>(nh, nl);' 'return nh + nl;'
     control tanpi-database-plain-sum modes::tanpi::upward_matches_core_math src/tanpi/accurate.rs 'return add::<R>(sgn * row[1], sgn * row[2]);' 'return sgn * row[1] + sgn * row[2];'

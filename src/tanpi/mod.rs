@@ -24,7 +24,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/tanpi/tanpi.c of CORE-MATH at the revision pinned in flake.nix.
-// Source map: `fasttwosub`, `fastsumddd` and `divdd` are tanpi.c lines 38-97, `tanpi_in` is `cr_tanpi` (lines 154-391, without `errno`); the tables `c` and `s2` are here, `T` and the table of hard cases in tables.rs, the accurate path of the moderate branch and `as_tanpi_database` in accurate.rs and the branch for |x| < 0x1p-12 in small.rs. The other helpers (`muldd_acc`, `mulddd`, `polydd`) are those of sinpi.c (src/sinpi/mod.rs), which tanpi.c repeats. The modes: `div` is a division in the mode, the accurate paths do each operation in the mode and the fast paths decide with `decide`.
+// Source map: `fasttwosub`, `fastsumddd` and `divdd` are tanpi.c lines 38-97, `tanpi_in` is `cr_tanpi` (lines 154-391, without `errno`); the tables `c` and `s2` are here, `T` and the table of hard cases in tables.rs, the accurate path of the moderate branch and `as_tanpi_database` in accurate.rs and the branch for |x| < 0x1p-12 in small.rs. The other helpers (`muldd_acc`, `mulddd`, `polydd`) are those of sinpi.c (src/sinpi/mod.rs), which tanpi.c repeats. The modes: `round_div` is a division in the mode, the accurate paths do each operation in the mode and the fast paths decide with `decide`.
 
 //! Correctly rounded tan(pi x) of a binary64 value.
 
@@ -37,7 +37,9 @@ mod status;
 mod tables;
 
 use crate::fma::fma;
-use crate::rounding::{Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, round_sum};
+use crate::rounding::{
+    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, round_div, round_sum,
+};
 use crate::sinpi::{add, decide, fasttwosum, fm, mul, muldd_acc, mulddd, sub};
 use accurate::{tanpi_accurate, tanpi_database};
 use small::tanpi_small;
@@ -59,38 +61,11 @@ fn fastsumddd<R: Rounding>(xh: f64, xl: f64, ch: f64) -> (f64, f64) {
     (th, add::<R>(xl, tl))
 }
 
-/// The quotient `a / b` in the mode `R`, for finite nonzero `a` and `b` with a
-/// normal quotient: the nearest quotient moved one step toward the exact one
-/// when the mode asks, by the sign of the exact remainder `a - q b`.
-#[inline(always)]
-fn div<R: Rounding>(a: f64, b: f64) -> f64 {
-    let q = a / b;
-    if R::MODE == RoundingMode::Nearest {
-        return q;
-    }
-    let r = fma(-q, b, a);
-    // The exact quotient is above q when r and b have the same sign.
-    let above = r != 0.0 && ((r > 0.0) == (b > 0.0));
-    let below = r != 0.0 && !above;
-    let bits = q.to_bits();
-    // The next double up or down, as a change to the bits of q (q is nonzero).
-    let up = if q > 0.0 { bits + 1 } else { bits - 1 };
-    let down = if q > 0.0 { bits - 1 } else { bits + 1 };
-    let result = match R::MODE {
-        RoundingMode::Upward if above => up,
-        RoundingMode::Downward if below => down,
-        RoundingMode::TowardZero if above && q < 0.0 => up,
-        RoundingMode::TowardZero if below && q > 0.0 => down,
-        _ => bits,
-    };
-    f64::from_bits(result)
-}
-
 /// `divdd` of CORE-MATH: `(th, tl)`, the quotient of the double-doubles
 /// `nh + nl` and `mh + ml`.
 #[inline(always)]
 fn divdd<R: Rounding>(nh: f64, nl: f64, mh: f64, ml: f64) -> (f64, f64) {
-    let imh = div::<R>(1.0, mh);
+    let imh = round_div::<R>(1.0, mh);
     let th = mul::<R>(nh, imh);
     let tl = add::<R>(
         fm::<R>(nh, imh, -th),
@@ -347,12 +322,12 @@ mod tests {
         })
     }
 
-    /// `div::<R>(a, b)` is the double that the mode rounds `a / b` to: the
+    /// `round_div::<R>(a, b)` is the double that the mode rounds `a / b` to: the
     /// least one at or above it (upward), the greatest one at or below it
     /// (downward), the one toward zero (toward zero), checked with the exact
     /// sign of its error and of its neighbors' errors.
     fn check<R: Rounding>(a: f64, b: f64) {
-        let q = div::<R>(a, b);
+        let q = round_div::<R>(a, b);
         let exact_positive = (a > 0.0) == (b > 0.0);
         let up = match R::MODE {
             RoundingMode::Upward => true,
@@ -408,9 +383,9 @@ mod tests {
         // Exact quotients stay as they are.
         for (a, b) in [(1.0, 2.0), (-1.0, 4.0), (6.0, -3.0), (-0.75, -0.25)] {
             let exact = a / b;
-            assert_eq!(div::<Upward>(a, b), exact);
-            assert_eq!(div::<Downward>(a, b), exact);
-            assert_eq!(div::<TowardZero>(a, b), exact);
+            assert_eq!(round_div::<Upward>(a, b), exact);
+            assert_eq!(round_div::<Downward>(a, b), exact);
+            assert_eq!(round_div::<TowardZero>(a, b), exact);
         }
     }
 }

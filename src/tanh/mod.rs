@@ -28,7 +28,7 @@
 // SOFTWARE.
 //
 // ExNative translated this file into Rust from src/binary64/tanh/tanh.c of CORE-MATH at the pinned revision 4531625f19bbc37c122cb3a6d3084c00db98a70a.
-// Source map: `fasttwosum` is tanh.c lines 51-55 (src/exp_family.rs), `fasttwosub` lines 57-61, `muldd_acc` lines 63-67, `mulddd_acc` lines 69-75 and `polydd` lines 77-92 (accurate.rs, generic over the rounding mode), and `tanh` is cr_tanh, lines 179-390 (the portable branch of the `#if defined(__x86_64__)` at line 268). The accurate paths are in accurate.rs. Rounding modes (`tanh_with`): the operations whose result depends on the hardware mode become the helpers of src/rounding.rs: `f - df` (line 265) is `round_sum`; `fma(x, -0x1p-55, x)` (line 291) is `round_fma`; the products of each error bound `e` (lines 319, 346 and 364) are `round_product`; `lb` and `ub` (lines 319-320 and 346-351) are the rounding test of src/hyperbolic.rs and those of lines 364-369 (`one - (rh + e)`, `one - (rh - e)`) are two nested `round_sum` each; every operation of the accurate paths (lines 376-390), their divisions (`1/qh`, line 379) and the recomputation of the table product `th, tl` they start from (which the C's fast path rounds in the mode, lines 284 and 369 and following) is `round_sum`, `round_product`, `round_fma` or `round_quotient`; the fast paths' intermediates, their divisions included, stay in round-to-nearest.
+// Source map: `fasttwosum` is tanh.c lines 51-55 (src/exp_family.rs), `fasttwosub` lines 57-61, `muldd_acc` lines 63-67, `mulddd_acc` lines 69-75 and `polydd` lines 77-92 (accurate.rs, generic over the rounding mode), and `tanh` is cr_tanh, lines 179-390 (the portable branch of the `#if defined(__x86_64__)` at line 268). The accurate paths are in accurate.rs. Rounding modes (`tanh_with`): the operations whose result depends on the hardware mode become the helpers of src/rounding.rs: `f - df` (line 265) is `round_sum`; `fma(x, -0x1p-55, x)` (line 291) is `round_fma`; the products of each error bound `e` (lines 319, 346 and 364) are `round_product`; `lb` and `ub` (lines 319-320 and 346-351) are the rounding test of src/hyperbolic.rs and those of lines 364-369 (`one - (rh + e)`, `one - (rh - e)`) are two nested `round_sum` each; every operation of the accurate paths (lines 376-390), their divisions (`1/qh`, line 379) and the recomputation of the table product `th, tl` they start from (which the C's fast path rounds in the mode, lines 284 and 369 and following) is `round_sum`, `round_product`, `round_fma` or `round_div`; the fast paths' intermediates, their divisions included, stay in round-to-nearest.
 
 //! Correctly rounded hyperbolic tangent of a binary64 value: the fast path.
 
@@ -44,13 +44,11 @@ use crate::fma::fma;
 use crate::hyperbolic::{rounding_test, table_product};
 use crate::nan::quieted;
 use crate::rounding::{
-    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, round_fma, round_product,
-    round_sum,
+    Downward, Nearest, Rounding, RoundingMode, TowardZero, Upward, round_div, round_fma,
+    round_product, round_sum,
 };
 use crate::{b, neg_clear_fraction};
-use accurate::{
-    as_exp_accurate, as_tanh_database, as_tanh_zero, fasttwosub, muldd_acc, round_quotient,
-};
+use accurate::{as_exp_accurate, as_tanh_database, as_tanh_zero, fasttwosub, muldd_acc};
 use tables::{T0, T1};
 
 /// The correctly rounded hyperbolic tangent of `x` (`cr_tanh` of CORE-MATH),
@@ -295,7 +293,7 @@ fn tanh_in<R: Rounding>(x: f64) -> f64 {
     let (mut qh, qd) = fasttwosum::<R>(1.0, rh);
     let mut ql = round_sum::<R>(rl, qd);
     (qh, ql) = fasttwosum::<R>(qh, ql);
-    let rqh = round_quotient::<R>(1.0, qh);
+    let rqh = round_div::<R>(1.0, qh);
     let rql = round_product::<R>(
         round_sum::<R>(round_product::<R>(ql, rqh), round_fma::<R>(rqh, qh, -1.0)),
         -rqh,
