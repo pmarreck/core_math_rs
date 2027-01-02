@@ -1,6 +1,7 @@
 expf16 exp
 logf16 log
 log2f16 log2
+log10f16 log10
 sinf16 sin
 sqrtf16 sqrt
 rsqrtf16 rsqrt

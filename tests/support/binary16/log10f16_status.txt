@@ -1,0 +1,58 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify16.sh) and by tests/status_tables16.rs; the file is the
+# function's entry in the manifest of binary16 functions with rounding modes and
+# status (see tests/support/functions16.rs); the format is that of expf16_status.txt.
+#
+#! reaches I Z X
+#! never O U
+#! min_rows 25
+#
+# The exception flags of log10f16 that IEEE 754-2019 requires, written by hand from the
+# standard and from the logarithm's mathematics, not taken from CORE-MATH's C or from
+# this crate. One row per argument: NAME BITS NEAREST UPWARD DOWNWARD TOWARDZERO,
+# the flags letters of each rounding mode (I invalid, Z division by zero, O
+# overflow, U underflow, X inexact, - none).
+#
+# A dyadic x has rational log10(x) = p/q in lowest terms only for
+# q = 1. Compare powers of 2 in x^q = 10^p. A negative power of ten
+# has a factor of 5 in the denominator, so the exact cases are the
+# integers 1, 10, 100, 1000, 10000. Other positive finite inputs give
+# inexact results of magnitude between 2^-13 and 8.
+# Both zeros give negative infinity with division by zero. Negative
+# numbers and signaling NaNs raise invalid. Quiet NaNs and positive
+# infinity propagate silently.
++zero                0x0000  Z   Z   Z   Z
+-zero                0x8000  Z   Z   Z   Z
+one                  0x3c00  -   -   -   -
+minus-one            0xbc00  I   I   I   I
+least-subnormal      0x0001  X   X   X   X
+largest-subnormal    0x03ff  X   X   X   X
+least-normal         0x0400  X   X   X   X
+minus-least-subnormal 0x8001 I   I   I   I
+minus-least-normal   0x8400  I   I   I   I
+half                 0x3800  X   X   X   X
+two                  0x4000  X   X   X   X
+ten                  0x4900  -   -   -   -
+hundred              0x5640  -   -   -   -
+thousand             0x63d0  -   -   -   -
+ten-thousand         0x70e2  -   -   -   -
+below-ten            0x48ff  X   X   X   X
+above-ten            0x4901  X   X   X   X
+above-one            0x3c01  X   X   X   X
+below-one            0x3bff  X   X   X   X
+e                    0x4170  X   X   X   X
+largest-value        0x7bff  X   X   X   X
++inf                 0x7c00  -   -   -   -
+-inf                 0xfc00  I   I   I   I
+minus-largest-value  0xfbff  I   I   I   I
+quiet-nan            0x7e00  -   -   -   -
+quiet-nan-payload    0x7e01  -   -   -   -
+negative-quiet-nan   0xfe00  -   -   -   -
+signaling-nan        0x7c01  I   I   I   I
+signaling-nan-payload 0x7d00 I   I   I   I
+negative-signaling-nan 0xfc01 I  I   I   I
+negative-signaling-nan-payload 0xfdff I I I I
+largest-subnormal-power 0x0200 X   X   X   X
+one-more-bit         0x0201  X   X   X   X
+three-subnormal-units 0x0003 X   X   X   X
+largest-power        0x7800  X   X   X   X

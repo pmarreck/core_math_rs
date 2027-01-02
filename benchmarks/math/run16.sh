@@ -50,6 +50,7 @@ declare -A domain=(
     [expf16]='c900 4900'
     [logf16]='35e3 4170'
     [log2f16]='35e3 4170'
+    [log10f16]='35e3 4170'
     [sinf16]='c248 4248'
     [rsqrtf16]='3c00 4400'
     [sqrtf16]='3c00 4400'
