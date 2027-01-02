@@ -51,6 +51,8 @@ mod log10;
 mod log10p1;
 mod log1p;
 mod log2;
+#[cfg(feature = "f16")]
+mod log2f16;
 mod log2p1;
 mod logf;
 #[cfg(feature = "f16")]
@@ -116,6 +118,8 @@ pub use lgamma::{lgamma, lgamma_r, lgamma_r_status, lgamma_r_with, lgamma_status
 pub use log::{log, log_status, log_with};
 pub use log1p::{log1p, log1p_status, log1p_with};
 pub use log2::{log2, log2_status, log2_with};
+#[cfg(feature = "f16")]
+pub use log2f16::{log2f16, log2f16_status, log2f16_with};
 pub use log2p1::{log2p1, log2p1_status, log2p1_with};
 pub use log10::{log10, log10_status, log10_with};
 pub use log10p1::{log10p1, log10p1_status, log10p1_with};
