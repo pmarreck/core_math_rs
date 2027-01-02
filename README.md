@@ -1150,14 +1150,14 @@ subnormal range (`round_scaled_*.smt2`, cvc5 alone: the specification needs a
 binary format of 129 bits of precision, which Bitwuzla lacks); the rounding of
 that value equals the rounding of the end of the quotient's cell `[q, q + 1) 2^E`
 that the mode takes (`round_div_cell_*.smt2`, cvc5); and `round_div_*.smt2`
-joins them by a chain whose glue a solver checks. Not machine-checked: that
-the quotient lies in that cell and that the rounding of the cell's end is
-the solvers' own `fp.div` for finite nonzero operands. Every route to it timed
-out (the query for operands of 53 bits, a bracket by products, and one on the
-reals), and an analog in half precision is proven in 234 s, which shows the
-statement but not the double-precision case. That step rests on the unit
+joins them by a chain whose glue a solver checks. A separate integer lemma
+(`round_div_cuts.smt2`, cvc5) proves that the quotient lies in the cell and
+that choosing the corresponding endpoint preserves all comparisons used for
+directed rounding. Connecting that lemma to the bit-vector chain and to
+`fp.div` for finite nonzero operands remains open. The direct binary64
+queries timed out. The implementation is also checked by the unit
 tests (`src/rounding/divide/tests.rs`: 400,000 pairs per mode against an
-independent reference, and the edges) and on the vectors, which have the
+independent reference, and the edges) and by the vectors, which have the
 solvers' division confirm the code's result at 524 lines per mode
 (docs/plan_context/proofs.md).
 

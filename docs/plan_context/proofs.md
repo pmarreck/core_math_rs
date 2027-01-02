@@ -933,13 +933,38 @@ that this is IEEE's quotient in the mode. Per directed mode, in tests/proofs:
   src/proof_vectors/divide.rs): the definitions give the code's values, in
   cvc5. A `round_div` line also gives `ieee`, the solvers' own `fp.div` in the
   mode at those operands, and it equals the code's result at every line.
+- `round_div_cuts.smt2` checks the missing interval argument separately
+  in unbounded integers. Write the numerator as `N = q mb + r` where
+  `0 <= r < mb`. Then `q mb <= N < (q + 1) mb`, with equality on the
+  left exactly when the remainder vanishes. The lemma checks both
+  inequalities and the equality case.
 
-What is not proven: that the quotient lies in the cell (`q mb <= N <
-(q + 1) mb`, which is the division's defining property) and that the rounding
-of the cell's end is `fp.div` for finite nonzero operands. These rest on the
+To see which binary64 results this admits, measure magnitudes in units of
+`2^E`. Every nonnegative finite binary64 value has the form `t/d` in those
+units. If its least-bit exponent is at least E, shift the significand left
+and take `d = 1`. Otherwise take the significand as `t < 2^53` and use a
+power of two for the denominator. This includes zero and subnormals.
+The integer lemma allows any positive denominator in the second case.
+
+For every such point, cvc5 proves both equivalences by cross multiplication.
+
+- `t/d <= N/mb` exactly when `t/d <= q`.
+- `N/mb <= t/d` exactly when `q + (r != 0) <= t/d`.
+
+Thus the greatest eligible magnitude below or equal to the exact quotient
+is unchanged by choosing the lower endpoint. The least eligible magnitude
+above or equal to it is unchanged by choosing the upper endpoint, including
+the case where both lack a finite upper bound. For a negative quotient,
+rounding toward positive infinity uses the lower magnitude and rounding toward
+negative infinity uses the upper magnitude. Rounding toward zero always reduces or
+preserves magnitude.
+
+This lemma uses mathematical integers. The chain still needs a mechanical
+connection from its bit vectors to those integers and from the two comparisons
+to the solvers' `fp.div` for finite nonzero operands. Current checks include the
 unit tests (400,000 random pairs per mode against a reference built from the
 hardware quotient, its exact remainder from one fused multiply-add and
-round_sum, plus the edges) and on the vectors above. Why the solvers do not
+round_sum, plus the edges) and the vectors above. Why the solvers do not
 get there, measured:
 
 - The query itself (normal operands, free or fixed exponents, the model with

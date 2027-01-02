@@ -1,6 +1,6 @@
 # The controls of the lemmas of tests/proofs, each a step of the flake's proof
 # check (control.sh): the lemma with the text old replaced by new (old must be
-# in it exactly once), on which both solvers must answer sat. A control shows
+# in it exactly once), on which each supported solver must answer sat. A control shows
 # that the condition or value it changes is needed: without it the claim is
 # false, so the lemma's unsat is not vacuous. Each vector family has a control
 # of its own as well (vectors.sh). An optional assume, an SMT-LIB term asserted
@@ -720,6 +720,38 @@
   # round_div and round_scaled (round_div_*.smt2, round_scaled_*.smt2): each control alters a
   # definition or a hypothesis the lemma needs; those with rejects alter a chain lemma's use of the
   # lemmas it follows from, and lemma.sh must refuse it.
+  # The exact quotient and its endpoints must agree on both directed cuts.
+  {
+    name = "round-div-cuts-no-sticky";
+    lemma = "round_div_cuts.smt2";
+    old = "(ite (= r 0) q (+ q 1))";
+    new = "q";
+  }
+  {
+    name = "round-div-cuts-sticky-on-exact";
+    lemma = "round_div_cuts.smt2";
+    old = "(ite (= r 0) q (+ q 1))";
+    new = "(+ q 1)";
+  }
+  {
+    name = "round-div-cuts-down-uses-upper";
+    lemma = "round_div_cuts.smt2";
+    old = "(<= t (* q d))";
+    new = "(<= t (* hi d))";
+  }
+  {
+    name = "round-div-cuts-remainder-too-large";
+    lemma = "round_div_cuts.smt2";
+    old = "(< r b)";
+    new = "(<= r b)";
+  }
+  {
+    name = "round-div-cuts-grid-too-fine";
+    lemma = "round_div_cuts.smt2";
+    old = "(or (= d 1) (< t 9007199254740992))";
+    new = "true";
+    assume = "(and (= q 9444732965739290427392) (= b 2) (= r 1) (= t 18889465931478580854785) (= d 2))";
+  }
   # round_scaled: an exponent field of 2047 not taken as the overflow.
   {
     name = "round-scaled-overflow-boundary-upward";

@@ -2,7 +2,7 @@
 # control.sh OUT_DIR NAME LEMMA_NAME LEMMA [USED=FILE...]: one control of the lemmas
 # (tests/proofs/controls.nix), with the texts in the environment variables
 # old and new: the lemma LEMMA_NAME (whose text is the file LEMMA) with old,
-# which must be in it exactly once, replaced by new. Both solvers must answer
+# which must be in it exactly once, replaced by new. Each supported solver must answer
 # sat: without the condition or the value the control changes, the claim is
 # false, so the lemma's unsat is not vacuous. A control of a lemma in pieces
 # is solved whole, its piece lines being comments.
@@ -44,6 +44,11 @@ if [[ -n ${assume:-} ]]; then
     ASSUME=$assume awk '$0 == "(check-sat)" { print "(assert " ENVIRON["ASSUME"] ")" } { print }' "$query" >"$query.assumed"
     mv "$query.assumed" "$query"
     at=", at the operands it names"
+fi
+# Bitwuzla has no unbounded integer sort. Limit this exception to the
+# original integer lemma, with an explicit solver declaration.
+if grep -Fxq "(set-logic QF_NIA)" "$lemma" && grep -q "^; solvers: cvc5 (" "$lemma"; then
+    solvers=(cvc5)
 fi
 solve_all "$query"
 expect sat "$query" "control $name"

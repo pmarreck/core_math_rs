@@ -93,7 +93,8 @@ for pair in "${families[@]}"; do
     printf '%s\n' "${family}_"{upward,downward,towardzero}.smt2 >> lemmas.list
 done
 printf '%s\n' step_f64.txt step_f32.txt round_sum_step.txt round_product_step.txt >> vectors.list
-printf '%s\n' exact_fma_{value,decoded_product}.smt2 round_div_range.smt2 \
+# round_div_cuts is an integer lemma with no additional LLVM wrapper or vectors.
+printf '%s\n' exact_fma_{value,decoded_product}.smt2 round_div_{range,cuts}.smt2 \
     round_div_{cell,special}_{upward,downward,towardzero}.smt2 \
     round_pair_scaled_fast_guard.smt2 \
     decide_tail_{exact,bounded}.smt2 decide_inside_{upward,downward,towardzero}.smt2 \
