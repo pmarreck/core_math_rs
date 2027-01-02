@@ -25,6 +25,7 @@ macro_rules! for_each_function16 {
             log10f16: One(log10f16_with), One(log10f16_status);
             sinf16: One(sinf16_with), One(sinf16_status);
             cosf16: One(cosf16_with), One(cosf16_status);
+            tanf16: One(tanf16_with), One(tanf16_status);
             rsqrtf16: One(rsqrtf16_with), One(rsqrtf16_status);
             sqrtf16: One(sqrtf16_with), One(sqrtf16_status);
         }

@@ -44,11 +44,11 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | --- | --- |
 | binary64 (double precision) | 41 of 41 |
 | binary32 (single precision) | 8 of 42 |
-| binary16 (half precision) | 8 of 43 |
+| binary16 (half precision) | 9 of 43 |
 | bfloat16 (binaryb16 upstream) | 0 of 43 |
 | binary128 (quadruple precision) | 0 of 16 |
 | binary80 (x87 extended precision) | 0 of 10 |
-| all formats | 57 of 195 |
+| all formats | 58 of 195 |
 
 <details open>
 <summary>binary64 (double precision): 41 of 41 functions ported</summary>
@@ -150,7 +150,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 </details>
 
 <details open>
-<summary>binary16 (half precision): 8 of 43 functions ported</summary>
+<summary>binary16 (half precision): 9 of 43 functions ported</summary>
 
 | Function | State | Nearest | All four modes (`_with`) | Status (`_status`) | `try_` form |
 | --- | --- | --- | --- | --- | --- |
@@ -193,7 +193,7 @@ nix develop -c luajit tools/coverage/generate.lua --c CORE_MATH_CHECKOUT --write
 | `sinhf16` | not yet ported |  |  |  |  |
 | `sinpif16` | not yet ported |  |  |  |  |
 | `sqrtf16` | ported | yes | yes | yes | - |
-| `tanf16` | not yet ported |  |  |  |  |
+| `tanf16` | ported | yes | yes | yes | - |
 | `tanhf16` | not yet ported |  |  |  |  |
 | `tanpif16` | not yet ported |  |  |  |  |
 | `tgammaf16` | not yet ported |  |  |  |  |

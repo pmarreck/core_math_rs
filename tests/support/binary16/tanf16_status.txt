@@ -1,0 +1,55 @@
+# The directives of this table (`#!` lines) are read by the check
+# (tests/core-math/verify16.sh) and by tests/status_tables16.rs; the file is the
+# function's entry in the manifest of binary16 functions with rounding modes and
+# status (see tests/support/functions16.rs); the format is that of expf16_status.txt.
+#
+#! reaches I O U X
+#! never Z
+#! min_rows 40
+#
+# All finite inputs except the two zeros are inexact. ±177.5 overflow,
+# ±355 and ±710 underflow, and every nonzero subnormal underflows.
+# At the largest subnormal the inexact result can round to a normal.
++zero                0x0000  -   -   -   -
+-zero                0x8000  -   -   -   -
+least-subnormal      0x0001  UX  UX  UX  UX
+minus-least-subnormal 0x8001 UX  UX  UX  UX
+largest-subnormal    0x03ff  UX  UX  UX  UX
+minus-largest-subnormal 0x83ff UX UX UX UX
+least-normal         0x0400  X   X   X   X
+minus-least-normal   0x8400  X   X   X   X
+last-small           0x2744  X   X   X   X
+first-table          0x2745  X   X   X   X
+one                  0x3c00  X   X   X   X
+minus-one            0xbc00  X   X   X   X
+pi                   0x4248  X   X   X   X
+overflow             0x598c  OX  OX  OX  OX
+minus-overflow       0xd98c  OX  OX  OX  OX
+before-overflow      0x598b  X   X   X   X
+after-overflow       0x598d  X   X   X   X
+first-tiny           0x5d8c  UX  UX  UX  UX
+minus-first-tiny     0xdd8c  UX  UX  UX  UX
+second-tiny          0x618c  UX  UX  UX  UX
+minus-second-tiny    0xe18c  UX  UX  UX  UX
+before-first         0x5d8b  X   X   X   X
+after-first          0x5d8d  X   X   X   X
+before-second        0x618b  X   X   X   X
+after-second         0x618d  X   X   X   X
+exception-one        0x55ed  X   X   X   X
+exception-two        0x658c  X   X   X   X
+exception-three      0x6429  X   X   X   X
+exception-four       0x681e  X   X   X   X
+exception-five       0xe74e  X   X   X   X
+exception-six        0xe807  X   X   X   X
+exception-seven      0x6f4d  X   X   X   X
+largest-value        0x7bff  X   X   X   X
+minus-largest-value  0xfbff  X   X   X   X
++inf                 0x7c00  I   I   I   I
+-inf                 0xfc00  I   I   I   I
+quiet-nan            0x7e00  -   -   -   -
+quiet-nan-payload    0x7e01  -   -   -   -
+negative-quiet-nan   0xfe00  -   -   -   -
+signaling-nan        0x7c01  I   I   I   I
+signaling-nan-payload 0x7d00 I   I   I   I
+negative-signaling-nan 0xfc01 I  I   I   I
+negative-signaling-nan-payload 0xfdff I I I I

@@ -82,6 +82,8 @@ mod sinpi;
 mod sqrtf16;
 mod status;
 mod tan;
+#[cfg(feature = "f16")]
+mod tanf16;
 mod tanh;
 mod tanpi;
 mod tgamma;
@@ -151,6 +153,8 @@ pub use sinpi::{sinpi, sinpi_status, sinpi_with};
 pub use sqrtf16::{sqrtf16, sqrtf16_status, sqrtf16_with};
 pub use status::Status;
 pub use tan::{tan, tan_status, tan_with};
+#[cfg(feature = "f16")]
+pub use tanf16::{tanf16, tanf16_status, tanf16_with};
 pub use tanh::{tanh, tanh_status, tanh_with};
 pub use tanpi::{tanpi, tanpi_status, tanpi_with};
 pub use tgamma::{tgamma, tgamma_status, tgamma_with};
